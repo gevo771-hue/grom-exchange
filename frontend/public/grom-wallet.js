@@ -25083,6 +25083,7 @@ function gwTxLogPush(entry) {
           amountAsset: e.amountAsset, size: e.size, sizeAsset: e.sizeAsset, side: e.side, contract: e.contract,
           market: e.market, outcome: e.outcome, orderId: e.orderId, price: e.price, aggregator: e.aggregator,
           toToken: e.toToken, toDec: e.toDec,
+          usd: Number.isFinite(Number(e.usd)) && Number(e.usd) > 0 ? Number(e.usd) : undefined,
         },
         tx_hash: /^(?:0x[a-f\d]{64}|hl:\d+|[1-9A-HJ-NP-Za-km-z]{64,88})$/i.test(String(e.hash || e.tx_hash || '')) ? (e.hash || e.tx_hash) : undefined,
         amount: e.amt != null ? Number(e.amt) : (e.amount != null ? Number(e.amount) : undefined),
@@ -26420,6 +26421,17 @@ async function gwOnChainSwapExec(fromSym, toSym, amtNum) {
           fromChainId: winner?._fromChainId || result?.fromChainId || chainId,
           toChainId: cross ? (winner?._toChainId || result?.toChainId || null) : chainId,
           bridge: winner?.tool || winner?.bridge || result?.bridge || '',
+          /* Pay amount in USD for the admin swap volume (28.11): the executed quote, else the swap's own «≈ $» line. */
+          usd: (() => {
+            try {
+              const q = Number(winner?.amountInUsd);
+              if (Number.isFinite(q) && q > 0) return Math.round(q * 100) / 100;
+              const txt = String(document.getElementById('gwDsAmtUsd')?.textContent || '').replace(/[\s,]/g, '');
+              const m = /\$([0-9]+(?:\.[0-9]+)?)/.exec(txt);
+              const v = m ? Number(m[1]) : NaN;
+              return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : undefined;
+            } catch (_) { return undefined; }
+          })(),
           ...(() => {
             /* Bought contract → server list, so the token shows on the user's other devices too. */
             try {
@@ -26434,6 +26446,10 @@ async function gwOnChainSwapExec(fromSym, toSym, amtNum) {
           })(),
         });
       }
+    } catch (_) {}
+    try {
+      const done = typeof result === 'string' ? result : (result?.hash || result?.signature || result?.boc);
+      if (done && typeof window.gromTrackFunnel === 'function') window.gromTrackFunnel('swap');
     } catch (_) {}
     return result;
   };

@@ -3084,6 +3084,104 @@
   .boff-tx{margin-top:8px;line-height:1.6}.boff-tx code{user-select:text}.boff-tx a{color:var(--ice)}
   .boff-original{padding:8px;background:rgba(0,0,0,.1);border-radius:6px;margin-top:8px}.boff-original p{margin:0;line-height:1.4}
   .boff-monitor-search{width:calc(100% - 28px);max-width:420px;margin:8px 14px 4px;height:30px;font-size:12px}
+  /* ===== Admin panel layout (28.11): tabs, periods, charts, funnel, bar lists ===== */
+  #page-backoffice .gadm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  #page-backoffice .gadm-online{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(34,193,124,.08);border:1px solid rgba(34,193,124,.22);font-size:12px;color:var(--silver3);white-space:nowrap;margin-top:6px}
+  #page-backoffice .gadm-dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 3px rgba(34,193,124,.18)}
+  #page-backoffice .gadm-online-v{font-size:16px;font-weight:700;color:var(--silver1)}
+  #page-backoffice .gadm-login{margin-top:14px;padding:18px 20px;border-radius:12px;background:rgba(48,54,66,.55);border:1px solid rgba(245,185,77,.35);font-size:13px;color:var(--silver3);max-width:760px}
+  #page-backoffice .gadm-login-title{font-size:17px;font-weight:700;color:var(--silver1);margin-bottom:4px}
+  #page-backoffice .gadm-login-lead{color:var(--silver3);margin-bottom:10px;line-height:1.5}
+  #page-backoffice .gadm-login > div:nth-child(3){color:var(--warn);font-size:12px}
+  #page-backoffice .gadm-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 10px}
+  #page-backoffice .gadm-periods{display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:rgba(37,45,58,.6);border:1px solid rgba(200,212,232,.08)}
+  #page-backoffice .gadm-chip{appearance:none;border:0;background:transparent;color:var(--silver4);font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer;min-height:30px}
+  #page-backoffice .gadm-chip:hover{color:var(--silver1)}
+  #page-backoffice .gadm-chip.on{background:rgba(77,158,255,.18);color:var(--silver1)}
+  #page-backoffice .gadm-chip:focus-visible,#page-backoffice .gadm-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #page-backoffice .gadm-dates{display:inline-flex;align-items:center;gap:6px;color:var(--silver5)}
+  #page-backoffice .gadm-dates input{width:auto;height:32px;padding:0 8px;font-size:12px}
+  #page-backoffice .gadm-hint{display:none}
+  #page-backoffice .gadm-since{font-size:11.5px;color:var(--silver5)}
+  #page-backoffice .gadm-refresh{margin-left:auto}
+  #page-backoffice .gadm-tabs{display:flex;gap:2px;border-bottom:1px solid rgba(200,212,232,.1);margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
+  #page-backoffice .gadm-tabs::-webkit-scrollbar{display:none}
+  #page-backoffice .gadm-tab{appearance:none;border:0;background:transparent;color:var(--silver4);font:inherit;font-size:13.5px;font-weight:600;padding:10px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+  #page-backoffice .gadm-tab:hover{color:var(--silver1)}
+  #page-backoffice .gadm-tab[aria-selected="true"]{color:var(--silver1);border-bottom-color:var(--accent)}
+  #page-backoffice .gadm-status{min-height:0;font-size:12px;color:var(--warn);margin:-4px 0 8px}
+  #page-backoffice .gadm-status:empty{display:none}
+  #page-backoffice .gadm-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  #page-backoffice .gadm-kpi{background:rgba(48,54,66,.45);border:1px solid rgba(200,212,232,.07);border-radius:10px;padding:11px 13px;min-width:0}
+  #page-backoffice .gadm-kpi .k{font-size:11px;color:var(--silver4);font-weight:600}
+  #page-backoffice .gadm-kpi .v{font-size:22px;color:var(--silver1);font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #page-backoffice .gadm-kpi .s{font-size:11px;color:var(--silver5);margin-top:3px;line-height:1.35}
+  #page-backoffice .gadm-kpi.err .v{color:var(--danger)}
+  #page-backoffice .gadm-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+  #page-backoffice .gadm-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px;align-items:start}
+  #page-backoffice .gadm-card{margin:0;min-width:0}
+  #page-backoffice .gadm-card .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #page-backoffice .gadm-subhead{border-top:1px solid rgba(200,212,232,.06)}
+  #page-backoffice .gadm-legend{font-size:11px;color:var(--silver5);display:inline-flex;align-items:center;gap:6px}
+  #page-backoffice .gadm-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-left:6px}
+  #page-backoffice .gadm-legend i.ok{background:var(--accent)}
+  #page-backoffice .gadm-legend i.err{background:var(--danger)}
+  #page-backoffice .gadm-chart{padding:6px 14px 12px;min-height:150px}
+  #page-backoffice .gadm-chart svg{display:block;width:100%;height:150px;overflow:visible}
+  #page-backoffice .gadm-chart .ax{font-size:10px;fill:var(--silver5);font-family:inherit}
+  #page-backoffice .gadm-chart .gl{stroke:rgba(200,212,232,.08);stroke-width:1}
+  #page-backoffice .gadm-chart .b{fill:var(--accent)}
+  #page-backoffice .gadm-chart .b.err{fill:var(--danger)}
+  #page-backoffice .gadm-chart .b:hover{opacity:.75}
+  #page-backoffice .gadm-chart .tot{font-size:11px;color:var(--silver4);margin-bottom:4px}
+  #page-backoffice .gadm-body{padding:6px 14px 12px}
+  #page-backoffice .gadm-empty{font-size:12px;color:var(--silver5);padding:10px 0}
+  #page-backoffice .gadm-note{font-size:12px;color:var(--silver4);background:rgba(77,158,255,.07);border:1px solid rgba(77,158,255,.18);border-radius:9px;padding:9px 12px;margin-bottom:12px;line-height:1.5}
+  #page-backoffice .gadm-note:empty{display:none}
+  #page-backoffice .gadm-bars{display:flex;flex-direction:column;gap:7px}
+  #page-backoffice .gadm-bar-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:12.5px;color:var(--silver2)}
+  #page-backoffice .gadm-bar-row .l{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #page-backoffice .gadm-bar-row .l small{color:var(--silver5);font-size:11px;margin-left:6px}
+  #page-backoffice .gadm-bar-row .n{font-variant-numeric:tabular-nums;color:var(--silver1);font-weight:600;white-space:nowrap}
+  #page-backoffice .gadm-bar-row .n small{color:var(--silver5);font-weight:500;margin-left:6px}
+  #page-backoffice .gadm-bar-row .t{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(200,212,232,.07);overflow:hidden}
+  #page-backoffice .gadm-bar-row .t span{display:block;height:100%;border-radius:3px;background:var(--accent)}
+  #page-backoffice .gadm-bar-row.err .t span{background:var(--danger)}
+  #page-backoffice .gadm-bar-row a{color:var(--silver2);text-decoration:none}
+  #page-backoffice .gadm-bar-row a:hover{color:var(--accent);text-decoration:underline}
+  #page-backoffice .gadm-funnel{display:flex;flex-direction:column;gap:10px}
+  #page-backoffice .gadm-step{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:12.5px;color:var(--silver2)}
+  #page-backoffice .gadm-step .t{grid-column:1/-1;height:22px;border-radius:5px;background:rgba(200,212,232,.06);overflow:hidden}
+  #page-backoffice .gadm-step .t span{display:block;height:100%;background:linear-gradient(90deg,rgba(77,158,255,.85),rgba(77,158,255,.55));border-radius:5px;min-width:2px}
+  #page-backoffice .gadm-step .n{font-variant-numeric:tabular-nums;color:var(--silver1);font-weight:700}
+  #page-backoffice .gadm-step .n small{color:var(--silver5);font-weight:500;margin-left:6px}
+  #page-backoffice .gadm-foot{font-size:11px;color:var(--silver5);margin-top:10px;line-height:1.45}
+  #page-backoffice .gadm-prod{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  #page-backoffice .gadm-prod div{background:rgba(37,45,58,.5);border-radius:9px;padding:9px 10px;font-size:11px;color:var(--silver4)}
+  #page-backoffice .gadm-prod b{display:block;font-size:18px;color:var(--silver1);margin-top:2px;font-variant-numeric:tabular-nums}
+  #page-backoffice .gadm-prod em{font-style:normal;color:var(--danger)}
+  #page-backoffice .gadm-panel > .card{margin-top:0;margin-bottom:12px}
+  #page-backoffice #boffUsersList .boff-row,#page-backoffice .gadm-users-head{grid-template-columns:1.3fr 1fr 1fr 1.2fr}
+  @media(max-width:1200px){#page-backoffice .gadm-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:900px){#page-backoffice .gadm-charts,#page-backoffice .gadm-cols{grid-template-columns:minmax(0,1fr)}#page-backoffice .gadm-prod{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:700px){
+    #page-backoffice .gadm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #page-backoffice .gadm-kpi .v{font-size:19px}
+    #page-backoffice .gadm-refresh{margin-left:0}
+    #page-backoffice .gadm-periods{width:100%;justify-content:space-between}
+    #page-backoffice .gadm-chip{flex:1;padding:6px 4px}
+    #page-backoffice .gadm-head .gadm-online{margin-top:0}
+    #page-backoffice .gadm-users-head{display:none}
+    #page-backoffice .gadm-step .n{text-align:right}
+    #page-backoffice .gadm-tab{padding:9px 8px;font-size:13px;flex:1 0 auto}
+    #page-backoffice .gadm-step .n small{display:block;margin-left:0;font-size:10.5px}
+    #page-backoffice #boffUsersList .boff-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+    #page-backoffice #boffUsersList .boff-row > div:first-child{grid-column:1/-1;font-size:12px!important}
+    #page-backoffice #boffUsersList .boff-row > div:nth-child(2)::before{content:'Первая запись';display:block;font-size:10px;color:var(--silver5)}
+    #page-backoffice #boffUsersList .boff-row > div:nth-child(3)::before{content:'Последняя активность';display:block;font-size:10px;color:var(--silver5)}
+    #page-backoffice #boffUsersList .boff-row > div:nth-child(4){grid-column:1/-1}
+  }
+  #boffHealthGrid > :only-child{grid-column:1/-1}
   @media(max-width:1200px){#boffHealthGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
   @media(max-width:600px){#page-backoffice .boff-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#boffHealthGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.boff-event-card{padding:9px 12px}.boff-event-top{gap:6px}.boff-event-top time{margin-left:0;font-size:10px}.boff-event-details dl{grid-template-columns:1fr}.boff-trade-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.boff-event-details summary,.boff-help summary{min-height:30px}}
   .boff-row {
@@ -7527,38 +7625,27 @@
     <!-- BACKOFFICE — активность клиентов -->
     <section class="page" id="page-backoffice">
       <div class="breadcrumb"><span>GROM</span><span class="sep">›</span><span class="now">Админка</span></div>
-      <h1 class="page-title">Админ-панель</h1>
-      <p class="page-subtitle">Журнал подключений, входов и сообщений о продуктах. Сообщение клиента само по себе не подтверждает исполнение сделки.</p>
-
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(37,45,58,.45);border:1px solid rgba(136,192,208,.12)">
-        <span style="font-size:12px;font-weight:700;color:var(--silver4)">Период:</span>
-        <input type="date" id="boffDateFrom" class="set-input mono" style="width:auto;height:30px;padding:0 8px;font-size:12px" onchange="boffApplyPeriod()" />
-        <span style="color:var(--silver5)">—</span>
-        <input type="date" id="boffDateTo" class="set-input mono" style="width:auto;height:30px;padding:0 8px;font-size:12px" onchange="boffApplyPeriod()" />
-        <button type="button" class="mini-btn" onclick="boffApplyPeriod()">Применить</button>
-        <button type="button" class="mini-btn" onclick="boffClearPeriod()">Сбросить</button>
-        <span id="boffPeriodHint" style="font-size:11px;color:var(--silver5);margin-left:4px"></span>
+      <div class="gadm-head">
+        <div>
+          <h1 class="page-title">Админ-панель</h1>
+          <p class="page-subtitle">Посещения, кошельки, свопы и здоровье биржи. Сообщение клиента само по себе не подтверждает исполнение сделки.</p>
+        </div>
+        <div class="gadm-online" title="Кошельки с активностью за последние минуты">
+          <span class="gadm-dot" aria-hidden="true"></span>
+          <span class="gadm-online-v mono" id="boffKpiOnline">—</span>
+          <span class="gadm-online-s" id="boffKpiOnlineSub">онлайн</span>
+        </div>
       </div>
 
-      <div class="boff-grid" id="boffKpiGrid">
-        <div class="boff-kpi"><div class="k"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,.7);margin-right:5px;vertical-align:middle"></span>Онлайн</div><div class="v mono" id="boffKpiOnline">—</div><div class="s" id="boffKpiOnlineSub">сейчас на бирже</div></div>
-        <div class="boff-kpi"><div class="k">Посещения</div><div class="v mono" id="boffKpiVisits">—</div><div class="s" id="boffKpiVisitsSub">уник. за 24ч</div></div>
-        <div class="boff-kpi"><div class="k">Новые записи</div><div class="v mono" id="boffKpiReg">—</div><div class="s" id="boffKpiRegSub">сегодня · всего —</div></div>
-        <div class="boff-kpi"><div class="k">Своп</div><div class="v mono" id="boffKpiSwap">—</div><div class="s" id="boffKpiSwapSub">действий за 24ч</div></div>
-        <div class="boff-kpi"><div class="k">Спот</div><div class="v mono" id="boffKpiSpot">—</div><div class="s" id="boffKpiSpotSub">действий за 24ч</div></div>
-        <div class="boff-kpi"><div class="k">Фьючи</div><div class="v mono" id="boffKpiFut">—</div><div class="s" id="boffKpiFutSub">действий за 24ч</div></div>
-        <div class="boff-kpi"><div class="k">Прогнозы</div><div class="v mono" id="boffKpiPredict">—</div><div class="s" id="boffKpiPredictSub">действий за 24ч</div></div>
-        <div class="boff-kpi"><div class="k">Акции</div><div class="v mono" id="boffKpiXstocks">—</div><div class="s" id="boffKpiXstocksSub">действий за 24ч</div></div>
-      </div>
-
-      <div id="boffAuthBanner" hidden style="margin-top:14px;padding:12px 16px;border-radius:10px;background:rgba(245,185,77,.12);border:1px solid rgba(245,185,77,.35);font-size:13px;color:var(--warn)">
-        <div style="font-weight:700;margin-bottom:6px">Вход в админку</div>
-        <div style="margin-bottom:10px;line-height:1.45">
-          WalletConnect с телефона <b>не возвращает подпись</b> в Chrome/Safari.<br>
-          Отсканируйте QR <b>из Trust</b> (не камерой iPhone) или откройте сайт в <b>Trust → Browser</b>.
+      <div id="boffAuthBanner" hidden class="gadm-login">
+        <div class="gadm-login-title">Войдите в админку</div>
+        <div class="gadm-login-lead">Подключите кошелёк <span class="mono">0xCFeF…57B5</span> — админка откроется сама. Кошелёк один раз попросит подтвердить вход подписью, газ не нужен.</div>
+        <div style="margin-bottom:10px;line-height:1.45;font-size:12px;color:var(--silver4)">
+          Если запрос подписи не пришёл на телефон — войдите через <b>QR для Trust</b> (сканируйте из Trust, не камерой iPhone).
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <button class="mini-btn primary" onclick="boffStartDeviceLogin()">QR для Trust</button>
+          <button class="mini-btn primary" onclick="boffAutoSignIn(true)">Войти</button>
+          <button class="mini-btn" onclick="boffStartDeviceLogin()">QR для Trust</button>
           <button class="mini-btn" id="boffDirectSignBtn" onclick="boffDirectInjectedSign()" style="display:none">Подписать (Trust Browser)</button>
           <button class="mini-btn" onclick="boffClaimSession()">Проверить вход</button>
         </div>
@@ -7576,7 +7663,124 @@
         <div id="boffAuthStatus" style="margin-top:8px;font-size:12px;opacity:.85"></div>
       </div>
 
-      <div class="card" style="margin-top:14px" id="boffHealthCard">
+      <div id="gadmApp" hidden>
+        <div class="gadm-bar">
+          <div class="gadm-periods" role="group" aria-label="Период">
+            <button type="button" class="gadm-chip" data-range="today">Сегодня</button>
+            <button type="button" class="gadm-chip" data-range="7">7 дней</button>
+            <button type="button" class="gadm-chip" data-range="30">30 дней</button>
+            <button type="button" class="gadm-chip" data-range="all">Всё время</button>
+          </div>
+          <div class="gadm-dates">
+            <input type="date" id="boffDateFrom" class="set-input mono" aria-label="С даты" onchange="boffApplyPeriod()" />
+            <span aria-hidden="true">—</span>
+            <input type="date" id="boffDateTo" class="set-input mono" aria-label="По дату" onchange="boffApplyPeriod()" />
+          </div>
+          <span id="boffPeriodHint" class="gadm-hint"></span>
+          <span id="gadmSince" class="gadm-since"></span>
+          <button type="button" class="mini-btn gadm-refresh" id="gadmRefresh">Обновить</button>
+        </div>
+
+        <div class="gadm-tabs" role="tablist" aria-label="Разделы админки">
+          <button type="button" role="tab" class="gadm-tab" data-tab="overview" aria-selected="true">Обзор</button>
+          <button type="button" role="tab" class="gadm-tab" data-tab="traffic" aria-selected="false">Трафик</button>
+          <button type="button" role="tab" class="gadm-tab" data-tab="trades" aria-selected="false">Сделки</button>
+          <button type="button" role="tab" class="gadm-tab" data-tab="wallets" aria-selected="false">Кошельки</button>
+          <button type="button" role="tab" class="gadm-tab" data-tab="health" aria-selected="false">Здоровье</button>
+        </div>
+        <div id="gadmStatus" class="gadm-status" role="status" aria-live="polite"></div>
+
+        <div class="gadm-panel" data-panel="overview" role="tabpanel">
+          <div class="gadm-kpis" id="gadmKpis"></div>
+          <div class="gadm-charts">
+            <div class="card gadm-card"><div class="card-head"><h3>Посетители по дням</h3></div><div class="gadm-chart" id="gadmChartVisitors"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Новые кошельки по дням</h3></div><div class="gadm-chart" id="gadmChartWallets"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Свопы по дням</h3><span class="gadm-legend"><i class="ok"></i>успешные <i class="err"></i>ошибки</span></div><div class="gadm-chart" id="gadmChartSwaps"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Объём свопов по дням, $</h3></div><div class="gadm-chart" id="gadmChartUsd"></div></div>
+          </div>
+          <div class="gadm-cols">
+            <div class="card gadm-card"><div class="card-head"><h3>Воронка</h3></div><div id="gadmFunnel" class="gadm-body"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Продукты</h3></div><div id="gadmProducts" class="gadm-body"></div></div>
+          </div>
+        </div>
+
+        <div class="gadm-panel" data-panel="traffic" role="tabpanel" hidden>
+          <div id="gadmTrafficNote" class="gadm-note"></div>
+          <div class="gadm-cols">
+            <div class="card gadm-card"><div class="card-head"><h3>Откуда приходят</h3></div><div id="gadmSources" class="gadm-body"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Страны</h3></div><div id="gadmCountries" class="gadm-body"></div></div>
+          </div>
+          <div class="gadm-cols">
+            <div class="card gadm-card"><div class="card-head"><h3>Страницы входа</h3></div><div id="gadmLanding" class="gadm-body"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Устройства</h3></div><div id="gadmDevices" class="gadm-body"></div>
+              <div class="card-head gadm-subhead"><h3>Разделы сайта</h3></div><div id="gadmSections" class="gadm-body"></div></div>
+          </div>
+        </div>
+
+        <div class="gadm-panel" data-panel="trades" role="tabpanel" hidden>
+          <div class="gadm-kpis" id="gadmTradeKpis"></div>
+          <div class="gadm-cols">
+            <div class="card gadm-card"><div class="card-head"><h3>Популярные пары</h3></div><div id="gadmPairs" class="gadm-body"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Сети</h3></div><div id="gadmChains" class="gadm-body"></div>
+              <div class="card-head gadm-subhead"><h3>Почему свопы не прошли</h3></div><div id="gadmErrors" class="gadm-body"></div></div>
+          </div>
+          <div class="card" style="margin-top:14px">
+        <div class="card-head">
+          <h3>Лента активности</h3>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <select id="boffFeedFilter" class="set-input mono" style="width:auto;height:30px;padding:0 8px;font-size:12px" onchange="loadBoffFeed()">
+              <option value="">Все действия</option>
+              <option value="auth">Регистрации / входы</option>
+              <option value="swap">Своп</option>
+              <option value="spot">Спот</option>
+              <option value="futures">Фьючи</option>
+              <option value="predict">Прогнозы</option>
+              <option value="xstocks">Акции</option>
+            </select>
+            <button class="mini-btn" onclick="loadBoffFeed()">Обновить</button>
+          </div>
+        </div>
+        <input id="boffFeedSearch" class="set-input boff-monitor-search" type="search" aria-label="Поиск операций" placeholder="Кошелёк, пара, инструмент, хеш или ошибка" oninput="boffSearchActivity('feed')" />
+        <div id="boffFeedStatus" class="boff-list-status" role="status" aria-live="polite"></div>
+        <div id="boffFeedList">
+          <div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div><div></div><div></div></div>
+        </div>
+        <div id="boffFeedMore" hidden style="text-align:center;padding:10px 0 4px">
+          <button type="button" class="mini-btn" onclick="boffFeedShowMore()">Показать ещё</button>
+        </div>
+      </div>
+        </div>
+
+        <div class="gadm-panel" data-panel="wallets" role="tabpanel" hidden>
+          <div class="card" style="margin-top:14px">
+        <div class="card-head">
+          <h3>Записи кошельков <span id="boffUsersCount" class="mono" style="font-size:12px;color:var(--silver5);font-weight:400"></span></h3>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input id="boffUserSearch" class="set-input mono" placeholder="поиск по адресу" style="width:260px;height:30px;padding:0 8px;font-size:12px" oninput="debouncedUserSearch()" />
+            <button class="mini-btn" onclick="loadBoffUsers()">Обновить</button>
+          </div>
+        </div>
+        <details class="boff-help"><summary>Какие кошельки здесь показаны</summary><p>Шаблонные адреса без записи подписанного входа и служебные аккаунты скрыты из списка, ленты и счётчиков. Остальные записи могут быть неподтверждёнными; их количество не равно числу клиентов. SIWE в журнале не устанавливает личность человека.</p></details>
+        <div class="boff-row boff-head gadm-users-head"><div>Кошелёк</div><div>Первая запись</div><div>Последняя активность</div><div>Данные входа</div></div>
+        <div id="boffUsersList">
+          <div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div></div>
+        </div>
+        <div id="boffUsersMore" hidden style="text-align:center;padding:10px 0 4px">
+          <button type="button" class="mini-btn" onclick="boffUsersShowMore()">Показать ещё</button>
+        </div>
+      </div>
+
+          <div id="boffUserDrawer" hidden class="card" style="margin-top:14px;border:1px solid rgba(0,194,255,0.3)">
+        <div class="card-head">
+          <h3>Клиент · <span id="boffUserDrawerId" class="mono" style="color:var(--accent)"></span></h3>
+          <button class="mini-btn" onclick="document.getElementById('boffUserDrawer').hidden = true">Закрыть</button>
+        </div>
+        <div class="card-body" id="boffUserDrawerBody"></div>
+      </div>
+        </div>
+
+        <div class="gadm-panel" data-panel="health" role="tabpanel" hidden>
+          <div class="card" style="margin-top:14px" id="boffHealthCard">
         <div class="card-head">
           <h3>AI pulse · здоровье биржи <span id="boffHealthStamp" class="mono" style="font-size:12px;color:var(--silver5);font-weight:400"></span></h3>
           <button type="button" class="mini-btn" id="boffHealthRecheck" onclick="boffRecheckHealth()">Проверить сейчас</button>
@@ -7587,7 +7791,7 @@
         <div id="boffHealthGrid"></div>
       </div>
 
-      <div class="card" style="margin-top:14px">
+          <div class="card" style="margin-top:14px">
         <div class="card-head">
           <h3>AI монитор · сообщения и проверки <span id="boffIssuesCount" class="mono" style="font-size:12px;color:var(--silver5);font-weight:400"></span></h3>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -7618,57 +7822,14 @@
           <button type="button" class="mini-btn" onclick="boffIssuesShowMore()">Показать ещё</button>
         </div>
       </div>
-
-      <div class="card" style="margin-top:14px">
-        <div class="card-head">
-          <h3>Лента активности</h3>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <select id="boffFeedFilter" class="set-input mono" style="width:auto;height:30px;padding:0 8px;font-size:12px" onchange="loadBoffFeed()">
-              <option value="">Все действия</option>
-              <option value="auth">Регистрации / входы</option>
-              <option value="swap">Своп</option>
-              <option value="spot">Спот</option>
-              <option value="futures">Фьючи</option>
-              <option value="predict">Прогнозы</option>
-              <option value="xstocks">Акции</option>
-            </select>
-            <button class="mini-btn" onclick="loadBoffFeed()">Обновить</button>
-          </div>
-        </div>
-        <input id="boffFeedSearch" class="set-input boff-monitor-search" type="search" aria-label="Поиск операций" placeholder="Кошелёк, пара, инструмент, хеш или ошибка" oninput="boffSearchActivity('feed')" />
-        <div id="boffFeedStatus" class="boff-list-status" role="status" aria-live="polite"></div>
-        <div id="boffFeedList">
-          <div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div><div></div><div></div></div>
-        </div>
-        <div id="boffFeedMore" hidden style="text-align:center;padding:10px 0 4px">
-          <button type="button" class="mini-btn" onclick="boffFeedShowMore()">Показать ещё</button>
         </div>
       </div>
 
-      <div class="card" style="margin-top:14px">
-        <div class="card-head">
-          <h3>Записи кошельков <span id="boffUsersCount" class="mono" style="font-size:12px;color:var(--silver5);font-weight:400"></span></h3>
-          <div style="display:flex;gap:6px;align-items:center">
-            <input id="boffUserSearch" class="set-input mono" placeholder="поиск по адресу" style="width:260px;height:30px;padding:0 8px;font-size:12px" oninput="debouncedUserSearch()" />
-            <button class="mini-btn" onclick="loadBoffUsers()">Обновить</button>
-          </div>
-        </div>
-        <details class="boff-help"><summary>Какие кошельки здесь показаны</summary><p>Шаблонные адреса без записи подписанного входа и служебные аккаунты скрыты из списка, ленты и счётчиков. Остальные записи могут быть неподтверждёнными; их количество не равно числу клиентов. SIWE в журнале не устанавливает личность человека.</p></details>
-        <div class="boff-row boff-head"><div>Кошелёк</div><div>Первая запись</div><div>Последняя активность</div><div>Данные входа</div></div>
-        <div id="boffUsersList">
-          <div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div></div>
-        </div>
-        <div id="boffUsersMore" hidden style="text-align:center;padding:10px 0 4px">
-          <button type="button" class="mini-btn" onclick="boffUsersShowMore()">Показать ещё</button>
-        </div>
-      </div>
-
-      <div id="boffUserDrawer" hidden class="card" style="margin-top:14px;border:1px solid rgba(0,194,255,0.3)">
-        <div class="card-head">
-          <h3>Клиент · <span id="boffUserDrawerId" class="mono" style="color:var(--accent)"></span></h3>
-          <button class="mini-btn" onclick="document.getElementById('boffUserDrawer').hidden = true">Закрыть</button>
-        </div>
-        <div class="card-body" id="boffUserDrawerBody"></div>
+      <div hidden aria-hidden="true" class="gadm-legacy">
+        <span id="boffKpiVisits"></span><span id="boffKpiVisitsSub"></span><span id="boffKpiReg"></span><span id="boffKpiRegSub"></span>
+        <span id="boffKpiSwap"></span><span id="boffKpiSwapSub"></span><span id="boffKpiSpot"></span><span id="boffKpiSpotSub"></span>
+        <span id="boffKpiFut"></span><span id="boffKpiFutSub"></span><span id="boffKpiPredict"></span><span id="boffKpiPredictSub"></span>
+        <span id="boffKpiXstocks"></span><span id="boffKpiXstocksSub"></span>
       </div>
     </section>
 
@@ -7895,6 +8056,7 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
     stocks: { src: '/grom-stocks.js', ready: function () { return window.gromStocks; } },
     home: { src: '/grom-home-hero.js', ready: function () { return window.gromHomeStories; } },
     trade: { src: '/grom-hyperliquid.js', ready: function () { return window.gromHL; } },
+    admin: { src: '/grom-admin.js', ready: function () { return window.gromAdmin; } },
     charts: { src: 'https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js', ready: function () { return window.LightweightCharts; } },
   };
   var pending = Object.create(null);
@@ -20706,6 +20868,60 @@ async function boffDoAdminSiwe(force) {
   }
   return false;
 }
+/* Owner 28.11: the admin opens as soon as the admin wallet is connected. The wallet still confirms
+ * one sign-in message (no gas, no transaction): without it anyone could claim this address. */
+var __boffAutoSignAt = 0;
+async function boffAutoSignIn(manual) {
+  if (checkAdminAccessFromJwt()) { boffSetNeedAuthUi(false); return true; }
+  var addr = gromConnectedWalletLower();
+  if (GROM_ADMIN_WALLETS.indexOf(addr) < 0) {
+    if (manual) {
+      boffSetAuthStatus('Сначала подключите кошелёк 0xCFeF…57B5.');
+      try { if (typeof window.openConnectModal === 'function') window.openConnectModal(); } catch (_) {}
+    }
+    return false;
+  }
+  if (window.__boffAutoSignBusy) return false;
+  if (!manual && Date.now() - __boffAutoSignAt < 60000) return false;
+  __boffAutoSignAt = Date.now();
+  window.__boffAutoSignBusy = true;
+  boffSetAuthStatus('Подтвердите вход в кошельке — это подпись, не транзакция…');
+  try {
+    try {
+      var payload = typeof window.gwJwtPayload === 'function' ? window.gwJwtPayload() : null;
+      var owner = String(payload && (payload.addr || payload.address) || '').toLowerCase();
+      if (owner && owner !== addr) localStorage.removeItem('grom_jwt');
+    } catch (_) {}
+    var ok = typeof window.gwEnsureSignedIn === 'function'
+      ? await window.gwEnsureSignedIn({ allowRemoteSignature: true, rejectToast: 'Вход в админку отменён в кошельке.' })
+      : false;
+    if (ok && checkAdminAccessFromJwt()) {
+      boffSetAuthStatus('');
+      try { toast('Админ-вход выполнен', 'success'); } catch (_) {}
+      try { if (typeof checkAdminAccess === 'function') checkAdminAccess(); } catch (_) {}
+      boffRefreshAll();
+      return true;
+    }
+    boffSetAuthStatus('Вход не подтверждён. Нажмите «Войти» и подтвердите подпись в кошельке.');
+    return false;
+  } catch (e) {
+    boffSetAuthStatus(String(e && e.message || e).slice(0, 160));
+    return false;
+  } finally {
+    window.__boffAutoSignBusy = false;
+  }
+}
+window.boffAutoSignIn = boffAutoSignIn;
+(function () {
+  function onWallet() {
+    var page = document.getElementById('page-backoffice');
+    if (!page || !page.classList.contains('active')) return;
+    if (checkAdminAccessFromJwt()) { boffRefreshAll(); return; }
+    setTimeout(function () { boffAutoSignIn(false); }, 400);
+  }
+  window.addEventListener('grom:wallet-connected', onWallet);
+  window.addEventListener('grom:siwe-ok', onWallet);
+})();
 function boffOpenInTrustBrowser() {
   boffStartDeviceLogin();
 }
@@ -21099,14 +21315,14 @@ async function loadBoffHealth() {
     }
     var checks = data.checks || [];
     if (!checks.length) {
-      if (!host.querySelector('.boff-health-chip')) host.textContent = data.note || 'Pulse ещё не готов';
+      if (!host.querySelector('.boff-health-chip')) { host.innerHTML = '<div style="opacity:.75;font-size:12.5px"></div>'; host.firstChild.textContent = data.note || 'Pulse ещё не готов'; }
       return;
     }
     host.innerHTML = checks.map(boffHealthChipHtml).join('');
     return data;
   } catch (_) {
     if (stamp) stamp.textContent = '· обновление недоступно · показана предыдущая проверка';
-    if (!host.querySelector('.boff-health-chip')) host.textContent = 'Проверка пока недоступна';
+    if (!host.querySelector('.boff-health-chip')) { host.innerHTML = '<div style="opacity:.75;font-size:12.5px"></div>'; host.firstChild.textContent = 'Проверка пока недоступна'; }
   }
 }
 window.loadBoffHealth = loadBoffHealth;
@@ -21266,7 +21482,7 @@ async function checkAdminAccess() {
       if (r.ok) {
         var u = (await r.json())?.user;
         var ok = u?.role === 'admin' || GROM_ADMIN_WALLETS.indexOf(String(u?.wallet_address || u?.addr || '').toLowerCase()) >= 0;
-        showAdminLink(ok);
+        showAdminLink(ok || GROM_ADMIN_WALLETS.indexOf(gromConnectedWalletLower()) >= 0);
         return;
       }
     } catch (_) {}
@@ -21331,7 +21547,17 @@ async function loadBoffUsers(reset) {
 }
 window.boffUsersShowMore = function () { loadBoffUsers(false); };
 window.loadBoffUsers = loadBoffUsers;
+/* Admin tabs, charts and traffic (28.11) live in grom-admin.js; the login and lists stay here. */
+function gromLoadAdminUi() {
+  if (!document.getElementById('gadmApp')) return;
+  if (window.gromAdmin) { try { window.gromAdmin.refresh(); } catch (_) {} return; }
+  if (typeof window.gromEnsureProductModule === 'function') {
+    window.gromEnsureProductModule('admin').catch(function (e) { try { console.warn('[grom] admin ui', e); } catch (_) {} });
+  }
+}
+window.gromLoadAdminUi = gromLoadAdminUi;
 async function boffRefreshAll() {
+  gromLoadAdminUi();
   if (checkAdminAccessFromJwt()) {
     boffSetNeedAuthUi(false);
     loadBoffStats();
@@ -21355,6 +21581,7 @@ async function boffRefreshAll() {
     }
   } catch (_) {}
   boffSetNeedAuthUi(true);
+  boffAutoSignIn(false);
 }
 window.boffRefreshAll = boffRefreshAll;
 window.boffEnsureAdminSession = boffEnsureAdminSession;
@@ -21376,10 +21603,71 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
       return 'anon-' + Date.now();
     }
   }
+  /* First view of a browser session also says where the visit came from (admin «Трафик», 28.11):
+     landing path, referrer, utm_*. Country and device are added by the server. */
+  function gromEntrySource() {
+    try {
+      if (sessionStorage.getItem('grom_entry_v1')) return null;
+      sessionStorage.setItem('grom_entry_v1', '1');
+      var out = { entry: true, path: String(location.pathname || '/').slice(0, 200) };
+      var ref = String(document.referrer || '');
+      if (ref) {
+        try { if (new URL(ref).hostname !== location.hostname) out.ref = ref.slice(0, 400); } catch (_) {}
+      }
+      var sp = new URLSearchParams(location.search || '');
+      ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) {
+        var v = sp.get(k);
+        if (v) out[k] = String(v).slice(0, 80);
+      });
+      return out;
+    } catch (_) {
+      return null;
+    }
+  }
+  function gromSendView(payload) {
+    try {
+      var headers = { 'Content-Type': 'application/json' };
+      try {
+        var jwt = localStorage.getItem('grom_jwt');
+        if (jwt && jwt !== 'demo-session') headers.Authorization = 'Bearer ' + jwt;
+      } catch (_) {}
+      if (typeof fetch === 'function') {
+        fetch('/api/activity/view', { method: 'POST', headers: headers, body: JSON.stringify(payload), keepalive: true }).catch(function () {});
+      }
+    } catch (_) {}
+  }
+  /* Funnel steps, once per browser session each: wallet → quote (amount entered) → swap. */
+  window.gromTrackFunnel = function (step) {
+    try {
+      step = String(step || '');
+      if (!/^(wallet|quote|swap)$/.test(step)) return;
+      if ((location.hash || '').indexOf('backoffice') >= 0) return;
+      var key = 'grom_funnel_' + step;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+      gromSendView({ page: 'evt:' + step, visitor_id: gromVisitorId() });
+    } catch (_) {}
+  };
+  document.addEventListener('grom:wallet-connected', function () { window.gromTrackFunnel('wallet'); });
+  window.addEventListener('grom:wallet-connected', function () { window.gromTrackFunnel('wallet'); });
+  document.addEventListener('input', function (ev) {
+    var t = ev && ev.target;
+    if (!t || (t.id !== 'gwDsAmt' && t.id !== 'gwDsSimAmt')) return;
+    var v = Number(String(t.value || '').replace(',', '.'));
+    if (v > 0) window.gromTrackFunnel('quote');
+  }, true);
   window.gromTrackPageView = function (page) {
     try {
+      window.__gromViewSent = true;
       page = String(page || 'landing').slice(0, 64);
       if (page === 'backoffice' || page === 'admin') return;
+      var entry = gromEntrySource();
+      if (entry) {
+        entry.page = page;
+        entry.visitor_id = gromVisitorId();
+        gromSendView(entry);
+        return;
+      }
       var body = JSON.stringify({ page: page, visitor_id: gromVisitorId() });
       var headers = { 'Content-Type': 'application/json' };
       try {
@@ -21423,6 +21711,11 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
     if (onBoff) boffStartStatsPoll(); else boffStopStatsPoll();
   });
   if ((location.hash || '').indexOf('backoffice') >= 0) boffStartStatsPoll();
+  /* The boot router picks the first page before this script defines the tracker, so the
+   * first view of every load was never sent (only later in-app moves were). Send it now. */
+  try {
+    if (!window.__gromViewSent) window.gromTrackPageView(document.documentElement.getAttribute('data-grom-route') || 'landing');
+  } catch (_) {}
 })();
 
 /* ===== Wallet/back-office mini buttons ===== */

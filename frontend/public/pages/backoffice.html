@@ -1,36 +1,25 @@
 <div class="breadcrumb"><span>GROM</span><span class="sep">›</span><span class="now">Админка</span></div>
-      <h1 class="page-title">Админ-панель</h1>
-      <p class="page-subtitle">Журнал подключений, входов и сообщений о продуктах. Сообщение клиента само по себе не подтверждает исполнение сделки.</p>
-
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(37,45,58,.45);border:1px solid rgba(136,192,208,.12)">
-        <span style="font-size:12px;font-weight:700;color:var(--silver4)">Период:</span>
-        <input type="date" id="boffDateFrom" class="set-input mono" style="width:auto;height:30px;padding:0 8px;font-size:12px" onchange="boffApplyPeriod()" />
-        <span style="color:var(--silver5)">—</span>
-        <input type="date" id="boffDateTo" class="set-input mono" style="width:auto;height:30px;padding:0 8px;font-size:12px" onchange="boffApplyPeriod()" />
-        <button type="button" class="mini-btn" onclick="boffApplyPeriod()">Применить</button>
-        <button type="button" class="mini-btn" onclick="boffClearPeriod()">Сбросить</button>
-        <span id="boffPeriodHint" style="font-size:11px;color:var(--silver5);margin-left:4px"></span>
+      <div class="gadm-head">
+        <div>
+          <h1 class="page-title">Админ-панель</h1>
+          <p class="page-subtitle">Посещения, кошельки, свопы и здоровье биржи. Сообщение клиента само по себе не подтверждает исполнение сделки.</p>
+        </div>
+        <div class="gadm-online" title="Кошельки с активностью за последние минуты">
+          <span class="gadm-dot" aria-hidden="true"></span>
+          <span class="gadm-online-v mono" id="boffKpiOnline">—</span>
+          <span class="gadm-online-s" id="boffKpiOnlineSub">онлайн</span>
+        </div>
       </div>
 
-      <div class="boff-grid" id="boffKpiGrid">
-        <div class="boff-kpi"><div class="k"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,.7);margin-right:5px;vertical-align:middle"></span>Онлайн</div><div class="v mono" id="boffKpiOnline">—</div><div class="s" id="boffKpiOnlineSub">сейчас на бирже</div></div>
-        <div class="boff-kpi"><div class="k">Посещения</div><div class="v mono" id="boffKpiVisits">—</div><div class="s" id="boffKpiVisitsSub">уник. за 24ч</div></div>
-        <div class="boff-kpi"><div class="k">Новые записи</div><div class="v mono" id="boffKpiReg">—</div><div class="s" id="boffKpiRegSub">сегодня · всего —</div></div>
-        <div class="boff-kpi"><div class="k">Своп</div><div class="v mono" id="boffKpiSwap">—</div><div class="s" id="boffKpiSwapSub">действий за 24ч</div></div>
-        <div class="boff-kpi"><div class="k">Спот</div><div class="v mono" id="boffKpiSpot">—</div><div class="s" id="boffKpiSpotSub">действий за 24ч</div></div>
-        <div class="boff-kpi"><div class="k">Фьючи</div><div class="v mono" id="boffKpiFut">—</div><div class="s" id="boffKpiFutSub">действий за 24ч</div></div>
-        <div class="boff-kpi"><div class="k">Прогнозы</div><div class="v mono" id="boffKpiPredict">—</div><div class="s" id="boffKpiPredictSub">действий за 24ч</div></div>
-        <div class="boff-kpi"><div class="k">Акции</div><div class="v mono" id="boffKpiXstocks">—</div><div class="s" id="boffKpiXstocksSub">действий за 24ч</div></div>
-      </div>
-
-      <div id="boffAuthBanner" hidden style="margin-top:14px;padding:12px 16px;border-radius:10px;background:rgba(245,185,77,.12);border:1px solid rgba(245,185,77,.35);font-size:13px;color:var(--warn)">
-        <div style="font-weight:700;margin-bottom:6px">Вход в админку</div>
-        <div style="margin-bottom:10px;line-height:1.45">
-          WalletConnect с телефона <b>не возвращает подпись</b> в Chrome/Safari.<br>
-          Отсканируйте QR <b>из Trust</b> (не камерой iPhone) или откройте сайт в <b>Trust → Browser</b>.
+      <div id="boffAuthBanner" hidden class="gadm-login">
+        <div class="gadm-login-title">Войдите в админку</div>
+        <div class="gadm-login-lead">Подключите кошелёк <span class="mono">0xCFeF…57B5</span> — админка откроется сама. Кошелёк один раз попросит подтвердить вход подписью, газ не нужен.</div>
+        <div style="margin-bottom:10px;line-height:1.45;font-size:12px;color:var(--silver4)">
+          Если запрос подписи не пришёл на телефон — войдите через <b>QR для Trust</b> (сканируйте из Trust, не камерой iPhone).
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <button class="mini-btn primary" onclick="boffStartDeviceLogin()">QR для Trust</button>
+          <button class="mini-btn primary" onclick="boffAutoSignIn(true)">Войти</button>
+          <button class="mini-btn" onclick="boffStartDeviceLogin()">QR для Trust</button>
           <button class="mini-btn" id="boffDirectSignBtn" onclick="boffDirectInjectedSign()" style="display:none">Подписать (Trust Browser)</button>
           <button class="mini-btn" onclick="boffClaimSession()">Проверить вход</button>
         </div>
@@ -48,7 +37,124 @@
         <div id="boffAuthStatus" style="margin-top:8px;font-size:12px;opacity:.85"></div>
       </div>
 
-      <div class="card" style="margin-top:14px" id="boffHealthCard">
+      <div id="gadmApp" hidden>
+        <div class="gadm-bar">
+          <div class="gadm-periods" role="group" aria-label="Период">
+            <button type="button" class="gadm-chip" data-range="today">Сегодня</button>
+            <button type="button" class="gadm-chip" data-range="7">7 дней</button>
+            <button type="button" class="gadm-chip" data-range="30">30 дней</button>
+            <button type="button" class="gadm-chip" data-range="all">Всё время</button>
+          </div>
+          <div class="gadm-dates">
+            <input type="date" id="boffDateFrom" class="set-input mono" aria-label="С даты" onchange="boffApplyPeriod()" />
+            <span aria-hidden="true">—</span>
+            <input type="date" id="boffDateTo" class="set-input mono" aria-label="По дату" onchange="boffApplyPeriod()" />
+          </div>
+          <span id="boffPeriodHint" class="gadm-hint"></span>
+          <span id="gadmSince" class="gadm-since"></span>
+          <button type="button" class="mini-btn gadm-refresh" id="gadmRefresh">Обновить</button>
+        </div>
+
+        <div class="gadm-tabs" role="tablist" aria-label="Разделы админки">
+          <button type="button" role="tab" class="gadm-tab" data-tab="overview" aria-selected="true">Обзор</button>
+          <button type="button" role="tab" class="gadm-tab" data-tab="traffic" aria-selected="false">Трафик</button>
+          <button type="button" role="tab" class="gadm-tab" data-tab="trades" aria-selected="false">Сделки</button>
+          <button type="button" role="tab" class="gadm-tab" data-tab="wallets" aria-selected="false">Кошельки</button>
+          <button type="button" role="tab" class="gadm-tab" data-tab="health" aria-selected="false">Здоровье</button>
+        </div>
+        <div id="gadmStatus" class="gadm-status" role="status" aria-live="polite"></div>
+
+        <div class="gadm-panel" data-panel="overview" role="tabpanel">
+          <div class="gadm-kpis" id="gadmKpis"></div>
+          <div class="gadm-charts">
+            <div class="card gadm-card"><div class="card-head"><h3>Посетители по дням</h3></div><div class="gadm-chart" id="gadmChartVisitors"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Новые кошельки по дням</h3></div><div class="gadm-chart" id="gadmChartWallets"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Свопы по дням</h3><span class="gadm-legend"><i class="ok"></i>успешные <i class="err"></i>ошибки</span></div><div class="gadm-chart" id="gadmChartSwaps"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Объём свопов по дням, $</h3></div><div class="gadm-chart" id="gadmChartUsd"></div></div>
+          </div>
+          <div class="gadm-cols">
+            <div class="card gadm-card"><div class="card-head"><h3>Воронка</h3></div><div id="gadmFunnel" class="gadm-body"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Продукты</h3></div><div id="gadmProducts" class="gadm-body"></div></div>
+          </div>
+        </div>
+
+        <div class="gadm-panel" data-panel="traffic" role="tabpanel" hidden>
+          <div id="gadmTrafficNote" class="gadm-note"></div>
+          <div class="gadm-cols">
+            <div class="card gadm-card"><div class="card-head"><h3>Откуда приходят</h3></div><div id="gadmSources" class="gadm-body"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Страны</h3></div><div id="gadmCountries" class="gadm-body"></div></div>
+          </div>
+          <div class="gadm-cols">
+            <div class="card gadm-card"><div class="card-head"><h3>Страницы входа</h3></div><div id="gadmLanding" class="gadm-body"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Устройства</h3></div><div id="gadmDevices" class="gadm-body"></div>
+              <div class="card-head gadm-subhead"><h3>Разделы сайта</h3></div><div id="gadmSections" class="gadm-body"></div></div>
+          </div>
+        </div>
+
+        <div class="gadm-panel" data-panel="trades" role="tabpanel" hidden>
+          <div class="gadm-kpis" id="gadmTradeKpis"></div>
+          <div class="gadm-cols">
+            <div class="card gadm-card"><div class="card-head"><h3>Популярные пары</h3></div><div id="gadmPairs" class="gadm-body"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Сети</h3></div><div id="gadmChains" class="gadm-body"></div>
+              <div class="card-head gadm-subhead"><h3>Почему свопы не прошли</h3></div><div id="gadmErrors" class="gadm-body"></div></div>
+          </div>
+          <div class="card" style="margin-top:14px">
+        <div class="card-head">
+          <h3>Лента активности</h3>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <select id="boffFeedFilter" class="set-input mono" style="width:auto;height:30px;padding:0 8px;font-size:12px" onchange="loadBoffFeed()">
+              <option value="">Все действия</option>
+              <option value="auth">Регистрации / входы</option>
+              <option value="swap">Своп</option>
+              <option value="spot">Спот</option>
+              <option value="futures">Фьючи</option>
+              <option value="predict">Прогнозы</option>
+              <option value="xstocks">Акции</option>
+            </select>
+            <button class="mini-btn" onclick="loadBoffFeed()">Обновить</button>
+          </div>
+        </div>
+        <input id="boffFeedSearch" class="set-input boff-monitor-search" type="search" aria-label="Поиск операций" placeholder="Кошелёк, пара, инструмент, хеш или ошибка" oninput="boffSearchActivity('feed')" />
+        <div id="boffFeedStatus" class="boff-list-status" role="status" aria-live="polite"></div>
+        <div id="boffFeedList">
+          <div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div><div></div><div></div></div>
+        </div>
+        <div id="boffFeedMore" hidden style="text-align:center;padding:10px 0 4px">
+          <button type="button" class="mini-btn" onclick="boffFeedShowMore()">Показать ещё</button>
+        </div>
+      </div>
+        </div>
+
+        <div class="gadm-panel" data-panel="wallets" role="tabpanel" hidden>
+          <div class="card" style="margin-top:14px">
+        <div class="card-head">
+          <h3>Записи кошельков <span id="boffUsersCount" class="mono" style="font-size:12px;color:var(--silver5);font-weight:400"></span></h3>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input id="boffUserSearch" class="set-input mono" placeholder="поиск по адресу" style="width:260px;height:30px;padding:0 8px;font-size:12px" oninput="debouncedUserSearch()" />
+            <button class="mini-btn" onclick="loadBoffUsers()">Обновить</button>
+          </div>
+        </div>
+        <details class="boff-help"><summary>Какие кошельки здесь показаны</summary><p>Шаблонные адреса без записи подписанного входа и служебные аккаунты скрыты из списка, ленты и счётчиков. Остальные записи могут быть неподтверждёнными; их количество не равно числу клиентов. SIWE в журнале не устанавливает личность человека.</p></details>
+        <div class="boff-row boff-head gadm-users-head"><div>Кошелёк</div><div>Первая запись</div><div>Последняя активность</div><div>Данные входа</div></div>
+        <div id="boffUsersList">
+          <div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div></div>
+        </div>
+        <div id="boffUsersMore" hidden style="text-align:center;padding:10px 0 4px">
+          <button type="button" class="mini-btn" onclick="boffUsersShowMore()">Показать ещё</button>
+        </div>
+      </div>
+
+          <div id="boffUserDrawer" hidden class="card" style="margin-top:14px;border:1px solid rgba(0,194,255,0.3)">
+        <div class="card-head">
+          <h3>Клиент · <span id="boffUserDrawerId" class="mono" style="color:var(--accent)"></span></h3>
+          <button class="mini-btn" onclick="document.getElementById('boffUserDrawer').hidden = true">Закрыть</button>
+        </div>
+        <div class="card-body" id="boffUserDrawerBody"></div>
+      </div>
+        </div>
+
+        <div class="gadm-panel" data-panel="health" role="tabpanel" hidden>
+          <div class="card" style="margin-top:14px" id="boffHealthCard">
         <div class="card-head">
           <h3>AI pulse · здоровье биржи <span id="boffHealthStamp" class="mono" style="font-size:12px;color:var(--silver5);font-weight:400"></span></h3>
           <button type="button" class="mini-btn" id="boffHealthRecheck" onclick="boffRecheckHealth()">Проверить сейчас</button>
@@ -59,7 +165,7 @@
         <div id="boffHealthGrid"></div>
       </div>
 
-      <div class="card" style="margin-top:14px">
+          <div class="card" style="margin-top:14px">
         <div class="card-head">
           <h3>AI монитор · сообщения и проверки <span id="boffIssuesCount" class="mono" style="font-size:12px;color:var(--silver5);font-weight:400"></span></h3>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -90,55 +196,12 @@
           <button type="button" class="mini-btn" onclick="boffIssuesShowMore()">Показать ещё</button>
         </div>
       </div>
-
-      <div class="card" style="margin-top:14px">
-        <div class="card-head">
-          <h3>Лента активности</h3>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <select id="boffFeedFilter" class="set-input mono" style="width:auto;height:30px;padding:0 8px;font-size:12px" onchange="loadBoffFeed()">
-              <option value="">Все действия</option>
-              <option value="auth">Регистрации / входы</option>
-              <option value="swap">Своп</option>
-              <option value="spot">Спот</option>
-              <option value="futures">Фьючи</option>
-              <option value="predict">Прогнозы</option>
-              <option value="xstocks">Акции</option>
-            </select>
-            <button class="mini-btn" onclick="loadBoffFeed()">Обновить</button>
-          </div>
-        </div>
-        <input id="boffFeedSearch" class="set-input boff-monitor-search" type="search" aria-label="Поиск операций" placeholder="Кошелёк, пара, инструмент, хеш или ошибка" oninput="boffSearchActivity('feed')" />
-        <div id="boffFeedStatus" class="boff-list-status" role="status" aria-live="polite"></div>
-        <div id="boffFeedList">
-          <div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div><div></div><div></div></div>
-        </div>
-        <div id="boffFeedMore" hidden style="text-align:center;padding:10px 0 4px">
-          <button type="button" class="mini-btn" onclick="boffFeedShowMore()">Показать ещё</button>
         </div>
       </div>
 
-      <div class="card" style="margin-top:14px">
-        <div class="card-head">
-          <h3>Записи кошельков <span id="boffUsersCount" class="mono" style="font-size:12px;color:var(--silver5);font-weight:400"></span></h3>
-          <div style="display:flex;gap:6px;align-items:center">
-            <input id="boffUserSearch" class="set-input mono" placeholder="поиск по адресу" style="width:260px;height:30px;padding:0 8px;font-size:12px" oninput="debouncedUserSearch()" />
-            <button class="mini-btn" onclick="loadBoffUsers()">Обновить</button>
-          </div>
-        </div>
-        <details class="boff-help"><summary>Какие кошельки здесь показаны</summary><p>Шаблонные адреса без записи подписанного входа и служебные аккаунты скрыты из списка, ленты и счётчиков. Остальные записи могут быть неподтверждёнными; их количество не равно числу клиентов. SIWE в журнале не устанавливает личность человека.</p></details>
-        <div class="boff-row boff-head"><div>Кошелёк</div><div>Первая запись</div><div>Последняя активность</div><div>Данные входа</div></div>
-        <div id="boffUsersList">
-          <div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div></div>
-        </div>
-        <div id="boffUsersMore" hidden style="text-align:center;padding:10px 0 4px">
-          <button type="button" class="mini-btn" onclick="boffUsersShowMore()">Показать ещё</button>
-        </div>
-      </div>
-
-      <div id="boffUserDrawer" hidden class="card" style="margin-top:14px;border:1px solid rgba(0,194,255,0.3)">
-        <div class="card-head">
-          <h3>Клиент · <span id="boffUserDrawerId" class="mono" style="color:var(--accent)"></span></h3>
-          <button class="mini-btn" onclick="document.getElementById('boffUserDrawer').hidden = true">Закрыть</button>
-        </div>
-        <div class="card-body" id="boffUserDrawerBody"></div>
+      <div hidden aria-hidden="true" class="gadm-legacy">
+        <span id="boffKpiVisits"></span><span id="boffKpiVisitsSub"></span><span id="boffKpiReg"></span><span id="boffKpiRegSub"></span>
+        <span id="boffKpiSwap"></span><span id="boffKpiSwapSub"></span><span id="boffKpiSpot"></span><span id="boffKpiSpotSub"></span>
+        <span id="boffKpiFut"></span><span id="boffKpiFutSub"></span><span id="boffKpiPredict"></span><span id="boffKpiPredictSub"></span>
+        <span id="boffKpiXstocks"></span><span id="boffKpiXstocksSub"></span>
       </div>

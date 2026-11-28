@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 import config from '../config/index.js';
 import { logUserActivity } from './log.js';
 import { classifyIssue } from './classify.js';
+import { cleanPath, refHostOf, countryFromHeader, deviceFromUa } from '../admin/analytics.js';
 import { logSitePageview, normalizeVisitorId } from './views.js';
 import { listWalletTokens } from './wallet-tokens.js';
 
@@ -60,6 +61,13 @@ const viewLimiter = rateLimit({
 const viewSchema = z.object({
   page: z.string().trim().min(1).max(64).optional(),
   visitor_id: z.string().trim().max(64).optional(),
+  /* First view of a browser session (admin «Трафик», 28.11). */
+  entry: z.boolean().optional(),
+  path: z.string().trim().max(300).optional(),
+  ref: z.string().trim().max(500).optional(),
+  utm_source: z.string().trim().max(80).optional(),
+  utm_medium: z.string().trim().max(80).optional(),
+  utm_campaign: z.string().trim().max(120).optional(),
 }).strict();
 
 function tryUserFromAuth(req) {
@@ -139,11 +147,24 @@ export default function createActivityRouter({ requireAuth }) {
       }
       const authed = tryUserFromAuth(req);
       const visitorKey = normalizeVisitorId(body.visitor_id);
+      const source = body.entry && !page.startsWith('evt:')
+        ? {
+          entry: true,
+          path: cleanPath(body.path),
+          refHost: refHostOf(body.ref, String(req.headers.host || 'grom.exchange').split(':')[0]),
+          utmSource: body.utm_source ? body.utm_source.toLowerCase().slice(0, 60) : null,
+          utmMedium: body.utm_medium ? body.utm_medium.toLowerCase().slice(0, 60) : null,
+          utmCampaign: body.utm_campaign ? body.utm_campaign.slice(0, 100) : null,
+          country: countryFromHeader(req.headers['cf-ipcountry']),
+          device: deviceFromUa(req.headers['user-agent']),
+        }
+        : null;
       await logSitePageview({
         visitorKey,
         page,
         userId: authed?.sub || null,
         wallet: authed?.addr || null,
+        source,
       });
       res.json({ ok: true, visitor_id: visitorKey });
     } catch (err) {

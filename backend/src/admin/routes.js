@@ -10,6 +10,8 @@ import { syncHlFillsIntoActivity } from '../activity/hl-fills-sync.js';
 import { healthView, issueDiagnostics } from '../activity/diagnostics.js';
 import { enrichTradeFacts, addActivitySearch } from '../activity/trade-facts.js';
 import { userRecordEvidence, visibleWalletSql } from './user-evidence.js';
+import { adminAnalytics } from './analytics.js';
+import { adminEpoch, clampFrom } from './epoch.js';
 
 const PRODUCT_LABELS = {
   auth: 'Регистрация / вход',
@@ -297,7 +299,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       const offset = Math.max(parseInt(req.query.offset || '0', 10) || 0, 0);
       const search = String(req.query.search || '').trim();
       const status = String(req.query.status || '').trim();
-      const from = parseDateParam(req.query.from);
+      const from = clampFrom(parseDateParam(req.query.from), await adminEpoch());
       const to = parseDateParam(req.query.to, true);
       const params = [];
       const where = [visibleWalletSql('u.wallet_address')];
@@ -441,10 +443,23 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
   });
 
   // ----- Client activity (registrations, bets, swaps, …) -----
+  /* Traffic, swaps, funnel and daily series for the panel (28.11). from/to: YYYY-MM-DD in tz. */
+  r.get('/analytics', async (req, res, next) => {
+    try {
+      res.set('Cache-Control', 'no-store');
+      res.json(await adminAnalytics(query, {
+        from: String(req.query.from || ''),
+        to: String(req.query.to || ''),
+        tz: String(req.query.tz || 'UTC'),
+        epoch: await adminEpoch(),
+      }));
+    } catch (err) { next(err); }
+  });
+
   r.get('/activity/stats', async (req, res, next) => {
     try {
       try { await syncHlFillsIntoActivity(); } catch (_) {}
-      const from = parseDateParam(req.query.from);
+      const from = clampFrom(parseDateParam(req.query.from), await adminEpoch());
       const to = parseDateParam(req.query.to, true);
       const hasRange = !!(from || to);
       const rangeParams = [];
@@ -498,14 +513,15 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
                     COUNT(DISTINCT visitor_key)::int AS visits
                FROM site_pageviews
               WHERE created_at >= COALESCE($1::timestamptz, '-infinity'::timestamptz)
-                AND created_at < COALESCE($2::timestamptz, 'infinity'::timestamptz)`,
+                AND created_at < COALESCE($2::timestamptz, 'infinity'::timestamptz)
+                AND page NOT LIKE 'evt:%'`,
             [from ? from.toISOString() : null, to ? to.toISOString() : null]
           )
           : query(
             `SELECT COUNT(*)::int AS pageviews,
                     COUNT(DISTINCT visitor_key)::int AS visits
                FROM site_pageviews
-              WHERE created_at > NOW() - INTERVAL '24 hours'`
+              WHERE created_at > NOW() - INTERVAL '24 hours' AND page NOT LIKE 'evt:%'`
           )
         ).catch(() => ({ rows: [{ pageviews: 0, visits: 0 }] })),
       ]);
@@ -542,7 +558,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       const offset = Math.max(parseInt(req.query.offset || '0', 10) || 0, 0);
       const product = String(req.query.product || '').trim();
       const tradesOnly = String(req.query.trades_only || '') === '1';
-      const from = parseDateParam(req.query.from);
+      const from = clampFrom(parseDateParam(req.query.from), await adminEpoch());
       const to = parseDateParam(req.query.to, true);
 
       /* Spot/Perp CLOB fills live on Hyperliquid — pull into user_activity so
@@ -684,7 +700,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       const limit = Math.min(parseInt(req.query.limit || '40', 10), 100);
       const offset = Math.max(parseInt(req.query.offset || '0', 10), 0);
       const product = req.query.product ? String(req.query.product) : null;
-      const from = parseDateParam(req.query.from);
+      const from = clampFrom(parseDateParam(req.query.from), await adminEpoch());
       const to = parseDateParam(req.query.to, true);
       const params = [];
       const filters = [`status IN ('error','failed','fail')`, visibleWalletSql('user_activity.wallet_address')];
@@ -711,12 +727,14 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
            LIMIT $${params.length - 1} OFFSET $${params.length}`,
         params
       );
-      const statsParams = product ? [product] : [];
+      const statsParams = [(await adminEpoch())?.toISOString() || null];
+      if (product) statsParams.push(product);
       const { rows: repeats } = await query(
         `SELECT product, action, COUNT(*)::int AS n, MAX(created_at) AS last_at
            FROM user_activity
           WHERE ${visibleWalletSql('user_activity.wallet_address')} AND status IN ('error','failed','fail') AND created_at > NOW() - INTERVAL '24 hours'
-            ${product ? 'AND product = $1' : ''}
+            AND created_at >= COALESCE($1::timestamptz, '-infinity'::timestamptz)
+            ${product ? 'AND product = $2' : ''}
           GROUP BY product, action`, statsParams);
       const events24h = repeats.reduce((sum, group) => sum + group.n, 0);
       const snapshot = getHealthSnapshot?.();
@@ -761,8 +779,9 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
         ),
         query(
           `SELECT created_at, product, action, detail, tx_hash, amount, asset, status
-             FROM user_activity WHERE user_id=$1 ORDER BY created_at DESC LIMIT $2`,
-          [uid, limit]
+             FROM user_activity WHERE user_id=$1 AND created_at >= COALESCE($3::timestamptz, '-infinity'::timestamptz)
+            ORDER BY created_at DESC LIMIT $2`,
+          [uid, limit, (await adminEpoch())?.toISOString() || null]
         ).catch(() => ({ rows: [] })),
       ]);
       if (!userRes.rows[0]) return res.status(404).json({ error: 'not_found' });

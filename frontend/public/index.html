@@ -21259,8 +21259,10 @@ window.boffSearchActivity = function (kind) {
 };
 function boffHealthChipHtml(c) {
   var cached = c.verification === 'cached';
-  var ok = !!c.ok && !cached;
-  var sev = cached ? 'warn' : c.severity || (ok ? 'ok' : 'err');
+  /* 29.11: a cached result inside its re-check window (server sets `fresh`) is green; older cache stays yellow. */
+  var stale = cached && c.fresh !== true;
+  var ok = !!c.ok && !stale && (c.severity || 'ok') === 'ok';
+  var sev = stale ? 'warn' : c.severity || (ok ? 'ok' : 'err');
   var label = ({ db: 'PostgreSQL', redis: 'Redis', prices: 'Цены', hl: 'Hyperliquid', hip3: 'HIP-3', xstocks: 'Акции', eventloop: 'Event-loop', memory: 'Память' })[c.id] || c.id;
   var age = c.observed_at ? Math.max(0, Math.round((Date.now() - new Date(c.observed_at).getTime()) / 1000)) : null;
   return '<div class="boff-health-chip ' + (ok ? 'ok' : sev === 'warn' ? 'warn' : 'err') + '">'
@@ -21360,6 +21362,8 @@ function boffRenderActivity(host, rows, render, emptyText) {
     if (host.children[index] !== el) host.insertBefore(el, host.children[index] || null);
   });
   Array.from(host.children).forEach(function (el) { if (!keep.has(el)) el.remove(); });
+  /* Plain text left by the login / error states («Нужен вход в админку») is not an element — drop it too. */
+  Array.from(host.childNodes).forEach(function (n) { if (n.nodeType === 3 && n.textContent.trim()) n.remove(); });
   if (!rows.length) {
     var empty = document.createElement('div'); empty.className = 'boff-event-card boff-evidence';
     empty.textContent = emptyText; host.appendChild(empty);

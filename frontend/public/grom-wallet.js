@@ -32319,3 +32319,20 @@ window.gromEarnWallet = {
     });
   },
 };
+
+// Packs (owner 29.11) use the same wallet transport: EVM signer for the one-signature USDC
+// payment and the sell-back transfer, the injected Solana wallet for Solana packs.
+window.gromPacksWallet = {
+  evm: gwOcConnectedAddress,
+  sol: () => {
+    try { return gwXstocksSolPayAccount() || window.__gwSolAddr || ''; } catch (_) { return ''; }
+  },
+  provider: gwActiveEvmProvider,
+  switchChain: gwEnsureChain,
+  send: gwProviderSendTx,
+  solProvider: gwSolGetInjected,
+  solConnect: connectPhantomWallet,
+  isReject: (e) => {
+    try { return !!window.GromSwapCore?.isWalletUserRejection?.(e); } catch (_) { return false; }
+  },
+};

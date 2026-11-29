@@ -26,6 +26,7 @@ import createReferralRouter from './referral/routes.js';
 import createDimensionsRouter from './dimensions/routes.js';
 import { startHealthPulse, getHealthSnapshot, requestHealthRecheck, isHealthChecking } from './activity/health-pulse.js';
 import createAiRouter from './ai/routes.js';
+import createGachaRouter from './gacha/routes.js';
 import {
   jupiterEnabled,
   jupiterFeeEnabled,
@@ -216,6 +217,7 @@ async function main() {
   app.use('/api/futures/hl', createHlFuturesRouter());
   app.use('/api/ai', createAiRouter({ requireAuth }));
   app.use('/api/activity', createActivityRouter({ requireAuth }));
+  app.use('/api/gacha', createGachaRouter());
   app.use('/api', createDimensionsRouter({ requireAuth }));
   app.use('/api/admin', createAdminRouter({ requireAuth, getHealthSnapshot, isHealthChecking, requestHealthRecheck: () => requestHealthRecheck({ priceAggregator }) }));
 

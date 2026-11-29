@@ -63,7 +63,16 @@ function categoryKey(c) {
   if (s.startsWith('pokemon')) return 'pokemon';
   if (s.startsWith('onepiece')) return 'onepiece';
   if (s.startsWith('sport')) return 'sports';
-  return s || 'other';
+  if (s.startsWith('watch')) return 'watch';
+  return 'other';
+}
+
+/* Upstream names are sometimes raw ("WATCH 500", "Dragonball 50", "PSA 10 ONLY 500"). */
+export function prettyName(name, code) {
+  let n = String(name || code || '').replace(/\s+/g, ' ').trim();
+  n = n.replace(/\b([A-Z]{3,})\b/g, (w) => (/^(PSA|CGC|BGS|TCG|EV)$/.test(w) ? w : w[0] + w.slice(1).toLowerCase()));
+  n = n.replace(/\bdragonball\b/i, 'Dragon Ball').replace(/\$\s?(\d+)/g, '$1');
+  return n;
 }
 
 export function normMachine(m) {
@@ -81,7 +90,7 @@ export function normMachine(m) {
   const thumb = m.imageNobg || m.thumbnailUrl || m.image || '';
   return {
     code: m.code,
-    name: String(m.name || m.code).trim(),
+    name: prettyName(m.name, m.code),
     category: categoryKey(m.menuCategory),
     categoryLabel: String(m.menuCategory || '').trim(),
     order: Number(m.menuOrder) || 999,
@@ -99,8 +108,10 @@ export function normMachine(m) {
   };
 }
 
-function machineAllowed(m) {
-  return m && m.public === true && !m.isPartner && !m.owner && PACK_CODE.test(String(m.code || ''))
+export function machineAllowed(m) {
+  /* Public machines only. Adopted machines (with an owner) are public too and are paid to the same
+     pinned Collector Crypt address, so every purchase still passes the same checks. */
+  return m && m.public === true && !m.isPartner && PACK_CODE.test(String(m.code || ''))
     && Number(m.price) > 0 && Number(m.price) <= 10000;
 }
 
@@ -119,9 +130,11 @@ async function catalog() {
       .filter((p) => p.stock !== 0)
       .map((p) => ({ ...p, open: running && !closed.has(p.code) }))
       .sort((a, b) => a.order - b.order || a.price - b.price);
-    const tops = await Promise.race([
-      pool(packs, 4, (p) => topCards(p.code)),
-      new Promise((res) => setTimeout(() => res(null), 4000)),
+    /* Top cards load in the background; whatever is ready after 4 s goes out now, the rest on the next refresh. */
+    const tops = new Array(packs.length);
+    await Promise.race([
+      pool(packs, 6, (p) => topCards(p.code), tops),
+      new Promise((res) => setTimeout(res, 4000)),
     ]);
     packs.forEach((p, k) => {
       const t = tops && tops[k] && tops[k][0];
@@ -205,8 +218,8 @@ async function topCards(code) {
 }
 
 /** Run fn over items with at most `n` requests in flight. */
-async function pool(items, n, fn) {
-  const out = new Array(items.length);
+async function pool(items, n, fn, into) {
+  const out = into || new Array(items.length);
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
     while (i < items.length) { const k = i++; try { out[k] = await fn(items[k]); } catch (_) { out[k] = null; } }

@@ -259,3 +259,19 @@ test('prices, pins and catalog rows', () => {
   assert.match(row.img, /_next\/image\?url=%2Fpokemon_50\.png&w=640/);
   assert.equal(row.ranges.common.from, 30);
 });
+
+test('catalog: adopted public machines are listed, partner and hidden ones are not; watch category; tidy names', async () => {
+  const { machineAllowed, prettyName } = await import('../src/gacha/routes.js');
+  const base = { public: true, isPartner: false, code: 'pokemon_100', price: 100 };
+  assert.equal(machineAllowed({ ...base }), true);
+  assert.equal(machineAllowed({ ...base, owner: 'By8ZMDk9pt3sY2vuKiwcYhzr' }), true);
+  assert.equal(machineAllowed({ ...base, public: null }), false);
+  assert.equal(machineAllowed({ ...base, isPartner: true }), false);
+  assert.equal(machineAllowed({ ...base, code: 'Bad Code!' }), false);
+  assert.equal(machineAllowed({ ...base, price: 0 }), false);
+  assert.equal(normMachine({ code: 'ewatch_500', name: 'WATCH 500', menuCategory: 'Watch', price: 500 }).category, 'watch');
+  assert.equal(normMachine({ code: 'lorcana_50', name: 'Lorcana 50', menuCategory: 'Others', price: 50 }).category, 'other');
+  assert.equal(prettyName('WATCH 500'), 'Watch 500');
+  assert.equal(prettyName('Dragonball 50'), 'Dragon Ball 50');
+  assert.equal(prettyName('PSA 10 ONLY 500'), 'PSA 10 Only 500');
+});

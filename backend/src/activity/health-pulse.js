@@ -113,6 +113,16 @@ function hlResponseEvidence(response) {
   return { verification: 'live', observed_at: new Date(Date.now()).toISOString() };
 }
 
+/* Owner 29.11: a cached result is shown green while the last real observation is inside the
+ * probe's own re-check window (it is not re-asked sooner on purpose — shared HL rate limit).
+ * `fresh` only colours the admin card; cached results still never clear a failure streak. */
+const FRESH_MS = { hl: 5 * 60_000, hip3: 8 * 60_000, xstocks: 15 * 60_000 };
+function isFresh(id, observedAt) {
+  const at = Date.parse(observedAt || '');
+  if (!Number.isFinite(at) || at > Date.now()) return false;
+  return Date.now() - at <= FRESH_MS[id];
+}
+
 let lastHlOk = null; // { at, n, ms }
 
 async function probeHyperliquid(force = false) {
@@ -127,7 +137,7 @@ async function probeHyperliquid(force = false) {
       ok: true,
       severity: 'ok',
       message: `HL ok (кэш ${Math.round((Date.now() - lastHlOk.at) / 1000)}с) · ${lastHlOk.n} mids`,
-      ms: lastHlOk.ms, verification: 'cached', observed_at: new Date(lastHlOk.at).toISOString(),
+      ms: lastHlOk.ms, verification: 'cached', observed_at: new Date(lastHlOk.at).toISOString(), fresh: true,
       product: 'futures',
     };
   }
@@ -193,7 +203,7 @@ async function probeHyperliquid(force = false) {
 
   if (r.value.verification === 'cached') {
     return { id: 'hl', ok: true, severity: 'ok', product: 'futures', ms: r.ms,
-      ...r.value, message: `HL доступен · кэш прокси · ${r.value.n} mids` };
+      ...r.value, fresh: isFresh('hl', r.value.observed_at), message: `HL доступен · кэш прокси · ${r.value.n} mids` };
   }
   lastHlOk = { at: Date.now(), n: r.value.n, ms: r.ms };
   if (r.ms > 3000) {
@@ -212,7 +222,7 @@ async function probeHip3(force = false) {
       ok: true,
       severity: 'ok',
       message: `HIP-3 ok (кэш) · ${lastHipOk.n} xyz`,
-      ms: lastHipOk.ms, verification: 'cached', observed_at: new Date(lastHipOk.at).toISOString(),
+      ms: lastHipOk.ms, verification: 'cached', observed_at: new Date(lastHipOk.at).toISOString(), fresh: true,
       product: 'markets',
     };
   }
@@ -252,7 +262,7 @@ async function probeHip3(force = false) {
   }
   if (r.value.verification === 'cached') {
     return { id: 'hip3', ok: true, severity: 'ok', product: 'markets', ms: r.ms,
-      ...r.value, message: `HIP-3 доступен · кэш прокси · ${r.value.n} xyz` };
+      ...r.value, fresh: isFresh('hip3', r.value.observed_at), message: `HIP-3 доступен · кэш прокси · ${r.value.n} xyz` };
   }
   lastHipOk = { at: Date.now(), n: r.value.n, ms: r.ms };
   return {
@@ -269,7 +279,7 @@ async function probeXstocks(force = false) {
     return {
       id: 'xstocks', ok: true, severity: 'ok', product: 'xstocks',
       message: `xStocks ok (кэш) · ${lastXstocksOk.n}`,
-      ms: lastXstocksOk.ms, verification: 'cached', observed_at: new Date(lastXstocksOk.at).toISOString(),
+      ms: lastXstocksOk.ms, verification: 'cached', observed_at: new Date(lastXstocksOk.at).toISOString(), fresh: true,
     };
   }
   const localUrl = `http://127.0.0.1:${Number(process.env.PORT || process.env.GROM_BACKEND_PORT || 4000)}/api/market/xstocks`;
@@ -283,7 +293,10 @@ async function probeXstocks(force = false) {
     if (!sample.solMint && !(sample.addrs && Object.keys(sample.addrs).length)) {
       throw new Error('xstocks items missing routes (Soon stuck)');
     }
-    return { n, cached: res.data?.cached === true };
+    // updatedAt = last successful load from the catalog source (not a metrics refresh).
+    const at = Date.parse(res.data?.updatedAt || '');
+    const updatedAt = Number.isFinite(at) && at > 0 && at <= Date.now() ? new Date(at).toISOString() : null;
+    return { n, cached: res.data?.cached === true, updatedAt };
   });
   if (!r.ok) {
     return {
@@ -293,9 +306,19 @@ async function probeXstocks(force = false) {
     };
   }
   if (r.value.cached) {
+    const updatedAt = r.value.updatedAt;
+    if (!updatedAt) {
+      return { id: 'xstocks', ok: true, severity: 'ok', product: 'xstocks', ms: r.ms,
+        verification: 'cached', observed_at: null, fresh: false,
+        message: `Каталог акций доступен из кэша · ${r.value.n} tickers · свежесть источника не подтверждена` };
+    }
+    const fresh = isFresh('xstocks', updatedAt);
+    const mins = Math.round((Date.now() - Date.parse(updatedAt)) / 60_000);
     return { id: 'xstocks', ok: true, severity: 'ok', product: 'xstocks', ms: r.ms,
-      verification: 'cached', observed_at: null,
-      message: `Каталог акций доступен из кэша · ${r.value.n} tickers · свежесть источника не подтверждена` };
+      verification: 'cached', observed_at: updatedAt, fresh,
+      message: fresh
+        ? `xStocks ok · каталог из источника ${mins} мин назад · ${r.value.n}`
+        : `Каталог акций из кэша · ${r.value.n} · источник не обновлялся ${mins} мин` };
   }
   lastXstocksOk = { at: Date.now(), n: r.value.n, ms: r.ms };
   return {

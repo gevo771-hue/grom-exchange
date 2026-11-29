@@ -30,7 +30,7 @@
   var ICON_KEY = { solana: 'solana', base: 'base', arbitrum: 'arbitrum', robinhood: 'robinhood', 'base-sepolia': 'base' };
   var OTHER_CHAINS = ['ethereum', 'bsc', 'polygon', 'optimism', 'avalanche', 'tron'];
   var RAR = ['common', 'uncommon', 'rare', 'epic'];
-  var CATS = ['all', 'pokemon', 'onepiece', 'sports', 'other'];
+  var CATS = ['all', 'pokemon', 'onepiece', 'sports', 'watch', 'other'];
   var SHARE_URL = 'https://grom.exchange/swap#packs';
 
   /* Original category glyphs (no brand marks). */
@@ -40,11 +40,13 @@
     onepiece: '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="4.6"/><circle cx="10" cy="10" r="1.4" fill="currentColor"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4M4 4l2.8 2.8M13.2 13.2 16 16M16 4l-2.8 2.8M6.8 13.2 4 16" stroke-linecap="round"/></svg>',
     sports: '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.6"/><path d="M2.6 8.2c3.2.9 5.4 3.4 6.2 9.3M17.4 11.8c-3.2-.9-5.4-3.4-6.2-9.3M5 4.4c3.6 2 6.6 6 10 11.2"/></svg>',
     other: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.2 5.1 5.5.5-4.2 3.6 1.3 5.4L10 13.6l-4.8 2.8 1.3-5.4L2.3 7.4l5.5-.5z"/></svg>',
+    watch: '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 4.2 7.6 1.5h4.8l.6 2.7M7 15.8l.6 2.7h4.8l.6-2.7"/><circle cx="10" cy="10" r="5.6"/><path d="M10 7.2V10l1.8 1.3"/></svg>',
   };
   var BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 1.5 4.8 13.1h6l-1.6 9.4 9.6-12.6h-6.1z"/></svg>';
 
   var I18N = {
     en: {
+      st1_p: 'The card lands in your wallet as an NFT. Keep it, or sell it back for {bb} within 3 days.', st2_eb: 'Top prize', st2_h: 'Up to {v} in one pack', st3_h: 'Pulled right now', st3_p: 'Latest card: {name} — {v}.', ib_short: 'Buyback {v}%', ib_h: 'Instant buyback', ib_p: 'Sell any pull back for {tok} within 3 days', cat_watch: 'Watches',
       hero_t1: 'Gacha: real cards in every pack', hero_t2: 'A {v} top prize is waiting in a machine', hero_s2: 'It sits in {pack}. Anyone can open that pack — for {p}.', hero_t3: 'Pay from any network', hero_s3: 'USDC on Base, Arbitrum and Solana, USDG on Robinhood Chain — or any coin through a GROM swap.', hb_open: 'Open a pack', hb_demo: 'Try for free', hb_pick: 'Choose a pack',
       sub_short: 'Real graded cards in every pack. Don’t like your pull? Sell it back for {bb} within 72 hours.',
       sub: 'Open packs with real collectible cards kept in a vault. The card lands in your wallet as an NFT — keep it, or sell it back within 72 hours for {bb} of its value.',
@@ -96,6 +98,7 @@
       fine2: 'Packs, card storage and buyback are run by Collector Crypt. GROM is an independent interface and never holds your funds. Card values and EV are the partner’s estimates, not a guaranteed sale price. Packs may be unavailable in your country.',
     },
     ru: {
+      st1_p: 'Карта приходит в кошелёк как NFT. Оставьте её или продайте обратно за {bb} в течение 3 дней.', st2_eb: 'Главный приз', st2_h: 'До {v} в одном паке', st3_h: 'Вытягивают прямо сейчас', st3_p: 'Последняя карта: {name} — {v}.', ib_short: 'Выкуп {v}%', ib_h: 'Мгновенный выкуп', ib_p: 'Продайте любую карту обратно за {tok} в течение 3 дней', cat_watch: 'Часы',
       hero_t1: 'Gacha: настоящие карты в каждом паке', hero_t2: 'В автомате ждёт главный приз за {v}', hero_s2: 'Он лежит в {pack}. Открыть этот пак может любой — за {p}.', hero_t3: 'Платите из любой сети', hero_s3: 'USDC в Base, Arbitrum и Solana, USDG в Robinhood Chain — или любая монета через обмен GROM.', hb_open: 'Открыть пак', hb_demo: 'Попробовать бесплатно', hb_pick: 'Выбрать пак',
       sub_short: 'Настоящие карты в каждом паке. Не понравилась — продайте обратно за {bb} в течение 72 часов.',
       sub: 'Открывайте паки с настоящими коллекционными картами из хранилища. Карта сразу приходит в ваш кошелёк как NFT: оставьте её или продайте обратно за {bb} оценки в течение 72 часов.',
@@ -147,6 +150,7 @@
       fine2: 'Паки, хранение карт и выкуп обеспечивает Collector Crypt. GROM — независимый интерфейс и не хранит ваши средства. Оценки карт и EV — оценки партнёра, а не гарантированная цена продажи. Паки могут быть недоступны в вашей стране.',
     },
     es: {
+      st1_p: 'La carta llega a tu wallet como NFT. Quédatela o véndela de vuelta por el {bb} en 3 días.', st2_eb: 'Premio mayor', st2_h: 'Hasta {v} en un sobre', st3_h: 'Saliendo ahora mismo', st3_p: 'Última carta: {name} — {v}.', ib_short: 'Recompra {v}%', ib_h: 'Recompra instantánea', ib_p: 'Vende cualquier carta de vuelta por {tok} en 3 días', cat_watch: 'Relojes',
       hero_t1: 'Gacha: cartas reales en cada sobre', hero_t2: 'Un premio mayor de {v} espera en una máquina', hero_s2: 'Está en {pack}. Cualquiera puede abrir ese sobre por {p}.', hero_t3: 'Paga desde cualquier red', hero_s3: 'USDC en Base, Arbitrum y Solana, USDG en Robinhood Chain, o cualquier moneda con un swap de GROM.', hb_open: 'Abrir un sobre', hb_demo: 'Probar gratis', hb_pick: 'Elegir sobre',
       sub_short: 'Cartas reales en cada sobre. ¿No te gusta? Véndela de vuelta por el {bb} en 72 horas.',
       sub: 'Abre sobres con cartas coleccionables reales guardadas en una bóveda. La carta llega a tu wallet como NFT: quédatela o véndela de vuelta por el {bb} de su valor en 72 horas.',
@@ -198,6 +202,7 @@
       fine2: 'Los sobres, la custodia y la recompra los gestiona Collector Crypt. GROM es una interfaz independiente y nunca custodia tus fondos. Los valores y el EV son estimaciones del socio, no un precio de venta garantizado. Puede no estar disponible en tu país.',
     },
     tr: {
+      st1_p: 'Kart cüzdanına NFT olarak gelir. Sakla ya da 3 gün içinde {bb} karşılığında geri sat.', st2_eb: 'Büyük ödül', st2_h: 'Tek pakette {v}’a kadar', st3_h: 'Şu anda çıkanlar', st3_p: 'Son kart: {name} — {v}.', ib_short: 'Geri alım %{v}', ib_h: 'Anında geri alım', ib_p: 'Çıkan her kartı 3 gün içinde {tok} karşılığında geri sat', cat_watch: 'Saatler',
       hero_t1: 'Gacha: her pakette gerçek kartlar', hero_t2: 'Bir makinede {v} değerinde büyük ödül bekliyor', hero_s2: '{pack} içinde. O paketi herkes {p} karşılığında açabilir.', hero_t3: 'Her ağdan öde', hero_s3: 'Base, Arbitrum ve Solana’da USDC, Robinhood Chain’de USDG — ya da GROM takasıyla herhangi bir coin.', hb_open: 'Paket aç', hb_demo: 'Ücretsiz dene', hb_pick: 'Paket seç',
       sub_short: 'Her pakette gerçek kartlar. Beğenmedin mi? 72 saat içinde {bb} karşılığında geri sat.',
       sub: 'Kasada saklanan gerçek koleksiyon kartlarıyla paket aç. Kart cüzdanına NFT olarak gelir — sakla ya da 72 saat içinde değerinin {bb} karşılığında geri sat.',
@@ -249,6 +254,7 @@
       fine2: 'Paketler, kart saklama ve geri alım Collector Crypt tarafından yürütülür. GROM bağımsız bir arayüzdür ve fonlarını asla tutmaz. Kart değerleri ve EV ortağın tahminidir, garanti satış fiyatı değildir. Ülkende kullanılamayabilir.',
     },
     zh: {
+      st1_p: '卡片以 NFT 形式发到你的钱包。可以保留，也可以在 3 天内按 {bb} 卖回。', st2_eb: '头奖', st2_h: '一包最高 {v}', st3_h: '正在开出', st3_p: '最新一张：{name} — {v}。', ib_short: '回购 {v}%', ib_h: '即时回购', ib_p: '3 天内可将任意卡片卖回换成 {tok}', cat_watch: '名表',
       hero_t1: 'Gacha：每包都是真实卡片', hero_t2: '机器里有价值 {v} 的头奖在等你', hero_s2: '它在 {pack} 中。任何人都能以 {p} 开这个包。', hero_t3: '任意网络支付', hero_s3: 'Base、Arbitrum 和 Solana 上的 USDC，Robinhood Chain 上的 USDG——或通过 GROM 兑换任意币。', hb_open: '开一包', hb_demo: '免费试开', hb_pick: '选择卡包',
       sub_short: '每包都是真实评级卡。不喜欢？72 小时内按 {bb} 卖回。',
       sub: '开启装有真实收藏卡的卡包，卡片保存在保管库中。卡片以 NFT 形式直接发到你的钱包——可以保留，也可以在 72 小时内按估值的 {bb} 卖回。',
@@ -300,6 +306,7 @@
       fine2: '卡包、卡片保管和回购由 Collector Crypt 运营。GROM 是独立界面，从不托管你的资金。卡片估值和 EV 为合作方的估计，并非保证售价。你所在的国家可能无法使用。',
     },
     ar: {
+      st1_p: 'تصل البطاقة إلى محفظتك كـ NFT. احتفظ بها أو بِعها مجددًا مقابل {bb} خلال 3 أيام.', st2_eb: 'الجائزة الكبرى', st2_h: 'حتى {v} في حزمة واحدة', st3_h: 'تُسحب الآن', st3_p: 'آخر بطاقة: {name} — {v}.', ib_short: 'إعادة شراء {v}%', ib_h: 'إعادة شراء فورية', ib_p: 'بِع أي بطاقة مجددًا مقابل {tok} خلال 3 أيام', cat_watch: 'ساعات',
       hero_t1: 'Gacha: بطاقات حقيقية في كل حزمة', hero_t2: 'جائزة كبرى بقيمة {v} تنتظر في آلة', hero_s2: 'إنها في {pack}. يمكن لأي شخص فتح هذه الحزمة مقابل {p}.', hero_t3: 'ادفع من أي شبكة', hero_s3: 'USDC على Base وArbitrum وSolana، وUSDG على Robinhood Chain — أو أي عملة عبر مبادلة GROM.', hb_open: 'افتح حزمة', hb_demo: 'جرّب مجانًا', hb_pick: 'اختر حزمة',
       sub_short: 'بطاقات حقيقية في كل حزمة. لم تعجبك؟ بِعها مجددًا مقابل {bb} خلال 72 ساعة.',
       sub: 'افتح حزمًا تحتوي على بطاقات مقتنيات حقيقية محفوظة في خزنة. تصل البطاقة إلى محفظتك كـ NFT — احتفظ بها أو بِعها مجددًا مقابل {bb} من قيمتها خلال 72 ساعة.',
@@ -351,6 +358,7 @@
       fine2: 'تدير Collector Crypt الحزم وحفظ البطاقات وإعادة الشراء. GROM واجهة مستقلة ولا تحتفظ بأموالك أبدًا. قيم البطاقات وEV تقديرات من الشريك وليست سعر بيع مضمونًا. قد لا تتوفر الخدمة في بلدك.',
     },
     hi: {
+      st1_p: 'कार्ड आपके वॉलेट में NFT के रूप में आता है। इसे रखें, या 3 दिनों में {bb} पर वापस बेचें।', st2_eb: 'सबसे बड़ा इनाम', st2_h: 'एक पैक में {v} तक', st3_h: 'अभी निकल रहे हैं', st3_p: 'आख़िरी कार्ड: {name} — {v}।', ib_short: 'बायबैक {v}%', ib_h: 'तुरंत बायबैक', ib_p: 'कोई भी कार्ड 3 दिनों में {tok} में वापस बेचें', cat_watch: 'घड़ियाँ',
       hero_t1: 'Gacha: हर पैक में असली कार्ड', hero_t2: 'एक मशीन में {v} का सबसे बड़ा इनाम इंतज़ार कर रहा है', hero_s2: 'यह {pack} में है। कोई भी इस पैक को {p} में खोल सकता है।', hero_t3: 'किसी भी नेटवर्क से भुगतान करें', hero_s3: 'Base, Arbitrum और Solana पर USDC, Robinhood Chain पर USDG — या GROM स्वैप से कोई भी कॉइन।', hb_open: 'पैक खोलें', hb_demo: 'मुफ़्त में आज़माएँ', hb_pick: 'पैक चुनें',
       sub_short: 'हर पैक में असली कार्ड। पसंद नहीं आया? 72 घंटे में {bb} पर वापस बेचें।',
       sub: 'तिजोरी में रखे असली कलेक्टिबल कार्ड वाले पैक खोलें। कार्ड सीधे आपके वॉलेट में NFT के रूप में आता है — इसे रखें, या 72 घंटे में इसकी क़ीमत के {bb} पर वापस बेचें।',
@@ -524,9 +532,10 @@
   var TIER_WORDS = [
     ['starter', 'copper'], ['elite', 'frost'], ['bronze', 'bronze'], ['legendary', 'gold'], ['hyper', 'ruby'], ['grail', 'platinum'],
     ['mythic', 'mythic'], ['celestial', 'prism'], ['ocean', 'sapphire'], ['crew', 'ruby'], ['emperor', 'onyx'], ['anime', 'sakura'],
-    ['basketball', 'ember'], ['baseball', 'sapphire'], ['football', 'bronze'], ['soccer', 'emerald'], ['sports', 'onyx'],
+    ['basketball', 'ember'], ['baseball', 'sapphire'], ['football', 'bronze'], ['soccer', 'emerald'], ['all-star', 'ruby'], ['sports', 'onyx'],
   ];
   function tierFor(p) {
+    if (seriesOf(p)) return tierOf(p.price);
     var n = lc(p.name);
     for (var i = 0; i < TIER_WORDS.length; i++) if (n.indexOf(TIER_WORDS[i][0]) >= 0) return TIER_WORDS[i][1];
     return tierOf(p.price);
@@ -540,16 +549,25 @@
     + '<circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.2" transform="translate(-1 -1)"/>'
     + '<path d="M50 9a41 41 0 0 1 0 82a26 41 0 0 0 0-82z" fill="rgba(0,0,0,.22)"/><path d="M50 9a41 41 0 0 0 0 82a26 41 0 0 1 0-82z" fill="rgba(255,255,255,.10)"/>'
     + '<path d="M56 18 33 54h14l-5 28 25-38H52z" fill="rgba(10,14,22,.86)"/><path d="M56 18 33 54h14l-5 28" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1"/></svg>';
-  var CAT_LABEL = { pokemon: 'Pokémon', onepiece: 'One Piece', sports: 'Sports', other: 'Anime' };
+  var CAT_LABEL = { pokemon: 'Pokémon', onepiece: 'One Piece', sports: 'Sports', watch: 'Watches', other: 'Anime' };
+  /* Series with several machines at different prices: the series name goes on the foil, the metal follows the price. */
+  var SERIES = [['lorcana', 'Lorcana'], ['riftbound', 'Riftbound'], ['dragon ball', 'Dragon Ball'], ['watch', 'Watch'], ['psa 10', 'PSA 10'],
+    ['basketball', 'Basketball'], ['baseball', 'Baseball'], ['football', 'Football'], ['soccer', 'Soccer']];
+  function seriesOf(p) {
+    var n = lc(p.name);
+    for (var i = 0; i < SERIES.length; i++) if (n.indexOf(SERIES[i][0]) >= 0) return SERIES[i][1];
+    return '';
+  }
   function foilHtml(p, extra) {
     var tier = tierFor(p);
-    var nm = shortName(p);
+    var ser = seriesOf(p);
+    var nm = ser ? (ser === 'PSA 10' ? 'PSA 10' : ser) : shortName(p);
     var sz = nm.length <= 7 ? '' : nm.length <= 10 ? ' n-md' : ' n-sm';
     return '<div class="gp-foil t-' + tier + sz + ' gp-tilt' + (extra || '') + '" aria-hidden="true"><div class="gp-foil-in">'
       + '<i class="gp-crimp top"></i><i class="gp-crimp bot"></i>'
       + '<div class="gp-emb">' + EMBLEM + '</div>'
       + '<div class="gp-foil-brand">' + BOLT + 'GROM</div>'
-      + '<div class="gp-foil-cat">' + esc(CAT_LABEL[catOf(p)] || '') + '</div>'
+      + '<div class="gp-foil-cat">' + esc(ser ? (ser === 'PSA 10' ? 'Pokémon' : CAT_LABEL[catOf(p)] === 'Anime' ? 'TCG' : CAT_LABEL[catOf(p)] || '') + ' · ' + p.price + '$' : (CAT_LABEL[catOf(p)] || '')) + '</div>'
       + '<div class="gp-foil-name">' + esc(nm) + '</div>'
       + '<i class="gp-sheen"></i><i class="gp-holo"></i></div></div>';
   }
@@ -608,69 +626,116 @@
   }
   var ARROW = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M6 14 14 6M7 6h7v7"/></svg>';
   function big(url) { return String(url || '').replace('w=256', 'w=640'); }
-  function heroSlides() {
-    var packs = (S.packs || []).filter(function (p) { return p.open && p.topHitImage; });
+  /* ---------- banner: four "live stories", same size and style as the Main page banner ---------- */
+  var STORY_MS = 6500;
+  var ARR = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg>';
+  function storyBtns(primary, ghost) {
+    return '<div class="gp-sto-btns">' + primary + (ghost || '') + '</div>';
+  }
+  function cleanCard(name) {
+    return String(name || '').replace(/^\d{4}\s+#?\S+\s+/, '').replace(/\s+(PSA|CGC|BGS|Beckett)\b.*$/i, '').trim() || String(name || '');
+  }
+  function storyList() {
+    var packs = (S.packs || []).filter(function (p) { return p.open; });
     if (!packs.length) return [];
-    var byTop = packs.slice().sort(function (a, b) { return (b.topHit || 0) - (a.topHit || 0); });
     var sel = packBy(S.spot) || packs[0];
-    var hit = byTop[0];
-    var slab = function (p, cls) { return '<div class="gp-col ' + cls + ' gp-tilt"><img src="' + esc(big(p.topHitImage)) + '" data-raw="' + esc(p.topHitImageRaw || '') + '" alt="" decoding="async"></div>'; };
-    var orbit = S.nets.map(function (n, i) { return '<img class="gp-orb" style="--i:' + i + ';--n:' + (S.nets.length + OTHER_CHAINS.length) + '" src="' + esc(chainIcon(n.key)) + '" alt="">'; }).join('')
-      + OTHER_CHAINS.map(function (k, i) { return '<img class="gp-orb" style="--i:' + (S.nets.length + i) + ';--n:' + (S.nets.length + OTHER_CHAINS.length) + '" src="' + esc(chainIcon(k)) + '" alt="">'; }).join('');
-    return [
-      { t: t('hero_t1'), s: t('sub', { bb: bbRange() }), btns: '', artCls: ' has-card',
-        art: '<div class="gp-glow-bars"></div>' + heroCard(sel) },
-      { t: t('hero_t2', { v: usd(hit.topHit) }), s: t('hero_s2', { pack: hit.name, p: usd(hit.price) }),
-        btns: '<button type="button" class="gp-hbtn dark" data-act="pack" data-code="' + esc(hit.code) + '">' + esc(t('open_for', { p: usd(hit.price) })) + ARROW + '</button><button type="button" class="gp-hbtn light" data-act="demo" data-code="' + esc(hit.code) + '">' + esc(t('hb_demo')) + '</button>',
-        art: '<div class="gp-glow-bars gold"></div>' + slab(hit, 'solo') },
-      { t: t('hero_t3'), s: t('hero_s3'),
-        btns: '<button type="button" class="gp-hbtn dark" data-act="to-grid">' + esc(t('hb_pick')) + ARROW + '</button>',
-        art: '<div class="gp-glow-bars cool"></div><div class="gp-orbit">' + orbit + '<div class="gp-orbit-core">' + foilHtml(sel) + '</div></div>' },
-    ];
+    var picks = spotlight();
+    var stories = [];
+    /* 1 — the pack card (price pills switch packs right in the banner) */
+    var pills = picks.length > 1 ? '<div class="gp-sto-pills" role="group" aria-label="' + esc(t('hb_pick')) + '">' + picks.map(function (p) {
+      return '<button type="button" class="num" data-act="pick" data-code="' + esc(p.code) + '" aria-pressed="' + (p === sel) + '">' + esc(usd(p.price)) + '</button>';
+    }).join('') + '</div>' : '';
+    stories.push({
+      eb: '<span class="gp-sto-dot"></span>Gacha',
+      h: t('hero_t1'), p: t('st1_p', { bb: bbRange() }),
+      btns: storyBtns('<button type="button" class="gp-sto-cta" data-act="pack" data-code="' + esc(sel.code) + '">' + esc(t('open_for', { p: usd(sel.price) })) + ARR + '</button>',
+        '<button type="button" class="gp-sto-ghost" data-act="demo" data-code="' + esc(sel.code) + '">' + esc(t('hb_demo')) + '</button>'),
+      art: '<div class="gp-sto-card"><button type="button" class="gp-sto-card-foil" data-act="pack" data-code="' + esc(sel.code) + '" aria-label="' + esc(sel.name) + '">' + foilHtml(sel) + '</button>'
+        + '<div class="gp-sto-card-b"><div class="gp-sto-card-cat">' + (ICONS[catOf(sel)] || '') + esc(t('cat_' + catOf(sel))) + '</div>'
+        + '<div class="gp-sto-card-n">' + esc(sel.name) + '</div>'
+        + '<div class="gp-sto-card-p num">' + esc(usd(sel.price)) + '</div>'
+        + '<div class="gp-sto-chips"><span class="num gp-ev">EV ' + evPct(sel) + '%</span>' + (sel.topHit ? '<span class="num gp-gold">' + esc(t('top_hit')) + ' ' + esc(usd(sel.topHit, true)) + '</span>' : '') + '<span class="num">' + esc(t('ib_short', { v: sel.buyback })) + '</span></div>'
+        + pills + '</div></div>',
+    });
+    /* 2 — the most valuable item sitting in a machine right now */
+    var byTop = packs.filter(function (p) { return p.topHit && p.topHitImage; }).sort(function (a, b) { return b.topHit - a.topHit; });
+    if (byTop.length) {
+      var hit = byTop[0];
+      var fan = byTop.slice(0, 3);
+      var slabs = [fan[1], fan[0], fan[2]].filter(Boolean).map(function (p, k) {
+        var pos = fan.length === 1 ? 'mid' : ['l', 'mid', 'r'][k];
+        return '<div class="gp-sto-slab s-' + pos + '"><img src="' + esc(big(p.topHitImage)) + '" data-raw="' + esc(p.topHitImageRaw || '') + '" alt="" decoding="async"><span class="num">' + esc(usd(p.topHit, true)) + '</span></div>';
+      }).join('');
+      stories.push({
+        eb: esc(t('st2_eb')),
+        h: t('st2_h', { v: usd(hit.topHit) }), p: t('hero_s2', { pack: hit.name, p: usd(hit.price) }),
+        btns: storyBtns('<button type="button" class="gp-sto-cta" data-act="pack" data-code="' + esc(hit.code) + '">' + esc(t('open_for', { p: usd(hit.price) })) + ARR + '</button>',
+          '<button type="button" class="gp-sto-ghost" data-act="to-grid">' + esc(t('back')) + '</button>'),
+        art: '<div class="gp-sto-fan">' + slabs + '</div>',
+      });
+    }
+    /* 3 — what people are pulling right now */
+    var feed = (S.feed || []).filter(function (w) { return w.image; }).slice(0, 4);
+    if (feed.length) {
+      var last = feed[0];
+      var rows = feed.map(function (w) {
+        var pk = packBy(w.pack); var m = pk ? mult(w.value, pk.price) : '';
+        return '<div class="gp-sto-row r-' + esc(w.rarity) + '"><img src="' + esc(w.image) + '" data-raw="' + esc(w.imageRaw || '') + '" alt="" loading="lazy"><div class="gp-sto-row-t"><b>' + esc(cleanCard(w.name)) + '</b><span>' + esc(ago(w.at)) + '</span></div><div class="gp-sto-row-v"><b class="num">' + esc(usd(w.value)) + '</b>' + (m ? '<span class="gp-x' + (pk && w.value >= pk.price ? ' up' : '') + '">' + esc(m) + '</span>' : '') + '</div></div>';
+      }).join('');
+      var lp = packBy(last.pack) || sel;
+      stories.push({
+        eb: '<span class="gp-sto-dot"></span>' + esc(t('pulls')),
+        h: t('st3_h'), p: t('st3_p', { name: cleanCard(last.name), v: usd(last.value) }),
+        btns: storyBtns('<button type="button" class="gp-sto-cta" data-act="pack" data-code="' + esc(lp.code) + '">' + esc(t('open_for', { p: usd(lp.price) })) + ARR + '</button>',
+          '<button type="button" class="gp-sto-ghost" data-act="demo" data-code="' + esc(lp.code) + '">' + esc(t('hb_demo')) + '</button>'),
+        art: '<div class="gp-sto-list">' + rows + '</div>',
+      });
+    }
+    /* 4 — pay from any network */
+    var icons = S.nets.map(function (n) { return chainIcon(n.key); }).concat(OTHER_CHAINS.map(chainIcon));
+    var ring = icons.map(function (src, i) { return '<img style="--i:' + i + ';--n:' + icons.length + '" src="' + esc(src) + '" alt="">'; }).join('');
+    stories.push({
+      eb: esc(t('other_net')),
+      h: t('hero_t3'), p: t('hero_s3'),
+      btns: storyBtns('<button type="button" class="gp-sto-cta" data-act="to-grid">' + esc(t('hb_pick')) + ARR + '</button>'),
+      art: '<div class="gp-sto-orb"><div class="gp-sto-ring">' + ring + '</div><div class="gp-sto-core">' + foilHtml(sel) + '</div></div>',
+    });
+    return stories;
   }
   function heroHtml() {
-    var slides = heroSlides();
-    var n = (S.mine || []).filter(function (x) { return x.status !== 'sold'; }).length;
-    var mineBtn = '<button type="button" class="gp-mine-btn" data-act="mine" aria-pressed="' + (S.view === 'mine') + '">' + esc(t('mine')) + (n ? '<span class="gp-count num">' + n + '</span>' : '') + '</button>';
-    if (!slides.length) {
-      return '<section class="gp-hero2"><div class="gp-slide on"><div class="gp-slide-txt"><h1 class="gp-serif">' + esc(t('hero_t1')) + '</h1><p class="gp-slide-sub">' + esc(t('sub', { bb: bbRange() })) + '</p></div><div class="gp-slide-art"><div class="gp-glow-bars"></div></div></div>' + mineBtn + '</section>';
-    }
-    if (S.slide == null || S.slide >= slides.length) S.slide = 0;
-    var html = slides.map(function (sl, i) {
-      var head = i === 0 ? 'h1' : 'h2';
-      return '<div class="gp-slide' + (i === S.slide ? ' on' : '') + '" data-slide="' + i + '"' + (i === S.slide ? '' : ' aria-hidden="true"') + '><div class="gp-slide-txt"><' + head + ' class="gp-serif">' + esc(sl.t) + '</' + head + '><p class="gp-slide-sub">' + esc(sl.s) + '</p>' + (sl.btns ? '<div class="gp-hbtns">' + sl.btns + '</div>' : '') + '</div><div class="gp-slide-art' + (sl.artCls || '') + '">' + sl.art + '</div></div>';
+    var list = storyList();
+    if (!list.length) return '<section class="gp-sto gp-sto-empty" aria-busy="true"><div class="gp-sto-bg"></div></section>';
+    if (S.slide == null || S.slide >= list.length) S.slide = 0;
+    var panes = list.map(function (st, i) {
+      var on = i === S.slide;
+      return '<div class="gp-sto-pane' + (on ? ' on' : '') + '"' + (on ? '' : ' aria-hidden="true"') + '>'
+        + '<div class="gp-sto-l"><span class="gp-sto-eb">' + st.eb + '</span><' + (i === 0 ? 'h1' : 'h2') + ' class="gp-sto-h">' + esc(st.h) + '</' + (i === 0 ? 'h1' : 'h2') + '><p class="gp-sto-p">' + esc(st.p) + '</p>' + st.btns + '</div>'
+        + '<div class="gp-sto-r">' + st.art + '</div></div>';
     }).join('');
-    var dots = '<div class="gp-hdots">' + slides.map(function (_, i) { return '<button type="button" data-act="slide" data-i="' + i + '" class="' + (i === S.slide ? 'on' : '') + '" aria-label="' + (i + 1) + '"><i></i></button>'; }).join('') + '</div>';
-    var intro = !S.heroSeen; S.heroSeen = true;
-    return '<section class="gp-hero2' + (intro ? ' intro' : '') + '" data-swipe="slide">' + html + mineBtn + dots + '</section>';
+    var bars = '<div class="gp-sto-bars">' + list.map(function (_, i) {
+      return '<button type="button" data-act="slide" data-i="' + i + '" aria-label="' + (i + 1) + '" class="' + (i < S.slide ? 'done' : i === S.slide ? 'run' : '') + '"><i></i></button>';
+    }).join('') + '</div>';
+    return '<section class="gp-sto' + (Date.now() < heroPause || REDUCED ? ' paused' : '') + '" data-swipe="slide" style="--gp-sto-ms:' + STORY_MS + 'ms"><div class="gp-sto-bg"></div><div class="gp-sto-grid"></div>' + panes + bars + '</section>';
   }
   function goSlide(i) {
-    var hero = root && root.querySelector('.gp-hero2');
+    var hero = root && root.querySelector('.gp-sto');
     if (!hero) return;
-    var list = hero.querySelectorAll('.gp-slide');
-    if (!list.length) return;
-    S.slide = (i + list.length) % list.length;
-    list.forEach(function (el, k) { el.classList.toggle('on', k === S.slide); if (k === S.slide) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true'); });
-    hero.querySelectorAll('.gp-hdots button').forEach(function (b, k) { b.classList.toggle('on', k === S.slide); });
+    var panes = hero.querySelectorAll('.gp-sto-pane');
+    if (!panes.length) return;
+    S.slide = (i + panes.length) % panes.length;
+    panes.forEach(function (el, k) { el.classList.toggle('on', k === S.slide); if (k === S.slide) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true'); });
+    hero.querySelectorAll('.gp-sto-bars button').forEach(function (b, k) {
+      b.classList.remove('run', 'done');
+      if (k < S.slide) b.classList.add('done');
+      else if (k === S.slide) { void b.offsetWidth; b.classList.add('run'); }
+    });
   }
-  function spotPanel(sel, top) {
-    return '<div class="gp-spot-panel">' + (top || '') + '<div class="gp-spot-cat">' + (ICONS[catOf(sel)] || '') + esc(t('cat_' + catOf(sel))) + '</div>'
-      + '<h2 class="gp-spot-name">' + esc(sel.name) + '</h2>'
-      + '<div class="gp-spot-price num">' + esc(usd(sel.price)) + '<span>' + esc(t('per_card')) + '</span></div>'
-      + '<div class="gp-spot-stats"><div><b class="num gp-ev">EV ' + evPct(sel) + '%</b><span>' + esc(t('f_ev')) + ' ' + esc(usd(Math.round(sel.ev))) + '</span></div>'
-      + (sel.topHit ? '<div><b class="num gp-gold">' + esc(usd(sel.topHit, true)) + '</b><span>' + esc(t('top_hit')) + ' · ' + esc(mult(sel.topHit, sel.price)) + '</span></div>' : '')
-      + '<div><b class="num">' + sel.buyback + '%</b><span>' + esc(t('f_bb')) + '</span></div></div>'
-      + oddsHtml(sel)
-      + '<div class="gp-spot-acts"><button type="button" class="gp-btn pri glow" data-act="pack" data-code="' + esc(sel.code) + '">' + esc(t('open_for', { p: usd(sel.price) })) + '</button>'
-      + '<button type="button" class="gp-btn ghost" data-act="demo" data-code="' + esc(sel.code) + '">' + esc(t('demo')) + '</button></div></div>';
-  }
-  /* The banner card: one pack at a time; price pills switch between five packs across the range. */
-  function heroCard(sel) {
-    var picks = spotlight();
-    var pills = picks.length > 1 ? '<div class="gp-hc-pills" role="group" aria-label="' + esc(t('hb_pick')) + '">' + picks.map(function (p) {
-      return '<button type="button" data-act="pick" data-code="' + esc(p.code) + '" aria-pressed="' + (p === sel) + '" class="num">' + esc(usd(p.price)) + '</button>';
-    }).join('') + '</div>' : '';
-    return '<div class="gp-hcard"><div class="gp-hc-foil" aria-hidden="true">' + foilHtml(sel) + '</div>' + spotPanel(sel, pills) + '</div>';
+  function pauseStories(ms) {
+    heroPause = Date.now() + ms;
+    var hero = root && root.querySelector('.gp-sto');
+    if (hero) hero.classList.add('paused');
+    clearTimeout(pauseStories.t);
+    pauseStories.t = setTimeout(function () { var h = root && root.querySelector('.gp-sto'); if (h && !REDUCED) h.classList.remove('paused'); }, ms);
   }
   function payRowHtml() {
     if (!S.nets.length) return '';
@@ -691,6 +756,10 @@
     }).join('');
     return '<section class="gp-pulls" aria-label="' + esc(t('pulls')) + '"><div class="gp-pulls-h"><span class="gp-live" aria-hidden="true"></span>' + esc(t('pulls')) + '</div><div class="gp-pulls-row">' + row + '</div></section>';
   }
+  function mineBtnHtml() {
+    var n = (S.mine || []).filter(function (x) { return x.status !== 'sold'; }).length;
+    return '<button type="button" class="gp-mine-btn" data-act="mine" aria-pressed="' + (S.view === 'mine') + '">' + esc(t('mine')) + (n ? '<span class="gp-count num">' + n + '</span>' : '') + '</button>';
+  }
   function tabsHtml() {
     var count = {};
     (S.packs || []).forEach(function (p) { var c = catOf(p); count[c] = (count[c] || 0) + 1; });
@@ -698,7 +767,7 @@
     return '<nav class="gp-tabs" aria-label="Categories">' + CATS.filter(function (c) { return count[c]; }).map(function (c) {
       var on = S.view === 'shop' && S.cat === c;
       return '<button type="button" class="gp-tab" data-act="cat" data-cat="' + c + '" aria-pressed="' + on + '"><span class="gp-tab-ic c-' + c + '">' + ICONS[c] + '</span>' + esc(t('cat_' + c)) + '</button>';
-    }).join('') + '</nav>';
+    }).join('') + mineBtnHtml() + '</nav>';
   }
   var COIN = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2775ca"/><path d="M10.9 5.4v1.1c1.2.2 2 .9 2.2 2h-1.5c-.2-.5-.6-.8-1.5-.8-.9 0-1.4.4-1.4.9 0 .6.5.8 1.8 1.1 1.7.4 2.9 1 2.9 2.5 0 1.2-.9 2-2.5 2.2v1.1H9.2v-1.1c-1.4-.2-2.3-1-2.4-2.2h1.5c.1.6.6 1 1.7 1 1 0 1.5-.4 1.5-1 0-.6-.4-.9-1.8-1.2-1.6-.3-2.8-.9-2.8-2.4 0-1.1.8-1.9 2.2-2.1V5.4z" fill="#fff"/></svg>';
   var BACK_ARROW = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3.5 7.5 7 11"/><path d="M3.5 7.5H11a5 5 0 0 1 0 10H8"/></svg>';
@@ -812,20 +881,57 @@
   }
 
   /* ---------- overlay ---------- */
+  /* The pack page and the opening live in a layer on <body>: <main> is transformed (and is the scroller on
+     phones), so a fixed layer inside it would be clipped under the site header and would not scroll. */
+  var portal = null;
+  function ensurePortal() {
+    if (portal && document.body.contains(portal)) return portal;
+    portal = document.getElementById('gp-portal');
+    if (!portal) {
+      portal = document.createElement('div');
+      portal.id = 'gp-portal';
+      portal.innerHTML = '<div class="gp-root"></div>';
+      document.body.appendChild(portal);
+    }
+    if (!portal.__gp) {
+      portal.__gp = true;
+      portal.addEventListener('click', onClick);
+      portal.addEventListener('error', onImgError, true);
+      portal.addEventListener('pointermove', onTiltMove);
+      portal.addEventListener('pointerout', onTiltOut);
+      portal.addEventListener('pointerdown', onDown);
+      portal.addEventListener('pointerup', onUp);
+    }
+    return portal;
+  }
+  function lockScroll(on) {
+    try {
+      document.documentElement.classList.toggle('gp-locked', !!on);
+      var main = document.querySelector('.shell > main') || document.querySelector('main');
+      if (main) main.style.overflow = on ? 'hidden' : '';
+    } catch (_) {}
+  }
   function ensureModal() {
-    if (modalEl && root.contains(modalEl)) return modalEl;
+    var host = ensurePortal().firstChild;
+    if (modalEl && host.contains(modalEl)) return modalEl;
     modalEl = document.createElement('div');
     modalEl.className = 'gp-modal';
     modalEl.setAttribute('role', 'dialog');
     modalEl.setAttribute('aria-modal', 'true');
-    root.appendChild(modalEl);
+    host.appendChild(modalEl);
+    lockScroll(true);
     return modalEl;
+  }
+  /* Leaving the Gacha page hides the layer; the state stays, so a running payment can finish and show up again. */
+  function hideModal() {
+    stopFx();
+    if (modalEl) { modalEl.remove(); modalEl = null; }
+    lockScroll(false);
   }
   function closeModal() {
     if (S.flow && S.flow.busy) return;
     S.detail = null; S.flow = null;
-    if (modalEl) { modalEl.remove(); modalEl = null; }
-    try { document.documentElement.style.overflow = ''; } catch (_) {}
+    hideModal();
   }
   function ladderHtml(p) {
     var rows = RAR.slice().reverse().map(function (r) {
@@ -890,7 +996,7 @@
     } else {
       right += payHtml(p);
     }
-    right += ladderHtml(p) + '</div>';
+    right += ibHtml(p) + ladderHtml(p) + '</div>';
     var left = '<div class="gp-d-stage' + (f && f.busy ? ' is-busy' : '') + '">' + foilHtml(p, ' gp-foil-xl') + (p.stock != null ? '<div class="gp-d-stock num">' + esc(Number(p.stock).toLocaleString(locale())) + ' ' + esc(t('f_stock')) + '</div>' : '') + '</div>';
     var chase = (d.top || []).length ? '<section class="gp-d-sec"><h3>' + esc(t('chase_h')) + '</h3><p>' + esc(t('chase_p')) + '</p><div class="gp-cc-row">' + d.top.slice(0, 10).map(function (c) { return cardTile(c, p.price); }).join('') + '</div></section>' : '';
     var recent = (d.winners || []).length ? '<section class="gp-d-sec"><h3>' + esc(t('recent')) + '</h3><div class="gp-cc-row">' + d.winners.map(function (c) { return cardTile(c, 0); }).join('') + '</div></section>' : '';
@@ -909,6 +1015,13 @@
     return '<div class="gp-sheet gp-sheet-detail"><div class="gp-bar"><button type="button" class="gp-back" data-act="close">← ' + esc(t('back')) + '</button>' + soundBtn() + '</div>'
       + '<div class="gp-d-grid">' + left + right + '</div>' + chase + recent + '<p class="gp-d-fine">' + esc(t('fine1')) + ' ' + esc(t('ev_hint')) + '</p>' + sticky + '</div>';
   }
+  var IB_IC = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.5h3.5l3 2.5h4.2a1.6 1.6 0 0 0 0-3.2H11"/><path d="M6.5 12.5 9.6 9.4a2.4 2.4 0 0 1 1.7-.7h3.9L21 13"/><path d="M3 18.5h4l2.4 1.5h5.4L21 16.6"/><circle cx="16.5" cy="4.8" r="2.3"/></svg>';
+  /* "Instant buyback" row, as on other gacha sites: the machine's buyback rate for any pull, within 72 h. */
+  function ibHtml(p) {
+    if (!(p.buyback > 0)) return '';
+    var tok = S.net === 'other' ? 'USDC' : netTok(S.net) || 'USDC';
+    return '<div class="gp-ib"><span class="gp-ib-ic">' + IB_IC + '</span><div class="gp-ib-t"><b>' + esc(t('ib_h')) + '</b><span>' + esc(t('ib_p', { tok: tok })) + '</span></div><span class="gp-ib-v num">' + p.buyback + '%</span></div>';
+  }
   function soundBtn() {
     return '<button type="button" class="gp-sound" data-act="sound" aria-pressed="' + S.sound + '" aria-label="' + esc(t('sound')) + '">'
       + (S.sound ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
@@ -924,10 +1037,10 @@
     return body + '</div></div>';
   }
   function renderModal() {
+    if (!isActive()) { hideModal(); return; }
     var m = ensureModal();
-    try { document.documentElement.style.overflow = 'hidden'; } catch (_) {}
     var f = S.flow;
-    if (f && f.card) { if (!m.querySelector('.gp-open')) m.innerHTML = openStageHtml(f); else updateOpenResult(); return; }
+    if (f && f.card) { if (!m.querySelector('.gp-op')) { stopFx(); m.innerHTML = openStageHtml(f); } else updateOpenResult(); return; }
     if (f && f.kind === 'sell') { m.innerHTML = sellHtml(f); return; }
     var p = packBy(S.detail);
     if (!p) { closeModal(); return; }
@@ -939,16 +1052,13 @@
     if (sh && scroll) sh.scrollTop = scroll;
   }
 
-  /* ---------- the opening: tear → light (rarity colour) → card rises and flips ---------- */
-  function sparks(n) {
-    var out = '';
-    for (var i = 0; i < n; i++) {
-      var a = Math.round((360 / n) * i + (i % 3) * 7);
-      var d = 120 + (i * 37) % 160;
-      out += '<i style="--a:' + a + 'deg;--d:' + d + 'px;--t:' + (0.5 + (i % 5) * 0.12).toFixed(2) + 's"></i>';
-    }
-    return '<div class="gp-sparks">' + out + '</div>';
-  }
+  /* ---------- the opening (owner 29.11: «круче, феерично»)
+     pack hums → tap/swipe → the glow climbs through the rarity tiers (common → … → the real one) with a shake that grows
+     → burst: flash, shock rings, particle explosion → the card flies out spinning and lands face up → rarity slam,
+     value counts up; rare and epic get fireworks, epic gets confetti and a gold rain. Canvas particles, CSS for the rest. ---------- */
+  var RC = { common: '#d3dceb', uncommon: '#8fe38a', rare: '#5fd0ff', epic: '#c58cff' };
+  var RC2 = { common: '#ffffff', uncommon: '#d8ffcf', rare: '#d9f6ff', epic: '#ffd36e' };
+  var TIER_STEP = 430;
   function resultHtml(f) {
     var c = f.card;
     var p = packBy(f.code) || { price: 0, code: f.code };
@@ -966,7 +1076,7 @@
     acts += '<button type="button" class="gp-btn ghost" data-act="share">' + esc(t('share')) + '</button>';
     return '<div class="gp-rv-rar">' + esc(t('r_' + c.rarity)) + '</div>'
       + '<h2>' + esc(c.name) + '</h2>'
-      + '<div class="gp-rv-val"><span>' + esc(t('valued')) + '</span><b class="num">' + esc(usd(c.value)) + '</b>' + (m ? '<span class="gp-x ' + (up ? 'up' : '') + '">' + esc(m) + ' ' + esc(t('mult')) + '</span>' : '') + '</div>'
+      + '<div class="gp-rv-val"><span>' + esc(t('valued')) + '</span><b class="num" data-count="' + Number(c.value || 0) + '">' + esc(usd(c.value)) + '</b>' + (m ? '<span class="gp-x ' + (up ? 'up' : '') + '">' + esc(m) + ' ' + esc(t('mult')) + '</span>' : '') + '</div>'
       + (f.minting ? '<div class="gp-note ok">' + esc(t('minting')) + '</div>' : '')
       + '<div class="gp-rv-acts">' + acts + '</div>'
       + '<p>' + (f.demo ? esc(t('demo_note')) : esc(t('in_wallet', { net: netName(f.netId) })) + (c.buyback > 0 ? ' ' + esc(t('sell_left', { h: 72 })) : '')) + '</p>';
@@ -975,12 +1085,15 @@
     var c = f.card;
     var p = packBy(f.code) || { price: 0, name: '', category: 'other', odds: {}, ranges: {} };
     var img = c.image ? '<img src="' + esc(c.image) + '" data-raw="' + esc(c.imageRaw || '') + '" alt="' + esc(c.name) + '">' : '';
-    return '<div class="gp-open r-' + esc(c.rarity) + '" data-stage="pack"><div class="gp-open-bg"></div><div class="gp-rays"></div>'
+    return '<div class="gp-op r-' + esc(c.rarity) + '" data-stage="pack" style="--rc:' + RC.common + '">'
+      + '<canvas class="gp-op-fx" aria-hidden="true"></canvas>'
+      + '<div class="gp-op-bg"></div><div class="gp-op-rays"></div><div class="gp-op-flash"></div>'
       + '<div class="gp-bar">' + (f.demo ? '<span class="gp-demo">' + esc(t('demo_tag')) + '</span>' : '<span></span>') + '<span class="gp-bar-r">' + soundBtn() + '<button type="button" class="gp-back" data-act="close" aria-label="' + esc(t('close')) + '">✕</button></span></div>'
-      + '<div class="gp-open-stage" data-act="tear">'
-      + '<div class="gp-open-pack" data-act="tear" role="button" tabindex="0" aria-label="' + esc(t('tear')) + '">' + foilHtml(p, ' gp-foil-xl') + '<div class="gp-tear-line"></div><div class="gp-leak"></div></div>'
-      + '<div class="gp-open-card"><div class="gp-flip"><div class="gp-face gp-back-face"><span>' + BOLT + 'GROM</span></div><div class="gp-face gp-front gp-tilt">' + img + '<i class="gp-sheen"></i><i class="gp-holo"></i></div></div></div>'
-      + sparks(c.rarity === 'epic' ? 28 : c.rarity === 'rare' ? 18 : 0)
+      + '<div class="gp-op-stage" data-act="tear">'
+      + '<div class="gp-op-rings"><i></i><i></i><i></i></div>'
+      + '<div class="gp-open-pack gp-op-pack" data-act="tear" role="button" tabindex="0" aria-label="' + esc(t('tear')) + '">' + foilHtml(p, ' gp-foil-xl') + '<div class="gp-tear-line"></div><div class="gp-op-aura"></div><div class="gp-op-leak"></div></div>'
+      + '<div class="gp-op-card"><div class="gp-op-flip"><div class="gp-face gp-back-face"><span>' + BOLT + 'GROM</span></div><div class="gp-face gp-front gp-tilt">' + img + '<i class="gp-sheen"></i><i class="gp-holo"></i></div></div><div class="gp-op-shadow"></div></div>'
+      + '<div class="gp-op-slam" aria-hidden="true">' + esc(t('r_' + c.rarity)) + '</div>'
       + '</div>'
       + '<p class="gp-tear-hint">' + esc(t('tear')) + '</p>'
       + '<div class="gp-open-res" aria-live="polite">' + resultHtml(f) + '</div></div>';
@@ -989,24 +1102,254 @@
     var box = modalEl && modalEl.querySelector('.gp-open-res');
     if (box && S.flow && S.flow.card) box.innerHTML = resultHtml(S.flow);
   }
+  /* ---- particle engine ---- */
+  var FX = null;
+  function stopFx() {
+    if (!FX) return;
+    cancelAnimationFrame(FX.raf); FX.timers.forEach(clearTimeout);
+    window.removeEventListener('resize', FX.onResize);
+    FX = null;
+  }
+  function hexRgb(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function startFx(op) {
+    stopFx();
+    var cv = op.querySelector('.gp-op-fx');
+    if (!cv || !cv.getContext) return null;
+    var ctx = cv.getContext('2d');
+    var fx = { cv: cv, ctx: ctx, p: [], rockets: [], raf: 0, timers: [], w: 0, h: 0, dpr: 1, ambient: true, suck: 0, cx: 0, cy: 0, op: op };
+    fx.onResize = function () {
+      fx.dpr = Math.min(2, window.devicePixelRatio || 1);
+      fx.w = op.clientWidth; fx.h = op.clientHeight;
+      fx.k = Math.max(0.5, Math.min(1, fx.w / 1100));
+      cv.width = Math.round(fx.w * fx.dpr); cv.height = Math.round(fx.h * fx.dpr);
+      ctx.setTransform(fx.dpr, 0, 0, fx.dpr, 0, 0);
+      fxCenter(fx);
+    };
+    window.addEventListener('resize', fx.onResize);
+    fx.onResize();
+    var lt = performance.now();
+    function frame(now) {
+      var dt = Math.min(2.2, (now - lt) / 16.67); lt = now;
+      fxStep(fx, dt);
+      fx.raf = requestAnimationFrame(frame);
+    }
+    fx.raf = requestAnimationFrame(frame);
+    FX = fx;
+    return fx;
+  }
+  function fxCenter(fx) {
+    var el = fx.op.querySelector('.gp-op-pack') || fx.op.querySelector('.gp-op-stage');
+    var r = el.getBoundingClientRect(); var o = fx.op.getBoundingClientRect();
+    fx.cx = r.left - o.left + r.width / 2; fx.cy = r.top - o.top + r.height / 2;
+    fx.top = r.top - o.top + r.height * 0.08;
+  }
+  function fxAdd(fx, q) { if (fx.p.length < 1400) fx.p.push(q); }
+  function fxStep(fx, dt) {
+    var ctx = fx.ctx;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, fx.w, fx.h);
+    ctx.globalCompositeOperation = 'lighter';
+    /* ambient motes drifting up around the pack, and the "charge" pulling sparks in */
+    if (fx.ambient && Math.random() < 0.35 * dt) {
+      fxAdd(fx, { x: fx.cx + (Math.random() - 0.5) * 340, y: fx.cy + 120 + Math.random() * 120, vx: (Math.random() - 0.5) * 0.3, vy: -0.4 - Math.random() * 0.7, g: 0, d: 1, life: 0, max: 140 + Math.random() * 80, s: 1 + Math.random() * 1.6, c: fx.color || '#9fd3e6', k: 'mote' });
+    }
+    if (fx.suck > 0) {
+      var n = fx.suck * dt;
+      while (n > 0) { if (Math.random() < n) { var a = Math.random() * Math.PI * 2; var rr = 170 + Math.random() * 190; fxAdd(fx, { x: fx.cx + Math.cos(a) * rr, y: fx.cy + Math.sin(a) * rr, tx: fx.cx, ty: fx.cy, life: 0, max: 40 + Math.random() * 20, s: 1.2 + Math.random() * 1.8, c: fx.color, k: 'suck' }); } n -= 1; }
+    }
+    for (var i = fx.p.length - 1; i >= 0; i--) {
+      var q = fx.p[i];
+      q.life += dt;
+      var t01 = q.life / q.max;
+      if (t01 >= 1) { fx.p.splice(i, 1); continue; }
+      if (q.k === 'suck') {
+        var e = t01 * t01;
+        var x = q.x + (q.tx - q.x) * e; var y = q.y + (q.ty - q.y) * e;
+        ctx.globalAlpha = Math.min(1, t01 * 3);
+        ctx.strokeStyle = q.c; ctx.lineWidth = q.s;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (q.tx - x) * 0.12, y + (q.ty - y) * 0.12); ctx.stroke();
+        continue;
+      }
+      q.vx *= Math.pow(q.d, dt); q.vy = q.vy * Math.pow(q.d, dt) + q.g * dt;
+      var px = q.x; var py = q.y;
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      var fade = q.k === 'conf' ? 1 - Math.max(0, t01 - 0.7) / 0.3 : 1 - t01;
+      ctx.globalAlpha = Math.max(0, fade);
+      if (q.k === 'conf') {
+        ctx.globalCompositeOperation = 'source-over';
+        q.r += q.vr * dt;
+        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.r); ctx.scale(1, Math.cos(q.r * 2.3));
+        ctx.fillStyle = q.c; ctx.fillRect(-q.s, -q.s * 0.5, q.s * 2, q.s);
+        ctx.restore();
+        ctx.globalCompositeOperation = 'lighter';
+      } else if (q.k === 'spark' || q.k === 'fw') {
+        ctx.strokeStyle = q.c; ctx.lineWidth = q.s * (1 - t01 * 0.6) * (fx.k < 0.7 ? 0.75 : 1); ctx.lineCap = 'round';
+        var tl = fx.k < 0.7 ? 0.9 : 1.6;
+        ctx.beginPath(); ctx.moveTo(px - q.vx * tl, py - q.vy * tl); ctx.lineTo(q.x, q.y); ctx.stroke();
+        if (q.tw && Math.random() < 0.3) { ctx.fillStyle = '#fff'; ctx.fillRect(q.x - 1, q.y - 1, 2, 2); }
+      } else {
+        var rad = q.s * (q.k === 'mote' ? 1 : 1 - t01 * 0.5);
+        var gr = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, rad * 3);
+        gr.addColorStop(0, q.c); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(q.x, q.y, rad * 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    for (var j = fx.rockets.length - 1; j >= 0; j--) {
+      var rk = fx.rockets[j];
+      rk.life += dt;
+      var k01 = Math.min(1, rk.life / rk.max);
+      var ry = rk.y0 + (rk.y1 - rk.y0) * (1 - Math.pow(1 - k01, 2));
+      var rx = rk.x0 + (rk.x1 - rk.x0) * k01;
+      ctx.globalAlpha = 1; ctx.fillStyle = rk.c;
+      ctx.beginPath(); ctx.arc(rx, ry, 2.2, 0, Math.PI * 2); ctx.fill();
+      fxAdd(fx, { x: rx, y: ry, vx: (Math.random() - 0.5) * 0.4, vy: 0.6, g: 0.02, d: 0.96, life: 0, max: 22, s: 1.4, c: rk.c, k: 'glow' });
+      if (k01 >= 1) { fx.rockets.splice(j, 1); fxBurst(fx, rx, ry, rk.n, [rk.c, '#ffffff', rk.c2], 3.2, 'fw'); sfxPop(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function fxBurst(fx, x, y, n, colors, speed, kind) {
+    n = Math.round(n * (fx.k || 1)); speed = speed * (0.35 + 0.65 * (fx.k || 1));
+    for (var i = 0; i < n; i++) {
+      var a = (Math.PI * 2 * i) / n + Math.random() * 0.2;
+      var sp = speed * (0.45 + Math.random() * 0.9);
+      fxAdd(fx, { x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: kind === 'fw' ? 0.035 : 0.06, d: kind === 'fw' ? 0.975 : 0.955, life: 0, max: (kind === 'fw' ? 70 : 55) + Math.random() * 40, s: 1.4 + Math.random() * 2.2, c: colors[i % colors.length], k: 'spark', tw: Math.random() < 0.4 });
+    }
+  }
+  function fxEmbers(fx, x, y, n, color) {
+    n = Math.round(n * (fx.k || 1));
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2; var sp = 0.6 + Math.random() * 3.2;
+      fxAdd(fx, { x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2, g: -0.01, d: 0.975, life: 0, max: 80 + Math.random() * 70, s: 1.6 + Math.random() * 2.6, c: color, k: 'glow' });
+    }
+  }
+  function fxConfetti(fx, n, colors) {
+    for (var i = 0; i < n; i++) {
+      fxAdd(fx, { x: Math.random() * fx.w, y: -20 - Math.random() * fx.h * 0.5, vx: (Math.random() - 0.5) * 1.6, vy: 1.5 + Math.random() * 2.5, g: 0.03, d: 0.99, life: 0, max: 240 + Math.random() * 80, s: 3 + Math.random() * 3, c: colors[i % colors.length], k: 'conf', r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3 });
+    }
+  }
+  function fxFirework(fx, delay, color, color2) {
+    fx.timers.push(setTimeout(function () {
+      if (FX !== fx) return;
+      var x1 = fx.w * (0.18 + Math.random() * 0.64); var y1 = fx.h * (0.14 + Math.random() * 0.3);
+      fx.rockets.push({ x0: x1 + (Math.random() - 0.5) * 80, y0: fx.h + 10, x1: x1, y1: y1, life: 0, max: 46 + Math.random() * 16, c: color, c2: color2, n: 70 + Math.round(Math.random() * 30) });
+      sfxWhistle();
+    }, delay));
+  }
+
+  /* ---- sounds for the opening ---- */
+  function sfxRiser(dur) {
+    var a = audio(); if (!a) return;
+    var o = a.createOscillator(); var g = a.createGain(); var f = a.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(110, a.currentTime); o.frequency.exponentialRampToValueAtTime(880, a.currentTime + dur);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(400, a.currentTime); f.frequency.exponentialRampToValueAtTime(4000, a.currentTime + dur);
+    g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.05, a.currentTime + dur * 0.9); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur + 0.08);
+    o.connect(f); f.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + dur + 0.1);
+  }
+  function sfxBoom(big) {
+    var a = audio(); if (!a) return;
+    var o = a.createOscillator(); var g = a.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(140, a.currentTime); o.frequency.exponentialRampToValueAtTime(38, a.currentTime + 0.5);
+    g.gain.setValueAtTime(big ? 0.45 : 0.3, a.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.7);
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.75);
+    sfxTear();
+  }
+  function sfxPop() {
+    var a = audio(); if (!a) return;
+    var n = a.createBuffer(1, a.sampleRate * 0.5, a.sampleRate); var d = n.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    var s = a.createBufferSource(); s.buffer = n; var f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800;
+    var g = a.createGain(); g.gain.value = 0.22; s.connect(f); f.connect(g); g.connect(a.destination); s.start();
+  }
+  function sfxWhistle() {
+    var a = audio(); if (!a) return;
+    var o = a.createOscillator(); var g = a.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(900, a.currentTime); o.frequency.exponentialRampToValueAtTime(2200, a.currentTime + 0.7);
+    g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.025, a.currentTime + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.75);
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.8);
+  }
+
   var tearTimer = 0;
   function startOpening() {
     renderModal();
-    var st = modalEl && modalEl.querySelector('.gp-open');
-    if (!st) return;
+    var op = modalEl && modalEl.querySelector('.gp-op');
+    if (!op) return;
     clearTimeout(tearTimer);
-    tearTimer = setTimeout(tear, 7000);
-    if (REDUCED) tear();
+    if (REDUCED) { tear(); return; }
+    var fx = startFx(op);
+    if (fx) fx.color = '#9fd3e6';
+    tearTimer = setTimeout(tear, 8000);
+  }
+  function countUp(el, to, ms) {
+    if (!el) return;
+    var t0 = performance.now();
+    (function step(now) {
+      var k = Math.min(1, (now - t0) / ms); var e = 1 - Math.pow(1 - k, 3);
+      el.textContent = usd(Math.round(to * e));
+      if (k < 1 && document.body.contains(el)) requestAnimationFrame(step); else el.textContent = usd(to);
+    })(t0);
   }
   function tear() {
     clearTimeout(tearTimer);
-    var st = modalEl && modalEl.querySelector('.gp-open');
-    if (!st || st.getAttribute('data-stage') !== 'pack' || !S.flow || !S.flow.card) return;
+    var op = modalEl && modalEl.querySelector('.gp-op');
+    if (!op || op.getAttribute('data-stage') !== 'pack' || !S.flow || !S.flow.card) return;
     var rarity = S.flow.card.rarity;
-    st.setAttribute('data-stage', 'torn');
-    sfxTear();
-    setTimeout(function () { st.setAttribute('data-stage', 'card'); sfxReveal(rarity); buzz(rarity); }, REDUCED ? 0 : 900);
-    setTimeout(function () { st.setAttribute('data-stage', 'result'); }, REDUCED ? 0 : 2300);
+    var tiers = RAR.slice(0, Math.max(1, RAR.indexOf(rarity) + 1));
+    var big = rarity === 'rare' || rarity === 'epic';
+    if (REDUCED) {
+      op.style.setProperty('--rc', RC[rarity]);
+      op.setAttribute('data-stage', 'result');
+      sfxReveal(rarity);
+      return;
+    }
+    var fx = FX && FX.op === op ? FX : startFx(op);
+    var later = function (ms, fn) { var id = setTimeout(function () { if (modalEl && modalEl.contains(op)) fn(); }, ms); if (fx) fx.timers.push(id); else setTimeout(fn, ms); };
+    /* 1. charge: the glow climbs through the tiers */
+    op.setAttribute('data-stage', 'charge');
+    var chargeMs = tiers.length * TIER_STEP + 260;
+    sfxRiser(chargeMs / 1000);
+    tiers.forEach(function (r, i) {
+      later(i * TIER_STEP, function () {
+        op.style.setProperty('--rc', RC[r]);
+        op.setAttribute('data-lvl', String(i + 1));
+        if (fx) { fx.color = RC[r]; fx.suck = 1.2 + i * 1.4; fxCenter(fx); fxEmbers(fx, fx.cx, fx.cy, 10 + i * 6, RC[r]); }
+        tone([392, 523, 659, 880][i] || 880, 0, 0.18, 'square', 0.04);
+        try { if (navigator.vibrate) navigator.vibrate(12 + i * 8); } catch (_) {}
+      });
+    });
+    /* 2. burst */
+    later(chargeMs, function () {
+      op.setAttribute('data-stage', 'burst');
+      if (big) op.classList.add('gp-op-quake');
+      sfxBoom(big); buzz(rarity);
+      if (fx) {
+        fx.suck = 0; fx.ambient = false; fxCenter(fx);
+        var cols = [RC[rarity], RC2[rarity], '#ffffff'];
+        fxBurst(fx, fx.cx, fx.top || fx.cy, { common: 90, uncommon: 140, rare: 200, epic: 280 }[rarity], cols, big ? 13 : 10, 'spark');
+        fxEmbers(fx, fx.cx, fx.cy, big ? 60 : 30, RC[rarity]);
+      }
+    });
+    /* 3. the card flies out and spins */
+    later(chargeMs + 220, function () { op.setAttribute('data-stage', 'card'); });
+    /* 4. it lands face up: slam, count-up, fireworks */
+    var land = chargeMs + 220 + (rarity === 'epic' ? 1500 : 1250);
+    later(land, function () {
+      op.setAttribute('data-stage', 'reveal');
+      op.classList.remove('gp-op-quake');
+      sfxReveal(rarity);
+      if (fx) {
+        fx.ambient = true; fx.color = RC[rarity];
+        var card = op.querySelector('.gp-op-card'); var o = op.getBoundingClientRect(); var r = card.getBoundingClientRect();
+        var cx = r.left - o.left + r.width / 2; var cy = r.top - o.top + r.height / 2;
+        fxBurst(fx, cx, cy, big ? 120 : 60, [RC[rarity], '#ffffff'], big ? 9 : 6, 'spark');
+        if (big) {
+          var n = rarity === 'epic' ? 7 : 3;
+          for (var i = 0; i < n; i++) fxFirework(fx, 150 + i * (rarity === 'epic' ? 380 : 520), i % 2 ? RC2[rarity] : RC[rarity], '#ffffff');
+        }
+        if (rarity === 'epic') { fxConfetti(fx, 160, ['#c58cff', '#ffd36e', '#7fe3ff', '#ff8fb3', '#ffffff']); later(900, function () { fxConfetti(fx, 90, ['#ffd36e', '#ffcf5c', '#fff1c2']); }); }
+      }
+      countUp(op.querySelector('.gp-rv-val b[data-count]'), Number(op.querySelector('.gp-rv-val b[data-count]') && op.querySelector('.gp-rv-val b[data-count]').getAttribute('data-count')) || 0, 1100);
+    });
+    later(land + 700, function () { op.setAttribute('data-stage', 'result'); });
   }
   /* Swipe across the top of the pack tears it too. */
   var swipe = null;
@@ -1021,7 +1364,7 @@
     var dx = e.clientX - swipe.x; var dy = e.clientY - swipe.y;
     var kind = swipe.kind; swipe = null;
     if (kind === 'tear' && Math.abs(dx) > 40 && Math.abs(dy) < 80) { tear(); return; }
-    if (kind === 'slide' && Math.abs(dx) > 50 && Math.abs(dy) < 60) { goSlide((S.slide || 0) + (dx < 0 ? 1 : -1)); heroPause = Date.now() + 15000; return; }
+    if (kind === 'slide' && Math.abs(dx) > 50 && Math.abs(dy) < 60) { goSlide((S.slide || 0) + (dx < 0 ? 1 : -1)); pauseStories(15000); return; }
   }
   var suppressClick = false;
   var heroPause = 0;
@@ -1032,6 +1375,7 @@
     S.detail = code; S.flow = null;
     if (!S.net || (S.net !== 'other' && !(netBy(S.net) || {}).ready)) S.net = pickNet();
     renderModal();
+    stopFx();
     var x = modalEl && modalEl.querySelector('.gp-back');
     if (x) try { x.focus({ preventScroll: true }); } catch (_) {}
     loadPack(code).then(function () { if (S.detail === code && !(S.flow && S.flow.card)) renderModal(); });
@@ -1329,7 +1673,7 @@
   function onClick(e) {
     if (suppressClick) { e.preventDefault(); return; }
     var el = e.target.closest('[data-act]');
-    if (!el || !root.contains(el)) return;
+    if (!el || !((root && root.contains(el)) || (portal && portal.contains(el)))) return;
     var act = el.getAttribute('data-act');
     if (act === 'cat') { S.cat = el.getAttribute('data-cat'); S.view = 'shop'; render(); return; }
     if (act === 'mine') { S.view = 'mine'; render(); loadMine().then(render); try { root.scrollIntoView({ block: 'start' }); } catch (_) {} return; }
@@ -1340,7 +1684,7 @@
       return;
     }
     if (act === 'pick') { S.spot = el.getAttribute('data-code'); heroPause = Date.now() + 20000; render(); return; }
-    if (act === 'slide') { goSlide(Number(el.getAttribute('data-i')) || 0); heroPause = Date.now() + 15000; return; }
+    if (act === 'slide') { goSlide(Number(el.getAttribute('data-i')) || 0); pauseStories(15000); return; }
     if (act === 'to-grid') { var g = root.querySelector('.gp-tabs'); if (g) try { g.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); } catch (_) {} return; }
     if (act === 'retry') { S.err = false; render(); loadCatalog().then(render); return; }
     if (act === 'pack') { var pc = el.getAttribute('data-code'); if (modalEl) modalEl.innerHTML = ''; openPack(pc); return; }
@@ -1393,6 +1737,9 @@
       });
     });
     window.addEventListener('grom:lang-change', function () { if (isActive()) render(); });
+    var onRoute = function () { setTimeout(function () { if (!isActive() && modalEl) hideModal(); }, 0); };
+    window.addEventListener('hashchange', onRoute);
+    window.addEventListener('popstate', onRoute);
     document.addEventListener('keydown', onKey);
     setInterval(function () {
       if (!isActive() || document.visibilityState === 'hidden' || modalEl) return;
@@ -1402,12 +1749,12 @@
       });
     }, 30000);
     setInterval(function () { if (isActive() && !modalEl) loadCatalog().then(function () { if (!modalEl) render(); }); }, 180000);
-    /* Hero slides advance on their own; a tap, swipe or hover pauses them. */
-    setInterval(function () {
-      if (!isActive() || modalEl || REDUCED || document.visibilityState === 'hidden' || Date.now() < heroPause) return;
-      var hero = root && root.querySelector('.gp-hero2:not(:hover)');
-      if (hero) goSlide((S.slide || 0) + 1);
-    }, 7000);
+    /* Stories advance when their progress bar fills (CSS animation); hover, a tap or a swipe pauses them. */
+    document.addEventListener('animationend', function (e) {
+      if (e.animationName !== 'gp-sto-tick' || !root || !root.contains(e.target)) return;
+      if (!isActive() || modalEl || REDUCED) return;
+      goSlide((S.slide || 0) + 1);
+    });
   }
 
   function loadFonts() {
@@ -1430,7 +1777,6 @@
       root.addEventListener('pointerout', onTiltOut);
       root.addEventListener('pointerdown', onDown);
       root.addEventListener('pointerup', onUp);
-      modalEl = null;
     }
     render();
     if (window.gromWalletReady && !mount.waited) {

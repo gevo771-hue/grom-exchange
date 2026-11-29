@@ -86,6 +86,7 @@ const axelarStatusLimiter = rateLimit({
 
 // ---- Backed xStocks catalog proxy (public, cached) — browser can't call api.backed.fi (no CORS) ----
 let _xstocksCache = { ts: 0, data: null };
+let _xstocksSourceAt = 0; // last successful load from the catalog source (metrics refresh does not count)
 let _xstocksEnrichPromise = null;
 const XSTOCKS_TTL = 5 * 60_000;
 const XSTOCKS_DISK = '/tmp/grom-xstocks-cache.json';
@@ -100,12 +101,15 @@ function loadXstocksDiskCache() {
     const raw = JSON.parse(fs.readFileSync(XSTOCKS_DISK, 'utf8'));
     const items = Array.isArray(raw?.items) ? raw.items : null;
     const ts = Number(raw?.ts) || 0;
-    if (items?.length >= 40) _xstocksCache = { ts: ts || Date.now(), data: items };
+    if (items?.length >= 40) {
+      _xstocksCache = { ts: ts || Date.now(), data: items };
+      _xstocksSourceAt = Number(raw?.sourceAt) || ts || 0;
+    }
   } catch (_) {}
 }
 function saveXstocksDiskCache(items) {
   try {
-    fs.writeFileSync(XSTOCKS_DISK, JSON.stringify({ ts: Date.now(), items }), 'utf8');
+    fs.writeFileSync(XSTOCKS_DISK, JSON.stringify({ ts: Date.now(), sourceAt: _xstocksSourceAt || Date.now(), items }), 'utf8');
   } catch (_) {}
 }
 loadXstocksDiskCache();
@@ -115,9 +119,14 @@ const xstocksCatalog = createXstocksCatalogLoader({
   fetchCatalog: fetchBackedXstocksCatalog,
   writeCache: (items) => {
     _xstocksCache = { ts: Date.now(), data: items };
+    _xstocksSourceAt = Date.now();
     saveXstocksDiskCache(items);
   },
 });
+
+function xstocksUpdatedAt() {
+  return _xstocksSourceAt > 0 ? new Date(_xstocksSourceAt).toISOString() : null;
+}
 
 function xstocksMetricsMostlyBlank(items) {
   const sample = (items || []).slice(0, 50);
@@ -1266,7 +1275,7 @@ export function createMarketRouter() {
       if (xstocksMetricsMostlyBlank(_xstocksCache.data)) {
         try { scheduleXstocksEnrich(_xstocksCache.data); } catch (_) {}
       }
-      return send({ items: _xstocksCache.data, cached: true, source: 'backed' }, 90);
+      return send({ items: _xstocksCache.data, cached: true, source: 'backed', updatedAt: xstocksUpdatedAt() }, 90);
     }
     // Stale-while-revalidate: never make mobile wait 20s+ for Backed pagination.
     if (_xstocksCache.data?.length) {
@@ -1275,18 +1284,18 @@ export function createMarketRouter() {
         try { scheduleXstocksEnrich(stale); } catch (_) {}
       }
       void xstocksCatalog.refresh().catch(() => {});
-      return send({ items: stale, cached: true, source: 'backed', refreshing: true }, 30);
+      return send({ items: stale, cached: true, source: 'backed', refreshing: true, updatedAt: xstocksUpdatedAt() }, 30);
     }
     // Cold path: coalesce concurrent browsers (landing + stocks + gwx) into one Backed crawl.
     try {
       const items = await xstocksCatalog.get();
       if (items?.length) {
-        return send({ items, source: 'backed', count: items.length }, 60);
+        return send({ items, source: 'backed', count: items.length, updatedAt: xstocksUpdatedAt() }, 60);
       }
       return res.status(502).json({ items: [], error: 'empty' });
     } catch (e) {
       if (_xstocksCache.data?.length) {
-        return send({ items: _xstocksCache.data, cached: true, source: 'backed', error: 'upstream' }, 15);
+        return send({ items: _xstocksCache.data, cached: true, source: 'backed', error: 'upstream', updatedAt: xstocksUpdatedAt() }, 15);
       }
       return res.status(502).json({ items: [], error: String(e?.message || e) });
     }

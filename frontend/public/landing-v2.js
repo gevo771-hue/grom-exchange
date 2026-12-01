@@ -1915,7 +1915,7 @@
     return '<div class="l3-sec-head' + (cls ? ' ' + cls : '') + '">' +
       '<h2 class="l3-sec-title"><button type="button" class="l3-sec-link" data-lv2-go="' + go + '" title="' + esc(hint) + '">' +
         '<span class="l3-dot" aria-hidden="true"></span>' + esc(title) + L3_CHEV + '</button></h2>' +
-      '<p class="l3-sec-sub">' + esc(sub) + '</p>' +
+      (sub ? '<p class="l3-sec-sub">' + esc(sub) + '</p>' : '') +
     '</div>';
   }
 
@@ -1932,10 +1932,10 @@
       predict: l3SecHead('Predictions', t3('prd_sub'), t3('prd_cta'), 'predict', 'is-long') +
         '<div class="l3-rail l3-grid-4">' + l3PredCards() + '</div>',
       /* Gacha (owner 30.11: «на лендинге паки как у Jupiter»): the row is drawn by grom-packs-strip.js */
-      packs: l3SecHead('Gacha', t3('gch_sub'), t3('gch_cta'), 'packs') + '<div class="l3-packs-host" aria-busy="true"></div>',
+      /* No subtitle and no footnote under the board (owner, 01.12: «убери эти тексты»). */
+      packs: l3SecHead('Gacha', '', t3('gch_cta'), 'packs') + '<div class="l3-packs-host" aria-busy="true"></div>',
       swaphead: l3SecHead('Swap', t3('swp_sub'), t3('swp_cta'), 'dashboard'),
       swapdemo: '<div class="l3-swap-demo lv2-hw">' + renderSwap(_live.eth) + '</div>',
-      foot: '<p class="l3-foot">' + esc(t3('foot')) + '</p>',
     };
   }
   /* A price that just changed blinks green or red once, so the board reads as live. */
@@ -1972,7 +1972,6 @@
         '<section class="l3-sec l3-perps" data-no-tr data-l3="perps"></section>' +
         '<section class="l3-sec l3-predict" data-no-tr data-l3="predict"></section>' +
         '<section class="l3-sec l3-packs" data-no-tr data-l3="packs"></section>' +
-        '<div data-no-tr data-l3="foot"></div>' +
         '<section class="l3-sec l3-swap">' +
           '<div data-no-tr data-l3="swaphead"></div>' +
           '<div class="l3-swap-grid"><div data-no-tr data-l3="swapdemo"></div><div class="l3-trend-host" id="l3TrendHost"></div></div>' +

@@ -347,7 +347,7 @@
 
       pg_spot_title: 'BTC/USDT', pg_spot_sub: 'Libro de órdenes y velas en vivo — Binance, Kraken y Coinbase con failover automático.',
       pg_markets_title: 'Todos los mercados', pg_markets_sub: 'Mercados Hyperliquid en vivo — las mismas parejas que Trade.',
-      pg_wallet_title: 'Tu billetera', pg_wallet_sub: 'Los saldos de trading permiten ejecución instantánea en Spot y Futures. Swaps y retiros on-chain usan tu billetera conectada.',
+      pg_wallet_title: 'Tu portafolio', pg_wallet_sub: 'Los saldos de trading permiten ejecución instantánea en Spot y Futures. Swaps y retiros on-chain usan tu billetera conectada.',
       pg_history_title: 'Historial de operaciones', pg_history_sub: 'Todas las operaciones, depósitos y retiros en GROM.',
       pg_futures_bc: 'Futuros', pg_futures_title: 'Futuros con margen USDT', pg_futures_sub: 'Margen aislado y cruzado, profundidad agregada, salidas bracket / OCO — mismo motor de riesgo que Spot.',
       fut_pos_title: 'Posiciones abiertas', fut_pos_empty: 'Sin contratos abiertos — define tamaño desde la escalera o Quick long / short.',
@@ -435,7 +435,7 @@
 
       pg_spot_title: 'BTC/USDT', pg_spot_sub: 'دفتر أوامر وشموع مباشرة — Binance وKraken وCoinbase مع تبديل تلقائي.',
       pg_markets_title: 'كل الأسواق', pg_markets_sub: 'أسواق Hyperliquid المباشرة — نفس أزواج Trade.',
-      pg_wallet_title: 'محفظتك', pg_wallet_sub: 'أرصدة التداول للتنفيذ الفوري في Spot و Futures. المبادلات والسحوبات على السلسلة عبر محفظتك.',
+      pg_wallet_title: 'محفظتك الاستثمارية', pg_wallet_sub: 'أرصدة التداول للتنفيذ الفوري في Spot و Futures. المبادلات والسحوبات على السلسلة عبر محفظتك.',
       pg_history_title: 'سجل الصفقات', pg_history_sub: 'كل الصفقات والإيداعات والسحوبات على GROM.',
       pg_futures_bc: 'العقود الآجلة', pg_futures_title: 'عقود آجلة بهامش USDT', pg_futures_sub: 'هامش معزول أو متقاطع، عمق مجمّع، مخارج bracket / OCO — نفس محرك المخاطر كالسبوت.',
       fut_pos_title: 'مراكز مفتوحة', fut_pos_empty: 'لا عقود مفتوحة — حدّد الحجم من السلم أو Quick long / short.',
@@ -523,7 +523,7 @@
 
       pg_spot_title: 'BTC/USDT', pg_spot_sub: '实时订单簿与K线 — Binance、Kraken、Coinbase 自动切换。',
       pg_markets_title: '全部市场', pg_markets_sub: 'Hyperliquid 实时市场 — 与 Trade 相同的交易对。',
-      pg_wallet_title: '你的钱包', pg_wallet_sub: '交易余额用于即时 Spot、合约与二元成交。链上兑换与提现使用你连接的钱包。',
+      pg_wallet_title: '你的投资组合', pg_wallet_sub: '交易余额用于即时 Spot、合约与二元成交。链上兑换与提现使用你连接的钱包。',
       pg_history_title: '交易历史', pg_history_sub: 'GROM 上的全部交易、充值与提现。',
       pg_futures_bc: '合约', pg_futures_title: 'USDT 本位合约', pg_futures_sub: '逐仓与全仓、聚合深度、bracket / OCO 出场 — 与现货相同的风控引擎。',
       fut_pos_title: '持仓', fut_pos_empty: '暂无持仓 — 从阶梯设置数量或使用快速做多/做空。',
@@ -611,7 +611,7 @@
 
       pg_spot_title: 'BTC/USDT', pg_spot_sub: 'लाइव ऑर्डरबुक और कैंडल — Binance, Kraken और Coinbase failover के साथ।',
       pg_markets_title: 'सभी मार्केट', pg_markets_sub: 'लाइव Hyperliquid मार्केट — Trade जैसे ही पेयर।',
-      pg_wallet_title: 'आपका वॉलेट', pg_wallet_sub: 'ट्रेडिंग बैलेंस तुरंत Spot और Futures के लिए। ऑन-चेन स्वैप और निकासी आपके वॉलेट से।',
+      pg_wallet_title: 'आपका पोर्टफ़ोलियो', pg_wallet_sub: 'ट्रेडिंग बैलेंस तुरंत Spot और Futures के लिए। ऑन-चेन स्वैप और निकासी आपके वॉलेट से।',
       pg_history_title: 'ट्रेड इतिहास', pg_history_sub: 'GROM पर सभी ट्रेड, जमा और निकासी।',
       pg_futures_bc: 'फ्यूचर्स', pg_futures_title: 'USDT-मार्जिन फ्यूचर्स', pg_futures_sub: 'आइसोलेटेड और क्रॉस मार्जिन, एग्रीगेटेड डेप्थ, bracket / OCO — Spot जैसा रिस्क इंजन।',
       fut_pos_title: 'खुली पोजीशन', fut_pos_empty: 'कोई खुला कॉन्ट्रैक्ट नहीं — लैडर से साइज़ करें या Quick long / short।',
@@ -699,7 +699,7 @@
 
       pg_spot_title: 'BTC/USDT', pg_spot_sub: 'Canlı emir defteri ve mumlar — Binance, Kraken ve Coinbase otomatik yedekleme.',
       pg_markets_title: 'Tüm piyasalar', pg_markets_sub: 'Canlı Hyperliquid piyasaları — Trade ile aynı pariteler.',
-      pg_wallet_title: 'Cüzdanınız', pg_wallet_sub: 'İşlem bakiyeleri anında Spot ve Futures için. Zincir üstü takas ve çekim bağlı cüzdanınızdan.',
+      pg_wallet_title: 'Portföyünüz', pg_wallet_sub: 'İşlem bakiyeleri anında Spot ve Futures için. Zincir üstü takas ve çekim bağlı cüzdanınızdan.',
       pg_history_title: 'İşlem geçmişi', pg_history_sub: "GROM'daki tüm işlemler, yatırma ve çekmeler.",
       pg_futures_bc: 'Vadeli', pg_futures_title: 'USDT marjlı vadeli', pg_futures_sub: 'İzole ve çapraz marj, birleşik derinlik, bracket / OCO — Spot ile aynı risk motoru.',
       fut_pos_title: 'Açık pozisyonlar', fut_pos_empty: 'Açık sözleşme yok — merdivenden boyutlandırın veya Quick long / short.',

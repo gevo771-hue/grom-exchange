@@ -6,7 +6,8 @@ import config from '../config/index.js';
 import { logUserActivity } from './log.js';
 import { classifyIssue } from './classify.js';
 import { cleanPath, refHostOf, countryFromHeader, deviceFromUa } from '../admin/analytics.js';
-import { logSitePageview, normalizeVisitorId } from './views.js';
+import { logSitePageview, markOwnVisitor, normalizeVisitorId } from './views.js';
+import { netHash, visitorIpForStats } from './net-hash.js';
 import { listWalletTokens } from './wallet-tokens.js';
 
 const PRODUCTS = ['swap', 'spot', 'futures', 'predict', 'xstocks', 'wallet', 'auth', 'markets', 'system', 'other'];
@@ -79,10 +80,19 @@ function tryUserFromAuth(req) {
     return {
       sub: payload.sub || null,
       addr: payload.addr || payload.wallet || null,
+      role: payload.role || null,
     };
   } catch (_) {
     return null;
   }
+}
+
+/** Signed in with an admin wallet (or an admin account) — the owner's own browser. */
+export function isOwnerAuth(authed, wallets = config.admin?.wallets || []) {
+  if (!authed) return false;
+  if (authed.role === 'admin') return true;
+  const addr = String(authed.addr || '').toLowerCase();
+  return !!addr && wallets.map((w) => String(w).toLowerCase()).includes(addr);
 }
 
 export default function createActivityRouter({ requireAuth }) {
@@ -142,10 +152,15 @@ export default function createActivityRouter({ requireAuth }) {
     try {
       const body = viewSchema.parse(req.body || {});
       const page = String(body.page || 'unknown').trim();
+      const authed = tryUserFromAuth(req);
+      /* The owner's browsers (admin wallet signed in) are left out of the admin counters (01.12). */
+      if (body.visitor_id && isOwnerAuth(authed)) {
+        const known = normalizeVisitorId(body.visitor_id);
+        if (known === String(body.visitor_id).trim().toLowerCase()) markOwnVisitor(known, 'admin').catch(() => {});
+      }
       if (page === 'backoffice' || page === 'admin') {
         return res.json({ ok: true, ignored: 'admin_page' });
       }
-      const authed = tryUserFromAuth(req);
       const visitorKey = normalizeVisitorId(body.visitor_id);
       const source = body.entry && !page.startsWith('evt:')
         ? {
@@ -157,6 +172,8 @@ export default function createActivityRouter({ requireAuth }) {
           utmCampaign: body.utm_campaign ? body.utm_campaign.slice(0, 100) : null,
           country: countryFromHeader(req.headers['cf-ipcountry']),
           device: deviceFromUa(req.headers['user-agent']),
+          /* «Same connection or not» — keyed hash only, the address is not stored (01.12). */
+          netHash: netHash(visitorIpForStats(req), config.auth?.jwtSecret),
         }
         : null;
       await logSitePageview({

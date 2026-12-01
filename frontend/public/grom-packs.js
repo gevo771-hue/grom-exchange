@@ -1788,6 +1788,8 @@
       if (!modalEl) render();
       var q = '';
       try { q = new URLSearchParams(location.search).get('pack') || ''; } catch (_) {}
+      /* A pack picked on the Main page banner or the landing strip (grom-packs-strip.js). */
+      try { if (!q) { q = sessionStorage.getItem('gp_open') || ''; sessionStorage.removeItem('gp_open'); } } catch (_) {}
       if (q && packBy(q) && !S.detail) openPack(q);
     });
   }

@@ -745,3 +745,8 @@ html.gp-locked,html.gp-locked body{overflow:hidden!important}
 :is(#page-packs,#gp-portal) .gp-ib-v{padding:6px 12px;border-radius:999px;background:rgba(18,215,125,.14);color:#6ff2b0;font-weight:700;font-size:15px}
 /* sticky bar of the pack page: solid enough that scrolled text does not show through */
 :is(#page-packs,#gp-portal) .gp-sheet > .gp-bar{background:rgba(9,13,20,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1px 0 rgba(140,200,255,.08)}
+/* owner 30.11: «пак чуть перемести вниз» — keep the pack clear of the sticky bar */
+:is(#page-packs,#gp-portal) .gp-sheet .gp-d-stage{top:92px;padding-top:36px;min-height:560px}
+@media (max-width: 999px){ :is(#page-packs,#gp-portal) .gp-sheet .gp-d-stage{top:0;padding-top:28px;min-height:420px} }
+@media (max-width: 760px){ :is(#page-packs,#gp-portal) .gp-sheet .gp-d-stage{padding-top:22px;min-height:0} }
+:is(#page-packs,#gp-portal) .gp-sheet .gp-d-grid{padding-top:22px}

@@ -2178,3 +2178,19 @@ html.lv2-on #page-landing .lp-final-cta .lp-final-h { font-size: 34px !important
   html.lv2-on #page-landing .lp-final-cta .lp-final-h { font-size: 24px !important; }
   html.lv2-on #page-landing .lp-final-cta .lp-cta-row { justify-content: center; }
 }
+
+/* —— Gacha: a row of packs like on other gacha sites (owner, 30.11); the row comes from grom-packs-strip.js —— */
+html.lv2-on #page-landing .l3-packs {
+  padding: 26px 26px 20px;
+  border-radius: 24px;
+  border: 1px solid var(--l3-line);
+  background: radial-gradient(700px 260px at 0% 0%, rgba(255, 196, 80, 0.12), transparent 70%), radial-gradient(600px 240px at 100% 100%, rgba(190, 120, 255, 0.10), transparent 70%), rgba(255, 255, 255, 0.015);
+}
+html.lv2-on #page-landing .l3-packs .l3-dot { background: #ffcf5c; box-shadow: 0 0 22px rgba(255, 207, 92, 0.6); }
+html.lv2-on #page-landing .l3-packs-host { min-height: 236px; }
+html.lv2-on #page-landing .l3-packs-host[aria-busy="true"] { border-radius: 16px; background: linear-gradient(90deg, rgba(255,255,255,.02), rgba(255,255,255,.05), rgba(255,255,255,.02)); }
+@media (max-width: 720px) {
+  html.lv2-on #page-landing .l3-packs { padding: 18px 0 12px; border-radius: 20px; }
+  html.lv2-on #page-landing .l3-packs-host { min-height: 206px; }
+  html.lv2-on #page-landing .l3-packs .gps-row { padding-left: 16px; padding-right: 16px; scroll-padding-left: 16px; }
+}

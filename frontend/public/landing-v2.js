@@ -1137,6 +1137,7 @@
 
   var L3TX = {
     en: {
+      gch_sub: 'Packs with real collectible cards', gch_cta: 'Open packs', gch_up: 'up to {v}',
       sub: 'Buy Apple and Nvidia, trade Bitcoin with up to 40× leverage and take a side on world events — straight from your wallet. No KYC, no deposits to GROM.',
       sub_m: 'Stocks, perps, swap and predictions — from your own wallet. No KYC, no deposits.',
       trust: ['No KYC', 'No deposits', 'You sign every trade'],
@@ -1156,6 +1157,7 @@
       loading: 'Loading…',
     },
     ru: {
+      gch_sub: 'Паки с настоящими коллекционными картами', gch_cta: 'Открыть паки', gch_up: 'до {v}',
       sub: 'Покупай акции Apple и Nvidia, торгуй биткоином с плечом до 40× и делай прогнозы на события в мире — прямо из своего кошелька. Без KYC и без депозитов на GROM.',
       sub_m: 'Акции, perps, своп и прогнозы — из своего кошелька. Без KYC и депозитов.',
       /* Third item «Полностью ончейн» (owner, 22.11): «Каждую сделку подписываешь ты» wrapped to a second row where the English line fits. */
@@ -1176,6 +1178,7 @@
       loading: 'Загрузка…',
     },
     ua: {
+      gch_sub: 'Паки зі справжніми колекційними картками', gch_cta: 'Відкрити паки', gch_up: 'до {v}',
       sub: 'Купуй акції Apple і Nvidia, торгуй біткоїном з плечем до 40× і роби прогнози на події у світі — прямо зі свого гаманця. Без KYC і без депозитів на GROM.',
       sub_m: 'Акції, perps, своп і прогнози — зі свого гаманця. Без KYC і депозитів.',
       trust: ['Без KYC', 'Без депозитів', 'Кожну угоду підписуєш ти'],
@@ -1195,6 +1198,7 @@
       loading: 'Завантаження…',
     },
     es: {
+      gch_sub: 'Sobres con cartas coleccionables reales', gch_cta: 'Abrir sobres', gch_up: 'hasta {v}',
       sub: 'Compra acciones de Apple y Nvidia, opera bitcoin con apalancamiento de hasta 40× y predice eventos del mundo, directamente desde tu billetera. Sin KYC ni depósitos en GROM.',
       sub_m: 'Acciones, perps, swap y predicciones — desde tu billetera. Sin KYC ni depósitos.',
       trust: ['Sin KYC', 'Sin depósitos', 'Tú firmas cada operación'],
@@ -1214,6 +1218,7 @@
       loading: 'Cargando…',
     },
     ar: {
+      gch_sub: 'حزم ببطاقات مقتنيات حقيقية', gch_cta: 'افتح الحزم', gch_up: 'حتى {v}',
       sub: 'اشترِ أسهم Apple وNvidia، وتداول البيتكوين برافعة حتى 40×، وتوقّع أحداث العالم — مباشرةً من محفظتك. بلا KYC وبلا إيداع لدى GROM.',
       sub_m: 'أسهم وعقود دائمة وتبديل وتوقعات — من محفظتك. بلا KYC وبلا إيداع.',
       trust: ['بلا KYC', 'بلا إيداع', 'أنت توقّع كل صفقة'],
@@ -1233,6 +1238,7 @@
       loading: 'جارٍ التحميل…',
     },
     zh: {
+      gch_sub: '装有真实收藏卡的卡包', gch_cta: '打开卡包', gch_up: '最高 {v}',
       sub: '买入苹果和英伟达股票，以最高 40 倍杠杆交易比特币，预测全球事件——全部直接用你的钱包完成。无需 KYC，无需向 GROM 存款。',
       sub_m: '股票、永续合约、兑换和预测——用你自己的钱包。无需 KYC，无需存款。',
       trust: ['无需 KYC', '无需存款', '每笔交易由你签名'],
@@ -1252,6 +1258,7 @@
       loading: '加载中…',
     },
     hi: {
+      gch_sub: 'असली कलेक्टिबल कार्ड वाले पैक', gch_cta: 'पैक खोलें', gch_up: '{v} तक',
       sub: 'Apple और Nvidia के शेयर खरीदें, 40× तक लीवरेज के साथ बिटकॉइन ट्रेड करें और दुनिया की घटनाओं पर प्रेडिक्शन करें — सीधे अपने वॉलेट से। न KYC, न GROM में जमा।',
       sub_m: 'शेयर, पर्प्स, स्वैप और प्रेडिक्शन — अपने वॉलेट से। न KYC, न जमा।',
       trust: ['न KYC', 'न जमा', 'हर ट्रेड आप साइन करते हैं'],
@@ -1271,6 +1278,7 @@
       loading: 'लोड हो रहा है…',
     },
     tr: {
+      gch_sub: 'Gerçek koleksiyon kartlı paketler', gch_cta: 'Paketleri aç', gch_up: '{v}’a kadar',
       sub: 'Apple ve Nvidia hissesi al, bitcoin’i 40×’e kadar kaldıraçla işle ve dünya olaylarını tahmin et — doğrudan cüzdanından. KYC yok, GROM’a para yatırma yok.',
       sub_m: 'Hisseler, perp, takas ve tahminler — kendi cüzdanından. KYC yok, para yatırma yok.',
       trust: ['KYC yok', 'Para yatırma yok', 'Her işlemi sen imzalarsın'],
@@ -1923,6 +1931,8 @@
         '<div class="l3-rail l3-grid-6">' + l3PerpCards() + '</div>',
       predict: l3SecHead('Predictions', t3('prd_sub'), t3('prd_cta'), 'predict', 'is-long') +
         '<div class="l3-rail l3-grid-4">' + l3PredCards() + '</div>',
+      /* Gacha (owner 30.11: «на лендинге паки как у Jupiter»): the row is drawn by grom-packs-strip.js */
+      packs: l3SecHead('Gacha', t3('gch_sub'), t3('gch_cta'), 'packs') + '<div class="l3-packs-host" aria-busy="true"></div>',
       swaphead: l3SecHead('Swap', t3('swp_sub'), t3('swp_cta'), 'dashboard'),
       swapdemo: '<div class="l3-swap-demo lv2-hw">' + renderSwap(_live.eth) + '</div>',
       foot: '<p class="l3-foot">' + esc(t3('foot')) + '</p>',
@@ -1961,6 +1971,7 @@
         '<section class="l3-sec l3-stocks" data-no-tr data-l3="stocks"></section>' +
         '<section class="l3-sec l3-perps" data-no-tr data-l3="perps"></section>' +
         '<section class="l3-sec l3-predict" data-no-tr data-l3="predict"></section>' +
+        '<section class="l3-sec l3-packs" data-no-tr data-l3="packs"></section>' +
         '<div data-no-tr data-l3="foot"></div>' +
         '<section class="l3-sec l3-swap">' +
           '<div data-no-tr data-l3="swaphead"></div>' +
@@ -2054,6 +2065,26 @@
     });
   }
 
+  function l3MountPacks() {
+    var host = document.querySelector('#page-landing .l3-packs-host');
+    if (!host || host.__l3gps === lang()) return;
+    var want = lang();
+    if (typeof window.gromEnsureProductModule !== 'function') return;
+    window.gromEnsureProductModule('packstrip').then(function (m) {
+      return m.load().then(function (packs) {
+        var h = document.querySelector('#page-landing .l3-packs-host');
+        if (!h || !packs.length) return;
+        h.innerHTML = m.row(packs, { lang: want === 'ru' || want === 'ua' ? 'ru' : 'en', upTo: t3('gch_up') });
+        h.removeAttribute('aria-busy');
+        h.__l3gps = want;
+        m.bind(h);
+      });
+    }).catch(function () {
+      var h = document.querySelector('#page-landing .l3-packs-host');
+      var sec = h && h.closest('.l3-packs');
+      if (sec) sec.hidden = true;
+    });
+  }
   function l3MountTrending() {
     var host = document.getElementById('l3TrendHost');
     if (!host || host._l3Trend) return;
@@ -2098,6 +2129,7 @@
     mountTape();
     mountMap();
     mountBoard(ensureRoot());
+    l3MountPacks();
     l3MountTrending();
   }
   function l3Load(force) {

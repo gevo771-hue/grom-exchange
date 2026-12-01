@@ -21665,6 +21665,8 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
   }
   function gromSendView(payload) {
     try {
+      /* Automated browsers (tests, scripted checks) are not visitors (owner, 01.12). */
+      if (navigator.webdriver) return;
       var headers = { 'Content-Type': 'application/json' };
       try {
         var jwt = localStorage.getItem('grom_jwt');

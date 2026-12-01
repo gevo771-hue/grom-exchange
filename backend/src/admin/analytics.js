@@ -162,6 +162,30 @@ export function todayIn(tz, now = Date.now()) {
 }
 
 const soft = (p, fallback) => p.then((r) => r).catch(() => fallback);
+
+/**
+ * What migration 040 (01.12) added, if it is applied: the owner's browsers (`own`) and the network
+ * label of a visit (`net`). Without them every counter works as before.
+ */
+export async function trafficFeatures(query) {
+  try {
+    const { rows } = await query(
+      `SELECT to_regclass('analytics_own_visitors') IS NOT NULL AS own,
+              EXISTS (SELECT 1 FROM information_schema.columns
+                       WHERE table_name = 'site_pageviews' AND column_name = 'net_hash') AS net`
+    );
+    return { own: rows[0]?.own === true, net: rows[0]?.net === true };
+  } catch {
+    return { own: false, net: false };
+  }
+}
+
+/** « AND not one of the owner's browsers» for a site_pageviews query (empty when the table is missing). */
+export function notOwnSql(on, table = 'site_pageviews') {
+  return on
+    ? ` AND NOT EXISTS (SELECT 1 FROM analytics_own_visitors own_v WHERE own_v.visitor_key = ${table}.visitor_key)`
+    : '';
+}
 const EMPTY = { rows: [] };
 
 /**
@@ -213,6 +237,12 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
   const notDiag = `action NOT IN ('${DIAG_ACTIONS.join("','")}')`;
   const usdSql = `(CASE WHEN detail->>'usd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'usd')::numeric END)`;
   const dayExpr = (col = 'created_at') => `to_char((${col} AT TIME ZONE $3)::date, 'YYYY-MM-DD')`;
+  /* Owner's browsers and the network label (migration 040, owner 01.12). */
+  const feat = await trafficFeatures(query);
+  const own = notOwnSql(feat.own);
+  const netCols = feat.net
+    ? `, COUNT(DISTINCT net_hash)::int AS networks, (COUNT(DISTINCT visitor_key) FILTER (WHERE net_hash IS NOT NULL))::int AS with_net`
+    : '';
 
   const [
     visitsR, usersR, activeR, productsR, swapUsdR,
@@ -220,10 +250,10 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
     funnelR, funnelSinceR,
     sourcesR, countriesR, devicesR, landingR, sectionsR, entriesR, entriesSinceR,
     statusR, swapWalletsR, pairsR, chainsR, errorsR,
-    firstR,
+    firstR, netSinceR, ownR,
   ] = await Promise.all([
     soft(query(`SELECT COUNT(DISTINCT visitor_key)::int AS visitors, COUNT(*)::int AS pageviews
-                  FROM site_pageviews WHERE ${W()} AND page NOT LIKE 'evt:%'`, P), EMPTY),
+                  FROM site_pageviews WHERE ${W()} AND page NOT LIKE 'evt:%'${own}`, P), EMPTY),
     soft(query(`SELECT COUNT(*) FILTER (WHERE ${W()})::int AS new_wallets,
                        COUNT(*) FILTER (WHERE created_at >= COALESCE($3::timestamptz, '-infinity'::timestamptz))::int AS total
                   FROM users WHERE ${visU}`, [lo, hi, ep]), EMPTY),
@@ -238,7 +268,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okSql} AND ${notDiag}`, P), EMPTY),
 
     soft(query(`SELECT ${dayExpr()} AS day, COUNT(DISTINCT visitor_key)::int AS visitors, COUNT(*)::int AS pageviews
-                  FROM site_pageviews WHERE ${W()} AND page NOT LIKE 'evt:%' GROUP BY 1`, [lo, hi, zone]), EMPTY),
+                  FROM site_pageviews WHERE ${W()} AND page NOT LIKE 'evt:%'${own} GROUP BY 1`, [lo, hi, zone]), EMPTY),
     soft(query(`SELECT ${dayExpr()} AS day, COUNT(*)::int AS new_wallets
                   FROM users WHERE ${W()} AND ${visU} GROUP BY 1`, [lo, hi, zone]), EMPTY),
     soft(query(`SELECT ${dayExpr()} AS day,
@@ -248,26 +278,26 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} GROUP BY 1`, [lo, hi, zone]), EMPTY),
 
     soft(query(`SELECT page, COUNT(DISTINCT visitor_key)::int AS visitors
-                  FROM site_pageviews WHERE ${W()} AND page = ANY($3::text[]) GROUP BY page`, [lo, hi, FUNNEL_PAGES]), EMPTY),
+                  FROM site_pageviews WHERE ${W()} AND page = ANY($3::text[])${own} GROUP BY page`, [lo, hi, FUNNEL_PAGES]), EMPTY),
     soft(query(`SELECT MIN(created_at) AS since FROM site_pageviews WHERE page LIKE 'evt:%'`), EMPTY),
 
     soft(query(`SELECT ref_host, utm_source, COUNT(DISTINCT visitor_key)::int AS visitors
-                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'
+                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}
                  GROUP BY 1, 2`, P), EMPTY),
-    soft(query(`SELECT country, COUNT(DISTINCT visitor_key)::int AS visitors
-                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'
+    soft(query(`SELECT country, COUNT(DISTINCT visitor_key)::int AS visitors${netCols}
+                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}
                  GROUP BY 1 ORDER BY 2 DESC LIMIT 15`, P), EMPTY),
     soft(query(`SELECT device, COUNT(DISTINCT visitor_key)::int AS visitors
-                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'
+                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}
                  GROUP BY 1 ORDER BY 2 DESC`, P), EMPTY),
     soft(query(`SELECT path, COUNT(DISTINCT visitor_key)::int AS visitors
-                  FROM site_pageviews WHERE ${W()} AND is_entry AND path IS NOT NULL AND COALESCE(device, '') <> 'bot'
+                  FROM site_pageviews WHERE ${W()} AND is_entry AND path IS NOT NULL AND COALESCE(device, '') <> 'bot'${own}
                  GROUP BY 1 ORDER BY 2 DESC LIMIT 15`, P), EMPTY),
     soft(query(`SELECT page, COUNT(*)::int AS views, COUNT(DISTINCT visitor_key)::int AS visitors
-                  FROM site_pageviews WHERE ${W()} AND page NOT LIKE 'evt:%'
+                  FROM site_pageviews WHERE ${W()} AND page NOT LIKE 'evt:%'${own}
                  GROUP BY 1 ORDER BY 2 DESC LIMIT 12`, P), EMPTY),
-    soft(query(`SELECT COUNT(DISTINCT visitor_key)::int AS visitors
-                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'`, P), EMPTY),
+    soft(query(`SELECT COUNT(DISTINCT visitor_key)::int AS visitors${netCols}
+                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}`, P), EMPTY),
     soft(query(`SELECT MIN(created_at) AS since FROM site_pageviews WHERE is_entry`), EMPTY),
 
     soft(query(`SELECT COALESCE(status, '') AS status, COUNT(*)::int AS n
@@ -287,6 +317,8 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
 
     soft(query(`SELECT to_char((MIN(created_at) AT TIME ZONE $1)::date, 'YYYY-MM-DD') AS day FROM site_pageviews
                  WHERE created_at >= COALESCE($2::timestamptz, '-infinity'::timestamptz)`, [zone, ep]), EMPTY),
+    feat.net ? soft(query(`SELECT MIN(created_at) AS since FROM site_pageviews WHERE net_hash IS NOT NULL`), EMPTY) : EMPTY,
+    feat.own ? soft(query(`SELECT COUNT(*)::int AS n FROM analytics_own_visitors`), EMPTY) : EMPTY,
   ]);
 
   /* ── daily series ── */
@@ -371,8 +403,17 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
     traffic: {
       since: entriesSinceR.rows[0]?.since || null,
       entries: num(entriesR.rows[0]?.visitors),
+      /* Different connections (network label, migration 040): counted only for visits that have it. */
+      networks: feat.net ? { count: num(entriesR.rows[0]?.networks), visitors: num(entriesR.rows[0]?.with_net), since: netSinceR.rows[0]?.since || null } : null,
+      /* Owner's browsers left out of every visit counter above and below. */
+      ownBrowsers: feat.own ? num(ownR.rows[0]?.n) : null,
       sources,
-      countries: countriesR.rows.map((r) => ({ country: r.country || null, visitors: num(r.visitors) })),
+      countries: countriesR.rows.map((r) => ({
+        country: r.country || null,
+        visitors: num(r.visitors),
+        networks: feat.net ? num(r.networks) : null,
+        withNet: feat.net ? num(r.with_net) : null,
+      })),
       devices: devicesR.rows.map((r) => ({ device: r.device || null, label: DEVICE_LABELS[r.device] || 'Не определено', visitors: num(r.visitors) })),
       landing: landingR.rows.map((r) => ({ path: r.path, visitors: num(r.visitors) })),
       sections: sectionsR.rows.map((r) => ({ page: r.page, views: num(r.views), visitors: num(r.visitors) })),

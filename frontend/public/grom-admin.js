@@ -66,6 +66,24 @@
       return regionNames.of(cc) || cc;
     } catch (_) { return cc; }
   }
+  function plural(n, one, few, many) {
+    var a = Math.abs(Number(n) || 0) % 100;
+    var b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b === 1) return one;
+    if (b >= 2 && b <= 4) return few;
+    return many;
+  }
+  /* «3 сети» — how many different connections the visitors of a country came from (owner, 01.12).
+   * Visits from before the label existed have none, so the share with a label is shown. */
+  function netSub(r) {
+    var w = Number(r.withNet || 0);
+    if (!(w > 0)) return '';
+    var n = Number(r.networks || 0);
+    var s = int(n) + ' ' + plural(n, 'сеть', 'сети', 'сетей');
+    if (w < Number(r.visitors || 0)) s += ' у ' + int(w) + ' из ' + int(r.visitors);
+    return s;
+  }
 
   /* ───────── layout: tabs, periods, auth ───────── */
 
@@ -257,14 +275,26 @@
     /* traffic */
     var note = $('gadmTrafficNote');
     if (note) {
-      note.textContent = tr.since ? '' : 'Источники, страны и устройства появятся с первыми визитами: каждый визит записывает, откуда он пришёл.';
+      var lines = [];
+      if (!tr.since) lines.push('Источники, страны и устройства появятся с первыми визитами: каждый визит записывает, откуда он пришёл.');
+      /* Owner, 01.12: own devices and automated checks are not visitors; «one connection or several». */
+      if (tr.ownBrowsers != null) {
+        lines.push('Не считаются: ваши браузеры, где входили с кошельком админа' + (tr.ownBrowsers ? ' (' + int(tr.ownBrowsers) + ')' : '') + ', и автоматические проверки.');
+      }
+      var nw = tr.networks;
+      if (nw && nw.since) {
+        lines.push('Сети — разные подключения (домашний Wi-Fi, мобильный интернет). Считаются с ' + dateTimeLabel(new Date(nw.since)) +
+          ' по зашифрованной метке, сам IP-адрес не сохраняется. За период: ' + int(nw.count) + ' ' + plural(nw.count, 'сеть', 'сети', 'сетей') +
+          ' у ' + int(nw.visitors) + ' ' + plural(nw.visitors, 'посетителя', 'посетителей', 'посетителей') + '.');
+      }
+      note.textContent = lines.join(' ');
     }
     var entries = Number(tr.entries || 0);
     barList($('gadmSources'), (tr.sources || []).map(function (r) {
       return { label: r.source, value: r.visitors, sub: (r.hosts || []).length && r.hosts[0] !== r.source.toLowerCase() ? r.hosts.join(', ') : '' };
     }), { total: entries, empty: 'Пока нет визитов с данными об источнике' });
     barList($('gadmCountries'), (tr.countries || []).map(function (r) {
-      return { label: countryName(r.country), icon: flag(r.country), value: r.visitors };
+      return { label: countryName(r.country), icon: flag(r.country), value: r.visitors, sub: netSub(r) };
     }), { total: entries, empty: 'Пока нет данных о странах' });
     barList($('gadmDevices'), (tr.devices || []).map(function (r) {
       return { label: r.label, value: r.visitors };

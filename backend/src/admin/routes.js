@@ -10,7 +10,7 @@ import { syncHlFillsIntoActivity } from '../activity/hl-fills-sync.js';
 import { healthView, issueDiagnostics } from '../activity/diagnostics.js';
 import { enrichTradeFacts, addActivitySearch } from '../activity/trade-facts.js';
 import { userRecordEvidence, visibleWalletSql } from './user-evidence.js';
-import { adminAnalytics } from './analytics.js';
+import { adminAnalytics, trafficFeatures, notOwnSql } from './analytics.js';
 import { adminEpoch, clampFrom } from './epoch.js';
 
 const PRODUCT_LABELS = {
@@ -462,6 +462,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       const from = clampFrom(parseDateParam(req.query.from), await adminEpoch());
       const to = parseDateParam(req.query.to, true);
       const hasRange = !!(from || to);
+      const ownOn = (await trafficFeatures(query)).own;
       const rangeParams = [];
       let actWhere;
       if (hasRange) {
@@ -514,14 +515,14 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
                FROM site_pageviews
               WHERE created_at >= COALESCE($1::timestamptz, '-infinity'::timestamptz)
                 AND created_at < COALESCE($2::timestamptz, 'infinity'::timestamptz)
-                AND page NOT LIKE 'evt:%'`,
+                AND page NOT LIKE 'evt:%'${notOwnSql(ownOn)}`,
             [from ? from.toISOString() : null, to ? to.toISOString() : null]
           )
           : query(
             `SELECT COUNT(*)::int AS pageviews,
                     COUNT(DISTINCT visitor_key)::int AS visits
                FROM site_pageviews
-              WHERE created_at > NOW() - INTERVAL '24 hours' AND page NOT LIKE 'evt:%'`
+              WHERE created_at > NOW() - INTERVAL '24 hours' AND page NOT LIKE 'evt:%'${notOwnSql(ownOn)}`
           )
         ).catch(() => ({ rows: [{ pageviews: 0, visits: 0 }] })),
       ]);

@@ -112,9 +112,14 @@ async function main() {
 
   app.get('/health', async (_req, res) => {
     try {
+      /* db_ms lets the client watchdog tell a slow server from a slow network (owner, 01.12). */
+      const t0 = Date.now();
       await pool.query('SELECT 1');
+      const dbMs = Date.now() - t0;
+      res.set('Server-Timing', 'db;dur=' + dbMs);
       res.json({
         status: 'ok',
+        db_ms: dbMs,
         env: config.env,
         worker: process.env.NODE_APP_INSTANCE ?? 'solo',
         leader: isLeader,

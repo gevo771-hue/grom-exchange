@@ -275,3 +275,32 @@ test('catalog: adopted public machines are listed, partner and hidden ones are n
   assert.equal(prettyName('Dragonball 50'), 'Dragon Ball 50');
   assert.equal(prettyName('PSA 10 ONLY 500'), 'PSA 10 Only 500');
 });
+
+test('card images: small Collector Crypt files instead of 1024px originals', async () => {
+  const m = await import('../src/gacha/routes.js');
+  m.resetFrontCache();
+  const H = 'zkpjTfwGem4k36KiGhOIn82JNHnQjWjpHrlmX7teYFA';
+  assert.equal(m.frontHashFromLocation('https://nft.collectorcrypt.com/img/1024/cc/' + H), H);
+  assert.equal(m.frontHashFromLocation('https://evil.example/img/1024/cc/' + H), '');
+  assert.equal(m.sizedCardImage('https://nft.collectorcrypt.com/img/1024/cc/' + H, 256), 'https://nft.collectorcrypt.com/img/256/cc/' + H);
+  assert.equal(m.sizedCardImage('https://d1xpxki1g4htqu.cloudfront.net/abc', 256), '');
+  const front = 'https://nft.collectorcrypt.com/front/2026100516C275232';
+  assert.equal(m.sizedCardImage(front, 256), '');
+  const seen = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => {
+    seen.push([String(url), opts && opts.redirect, opts && opts.method]);
+    return { status: 302, headers: { get: (k) => (k.toLowerCase() === 'location' ? 'https://nft.collectorcrypt.com/img/1024/cc/' + H : null) } };
+  };
+  try {
+    const items = [{ image: 'x', imageRaw: front }, { image: 'keep', imageRaw: 'https://arweave.net/abc' }, { image: 'y', imageRaw: front }];
+    await m.smallCardImages(items, 256);
+    assert.equal(items[0].image, 'https://nft.collectorcrypt.com/img/256/cc/' + H);
+    assert.equal(items[2].image, 'https://nft.collectorcrypt.com/img/256/cc/' + H);
+    assert.equal(items[1].image, 'keep');
+    assert.equal(seen.length, 1, 'one lookup per card');
+    assert.deepEqual(seen[0], [front, 'manual', 'HEAD']);
+    await m.smallCardImages([{ image: 'z', imageRaw: front }], 512);
+    assert.equal(seen.length, 1, 'cached');
+  } finally { globalThis.fetch = realFetch; m.resetFrontCache(); }
+});

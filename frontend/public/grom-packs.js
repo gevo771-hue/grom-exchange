@@ -706,11 +706,14 @@
     var list = storyList();
     if (!list.length) return '<section class="gp-sto gp-sto-empty" aria-busy="true"><div class="gp-sto-bg"></div></section>';
     if (S.slide == null || S.slide >= list.length) S.slide = 0;
+    var nextI = (S.slide + 1) % list.length;
     var panes = list.map(function (st, i) {
       var on = i === S.slide;
+      /* Pictures of stories that are not on screen yet wait in data-gp-src (owner 01.12: speed). */
+      var art = on || i === nextI ? st.art : String(st.art).replace(/<img src="/g, '<img data-gp-src="');
       return '<div class="gp-sto-pane' + (on ? ' on' : '') + '"' + (on ? '' : ' aria-hidden="true"') + '>'
         + '<div class="gp-sto-l"><span class="gp-sto-eb">' + st.eb + '</span><' + (i === 0 ? 'h1' : 'h2') + ' class="gp-sto-h">' + esc(st.h) + '</' + (i === 0 ? 'h1' : 'h2') + '><p class="gp-sto-p">' + esc(st.p) + '</p>' + st.btns + '</div>'
-        + '<div class="gp-sto-r">' + st.art + '</div></div>';
+        + '<div class="gp-sto-r">' + art + '</div></div>';
     }).join('');
     var bars = '<div class="gp-sto-bars">' + list.map(function (_, i) {
       return '<button type="button" data-act="slide" data-i="' + i + '" aria-label="' + (i + 1) + '" class="' + (i < S.slide ? 'done' : i === S.slide ? 'run' : '') + '"><i></i></button>';
@@ -724,6 +727,9 @@
     if (!panes.length) return;
     S.slide = (i + panes.length) % panes.length;
     panes.forEach(function (el, k) { el.classList.toggle('on', k === S.slide); if (k === S.slide) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true'); });
+    [S.slide, (S.slide + 1) % panes.length].forEach(function (k) {
+      panes[k].querySelectorAll('img[data-gp-src]').forEach(function (im) { im.src = im.getAttribute('data-gp-src'); im.removeAttribute('data-gp-src'); });
+    });
     hero.querySelectorAll('.gp-sto-bars button').forEach(function (b, k) {
       b.classList.remove('run', 'done');
       if (k < S.slide) b.classList.add('done');
@@ -1757,16 +1763,8 @@
     });
   }
 
-  function loadFonts() {
-    if (document.getElementById('grom-gacha-fonts')) return;
-    var l = document.createElement('link');
-    l.id = 'grom-gacha-fonts'; l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@500;600&display=swap';
-    document.head.appendChild(l);
-  }
   function mount(sec) {
     if (!sec) return;
-    loadFonts();
     bindGlobal();
     if (!root || !sec.contains(root)) {
       sec.innerHTML = '<div class="gp-root" id="gpRoot"></div>';

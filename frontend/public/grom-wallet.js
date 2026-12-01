@@ -25545,16 +25545,30 @@ function gromRuntimeIssue(event, kind) {
     } catch (_) {}
   }
 
+  /* One timed /health request; db_ms is the server's own database time. */
+  async function timeHealth(limitMs) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => { try { ac.abort(); } catch (_) {} }, limitMs);
+    const t0 = Date.now();
+    try {
+      const r = await fetch('/health', { cache: 'no-store', signal: ac.signal });
+      let dbMs = null;
+      try { const j = await r.clone().json(); if (Number.isFinite(j?.db_ms)) dbMs = j.db_ms; } catch (_) {}
+      return { r, ms: Date.now() - t0, dbMs };
+    } finally { clearTimeout(timer); }
+  }
+
   async function checkApiHealth() {
     if (document.visibilityState === 'hidden') return;
-    const ac = new AbortController();
-    const timer = setTimeout(() => { try { ac.abort(); } catch (_) {} }, 8000);
+    /* A phone that just came back from the background (wallet in-app browsers) wakes its network first:
+       the first request often takes seconds while the server answers in milliseconds (owner, 01.12). */
+    if (performance.now() - visibleSince < 15000) return;
+    if (navigator.connection && navigator.connection.saveData) return;
     try {
-      const t0 = Date.now();
-      const r = await fetch('/health', { cache: 'no-store', signal: ac.signal });
-      clearTimeout(timer);
+      const first = await timeHealth(8000);
+      const r = first.r;
       if (document.visibilityState === 'hidden') return;
-      const ms = Date.now() - t0;
+      const ms = first.ms;
       if (!r.ok) {
         gromReportIssue({
           product: 'system',
@@ -25565,17 +25579,23 @@ function gromRuntimeIssue(event, kind) {
         });
         return;
       }
-      /* Real slow API (5–7.5s). Ignore hung fetches from background tabs (would hit 8s abort). */
+      /* Slow (5–7.8s): measure once more and report only if the second try is slow too.
+         db_ms shows whether the server was slow or the visitor's network was. */
       if (ms > 5000 && ms < 7800) {
+        let again = null;
+        try { again = await timeHealth(8000); } catch (_) {}
+        if (document.visibilityState === 'hidden') return;
+        if (again && again.r.ok && again.ms <= 2500) return;
+        const dbMs = again && again.dbMs != null ? again.dbMs : first.dbMs;
+        const serverSlow = dbMs != null && dbMs > 1000;
         gromReportIssue({
           product: 'system',
           action: 'health_api_slow',
-          message: `/health медленный (${ms}ms) — API под нагрузкой`,
-          detail: { source: 'client_watchdog', ms, severity: 'warn' },
+          message: `/health медленный (${ms}ms, повтор ${again ? again.ms + 'ms' : 'не ответил'}; база ${dbMs != null ? dbMs + 'ms' : '?'}) — ${serverSlow ? 'тормозит сервер' : 'медленная сеть у посетителя'}`,
+          detail: { source: 'client_watchdog', ms, retry_ms: again ? again.ms : null, db_ms: dbMs, server_slow: serverSlow, net: (navigator.connection && navigator.connection.effectiveType) || '', severity: 'warn' },
         });
       }
     } catch (e) {
-      clearTimeout(timer);
       if (e?.name === 'AbortError') return;
       /* Background tab / brief offline — do not spam AI monitor. */
       if (document.visibilityState === 'hidden') return;

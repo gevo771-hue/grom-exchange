@@ -52,6 +52,54 @@ function imgUrl(src, w) {
   if (!/^https:\/\//.test(s) && !s.startsWith('/')) return '';
   return `${gachaBase()}/_next/image?url=${encodeURIComponent(s)}&w=${w}&q=75`;
 }
+/* Card fronts: nft.collectorcrypt.com/front/<cert> redirects to img/1024/cc/<hash> (~300–570 KB), and their
+   image optimizer refuses that host. The same file exists at img/256 (~30 KB) and img/512 (~110 KB), so we learn
+   <hash> once per card (one redirect lookup, cached) and hand out the small file (owner 01.12: «проверь скорость»). */
+const FRONT_RE = /^https:\/\/nft\.collectorcrypt\.com\/front\/([A-Za-z0-9_-]{4,64})$/;
+const CC_IMG_RE = /^https:\/\/nft\.collectorcrypt\.com\/img\/(?:128|256|512|1024)\/cc\/([A-Za-z0-9_-]{16,96})$/;
+const frontHash = new Map(); // cert → { h: hash | '', at }
+const FRONT_MAX = 5000;
+const FRONT_MISS_TTL = 10 * 60_000;
+export function frontHashFromLocation(loc) {
+  const m = CC_IMG_RE.exec(String(loc || '').trim());
+  return m ? m[1] : '';
+}
+export function sizedCardImage(raw, size) {
+  const s = String(raw || '');
+  let m = CC_IMG_RE.exec(s);
+  if (m) return `https://nft.collectorcrypt.com/img/${size}/cc/${m[1]}`;
+  m = FRONT_RE.exec(s);
+  if (!m) return '';
+  const hit = frontHash.get(m[1]);
+  return hit && hit.h ? `https://nft.collectorcrypt.com/img/${size}/cc/${hit.h}` : '';
+}
+async function learnFront(raw) {
+  const m = FRONT_RE.exec(String(raw || ''));
+  if (!m) return;
+  const hit = frontHash.get(m[1]);
+  if (hit && (hit.h || Date.now() - hit.at < FRONT_MISS_TTL)) return;
+  let h = '';
+  try {
+    const r = await fetch(raw, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(2500) });
+    h = frontHashFromLocation(r.headers.get('location'));
+  } catch (_) { /* keep the original image */ }
+  if (frontHash.size >= FRONT_MAX) frontHash.delete(frontHash.keys().next().value);
+  frontHash.set(m[1], { h, at: Date.now() });
+}
+/** Swap card images for the small files where we can; whatever is not known within the budget stays as it was. */
+export async function smallCardImages(items, size, budgetMs = 2500) {
+  const list = (items || []).filter(Boolean);
+  const todo = [...new Set(list.map((x) => x.imageRaw).filter((u) => FRONT_RE.test(String(u || '')) && !sizedCardImage(u, size)))];
+  if (todo.length) {
+    await Promise.race([pool(todo, 6, learnFront), new Promise((res) => setTimeout(res, budgetMs))]);
+  }
+  for (const x of list) {
+    const small = sizedCardImage(x.imageRaw, size);
+    if (small) x.image = small;
+  }
+  return items;
+}
+export function resetFrontCache() { frontHash.clear(); }
 function rawUrl(src) {
   const s = String(src || '');
   if (/^https:\/\//.test(s)) return s;
@@ -184,7 +232,7 @@ function normWinner(w, pack) {
   const raw = cardImage(nft);
   return {
     name: String(nft.content?.metadata?.name || nft.name || '').trim().slice(0, 120),
-    image: imgUrl(raw, 256) || raw,
+    image: sizedCardImage(raw, 256) || imgUrl(raw, 256) || raw,
     imageRaw: raw,
     rarity: RARITIES[4 - tierN] || 'common',
     value: round2(w.insuredValue || 0),
@@ -206,8 +254,8 @@ async function topCards(code) {
       const grade = [a['Grading Company'], a['The Grade']].filter(Boolean).join(' ').trim();
       return {
         name: String(x.description || x.name || '').trim().slice(0, 140),
-        image: imgUrl(raw, 640) || raw,
-        thumb: imgUrl(raw, 256) || raw,
+        image: sizedCardImage(raw, 512) || imgUrl(raw, 640) || raw,
+        thumb: sizedCardImage(raw, 256) || imgUrl(raw, 256) || raw,
         imageRaw: raw,
         value: round2(x.insured_value || a['Insured Value'] || 0),
         rarity: RARITIES.includes(lc(x.rarity)) ? lc(x.rarity) : 'common',
@@ -295,7 +343,7 @@ function cardFromOpen(b, pack, chain) {
   return {
     rarity: RARITIES.includes(rarity) ? rarity : 'common',
     name: String(b.card_name || nft.content?.metadata?.name || nft.name || '').trim().slice(0, 160),
-    image: imgUrl(raw, 640) || raw,
+    image: sizedCardImage(raw, 512) || imgUrl(raw, 640) || raw,
     imageRaw: raw,
     value,
     buyback,
@@ -328,7 +376,7 @@ export function createGachaRouter() {
     const pack = cat.byCode[code];
     if (!pack) return res.status(404).json({ error: 'unknown_pack' });
     const [wins, top] = await Promise.all([
-      winners(code).then((ws) => ws.map((w) => normWinner(w, pack))).catch(() => []),
+      winners(code).then((ws) => smallCardImages(ws.map((w) => normWinner(w, pack)), 256)).catch(() => []),
       topCards(code).catch(() => []),
     ]);
     res.set('Cache-Control', 'public, max-age=20');
@@ -343,6 +391,7 @@ export function createGachaRouter() {
     for (const p of cat.packs) { if (picks.length >= 5) break; if (!picks.includes(p)) picks.push(p); }
     const lists = await Promise.all(picks.map((p) => winners(p.code).then((ws) => ws.map((w) => normWinner(w, p))).catch(() => [])));
     const items = lists.flat().filter((w) => w.name).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 14);
+    await smallCardImages(items, 256);
     res.set('Cache-Control', 'public, max-age=20');
     res.json({ items });
   }));
@@ -353,8 +402,7 @@ export function createGachaRouter() {
     const rows = await listPacks(wallet);
     const now = Date.now();
     res.set('Cache-Control', 'no-store');
-    res.json({
-      items: rows.map((x) => {
+    const items = rows.map((x) => {
         const openedAt = x.opened_at ? new Date(x.opened_at).getTime() : null;
         const until = openedAt ? openedAt + BUYBACK_WINDOW_MS : null;
         return {
@@ -367,8 +415,9 @@ export function createGachaRouter() {
           createdAt: x.created_at, openedAt: x.opened_at, soldAt: x.sold_at,
           buybackUntil: until && until > now && x.status === 'opened' ? new Date(until).toISOString() : null,
         };
-      }),
-    });
+      });
+    await smallCardImages(items, 256, 1500);
+    res.json({ items });
   }));
 
   /* ======================= EVM (Base, Arbitrum, Robinhood Chain) ======================= */
@@ -423,6 +472,7 @@ export function createGachaRouter() {
     if (!up.ok && up.status !== 202) return res.status(502).json(upstreamError(up));
     const cat = await catalog().catch(() => ({ byCode: {} }));
     const card = cardFromOpen(up.body || {}, cat.byCode[s.packType], 'evm');
+    await smallCardImages([card], 512, 1500);
     if (card.tokenId) {
       await markOpened(body.memo, card);
       rememberPack(body.memo, { ...s, tokenId: card.tokenId, openedAt: Date.now() });
@@ -500,6 +550,7 @@ export function createGachaRouter() {
     if (!up.ok || !up.body?.success) return res.status(502).json(upstreamError(up));
     const cat = await catalog().catch(() => ({ byCode: {} }));
     const card = cardFromOpen(up.body, cat.byCode[s.packType], 'solana');
+    await smallCardImages([card], 512, 1500);
     await markOpened(body.memo, card);
     rememberPack(body.memo, { ...s, nftAddress: card.nftAddress, openedAt: Date.now() });
     res.json({ card });

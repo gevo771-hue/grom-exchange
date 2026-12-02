@@ -72,3 +72,12 @@ test('majors and stablecoins keep working; a ticker clash on another contract us
   await tick();
   assert.equal(s2.el.textContent, '≈ $0', 'a token that only shares the ETH ticker is not priced as ETH');
 });
+
+test('swap token button: a token unknown by ticker shows the logo of its own wallet row (picture only)', () => {
+  const fn = src.slice(src.indexOf('function gwTkSyncButton(which) {'), src.indexOf("try { window.gwTkSyncButton = gwTkSyncButton; } catch (_) {}"));
+  assert.match(fn, /let logoSrc = stockSrc \|\| asset\.logo/);
+  assert.match(fn, /window\.__gwTkHoldingsCache\?\.rows/);
+  assert.match(fn, /\(!pc \|\| Number\(r\.chainId\) === pc\)/, 'same network only when the network is known');
+  assert.match(fn, /String\(p\.sym \|\| ''\)\.toUpperCase\(\) === up \? p : null/, "a previous token's pick is ignored");
+  assert.doesNotMatch(fn.slice(fn.indexOf('if (!logoSrc) {'), fn.indexOf('const wantLogo')), /fetch\(|GW_DS_ASSETS\.(push|unshift)|\.address =/, 'no requests, no change to the token list');
+});

@@ -379,6 +379,16 @@ export function tokenNotFoundHtml(code = 'en') {
 }
 
 /** Every coin in every language, each with its full hreflang set. */
+/** Coins for the sitemap: the landing-linked ones first, then by market-cap rank, n in total (02.12). */
+export function pickSitemapTokens(list, n = 60) {
+  const all = (list || []).filter((e) => e && validTokenId(e.id));
+  const pinned = PINNED_TOKENS.map((id) => all.find((e) => e.id === id)).filter(Boolean);
+  const seen = new Set(pinned.map((e) => e.id));
+  const rest = all.filter((e) => !seen.has(e.id))
+    .sort((a, b) => (Number(a.rank) > 0 ? Number(a.rank) : 1e9) - (Number(b.rank) > 0 ? Number(b.rank) : 1e9));
+  return [...pinned, ...rest].slice(0, Math.max(0, n));
+}
+
 export function tokenSitemapXml(list, { lastmod = new Date().toISOString().slice(0, 10) } = {}) {
   const urls = [];
   for (const e of list) {

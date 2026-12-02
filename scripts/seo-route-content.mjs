@@ -294,6 +294,7 @@ import { withLandingExtra } from './seo-landing-extra.mjs';
 import { SEO_LOCALES, languageSwitcherHtml } from './seo-locales.mjs';
 import { RP_ALL, RP_SEGMENT, rpLabel } from '../backend/src/market/route-pages-data.js';
 import { ROUTE_COPY } from '../backend/src/market/route-pages-i18n.js';
+import { instrumentHubLinksHtml } from '../backend/src/market/instrument-pages-links.js';
 
 /* Swap page (crawler HTML): links to every swap / bridge / alternative page in that language (24.11). */
 function routeLinksHtml(localeCode, prefix) {
@@ -304,6 +305,10 @@ function routeLinksHtml(localeCode, prefix) {
   }).join('\n');
   return `<h2>${esc(c.routesH2)}</h2>\n<nav class="grom-seo-nav" aria-label="${esc(c.routesH2)}">${links}</nav>`;
 }
+
+/* Trade / Predictions / Stocks hubs link to every perp, category and stock page in their language; the landing
+ * links to the Gacha hub and its categories (02.12). */
+const HUB_KIND = { futures: 'perp', predict: 'predict', xstocks: 'stock', landing: 'gacha' };
 
 export function buildRouteArticleHtml(routeKey, localeCode = 'en', productPath = '/') {
   const localized = getSeoCopy(localeCode, routeKey);
@@ -326,6 +331,7 @@ export function buildRouteArticleHtml(routeKey, localeCode = 'en', productPath =
       <p class="grom-seo-lead">${esc(c.lead)}</p>
       ${body}
       ${routeKey === 'dashboard' ? routeLinksHtml(loc.code, loc.prefix || '') : ''}
+      ${HUB_KIND[routeKey] ? instrumentHubLinksHtml(HUB_KIND[routeKey], loc.code) : ''}
       <h2>${esc(explore)}</h2>
       ${navHtml}
       ${langHtml}

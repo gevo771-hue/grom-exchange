@@ -537,6 +537,31 @@
 })();
 </script>
 <script>
+/* SEO pages /stocks/nvda, /futures/btc, /predict/crypto, /gacha/pokemon (+ /<lang>/…, owner 02.12). Crawlers get their own
+ * HTML from the backend; in the app the path becomes ?sym= / ?perp= / ?cat= on the section page. */
+(function () {
+  try {
+    /* Gacha SEO pages (/gacha, /gacha/pokemon): open Gacha on that tab; the app's own URL for it is /swap#packs. */
+    var g = (location.pathname || '').match(/^(\/(?:es|pt-BR|tr|ru|vi|id))?\/gacha(?:\/([a-z0-9][a-z0-9-]{0,79}))?\/?$/);
+    if (g) {
+      var GCAT = { pokemon: 'pokemon', 'one-piece': 'onepiece', sports: 'sports', basketball: 'sports', baseball: 'sports', football: 'sports', soccer: 'sports', lorcana: 'other', 'dragon-ball': 'other', riftbound: 'other', anime: 'other' };
+      try { if (g[2] && GCAT[g[2]]) sessionStorage.setItem('gp_cat', GCAT[g[2]]); } catch (_) {}
+      history.replaceState(null, '', (g[1] || '') + '/swap' + location.search + '#packs');
+      return;
+    }
+    var m = (location.pathname || '').match(/^(\/(?:es|pt-BR|tr|ru|vi|id))?\/(stocks|futures|predict)\/([a-z0-9][a-z0-9-]{0,79})\/?$/);
+    if (!m) return;
+    var q = new URLSearchParams(location.search);
+    var seg = m[2], slug = m[3];
+    if (seg === 'stocks') q.set('sym', slug.toUpperCase().replace(/-/g, '.'));
+    else if (seg === 'futures') q.set('perp', slug.toUpperCase());
+    else q.set('cat', slug === 'sports' ? 'sport' : slug);
+    var hash = location.hash || ('#' + (seg === 'stocks' ? 'xstocks' : seg));
+    history.replaceState(null, '', (m[1] || '') + '/' + seg + '?' + q.toString() + hash);
+  } catch (_) {}
+})();
+</script>
+<script>
 (function () {
   var ALLOW = { landing: 1, dashboard: 1, earn: 1, spot: 1, binary: 1, futures: 1, trade: 1, markets: 1, wallet: 1, referral: 1, history: 1, settings: 1, help: 1, predict: 1, xstocks: 1, packs: 1, backoffice: 1 };
   var PATH = { '': 'landing', swap: 'dashboard', token: 'dashboard', bridge: 'dashboard', alternatives: 'dashboard', earn: 'earn', futures: 'futures', predict: 'predict', stocks: 'xstocks', markets: 'markets', dashboard: 'dashboard', wallet: 'wallet', referral: 'referral', history: 'history', settings: 'settings', help: 'help' };
@@ -9040,6 +9065,7 @@ window.gromSyncPrettyPath = function gromSyncPrettyPath(page) {
     if (!newPath) newPath = '/';
     var routeParams = new URLSearchParams(location.search);
     if (page !== 'predict') routeParams.delete('event');
+    if (page !== 'predict') routeParams.delete('cat');
     if (page !== 'xstocks') routeParams.delete('sym');
     if (page !== 'futures') routeParams.delete('perp');
     var routeQuery = routeParams.toString();
@@ -16687,8 +16713,19 @@ var GROM_XSTOCKS = [
   }
 
   /* ---- helpers ---- */
+  /* /predict/crypto → ?cat=crypto (SEO category pages, 02.12): open that category once, then drop it from the URL. */
+  function gromInitialPredictCat() {
+    try {
+      var u = new URL(location.href);
+      var c = String(u.searchParams.get('cat') || '').toLowerCase();
+      if (!c) return 'all';
+      u.searchParams.delete('cat');
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+      return /^(sport|crypto|esports|politics|culture|finance|economy)$/.test(c) ? c : 'all';
+    } catch (_) { return 'all'; }
+  }
   var gwxState = {
-    pCat: 'all', pQ: '', pShow: 16, pView: 'all', pDay: 'today', pCalShow: 24,
+    pCat: gromInitialPredictCat(), pQ: '', pShow: 16, pView: 'all', pDay: 'today', pCalShow: 24,
     pOffset: 0, pHasMore: false, pTotal: 0, pPage: 1, pMode: 'browse',
     sCat: 'all', sQ: '', sShow: 20,
   };

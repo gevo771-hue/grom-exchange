@@ -486,7 +486,9 @@
 
   /* ---------- state ---------- */
   var S = {
-    cat: 'all', view: 'shop', packs: null, nets: [], network: 'mainnet', err: false, feed: [],
+    cat: (function () { /* /gacha/pokemon (SEO page, 02.12) opens that tab once. */
+      try { var c = sessionStorage.getItem('gp_cat') || ''; sessionStorage.removeItem('gp_cat'); return CATS.indexOf(c) > 0 ? c : 'all'; } catch (_) { return 'all'; }
+    })(), view: 'shop', packs: null, nets: [], network: 'mainnet', err: false, feed: [],
     spot: null, detail: null, data: {}, net: null, flow: null, mine: null, sound: true,
   };
   try { S.net = localStorage.getItem('grom_packs_net') || null; if (/^\d+$/.test(S.net || '')) S.net = Number(S.net); } catch (_) {}

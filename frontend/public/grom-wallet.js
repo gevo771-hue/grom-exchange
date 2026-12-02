@@ -17938,25 +17938,85 @@ function gwDsReadDisplayedBalance(sym) {
   return 0;
 }
 
+/* «≈ $» under «You pay» for tokens without a market-list price (owner 02.12: 94.68 IDOL showed «≈ $3»,
+ * the real value was ≈ $1.97). A token picked on a network is priced by its contract (LI.FI), never by
+ * a ticker that another asset may share; the line is cleared while the price is unknown instead of
+ * keeping the previous token's number. */
+const gwDsContractPx = new Map(); // `${chainId}:${address}` -> { price, at }
+
+function gwDsFromContractOnChain(sym, chainId) {
+  const s = String(sym || '').toUpperCase();
+  const c = Number(chainId);
+  if (!s || !c) return '';
+  try {
+    const picked = typeof gwDsPickedFromContract === 'function' ? gwDsPickedFromContract(s, c) : null;
+    if (picked?.address) return String(picked.address);
+  } catch (_) {}
+  const isContract = (a) => /^0x[0-9a-fA-F]{40}$/.test(a) ? a.toLowerCase() !== GW_LIFI_ZERO && a.toLowerCase() !== String(GW_META_NATIVE).toLowerCase()
+    : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
+  try {
+    const rows = window.__gwTkHoldingsCache?.rows || [];
+    const r = rows.find((x) => String(x?.sym || '').toUpperCase() === s && Number(x?.chainId) === c && isContract(String(x?.address || '')));
+    if (r) return String(r.address);
+  } catch (_) {}
+  return '';
+}
+
+async function gwDsContractPriceUsd(chainId, address) {
+  const key = Number(chainId) + ':' + String(address).toLowerCase();
+  const hit = gwDsContractPx.get(key);
+  if (hit && Date.now() - hit.at < 60000) return hit.price;
+  let price = 0;
+  try {
+    const base = typeof gwLifiEndpoint === 'function' ? gwLifiEndpoint() : GW_LIFI_ENDPOINT;
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+    try {
+      const r = await fetch(`${base}/token?chain=${Number(chainId)}&token=${encodeURIComponent(address)}`, { headers: { accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined });
+      if (r.ok) price = Number((await r.json())?.priceUSD) || 0;
+    } finally { if (timer) clearTimeout(timer); }
+  } catch (_) { price = 0; }
+  if (!(price > 0)) {
+    try { price = Number(typeof gwTkCatalogPrice === 'function' ? gwTkCatalogPrice({ chainId, address }) : 0) || 0; } catch (_) {}
+  }
+  gwDsContractPx.set(key, { price, at: Date.now() });
+  return price;
+}
+
 function gwDsPaintAmtUsd(amt, fromSym) {
   const el = document.getElementById('gwDsAmtUsd');
   if (!el) return;
   const n = Number(amt);
-  if (!(n > 0)) { el.textContent = ''; return; }
+  if (!(n > 0)) { el.textContent = ''; delete el.dataset.k; return; }
   const from = String(fromSym || document.getElementById('gwDsFrom') && document.getElementById('gwDsFrom').value || '').toUpperCase();
+  let chainId = 0;
+  try { chainId = Number(typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : 0) || 0; } catch (_) {}
+  const address = gwDsFromContractOnChain(from, chainId);
+  /* Only the latest request may write; a different token/amount clears the old number at once. */
+  const key = from + '|' + chainId + '|' + address + '|' + n;
+  if (el.dataset.k !== key) {
+    if (!String(el.dataset.k || '').startsWith(from + '|' + chainId + '|' + address + '|')) el.textContent = '';
+    el.dataset.k = key;
+  }
   const apply = (p) => {
-    if (!(p > 0) || !el.isConnected) return;
-    el.textContent = '≈ $' + (n * p).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    if (!el.isConnected || el.dataset.k !== key) return;
+    el.textContent = p > 0 ? '≈ $' + (n * p).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '';
   };
   if (from === 'USDT' || from === 'USDC' || from === 'BUSD' || from === 'DAI' || from === 'USD1' || from === 'USDC.E') {
     apply(1);
+    return;
+  }
+  if (address) {
+    const hit = gwDsContractPx.get(chainId + ':' + address.toLowerCase());
+    if (hit && hit.price > 0 && Date.now() - hit.at < 60000) apply(hit.price);
+    gwDsContractPriceUsd(chainId, address).then(apply).catch(() => apply(0));
     return;
   }
   try {
     const cached = gwDsPriceCache.get(from);
     if (cached && cached.price > 0 && Date.now() - cached.at < 60000) apply(cached.price);
   } catch (_) {}
-  gwDsPriceUsd(from).then(apply).catch(() => {});
+  gwDsPriceUsd(from).then(apply).catch(() => apply(0));
 }
 
 /**

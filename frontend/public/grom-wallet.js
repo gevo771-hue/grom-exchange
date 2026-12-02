@@ -17132,8 +17132,27 @@ function gwTkSyncButton(which) {
   const curImg = ico ? ico.querySelector('img') : null;
   /* Tokenized stock → company logo; no logo in the token list → icon by contract (2026-11-14). */
   const stockSrc = typeof gwTkStockLogo === 'function' ? gwTkStockLogo(asset) : '';
-  const logoSrc = stockSrc || asset.logo || (typeof gwTkExtraLogo === 'function' ? gwTkExtraLogo(asset) : '')
+  let logoSrc = stockSrc || asset.logo || (typeof gwTkExtraLogo === 'function' ? gwTkExtraLogo(asset) : '')
     || (typeof gwTokenAddrLogo === 'function' ? gwTokenAddrLogo(asset.chainId, asset.address) : '');
+  if (!logoSrc) {
+    /* A token picked from «My assets» that the list does not know by ticker (owner 02.12: IDOL on BNB Chain
+     * showed letters instead of its logo): take the logo of its own wallet row — same ticker on the picked
+     * network. Picture only: routing and amounts never read this. No requests, a lookup in the cached rows. */
+    try {
+      const up = String(sym || '').toUpperCase();
+      const p = which === 'from' ? window.__gwDsUserPickedFrom : window.__gwDsUserPickedTo;
+      /* The wallet-row click syncs the button before it records the new pick: the previous token's
+       * pick must never lend its network/address (wrong logo). */
+      const picked = p && String(p.sym || '').toUpperCase() === up ? p : null;
+      const pc = Number(picked?.chainId) || Number(typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : 0) || 0;
+      const pa = String(picked?.address || '').toLowerCase();
+      const rows = Array.isArray(window.__gwTkHoldingsCache?.rows) ? window.__gwTkHoldingsCache.rows : [];
+      const cand = rows.filter((r) => String(r?.sym || '').toUpperCase() === up && r.logo
+        && (!pa || String(r.address || '').toLowerCase() === pa));
+      const row = cand.find((r) => (!pc || Number(r.chainId) === pc)) || (cand.length === 1 ? cand[0] : null);
+      logoSrc = row?.logo || (pa && typeof gwTokenAddrLogo === 'function' ? gwTokenAddrLogo(picked.chainId, pa) : '') || '';
+    } catch (_) { logoSrc = ''; }
+  }
   const wantLogo = logoSrc ? gwSafeLogo(logoSrc) : '';
   if (wantLogo && curImg && curImg.getAttribute('src') === wantLogo) {
     /* Same token icon already shown — re-creating it makes the button blink. */

@@ -190,6 +190,49 @@ async function main() {
     app.get(`/${segment}/:slug`, routePage(segment));
     app.get(`/:locale/${segment}/:slug`, routePage(segment));
   }
+  /* Stock, perp, prediction-category and Gacha pages (02.12): /stocks/nvda, /futures/btc, /predict/crypto,
+     /gacha, /gacha/pokemon (+ /<lang>/…).
+     Crawler HTML from instrument-pages.js; browsers get the app from nginx. */
+  const instrumentPage = (segment) => async (req, res, next) => {
+    try {
+      const ip = await import('./market/instrument-pages.js');
+      const { tokenTemplate, tokenLocale } = await import('./market/token-pages.js');
+      const loc = tokenLocale(req.params.locale || 'en');
+      if (!loc || (req.params.locale && loc.code === 'en')) return next();
+      res.set('Cache-Control', 'no-cache');
+      res.type('html');
+      const x = ip.ipFind(ip.IP_KIND_BY_SEGMENT[segment], req.params.slug);
+      if (!x) {
+        res.set('X-Robots-Tag', 'noindex');
+        return res.status(404).send(ip.instrumentNotFoundHtml(loc.code));
+      }
+      const template = await tokenTemplate({ locale: loc.code });
+      if (!template) {
+        res.set('Retry-After', '120');
+        return res.status(503).send('Temporarily unavailable');
+      }
+      const data = await ip.instrumentPageData(x, loc.code);
+      res.send(ip.renderInstrumentPage(template, x, { locale: loc.code, data }));
+    } catch (err) {
+      next(err);
+    }
+  };
+  for (const segment of ['stocks', 'futures', 'predict', 'gacha']) {
+    app.get(`/${segment}/:slug`, instrumentPage(segment));
+    app.get(`/:locale/${segment}/:slug`, instrumentPage(segment));
+  }
+  /* Gacha hub (02.12): /gacha and /<lang>/gacha. */
+  app.get('/gacha', instrumentPage('gacha'));
+  app.get('/:locale/gacha', instrumentPage('gacha'));
+  app.get('/sitemap-instruments.xml', async (_req, res, next) => {
+    try {
+      const { instrumentSitemapXml } = await import('./market/instrument-pages.js');
+      res.set('Cache-Control', 'public, max-age=3600');
+      res.type('application/xml').send(instrumentSitemapXml());
+    } catch (err) {
+      next(err);
+    }
+  });
   app.get('/sitemap-routes.xml', async (_req, res, next) => {
     try {
       const { routeSitemapXml } = await import('./market/route-pages.js');
@@ -201,10 +244,12 @@ async function main() {
   });
   app.get('/sitemap-tokens.xml', async (_req, res, next) => {
     try {
-      const { tokenPagesService, tokenSitemapXml } = await import('./market/token-pages.js');
+      const { tokenPagesService, tokenSitemapXml, pickSitemapTokens } = await import('./market/token-pages.js');
       const list = await tokenPagesService().list();
       res.set('Cache-Control', 'public, max-age=3600');
-      res.type('application/xml').send(tokenSitemapXml(list));
+      /* Only the strongest coins in the sitemap (02.12): Google indexed 0 of 1 652 coin URLs, so its
+         crawl goes to fewer, better pages. The other coin pages stay online and linked. */
+      res.type('application/xml').send(tokenSitemapXml(pickSitemapTokens(list)));
     } catch (err) {
       next(err);
     }
@@ -227,8 +272,15 @@ async function main() {
   app.use('/api/admin', createAdminRouter({ requireAuth, getHealthSnapshot, isHealthChecking, requestHealthRecheck: () => requestHealthRecheck({ priceAggregator }) }));
 
   let stopHealthPulse = () => {};
+  let stopSwapStatus = () => {};
   if (isLeader) {
     stopHealthPulse = startHealthPulse({ priceAggregator, isLeader: true }) || (() => {});
+    /* Swaps the browser left at «bridging»: LI.FI /status decides (owner, 02.12). */
+    if (process.env.GROM_SWAP_STATUS_SYNC !== '0') {
+      import('./activity/swap-status-sync.js')
+        .then(({ startSwapStatusSync }) => { stopSwapStatus = startSwapStatusSync(); })
+        .catch((err) => logger.warn({ err: err.message }, 'swap status sync not started'));
+    }
   }
   app.post('/api/swap/quote', requireAuth, async (req, res, next) => {
     try {
@@ -404,6 +456,7 @@ async function main() {
   const shutdown = async () => {
     logger.info('shutting down');
     try { stopHealthPulse(); } catch (_) {}
+    try { stopSwapStatus(); } catch (_) {}
     if (isLeader) {
       for (const s of [coingecko, defillama]) {
         try { await s.stop?.(); } catch {}

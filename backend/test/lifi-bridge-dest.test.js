@@ -27,7 +27,7 @@ const TRX = 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb';
 const USDT_ETH = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
 const USDC_ARB = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
 
-function makeCtx({ evm = EVM_OK, tron = TRON, reply } = {}) {
+function makeCtx({ evm = EVM_OK, tron = TRON, reply, server = 'ok' } = {}) {
   const calls = [];
   const reports = [];
   const window = {
@@ -38,11 +38,21 @@ function makeCtx({ evm = EVM_OK, tron = TRON, reply } = {}) {
     console: { warn() {}, log() {} },
     URLSearchParams, AbortController, setTimeout, clearTimeout, Promise, Number, String, JSON, BigInt, Date, Array, Object,
     localStorage: { getItem: () => null },
+    location: { origin: 'https://grom.exchange' },
+    URL,
     fetch: async (url) => {
       calls.push(String(url));
+      const viaGrom = String(url).startsWith('/api/swap/lifi-x/');
+      /* server: 'ok' answers like GROM (x-grom-lifi), 'nokey' → 503, 'old' → an older server without the route */
+      if (viaGrom && server === 'nokey') return { ok: false, status: 503, headers: { get: (h) => (h === 'x-grom-lifi' ? '1' : null) }, text: async () => '{}', json: async () => ({}) };
+      if (viaGrom && server === 'old') return { ok: false, status: 404, headers: { get: () => null }, text: async () => 'Not found', json: async () => ({}) };
       const r = reply ? reply(String(url)) : { status: 200, body: { estimate: { toAmount: '1' }, action: {} } };
       const text = typeof r.body === 'string' ? r.body : JSON.stringify(r.body);
-      return { ok: r.status >= 200 && r.status < 300, status: r.status, text: async () => text, json: async () => JSON.parse(text) };
+      return {
+        ok: r.status >= 200 && r.status < 300, status: r.status,
+        headers: { get: (h) => (h === 'x-grom-lifi' && viaGrom ? '1' : null) },
+        text: async () => text, json: async () => JSON.parse(text),
+      };
     },
     gwTx: (_k, _v, f) => f,
     gwToast() {},
@@ -81,7 +91,8 @@ function makeCtx({ evm = EVM_OK, tron = TRON, reply } = {}) {
   `, ctx);
   return { ctx, calls, reports, window };
 }
-const qp = (url) => Object.fromEntries(new URL(url).searchParams);
+const qp = (url) => Object.fromEntries(new URL(url, 'https://grom.exchange').searchParams);
+const path = (url) => new URL(url, 'https://grom.exchange').pathname;
 
 test('fee error = only LI.FI fee message; other 1011 validation errors are not fee errors', () => {
   const { ctx } = makeCtx();
@@ -94,16 +105,39 @@ test('fee error = only LI.FI fee message; other 1011 validation errors are not f
   assert.equal(f(404, '{"message":"No available quotes for the requested transfer","code":1002}'), false);
 });
 
-test('Tron → Ethereum: coins go to the user’s own connected EVM wallet, fee kept', async () => {
+test('Tron → Ethereum: asked through the GROM server, coins go to the user’s own EVM wallet', async () => {
   const { ctx, calls } = makeCtx();
   await ctx.gwLifiQuote({ chainId: 728126428, toChainId: 1, fromSym: 'TRX', toSym: 'USDT', amtNum: 488.759462, account: TRON });
   assert.equal(calls.length, 1);
+  assert.equal(path(calls[0]), '/api/swap/lifi-x/quote');
   const p = qp(calls[0]);
   assert.equal(p.fromAddress, TRON);
   assert.equal(p.toAddress, EVM_OK);
-  assert.equal(p.fee, '0.002');
-  assert.equal(p.feeAddress, '0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5');
-  assert.equal(p.integrator, 'grom-exchange');
+  assert.equal(p.fee, undefined, 'the server sets the fee itself');
+  assert.equal(p.integrator, undefined);
+});
+
+test('server without a LI.FI key or an older server: li.quest directly, fee kept', async () => {
+  for (const server of ['nokey', 'old']) {
+    const { ctx, calls } = makeCtx({ server });
+    await ctx.gwLifiQuote({ chainId: 728126428, toChainId: 1, fromSym: 'TRX', toSym: 'USDT', amtNum: 488.759462, account: TRON });
+    assert.equal(calls.length, 2, server);
+    assert.equal(path(calls[0]), '/api/swap/lifi-x/quote');
+    assert.match(calls[1], /^https:\/\/li\.quest\/v1\/quote\?/);
+    const p = qp(calls[1]);
+    assert.equal(p.toAddress, EVM_OK);
+    assert.equal(p.fee, '0.002');
+    assert.equal(p.feeAddress, '0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5');
+    assert.equal(p.integrator, 'grom-exchange');
+  }
+});
+
+test('visitor limit on the GROM server (429): no li.quest call, rate-limit state', async () => {
+  const { ctx, calls, window } = makeCtx({ reply: () => ({ status: 429, body: { message: 'Too many requests' } }) });
+  const q = await ctx.gwLifiQuote({ chainId: 728126428, toChainId: 1, fromSym: 'TRX', toSym: 'USDT', amtNum: 10, account: TRON });
+  assert.equal(q, null);
+  assert.equal(calls.length, 1);
+  assert.equal(window.__gwBridgeQuoteErr, 'rate-limit');
 });
 
 test('Tron → EVM without a connected EVM wallet: no request, «connect an EVM wallet» flag', async () => {
@@ -248,80 +282,50 @@ test('LI.FI 1001 (could not build the tx, e.g. empty wallet) shows a balance hin
   for (const l of ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr']) assert.match(i18n, new RegExp(`EXTRA\\.${l}\\.swap_bridge_no_tx = "`));
 });
 
-test('«no route»: the site finds the current minimum with the same quote and fee (owner 03.12)', async () => {
-  const calls = [];
-  let refreshed = 0;
-  const ctx = {
-    window: {}, console: { warn() {} }, URL, Number, String, JSON, Date, Promise, Math, Object,
-    setTimeout: (f) => { f(); return 0; },
-    gwTx: (_k, _v, f) => f, gromReportIssue() {},
-    gwAmtToBaseUnits: (s, d) => BigInt(Math.round(Number(s) * 10 ** d)),
-    gwDsContractPriceUsd: async () => 0.29, // TRX
-    gwDsRefreshRate: () => { refreshed += 1; },
-    fetch: async (u) => {
-      calls.push(String(u));
-      const amt = Number(new URL(String(u)).searchParams.get('fromAmount')) / 1e6;
-      const ok = amt * 0.29 >= 99; // bridge minimum ≈ $100
-      const body = ok ? { estimate: { toAmount: '1', fromAmountUSD: String(amt * 0.29) } } : { code: 1002, message: 'No available quotes' };
-      return { ok, status: ok ? 200 : 404, json: async () => body };
-    },
-  };
-  vm.createContext(ctx);
-  vm.runInContext(`const GW_TRON_CHAIN_ID = 728126428; const GW_LIFI_SOL_CHAIN = 1151111081099710; const GW_LIFI_BTC_CHAIN_ID = 20000000000001;
-    const GW_LIFI_QUOTE_DUMMY = '0x0000000000000000000000000000000000000001';
-    ${feeBlock}
-    this.gwBridgeProbeMin = gwBridgeProbeMin; this.gwBridgeMinGet = gwBridgeMinGet;`, ctx);
-  const url = 'https://li.quest/v1/quote?fromChain=728126428&toChain=1&fromAmount=20290016&fee=0.002&feeAddress=0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5&integrator=grom-exchange';
-  const probe = { url, fromCid: 728126428, toCid: 1, fromSym: 'TRX', toSym: 'ETH', inAddr: TRX, inDec: 6 };
-  await ctx.gwBridgeProbeMin(probe);
-  const hit = ctx.gwBridgeMinGet(728126428, 1, 'trx', 'eth');
-  assert.equal(hit.usd, 100);
-  assert.ok(Math.abs(hit.amount - 100 / 0.29) < 1e-6);
-  // $5.88 already failed → the ladder starts at $6: 6, 10, 20, 50 fail, 100 ok
-  assert.equal(calls.length, 5);
-  for (const c of calls) {
-    const p = new URL(c).searchParams;
-    assert.equal(p.get('fee'), '0.002');
-    assert.equal(p.get('feeAddress'), '0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5');
-  }
-  assert.equal(refreshed, 1);
-  await ctx.gwBridgeProbeMin(probe); // cached for 30 min: no new requests
-  assert.equal(calls.length, 5);
-  assert.match(src, /gwTx\('swap_bridge_min_known'/);
-  const i18n = readFileSync(join(__dirname, '../../frontend/public/grom-i18n-extra.js'), 'utf8');
-  for (const k of ['swap_bridge_min_known', 'swap_bridge_min_above']) {
-    for (const l of ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr']) assert.match(i18n, new RegExp(`EXTRA\\.${l}\\.${k} = ".*\\$\\{usd\\}`), `${l}.${k}`);
-  }
-});
-
-test('minimum check stops on a rate limit and on non-size errors', async () => {
-  const mk = (reply) => {
+test('«no route»: the page asks the GROM server for the current minimum once and shows it', async () => {
+  const run = async (status, body) => {
     const calls = [];
+    let refreshed = 0;
     const ctx = {
       window: {}, console: { warn() {} }, URL, Number, String, JSON, Date, Promise, Math, Object,
+      location: { origin: 'https://grom.exchange' },
       setTimeout: (f) => { f(); return 0; }, gwTx: (_k, _v, f) => f, gromReportIssue() {},
-      gwAmtToBaseUnits: (s, d) => BigInt(Math.round(Number(s) * 10 ** d)), gwDsContractPriceUsd: async () => 1, gwDsRefreshRate() {},
-      fetch: async (u) => { calls.push(u); return reply(); },
+      gwDsRefreshRate: () => { refreshed += 1; },
+      fetch: async (u) => { calls.push(String(u)); return { ok: status === 200, status, json: async () => body }; },
     };
     vm.createContext(ctx);
     vm.runInContext(`const GW_TRON_CHAIN_ID = 728126428; const GW_LIFI_SOL_CHAIN = 1151111081099710; const GW_LIFI_BTC_CHAIN_ID = 20000000000001;
       const GW_LIFI_QUOTE_DUMMY = '0x0000000000000000000000000000000000000001'; ${feeBlock}
       this.p = gwBridgeProbeMin; this.g = gwBridgeMinGet;`, ctx);
-    return { ctx, calls };
+    const url = `https://li.quest/v1/quote?fromChain=728126428&toChain=1&fromToken=${TRX}&toToken=0x0000000000000000000000000000000000000000&fromAmount=20290016&fromAddress=${TRON}&toAddress=${EVM_OK}&slippage=0.005&integrator=grom-exchange&order=RECOMMENDED&fee=0.002&feeAddress=0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5`;
+    await ctx.p({ url, fromCid: 728126428, toCid: 1, fromSym: 'TRX', toSym: 'ETH' });
+    return { ctx, calls, refreshed, url };
   };
-  const probe = { url: 'https://li.quest/v1/quote?fromChain=42161&toChain=728126428&fromAmount=2000000', fromCid: 42161, toCid: 728126428, fromSym: 'USDC', toSym: 'TRX', inAddr: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', inDec: 6 };
-  const a = mk(() => ({ ok: false, status: 429, json: async () => ({}) }));
-  await a.ctx.p(probe);
-  assert.equal(a.calls.length, 1);
-  assert.equal(a.ctx.g(42161, 728126428, 'USDC', 'TRX'), null, 'rate limit → minimum unknown, never «above $150»');
-  await a.ctx.p(probe);
-  assert.equal(a.calls.length, 1, 'no immediate retry after a rate limit');
-  const b = mk(() => ({ ok: false, status: 422, json: async () => ({ code: 1001 }) }));
-  await b.ctx.p(probe);
-  assert.equal(b.calls.length, 1);
-  assert.equal(b.ctx.g(42161, 728126428, 'USDC', 'TRX'), null);
-  const c = mk(() => ({ ok: false, status: 404, json: async () => ({ code: 1002 }) }));
-  await c.ctx.p(probe);
-  assert.equal(c.calls.length, 6);
-  assert.equal(c.ctx.g(42161, 728126428, 'USDC', 'TRX').above, 150, 'all sizes had no route → «above $150»');
+  const ok = await run(200, { usd: 100, amount: 344.8275862 });
+  assert.equal(ok.calls.length, 1);
+  assert.equal(new URL(ok.calls[0], 'https://grom.exchange').pathname, '/api/swap/lifi-x/min');
+  const q = new URL(ok.calls[0], 'https://grom.exchange').searchParams;
+  assert.equal(q.get('toAddress'), EVM_OK);
+  assert.equal(q.get('fromAmount'), '20290016');
+  assert.equal(q.get('fee'), null, 'fee is the server’s business');
+  assert.equal(ok.ctx.g(728126428, 1, 'trx', 'eth').usd, 100);
+  assert.equal(ok.refreshed, 1);
+  await ok.ctx.p({ url: ok.url, fromCid: 728126428, toCid: 1, fromSym: 'TRX', toSym: 'ETH' });
+  assert.equal(ok.calls.length, 1, 'kept 30 min in the page too');
+  const above = await run(200, { above: 150 });
+  assert.equal(above.ctx.g(728126428, 1, 'TRX', 'ETH').above, 150);
+  const unknown = await run(200, { unknown: true });
+  assert.equal(unknown.ctx.g(728126428, 1, 'TRX', 'ETH'), null);
+  assert.equal(unknown.refreshed, 0);
+  const limited = await run(429, {});
+  assert.equal(limited.ctx.g(728126428, 1, 'TRX', 'ETH'), null);
+  await limited.ctx.p({ url: limited.url, fromCid: 728126428, toCid: 1, fromSym: 'TRX', toSym: 'ETH' });
+  assert.equal(limited.calls.length, 1, 'no immediate retry');
+  const probeFn = feeBlock.slice(feeBlock.indexOf('async function gwBridgeProbeMin('), feeBlock.indexOf('try { window.gwBridgeMinGet'));
+  assert.doesNotMatch(probeFn, /GW_LIFI_ENDPOINT|li\.quest|gwDsContractPriceUsd/, 'the page does not run the dollar ladder against li.quest');
+  assert.match(src, /gwTx\('swap_bridge_min_known'/);
+  const i18n = readFileSync(join(__dirname, '../../frontend/public/grom-i18n-extra.js'), 'utf8');
+  for (const k of ['swap_bridge_min_known', 'swap_bridge_min_above']) {
+    for (const l of ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr']) assert.match(i18n, new RegExp(`EXTRA\\.${l}\\.${k} = ".*\\$\\{usd\\}`), `${l}.${k}`);
+  }
 });

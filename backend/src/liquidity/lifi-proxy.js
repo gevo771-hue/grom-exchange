@@ -385,9 +385,11 @@ export async function fetchLifiOcQuote(body, deps = {}) {
     }
   };
 
+  /* Only LI.FI's fee message counts: code 1011 is any validation error (e.g. «Invalid toAddress»), and
+   * reading every 1011 as a fee problem hid the real cause (owner 03.12). The fee stays mandatory. */
   const isFeeConfigErr = (data, status) => {
     const msg = String(data?.message || '');
-    return status === 400 && (data?.code === 1011 || /not configured for collecting fees/i.test(msg));
+    return status === 400 && /not configured for collecting fees/i.test(msg);
   };
 
   let data;

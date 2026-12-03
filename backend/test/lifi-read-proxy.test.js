@@ -131,12 +131,21 @@ test('page: gwLifiFetch maps li.quest reads to /api/lifi and falls back only whe
   assert.match(html, /\(window\.gwLifiFetch \|\| fetch\)\('https:\/\/li\.quest\/v1\/tokens/);
 });
 
-test('route box: when the minimum is known it shows «available from ≈ $X» and a short badge, no «estimate only» + rate', () => {
+test('route box: no «estimate only · swap unavailable» + rate anywhere; minimum in the paid coin, dollars in brackets', () => {
   const src = readFileSync(join(__dirname, '../../frontend/public/grom-wallet.js'), 'utf8');
-  assert.match(src, /routeEl\.innerHTML = minBox\s*\?/);
+  assert.doesNotMatch(src, /swap_estimate_only/);
+  const i = src.indexOf('/* Preview-only mid from CoinGecko path');
+  const box = src.slice(i, src.indexOf('return;', src.indexOf('routeEl.innerHTML', i)));
+  assert.doesNotMatch(box, /gwDsRateLine|mid\.rate\.toFixed/, 'no «1 TRX ≈ …» line in the no-route box');
+  assert.match(box, /<span class="v">\$\{badge\}<\/span>/);
+  assert.match(box, /gwTx\('swap_min_badge', \{ amt, sym: fromSym \}/);
+  assert.match(box, /gwTx\('swap_badge_checking'/);
   const i18n = readFileSync(join(__dirname, '../../frontend/public/grom-i18n-extra.js'), 'utf8');
-  assert.match(i18n, /EXTRA\.ru\.swap_bridge_min_known = "Обмен \{from\} → \{to\} доступен от ≈ \$\{usd\} \(≈ \{amt\} \{fromSym\}\)\."/);
-  for (const k of ['swap_min_badge', 'swap_min_badge_above']) {
-    for (const l of ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr']) assert.match(i18n, new RegExp(`EXTRA\\.${l}\\.${k} = ".*\\$\\{usd\\}"`), `${l}.${k}`);
+  assert.doesNotMatch(i18n, /swap_estimate_only|только оценка/);
+  assert.match(i18n, /EXTRA\.ru\.swap_bridge_min_known = "Обмен \{from\} → \{to\} доступен от ≈ \{amt\} \{fromSym\} \(≈ \$\{usd\}\)\."/);
+  assert.match(i18n, /EXTRA\.ru\.swap_min_badge = "мин\. ≈ \{amt\} \{sym\}"/);
+  for (const k of ['swap_min_badge', 'swap_min_badge_above', 'swap_bridge_min_checking', 'swap_badge_checking',
+    'swap_badge_searching', 'swap_badge_no_route', 'swap_badge_need_wallet']) {
+    for (const l of ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr']) assert.match(i18n, new RegExp(`EXTRA\\.${l}\\.${k} = "`), `${l}.${k}`);
   }
 });

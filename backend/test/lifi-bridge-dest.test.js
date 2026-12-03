@@ -296,7 +296,7 @@ test('«no route»: the page asks the GROM server for the current minimum once a
     vm.createContext(ctx);
     vm.runInContext(`const GW_TRON_CHAIN_ID = 728126428; const GW_LIFI_SOL_CHAIN = 1151111081099710; const GW_LIFI_BTC_CHAIN_ID = 20000000000001;
       const GW_LIFI_QUOTE_DUMMY = '0x0000000000000000000000000000000000000001'; ${feeBlock}
-      this.p = gwBridgeProbeMin; this.g = gwBridgeMinGet;`, ctx);
+      this.p = gwBridgeProbeMin; this.g = gwBridgeMinGet; this.st = gwBridgeMinState; this.fmt = gwBridgeMinFmt;`, ctx);
     const url = `https://li.quest/v1/quote?fromChain=728126428&toChain=1&fromToken=${TRX}&toToken=0x0000000000000000000000000000000000000000&fromAmount=20290016&fromAddress=${TRON}&toAddress=${EVM_OK}&slippage=0.005&integrator=grom-exchange&order=RECOMMENDED&fee=0.002&feeAddress=0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5`;
     await ctx.p({ url, fromCid: 728126428, toCid: 1, fromSym: 'TRX', toSym: 'ETH' });
     return { ctx, calls, refreshed, url };
@@ -312,11 +312,12 @@ test('«no route»: the page asks the GROM server for the current minimum once a
   assert.equal(ok.refreshed, 1);
   await ok.ctx.p({ url: ok.url, fromCid: 728126428, toCid: 1, fromSym: 'TRX', toSym: 'ETH' });
   assert.equal(ok.calls.length, 1, 'kept 30 min in the page too');
-  const above = await run(200, { above: 150 });
+  const above = await run(200, { above: 150, amount: 517.24 });
   assert.equal(above.ctx.g(728126428, 1, 'TRX', 'ETH').above, 150);
+  assert.equal(above.ctx.g(728126428, 1, 'TRX', 'ETH').amount, 517.24);
   const unknown = await run(200, { unknown: true });
   assert.equal(unknown.ctx.g(728126428, 1, 'TRX', 'ETH'), null);
-  assert.equal(unknown.refreshed, 0);
+  assert.equal(unknown.refreshed, 1, '«checking…» is repainted even when the minimum stays unknown');
   const limited = await run(429, {});
   assert.equal(limited.ctx.g(728126428, 1, 'TRX', 'ETH'), null);
   await limited.ctx.p({ url: limited.url, fromCid: 728126428, toCid: 1, fromSym: 'TRX', toSym: 'ETH' });
@@ -328,4 +329,30 @@ test('«no route»: the page asks the GROM server for the current minimum once a
   for (const k of ['swap_bridge_min_known', 'swap_bridge_min_above']) {
     for (const l of ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr']) assert.match(i18n, new RegExp(`EXTRA\\.${l}\\.${k} = ".*\\$\\{usd\\}`), `${l}.${k}`);
   }
+});
+
+test('two pairs one after another (Tron → X Layer, then ETH → TRX) are both checked; «checking» shows at once', async () => {
+  const calls = [];
+  const gates = [];
+  const ctx = {
+    window: {}, console: { warn() {} }, URL, Number, String, JSON, Date, Promise, Math, Object,
+    location: { origin: 'https://grom.exchange' },
+    setTimeout: (f) => { f(); return 0; }, gwTx: (_k, _v, f) => f, gromReportIssue() {}, gwDsRefreshRate() {},
+    fetch: (u) => { calls.push(String(u)); return new Promise((r) => gates.push(() => r({ ok: true, status: 200, json: async () => ({ usd: 5, amount: 0.00327 }) }))); },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(`const GW_TRON_CHAIN_ID = 728126428; const GW_LIFI_SOL_CHAIN = 1151111081099710; const GW_LIFI_BTC_CHAIN_ID = 20000000000001;
+    const GW_LIFI_QUOTE_DUMMY = '0x0000000000000000000000000000000000000001'; ${feeBlock}
+    this.p = gwBridgeProbeMin; this.st = gwBridgeMinState; this.fmt = gwBridgeMinFmt;`, ctx);
+  const a = ctx.p({ url: `https://li.quest/v1/quote?fromChain=728126428&toChain=196&fromAmount=20290016`, fromCid: 728126428, toCid: 196, fromSym: 'TRX', toSym: 'USDC' });
+  assert.equal(ctx.st(728126428, 196, 'TRX', 'USDC').pending, true, 'pending before the first await');
+  const b = ctx.p({ url: `https://li.quest/v1/quote?fromChain=1&toChain=728126428&fromAmount=1794280000000000`, fromCid: 1, toCid: 728126428, fromSym: 'ETH', toSym: 'TRX' });
+  assert.equal(calls.length, 2, 'the second pair is not skipped while the first one is being checked');
+  gates.forEach((g) => g());
+  await Promise.all([a, b]);
+  assert.equal(ctx.st(1, 728126428, 'ETH', 'TRX').usd, 5);
+  assert.equal(ctx.fmt(431.2), '432', 'rounded up: enough to type in');
+  assert.equal(ctx.fmt(0.0032689), '0.0033');
+  assert.equal(ctx.fmt(1.1), '1.1');
+  assert.equal(ctx.fmt(12.34), '12.4');
 });

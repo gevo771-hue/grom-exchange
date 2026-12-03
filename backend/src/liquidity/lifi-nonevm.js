@@ -185,8 +185,9 @@ export async function fetchNonEvmQuote(p, deps = {}) {
   return out;
 }
 
-/* Bridge minimum (owner 03.12: «напиши мин 5 $ или 6 $»): the same quote at a few dollar sizes, first one with
- * a route wins. Shared by everyone for 30 min per pair (5 min when unknown); one probe per pair at a time. */
+/* Bridge minimum (owner 03.12: «напиши мин 5 $ или 6 $»): the same quote at a few dollar sizes (asked together),
+ * the smallest one with a route wins. Shared by everyone for 30 min per pair (5 min when unknown); one probe per
+ * pair at a time. The answer carries the amount in the paid coin too. */
 export const MIN_LADDER_USD = [6, 10, 20, 50, 100, 150];
 const MIN_TTL = 30 * 60;
 const MIN_UNKNOWN_TTL = 5 * 60;
@@ -204,7 +205,7 @@ async function tokenInfo(chain, token, fetchImpl, cache) {
 
 function minKey(p) {
   const t = (cid, a) => (chainKind(cid) === 'evm' ? String(a).toLowerCase() : String(a));
-  return `lifinx:min:v1:${p.fromChain}>${p.toChain}:${t(p.fromChain, p.fromToken)}>${t(p.toChain, p.toToken)}`;
+  return `lifinx:min:v2:${p.fromChain}>${p.toChain}:${t(p.fromChain, p.fromToken)}>${t(p.toChain, p.toToken)}`;
 }
 
 export async function probeBridgeMin(p, deps = {}) {
@@ -230,24 +231,27 @@ export async function probeBridgeMin(p, deps = {}) {
         if (r.status === 200 && r.body?.estimate?.toAmount) return 'ok';
         return Number(r.body?.code) === 1002 ? 'none' : 'stop';
       };
+      /* All sizes at once (03.12: one after another took ≈ 7 s while the page showed the old warning). */
+      const steps = MIN_LADDER_USD.filter((usd) => usd > curUsd);
+      const verdicts = await Promise.all(steps.map((usd) => tryUsd(usd).catch(() => 'stop')));
       let complete = true;
       let found = null;
       let lastNone = curUsd;
-      for (const usd of MIN_LADDER_USD) {
-        if (usd <= curUsd) continue;
-        const v = await tryUsd(usd);
-        if (v === 'ok') { found = usd; break; }
-        if (v === 'stop') { complete = false; break; }
-        lastNone = usd;
+      for (let i = 0; i < steps.length; i += 1) {
+        if (verdicts[i] === 'ok') { found = steps[i]; break; }
+        if (verdicts[i] === 'stop') complete = false;
+        else lastNone = steps[i];
       }
       /* One middle step when the ladder gap is wide ($100 → $150 said «$150» for a ≈ $101 minimum, 03.12). */
       if (found && lastNone > 0 && found / lastNone > 1.3) {
         const mid = Math.round((found + lastNone) / 2 / 5) * 5 || Math.round((found + lastNone) / 2);
         if (mid > lastNone && mid < found && await tryUsd(mid) === 'ok') found = mid;
       }
+      const top = Math.max(MIN_LADDER_USD[MIN_LADDER_USD.length - 1], Math.ceil(curUsd));
+      /* amount = the same minimum in the coin being paid: the page says «from ≈ 432 TRX (≈ $125)». */
       result = found
         ? { usd: found, amount: found / tok.price }
-        : (complete ? { above: MIN_LADDER_USD[MIN_LADDER_USD.length - 1] } : { unknown: true });
+        : (complete ? { above: top, amount: top / tok.price } : { unknown: true });
     } catch (err) {
       logger.warn({ err: err.message }, 'lifi bridge-min probe failed');
       result = { unknown: true };

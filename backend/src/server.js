@@ -381,6 +381,49 @@ async function main() {
     }
   });
 
+  /* LI.FI for routes with a TRON / Solana leg (owner 03.12): asked by the server with GROM's key, so visitors
+   * no longer spend their own IP limit at li.quest; integrator and fee are set server-side. Limited per visitor
+   * (CF-Connecting-IP), not per proxy peer. */
+  const visitorKey = (req) => {
+    const h = req.headers || {};
+    return String(h['cf-connecting-ip'] || String(h['x-forwarded-for'] || '').split(',')[0] || req.ip || 'anon').trim();
+  };
+  const nonEvmQuoteLimiter = rateLimit({
+    windowMs: 60_000, max: 90, standardHeaders: true, legacyHeaders: false,
+    validate: false, keyGenerator: visitorKey,
+  });
+  const bridgeMinLimiter = rateLimit({
+    windowMs: 60_000, max: 12, standardHeaders: true, legacyHeaders: false,
+    validate: false, keyGenerator: visitorKey,
+  });
+  app.get('/api/swap/lifi-x/quote', nonEvmQuoteLimiter, async (req, res, next) => {
+    res.set('x-grom-lifi', '1');
+    res.set('Cache-Control', 'no-store');
+    try {
+      if (!String(config.liquidity?.lifiApiKey || '').trim()) {
+        return res.status(503).json({ message: 'LI.FI key not configured', code: 'lifi_unavailable' });
+      }
+      const { parseNonEvmQuery, fetchNonEvmQuote } = await import('./liquidity/lifi-nonevm.js');
+      const parsed = parseNonEvmQuery(req.query || {});
+      if (!parsed.ok) return res.status(422).json({ message: parsed.error, code: 'bad_request' });
+      const out = await fetchNonEvmQuote(parsed.params);
+      res.status(out.status).json(out.body);
+    } catch (err) { next(err); }
+  });
+  app.get('/api/swap/lifi-x/min', bridgeMinLimiter, async (req, res, next) => {
+    res.set('x-grom-lifi', '1');
+    res.set('Cache-Control', 'no-store');
+    try {
+      if (!String(config.liquidity?.lifiApiKey || '').trim()) {
+        return res.status(503).json({ unknown: true, code: 'lifi_unavailable' });
+      }
+      const { parseNonEvmQuery, probeBridgeMin } = await import('./liquidity/lifi-nonevm.js');
+      const parsed = parseNonEvmQuery(req.query || {});
+      if (!parsed.ok) return res.status(422).json({ unknown: true, code: 'bad_request', message: parsed.error });
+      res.json(await probeBridgeMin(parsed.params));
+    } catch (err) { next(err); }
+  });
+
   /** Public token list the swap picker scans for wallet balances (no user data). */
   const holdingsLimiter = rateLimit({
     windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false, validate: { trustProxy: false },

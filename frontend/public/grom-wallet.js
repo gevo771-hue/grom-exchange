@@ -22732,10 +22732,9 @@ function gwBridgeAssertOwnEvmDest(raw, quote) {
 }
 
 /* Bridges have a minimum per direction (03.12: into TRON ≈ $5.5, TRX out of TRON ≈ $100). After «no quotes»
- * for a cross-network pair, ask LI.FI the same quote (same addresses and GROM fee) at a few dollar sizes and
- * remember the first that has a route, so the hint can say «minimum now ≈ $6 (≈ 0.0011 ETH)» (owner 03.12).
- * At most 6 requests, one pair at a time, kept 30 min; stops on a rate limit or any other error. */
-const GW_BRIDGE_MIN_LADDER_USD = [6, 10, 20, 50, 100, 150];
+ * for a cross-network pair the GROM server finds the current minimum (same quote with GROM's LI.FI key at
+ * $6 → $10 → $20 → $50 → $100 → $150, shared by everyone 30 min) so the hint can say «minimum now ≈ $6
+ * (≈ 0.0011 ETH)» (owner 03.12). One request from the page; nothing is asked from li.quest directly. */
 const GW_BRIDGE_MIN_TTL_MS = 30 * 60 * 1000;
 function gwBridgeMinKey(fromCid, toCid, fromSym, toSym) {
   return Number(fromCid) + '>' + Number(toCid) + ':' + String(fromSym || '').toUpperCase() + '>' + String(toSym || '').toUpperCase();
@@ -22746,7 +22745,7 @@ function gwBridgeMinGet(fromCid, toCid, fromSym, toSym) {
     return hit && !hit.pending && !hit.unknown && Date.now() - hit.at < GW_BRIDGE_MIN_TTL_MS ? hit : null;
   } catch (_) { return null; }
 }
-async function gwBridgeProbeMin({ url, fromCid, toCid, fromSym, toSym, inAddr, inDec }) {
+async function gwBridgeProbeMin({ url, fromCid, toCid, fromSym, toSym }) {
   const key = gwBridgeMinKey(fromCid, toCid, fromSym, toSym);
   window.__gwBridgeMin = window.__gwBridgeMin || {};
   const prev = window.__gwBridgeMin[key];
@@ -22756,42 +22755,26 @@ async function gwBridgeProbeMin({ url, fromCid, toCid, fromSym, toSym, inAddr, i
     if (prev.unknown && age < 5 * 60000) return; // rate limit / other error: do not retry at once
     if (!prev.pending && !prev.unknown && age < GW_BRIDGE_MIN_TTL_MS) return;
   }
-  if (window.__gwBridgeMinBusy) return;
+  if (window.__gwBridgeMinBusy || !url) return;
   window.__gwBridgeMinBusy = true;
   window.__gwBridgeMin[key] = { pending: true, at: Date.now() };
+  let result = { unknown: true, at: Date.now() };
   try {
-    const dec = Number(inDec);
-    const px = typeof gwDsContractPriceUsd === 'function' ? Number(await gwDsContractPriceUsd(fromCid, inAddr)) || 0 : 0;
-    if (!(px > 0) || !Number.isFinite(dec) || !url) { delete window.__gwBridgeMin[key]; return; }
-    const base = new URL(url);
-    const curUsd = Number(base.searchParams.get('fromAmount')) / 10 ** dec * px;
-    let result = null;
-    let complete = true; // every size answered «no quotes» → the minimum is above the ladder
-    for (const usd of GW_BRIDGE_MIN_LADDER_USD) {
-      if (usd <= curUsd) continue; // this size (or a larger one) already had no route
-      const human = usd / px;
-      let units;
-      try { units = gwAmtToBaseUnits(human.toFixed(Math.min(dec, 8)), dec).toString(); } catch (_) { complete = false; break; }
-      base.searchParams.set('fromAmount', units);
-      let r;
-      try { r = await fetch(base.toString(), { headers: { accept: 'application/json' } }); } catch (_) { complete = false; break; }
-      if (r.status === 429) { complete = false; break; }
-      let j = {};
-      try { j = await r.json(); } catch (_) {}
-      if (r.ok && j?.estimate?.toAmount) { result = { usd, amount: human, sym: String(fromSym || '').toUpperCase(), at: Date.now() }; break; }
-      if (Number(j?.code) !== 1002) { complete = false; break; } // address / balance / other: not a size question
-      await new Promise((res) => setTimeout(res, 350));
+    const q = new URL(url, location.origin).searchParams;
+    ['integrator', 'fee', 'feeAddress', 'order'].forEach((k) => q.delete(k));
+    const r = await fetch(`/api/swap/lifi-x/min?${q}`, { headers: { accept: 'application/json' } });
+    let j = {};
+    try { j = await r.json(); } catch (_) {}
+    if (r.ok && Number(j.usd) > 0 && Number(j.amount) > 0) {
+      result = { usd: Number(j.usd), amount: Number(j.amount), sym: String(fromSym || '').toUpperCase(), at: Date.now() };
+    } else if (r.ok && Number(j.above) > 0) {
+      result = { above: Number(j.above), at: Date.now() };
     }
-    window.__gwBridgeMin[key] = result
-      || (complete ? { above: GW_BRIDGE_MIN_LADDER_USD[GW_BRIDGE_MIN_LADDER_USD.length - 1], at: Date.now() }
-        : { unknown: true, at: Date.now() });
-    if (result || complete) {
-      try { if (typeof gwDsRefreshRate === 'function') Promise.resolve(gwDsRefreshRate()).catch(() => {}); } catch (_) {}
-    }
-  } catch (_) {
-    try { delete window.__gwBridgeMin[key]; } catch (_) {}
-  } finally {
-    window.__gwBridgeMinBusy = false;
+  } catch (_) {}
+  window.__gwBridgeMin[key] = result;
+  window.__gwBridgeMinBusy = false;
+  if (result.usd || result.above) {
+    try { if (typeof gwDsRefreshRate === 'function') Promise.resolve(gwDsRefreshRate()).catch(() => {}); } catch (_) {}
   }
 }
 try { window.gwBridgeMinGet = gwBridgeMinGet; } catch (_) {}
@@ -23390,12 +23373,29 @@ async function gwLifiQuote({ chainId, fromSym, toSym, amtNum, account, toChainId
     }
     return qs;
   };
+  /* TRON / Solana legs go through the GROM server (its LI.FI key, fee set server-side, shared cache) so a
+   * visitor no longer spends their own IP limit at li.quest (owner 03.12: 429 «retry in 56 minutes»).
+   * li.quest is asked directly only when the server cannot (older server, no key, params it does not take). */
+  let servedByServer = false;
+  const viaServer = async (order, signal) => {
+    if (!(isSol(fromCid) || isTron(fromCid) || isSol(toCid) || isTron(toCid))) return null;
+    try {
+      const qs = buildLifiQs(order);
+      ['integrator', 'fee', 'feeAddress'].forEach((k) => qs.delete(k));
+      const r = await fetch(`/api/swap/lifi-x/quote?${qs}`, { headers: { accept: 'application/json' }, signal });
+      if (r.status === 429) return r; // per-visitor limit: do not spend the visitor's li.quest limit instead
+      if (r.headers?.get?.('x-grom-lifi') === '1' && r.status !== 503 && r.status !== 422) return r;
+    } catch (_) {}
+    return null;
+  };
   const fetchLifiQuote = async (order) => {
-    const url = `${GW_LIFI_ENDPOINT}/quote?${buildLifiQs(order)}`;
     const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const lifiMs = cross ? 12000 : 4500;
+    const lifiMs = cross ? 16000 : 4500;
     const kill = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, lifiMs) : null;
     try {
+      const sr = await viaServer(order, ctrl ? ctrl.signal : undefined);
+      if (sr) { servedByServer = true; return sr; }
+      const url = `${GW_LIFI_ENDPOINT}/quote?${buildLifiQs(order)}`;
       return await fetch(url, { headers: { accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined });
     } finally {
       if (kill) clearTimeout(kill);
@@ -23412,8 +23412,17 @@ async function gwLifiQuote({ chainId, fromSym, toSym, amtNum, account, toChainId
   }
   if (!r.ok) {
     if (!bodyText) bodyText = await r.text().catch(() => '');
-    // Tron (+ some Sol bridges) often need /advanced/routes — simple /quote returns 404
-    try {
+    if (r.status === 429) {
+      try { window.__gwBridgeQuoteErr = 'rate-limit'; } catch (_) {}
+      try { clearTimeout(window.__gwBridgeRlClear); } catch (_) {}
+      window.__gwBridgeRlClear = setTimeout(function () {
+        try { if (window.__gwBridgeQuoteErr === 'rate-limit') window.__gwBridgeQuoteErr = ''; } catch (_) {}
+      }, 8000);
+      return null;
+    }
+    // Tron (+ some Sol bridges) often need /advanced/routes — simple /quote returns 404.
+    // The server already tried that fallback when it answered.
+    if (!servedByServer) try {
       const adv = await gwLifiAdvancedQuote({
         fromCid, toCid, inAddr, outAddr, fromAmount, fromAddress,
         destAddress: destAddress || fromAddress, slip,

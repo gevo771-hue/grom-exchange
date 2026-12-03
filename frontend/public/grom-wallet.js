@@ -15808,8 +15808,11 @@ function gwTkTargetsFor(fromSym, chainId) {
       catalogSize: same.length,
     };
   }
+  /* Same rule as TRON (gwIsTronContext): a known non-Solana network chosen in «You receive» lists that
+   * network's tokens. Before 03.12 paying with SOL forced the Solana list under any network label
+   * («USDC · Arbitrum» was the Solana mint and the pick became USDC on Solana). */
   if (Number(chainId) === GW_LIFI_SOL_CHAIN
-    || window.__gwDsUserPickedFrom?.nonevm === 'sol') {
+    || (window.__gwDsUserPickedFrom?.nonevm === 'sol' && !(Number(chainId) > 0))) {
     const solCurated = Object.keys(GW_SOL_TOKENS)
       .filter((s) => !skipFrom(s))
       .map((sym) => ({
@@ -19894,9 +19897,28 @@ async function gwDsRefreshRate() {
            Arbitrum → TRX had no route, 6 USDC worked; from TRON the minimum is about $100). */
         const nr2 = window.__gwBridgeNoRoute;
         const noRoute = nr2 && Date.now() - nr2.at < 60000 && nr2.fromCid === uiCid && nr2.toCid === forceTo;
-        bridgeHint2 = '⚠ ' + (noRoute
-          ? gwTx('swap_bridge_min_amount', { from: fromLbl, to: toLbl, sym: to },
-            `No ${fromLbl} → ${toLbl} route for ${to} at this amount — bridges have a minimum. Try a larger amount.`)
+        const nt = window.__gwBridgeNoTx;
+        const noTx = nt && Date.now() - nt.at < 60000 && nt.fromCid === uiCid && nt.toCid === forceTo
+          && !(nr2 && nr2.at > nt.at && noRoute);
+        bridgeHint2 = '⚠ ' + (noTx
+          ? gwTx('swap_bridge_no_tx', { from: fromLbl },
+            `The bridge could not prepare a transaction from your wallet on ${fromLbl} — check that it holds enough for the amount and network fees.`)
+          : noRoute
+          ? (() => {
+            /* Minimum found by gwBridgeProbeMin (live LI.FI check with the GROM fee), owner 03.12. */
+            const mn = typeof gwBridgeMinGet === 'function' ? gwBridgeMinGet(nr2.fromCid, nr2.toCid, from, to) : null;
+            const fmtAmt = (x) => (x >= 100 ? x.toFixed(0) : x >= 1 ? String(Number(x.toFixed(2))) : String(Number(x.toPrecision(2))));
+            if (mn && mn.usd) {
+              return gwTx('swap_bridge_min_known', { from: fromLbl, to: toLbl, sym: to, usd: mn.usd, amt: fmtAmt(mn.amount), fromSym: mn.sym },
+                `No ${fromLbl} → ${toLbl} route for ${to} at this amount. Minimum right now ≈ $${mn.usd} (≈ ${fmtAmt(mn.amount)} ${mn.sym}).`);
+            }
+            if (mn && mn.above) {
+              return gwTx('swap_bridge_min_above', { from: fromLbl, to: toLbl, sym: to, usd: mn.above },
+                `No ${fromLbl} → ${toLbl} route for ${to} at this amount — bridges take this transfer only above $${mn.above}.`);
+            }
+            return gwTx('swap_bridge_min_amount', { from: fromLbl, to: toLbl, sym: to },
+              `No ${fromLbl} → ${toLbl} route for ${to} at this amount — bridges have a minimum. Try a larger amount.`);
+          })()
           : gwTx('swap_bridge_wait', { from: fromLbl, to: toLbl, sym: to },
             `Looking for a ${fromLbl} → ${toLbl} route for ${to}… If none appears in a few seconds, try a larger amount.`));
         /* TRON / Solana → EVM needs the user's own EVM wallet to receive the coins. */
@@ -22709,14 +22731,102 @@ function gwBridgeAssertOwnEvmDest(raw, quote) {
   }
 }
 
+/* Bridges have a minimum per direction (03.12: into TRON ≈ $5.5, TRX out of TRON ≈ $100). After «no quotes»
+ * for a cross-network pair, ask LI.FI the same quote (same addresses and GROM fee) at a few dollar sizes and
+ * remember the first that has a route, so the hint can say «minimum now ≈ $6 (≈ 0.0011 ETH)» (owner 03.12).
+ * At most 6 requests, one pair at a time, kept 30 min; stops on a rate limit or any other error. */
+const GW_BRIDGE_MIN_LADDER_USD = [6, 10, 20, 50, 100, 150];
+const GW_BRIDGE_MIN_TTL_MS = 30 * 60 * 1000;
+function gwBridgeMinKey(fromCid, toCid, fromSym, toSym) {
+  return Number(fromCid) + '>' + Number(toCid) + ':' + String(fromSym || '').toUpperCase() + '>' + String(toSym || '').toUpperCase();
+}
+function gwBridgeMinGet(fromCid, toCid, fromSym, toSym) {
+  try {
+    const hit = (window.__gwBridgeMin || {})[gwBridgeMinKey(fromCid, toCid, fromSym, toSym)];
+    return hit && !hit.pending && !hit.unknown && Date.now() - hit.at < GW_BRIDGE_MIN_TTL_MS ? hit : null;
+  } catch (_) { return null; }
+}
+async function gwBridgeProbeMin({ url, fromCid, toCid, fromSym, toSym, inAddr, inDec }) {
+  const key = gwBridgeMinKey(fromCid, toCid, fromSym, toSym);
+  window.__gwBridgeMin = window.__gwBridgeMin || {};
+  const prev = window.__gwBridgeMin[key];
+  if (prev) {
+    const age = Date.now() - prev.at;
+    if (prev.pending && age < 60000) return;
+    if (prev.unknown && age < 5 * 60000) return; // rate limit / other error: do not retry at once
+    if (!prev.pending && !prev.unknown && age < GW_BRIDGE_MIN_TTL_MS) return;
+  }
+  if (window.__gwBridgeMinBusy) return;
+  window.__gwBridgeMinBusy = true;
+  window.__gwBridgeMin[key] = { pending: true, at: Date.now() };
+  try {
+    const dec = Number(inDec);
+    const px = typeof gwDsContractPriceUsd === 'function' ? Number(await gwDsContractPriceUsd(fromCid, inAddr)) || 0 : 0;
+    if (!(px > 0) || !Number.isFinite(dec) || !url) { delete window.__gwBridgeMin[key]; return; }
+    const base = new URL(url);
+    const curUsd = Number(base.searchParams.get('fromAmount')) / 10 ** dec * px;
+    let result = null;
+    let complete = true; // every size answered «no quotes» → the minimum is above the ladder
+    for (const usd of GW_BRIDGE_MIN_LADDER_USD) {
+      if (usd <= curUsd) continue; // this size (or a larger one) already had no route
+      const human = usd / px;
+      let units;
+      try { units = gwAmtToBaseUnits(human.toFixed(Math.min(dec, 8)), dec).toString(); } catch (_) { complete = false; break; }
+      base.searchParams.set('fromAmount', units);
+      let r;
+      try { r = await fetch(base.toString(), { headers: { accept: 'application/json' } }); } catch (_) { complete = false; break; }
+      if (r.status === 429) { complete = false; break; }
+      let j = {};
+      try { j = await r.json(); } catch (_) {}
+      if (r.ok && j?.estimate?.toAmount) { result = { usd, amount: human, sym: String(fromSym || '').toUpperCase(), at: Date.now() }; break; }
+      if (Number(j?.code) !== 1002) { complete = false; break; } // address / balance / other: not a size question
+      await new Promise((res) => setTimeout(res, 350));
+    }
+    window.__gwBridgeMin[key] = result
+      || (complete ? { above: GW_BRIDGE_MIN_LADDER_USD[GW_BRIDGE_MIN_LADDER_USD.length - 1], at: Date.now() }
+        : { unknown: true, at: Date.now() });
+    if (result || complete) {
+      try { if (typeof gwDsRefreshRate === 'function') Promise.resolve(gwDsRefreshRate()).catch(() => {}); } catch (_) {}
+    }
+  } catch (_) {
+    try { delete window.__gwBridgeMin[key]; } catch (_) {}
+  } finally {
+    window.__gwBridgeMinBusy = false;
+  }
+}
+try { window.gwBridgeMinGet = gwBridgeMinGet; } catch (_) {}
+
 /** LI.FI refused the request for a reason other than the fee (bad address, amount…): note it for the
  * admin with LI.FI's own words, once per pair and reason in 10 min. The fee rule is unchanged. */
-function gwLifiNoteRejected(source, status, bodyText, fromCid, toCid) {
+function gwLifiNoteRejected(source, status, bodyText, fromCid, toCid, probe) {
   let code = null;
   let msg = '';
   try { const b = JSON.parse(bodyText || '{}'); code = b.code ?? null; msg = String(b.message || ''); } catch (_) {}
+  /* No wallet → the quote used the placeholder sender (0x…01, a precompile LI.FI cannot simulate):
+   * neither the balance hint nor the minimum check would be about this person. */
+  let dummySender = false;
+  try {
+    dummySender = !!probe?.url && String(new URL(probe.url).searchParams.get('fromAddress') || '').toLowerCase()
+      === String(GW_LIFI_QUOTE_DUMMY).toLowerCase();
+  } catch (_) {}
+  if (dummySender && (Number(code) === 1002 || Number(code) === 1001)) {
+    if (Number(code) === 1002) {
+      try { window.__gwBridgeNoRoute = { at: Date.now(), fromCid: Number(fromCid), toCid: Number(toCid) }; } catch (_) {}
+    }
+    return;
+  }
   if (Number(code) === 1002) {
     try { window.__gwBridgeNoRoute = { at: Date.now(), fromCid: Number(fromCid), toCid: Number(toCid) }; } catch (_) {}
+    if (probe && Number(fromCid) !== Number(toCid)) {
+      try { setTimeout(() => { gwBridgeProbeMin({ ...probe, fromCid, toCid }).catch(() => {}); }, 0); } catch (_) {}
+    }
+    return;
+  }
+  /* 1001 «None of the available routes could successfully generate a tx»: routes exist, but the
+   * transaction could not be built from this wallet — typically not enough coins there (owner 03.12:
+   * SOL → USDC with 0 SOL said «try a larger amount»). */
+  if (Number(code) === 1001) {
+    try { window.__gwBridgeNoTx = { at: Date.now(), fromCid: Number(fromCid), toCid: Number(toCid) }; } catch (_) {}
     return;
   }
   if (Number(status) !== 400 || Number(code) !== 1011 || !msg) return;
@@ -23321,7 +23431,11 @@ async function gwLifiQuote({ chainId, fromSym, toSym, amtNum, account, toChainId
       console.warn('[GROM] lifi advanced quote', e?.message || e);
     }
     console.warn('[GROM] lifi quote failed', r.status, fromCid, '→', toCid, bodyText.slice(0, 160));
-    try { gwLifiNoteRejected('direct-lifi', r.status, bodyText, fromCid, toCid); } catch (_) {}
+    try {
+      gwLifiNoteRejected('direct-lifi', r.status, bodyText, fromCid, toCid, {
+        url: `${GW_LIFI_ENDPOINT}/quote?${buildLifiQs()}`, fromSym, toSym, inAddr, inDec,
+      });
+    } catch (_) {}
     return null;
   }
   let j = await r.json();

@@ -197,3 +197,131 @@ test('new swap messages exist in all 7 languages', () => {
   }
   assert.doesNotMatch(src, /No fee-ready bridge/);
 });
+
+test('paying with SOL: a network picked in «You receive» lists that network’s tokens (like TRON)', () => {
+  const fn = between('function gwTkTargetsFor(', '/* Search across networks:');
+  const SOL_CID = 1151111081099710;
+  const run = (catalogChain) => {
+    const ctx = {
+      window: {
+        __gwDsUserPickedFrom: { sym: 'SOL', nonevm: 'sol', chainId: SOL_CID },
+        __gwLifiCatalog: {
+          [SOL_CID]: { list: [{ sym: 'BONK', address: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', decimals: 5 }] },
+          42161: { list: [{ sym: 'ARB', address: '0x912CE59144191C1204E64559FE8253a0e49E6548', decimals: 18 }] },
+        },
+      },
+      GW_DS_ASSETS: [], GW_NONEVM_CATALOG_CAP: 400, GW_TRON_CHAIN_ID: 728126428, GW_LIFI_SOL_CHAIN: SOL_CID,
+      GW_TRON_TOKENS: {}, GW_TRON_DECIMALS: {},
+      GW_SOL_TOKENS: { USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' }, GW_SOL_DECIMALS: { USDC: 6 },
+      GW_SIM_SAME_CHAIN: { 42161: ['USDC', 'ETH'] },
+      GW_OC_SWAP: { 42161: { native: 'ETH', tokens: { USDC: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831' }, decimals: { USDC: 6 } } },
+      gwTkGetFromContext: () => ({ fromSym: 'SOL', chainId: SOL_CID, nonevm: 'sol' }),
+      gwIsTronContext: (s, c) => Number(c) === 728126428,
+      gwTkChainShort: (c) => String(c), gwTokenPopRank: () => 0, gwTkSortByVolume: () => 0,
+      gwLifiPickToken: (c, s) => (Number(c) === 42161 && s === 'USDC' ? { address: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', decimals: 6 } : null),
+      gwTkCrossChainRows: () => [],
+      Set, Number, String, Object, Array,
+    };
+    vm.createContext(ctx);
+    vm.runInContext(`${fn}\nthis.out = gwTkTargetsFor('SOL', ${catalogChain === null ? 'null' : catalogChain});`, ctx);
+    return ctx.out;
+  };
+  const arb = run(42161);
+  assert.ok(arb.same.length > 0);
+  assert.ok(arb.same.every((r) => Number(r.chainId) === 42161), 'Arbitrum rows only');
+  assert.equal(arb.same.find((r) => r.sym === 'USDC')?.address, '0xaf88d065e77c8cC2239327C5EDb3A432268e5831');
+  const sol = run(SOL_CID);
+  assert.ok(sol.same.every((r) => Number(r.chainId) === SOL_CID));
+  const unknown = run(null);
+  assert.ok(unknown.same.every((r) => Number(r.chainId) === SOL_CID), 'no network known → still the Solana list');
+});
+
+test('LI.FI 1001 (could not build the tx, e.g. empty wallet) shows a balance hint, not «try a larger amount»', async () => {
+  const { ctx, window } = makeCtx({
+    reply: () => ({ status: 422, body: { message: 'None of the available routes could successfully generate a tx', code: 1001 } }),
+  });
+  await ctx.gwLifiQuote({ chainId: 728126428, toChainId: 1, fromSym: 'TRX', toSym: 'USDT', amtNum: 400, account: TRON });
+  assert.equal(window.__gwBridgeNoTx?.fromCid, 728126428);
+  assert.equal(window.__gwBridgeNoTx?.toCid, 1);
+  assert.match(src, /gwTx\('swap_bridge_no_tx'/);
+  const i18n = readFileSync(join(__dirname, '../../frontend/public/grom-i18n-extra.js'), 'utf8');
+  for (const l of ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr']) assert.match(i18n, new RegExp(`EXTRA\\.${l}\\.swap_bridge_no_tx = "`));
+});
+
+test('«no route»: the site finds the current minimum with the same quote and fee (owner 03.12)', async () => {
+  const calls = [];
+  let refreshed = 0;
+  const ctx = {
+    window: {}, console: { warn() {} }, URL, Number, String, JSON, Date, Promise, Math, Object,
+    setTimeout: (f) => { f(); return 0; },
+    gwTx: (_k, _v, f) => f, gromReportIssue() {},
+    gwAmtToBaseUnits: (s, d) => BigInt(Math.round(Number(s) * 10 ** d)),
+    gwDsContractPriceUsd: async () => 0.29, // TRX
+    gwDsRefreshRate: () => { refreshed += 1; },
+    fetch: async (u) => {
+      calls.push(String(u));
+      const amt = Number(new URL(String(u)).searchParams.get('fromAmount')) / 1e6;
+      const ok = amt * 0.29 >= 99; // bridge minimum ≈ $100
+      const body = ok ? { estimate: { toAmount: '1', fromAmountUSD: String(amt * 0.29) } } : { code: 1002, message: 'No available quotes' };
+      return { ok, status: ok ? 200 : 404, json: async () => body };
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(`const GW_TRON_CHAIN_ID = 728126428; const GW_LIFI_SOL_CHAIN = 1151111081099710; const GW_LIFI_BTC_CHAIN_ID = 20000000000001;
+    const GW_LIFI_QUOTE_DUMMY = '0x0000000000000000000000000000000000000001';
+    ${feeBlock}
+    this.gwBridgeProbeMin = gwBridgeProbeMin; this.gwBridgeMinGet = gwBridgeMinGet;`, ctx);
+  const url = 'https://li.quest/v1/quote?fromChain=728126428&toChain=1&fromAmount=20290016&fee=0.002&feeAddress=0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5&integrator=grom-exchange';
+  const probe = { url, fromCid: 728126428, toCid: 1, fromSym: 'TRX', toSym: 'ETH', inAddr: TRX, inDec: 6 };
+  await ctx.gwBridgeProbeMin(probe);
+  const hit = ctx.gwBridgeMinGet(728126428, 1, 'trx', 'eth');
+  assert.equal(hit.usd, 100);
+  assert.ok(Math.abs(hit.amount - 100 / 0.29) < 1e-6);
+  // $5.88 already failed → the ladder starts at $6: 6, 10, 20, 50 fail, 100 ok
+  assert.equal(calls.length, 5);
+  for (const c of calls) {
+    const p = new URL(c).searchParams;
+    assert.equal(p.get('fee'), '0.002');
+    assert.equal(p.get('feeAddress'), '0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5');
+  }
+  assert.equal(refreshed, 1);
+  await ctx.gwBridgeProbeMin(probe); // cached for 30 min: no new requests
+  assert.equal(calls.length, 5);
+  assert.match(src, /gwTx\('swap_bridge_min_known'/);
+  const i18n = readFileSync(join(__dirname, '../../frontend/public/grom-i18n-extra.js'), 'utf8');
+  for (const k of ['swap_bridge_min_known', 'swap_bridge_min_above']) {
+    for (const l of ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr']) assert.match(i18n, new RegExp(`EXTRA\\.${l}\\.${k} = ".*\\$\\{usd\\}`), `${l}.${k}`);
+  }
+});
+
+test('minimum check stops on a rate limit and on non-size errors', async () => {
+  const mk = (reply) => {
+    const calls = [];
+    const ctx = {
+      window: {}, console: { warn() {} }, URL, Number, String, JSON, Date, Promise, Math, Object,
+      setTimeout: (f) => { f(); return 0; }, gwTx: (_k, _v, f) => f, gromReportIssue() {},
+      gwAmtToBaseUnits: (s, d) => BigInt(Math.round(Number(s) * 10 ** d)), gwDsContractPriceUsd: async () => 1, gwDsRefreshRate() {},
+      fetch: async (u) => { calls.push(u); return reply(); },
+    };
+    vm.createContext(ctx);
+    vm.runInContext(`const GW_TRON_CHAIN_ID = 728126428; const GW_LIFI_SOL_CHAIN = 1151111081099710; const GW_LIFI_BTC_CHAIN_ID = 20000000000001;
+      const GW_LIFI_QUOTE_DUMMY = '0x0000000000000000000000000000000000000001'; ${feeBlock}
+      this.p = gwBridgeProbeMin; this.g = gwBridgeMinGet;`, ctx);
+    return { ctx, calls };
+  };
+  const probe = { url: 'https://li.quest/v1/quote?fromChain=42161&toChain=728126428&fromAmount=2000000', fromCid: 42161, toCid: 728126428, fromSym: 'USDC', toSym: 'TRX', inAddr: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', inDec: 6 };
+  const a = mk(() => ({ ok: false, status: 429, json: async () => ({}) }));
+  await a.ctx.p(probe);
+  assert.equal(a.calls.length, 1);
+  assert.equal(a.ctx.g(42161, 728126428, 'USDC', 'TRX'), null, 'rate limit → minimum unknown, never «above $150»');
+  await a.ctx.p(probe);
+  assert.equal(a.calls.length, 1, 'no immediate retry after a rate limit');
+  const b = mk(() => ({ ok: false, status: 422, json: async () => ({ code: 1001 }) }));
+  await b.ctx.p(probe);
+  assert.equal(b.calls.length, 1);
+  assert.equal(b.ctx.g(42161, 728126428, 'USDC', 'TRX'), null);
+  const c = mk(() => ({ ok: false, status: 404, json: async () => ({ code: 1002 }) }));
+  await c.ctx.p(probe);
+  assert.equal(c.calls.length, 6);
+  assert.equal(c.ctx.g(42161, 728126428, 'USDC', 'TRX').above, 150, 'all sizes had no route → «above $150»');
+});

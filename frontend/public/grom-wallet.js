@@ -19890,7 +19890,22 @@ async function gwDsRefreshRate() {
       if (forceTo && uiCid && forceTo !== uiCid) {
         const fromLbl = (typeof gwChainLabel === 'function') ? gwChainLabel(uiCid) : String(uiCid);
         const toLbl = (typeof gwChainLabel === 'function') ? gwChainLabel(forceTo) : String(forceTo);
-        bridgeHint2 = `⚠ No fee-ready bridge ${fromLbl}→${toLbl} for ${to} yet — wait a few seconds or pick ${to} again from Trending`;
+        /* LI.FI answered «no quotes» for this pair: bridges have a minimum amount (owner 03.12: 2.26 USDC
+           Arbitrum → TRX had no route, 6 USDC worked; from TRON the minimum is about $100). */
+        const nr2 = window.__gwBridgeNoRoute;
+        const noRoute = nr2 && Date.now() - nr2.at < 60000 && nr2.fromCid === uiCid && nr2.toCid === forceTo;
+        bridgeHint2 = '⚠ ' + (noRoute
+          ? gwTx('swap_bridge_min_amount', { from: fromLbl, to: toLbl, sym: to },
+            `No ${fromLbl} → ${toLbl} route for ${to} at this amount — bridges have a minimum. Try a larger amount.`)
+          : gwTx('swap_bridge_wait', { from: fromLbl, to: toLbl, sym: to },
+            `Looking for a ${fromLbl} → ${toLbl} route for ${to}… If none appears in a few seconds, try a larger amount.`));
+        /* TRON / Solana → EVM needs the user's own EVM wallet to receive the coins. */
+        const ne = window.__gwBridgeNeedEvmDest;
+        if (ne && Date.now() - ne.at < 60000 && ne.toCid === forceTo
+          && typeof gwBridgeEvmDest === 'function' && !gwBridgeEvmDest()) {
+          bridgeHint2 = '⚠ ' + gwTx('swap_need_evm_wallet', { to: toLbl },
+            `Connect an EVM wallet (for example MetaMask or Trust Wallet) — the coins arrive at its address on ${toLbl}.`);
+        }
       }
       /* A Solana / TRON leg without that wallet: the quote has no address there, so «pick again» was
          misleading — say which wallet to connect (24.11). */
@@ -22638,19 +22653,95 @@ async function gwRefPriceFromMarket(sym) {
 // Safe multisig — LiFi accepts any EOA or contract address as fee sink.
 const GW_LIFI_FEE_ADDR   = '0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5';
 
-/** Upstream LI.FI 1011 / fee-wallet misconfig — never strip fee and retry. */
+/** Upstream LI.FI fee-wallet misconfig — never strip fee and retry.
+ * Only the fee message counts: LI.FI code 1011 is any request validation error (e.g. «Invalid toAddress»),
+ * and treating every 1011 as «fee not configured» hid the real cause (owner 03.12: TRX → USDT). */
 function gwLifiIsFeeConfigErr(status, body) {
   const st = Number(status) || 0;
   if (st !== 400 && st !== 502) return false;
   if (body && typeof body === 'object') {
-    if (body.code === 'lifi_fee_unavailable' || body.code === 1011) return true;
+    if (body.code === 'lifi_fee_unavailable') return true;
     const msg = String(body.message || body.error || '');
     if (/not configured for collecting fees/i.test(msg)) return true;
     if (/lifi fee wallet not configured|lifi_fee_unavailable/i.test(msg)) return true;
   }
   const t = typeof body === 'string' ? body : '';
   if (!t) return false;
-  return /not configured for collecting fees|code["\s:]*1011|lifi_fee_unavailable/i.test(t);
+  return /not configured for collecting fees|lifi fee wallet not configured|lifi_fee_unavailable/i.test(t);
+}
+
+/** EVM address that receives a bridge from Tron / Solana: the user's own connected EVM wallet only
+ * (live account) — never a placeholder and never a stored label of another session. '' when none. */
+function gwBridgeEvmDest() {
+  const ok = (a) => {
+    const s = String(a || '').trim();
+    return /^0x[a-fA-F0-9]{40}$/.test(s) && !/^0x0{40}$/i.test(s)
+      && s.toLowerCase() !== String(GW_LIFI_QUOTE_DUMMY).toLowerCase() ? s : '';
+  };
+  try {
+    const st = window.gromWallet?.state?.();
+    const v = ok((st?.accounts || []).filter(Boolean)[0]) || ok(st?.account);
+    if (v) return v;
+  } catch (_) {}
+  try {
+    const v = ok((window.gromWallet?.wcProvider?.accounts || [])[0]);
+    if (v) return v;
+  } catch (_) {}
+  try {
+    if (typeof gwHasSigningProvider === 'function' && gwHasSigningProvider()
+      && typeof gwResolvedWalletAddress === 'function') {
+      const v = ok(gwResolvedWalletAddress());
+      if (v) return v;
+    }
+  } catch (_) {}
+  return '';
+}
+
+/** Tron / Solana → EVM: before the wallet signs, the route must pay out to the user's own EVM wallet. */
+function gwBridgeAssertOwnEvmDest(raw, quote) {
+  const toCid = Number(raw?.action?.toChainId || quote?._toChainId || quote?._gromToChainId || 0);
+  if (!toCid || toCid === GW_TRON_CHAIN_ID || toCid === GW_LIFI_SOL_CHAIN || toCid === GW_LIFI_BTC_CHAIN_ID) return;
+  const dest = String(raw?.action?.toAddress || '').toLowerCase();
+  const own = String(gwBridgeEvmDest() || '').toLowerCase();
+  if (!own || dest !== own) {
+    throw new Error(gwTx('swap_dest_mismatch', null,
+      'The receiving address is not your connected wallet — refresh the route and try again.'));
+  }
+}
+
+/** LI.FI refused the request for a reason other than the fee (bad address, amount…): note it for the
+ * admin with LI.FI's own words, once per pair and reason in 10 min. The fee rule is unchanged. */
+function gwLifiNoteRejected(source, status, bodyText, fromCid, toCid) {
+  let code = null;
+  let msg = '';
+  try { const b = JSON.parse(bodyText || '{}'); code = b.code ?? null; msg = String(b.message || ''); } catch (_) {}
+  if (Number(code) === 1002) {
+    try { window.__gwBridgeNoRoute = { at: Date.now(), fromCid: Number(fromCid), toCid: Number(toCid) }; } catch (_) {}
+    return;
+  }
+  if (Number(status) !== 400 || Number(code) !== 1011 || !msg) return;
+  const key = fromCid + '>' + toCid + ':' + msg.slice(0, 80);
+  try {
+    window.__gwLifiRejectSeen = window.__gwLifiRejectSeen || {};
+    if (Date.now() - (window.__gwLifiRejectSeen[key] || 0) < 600000) return;
+    window.__gwLifiRejectSeen[key] = Date.now();
+  } catch (_) {}
+  try { console.warn('[GROM] lifi rejected the route', source, msg.slice(0, 160)); } catch (_) {}
+  try {
+    gromReportIssue({
+      product: 'swap',
+      action: 'lifi_quote_rejected',
+      message: 'LiFi rejected the route (' + String(source || '') + '): ' + msg.slice(0, 160),
+      detail: {
+        kind: 'route_rejected',
+        source: String(source || ''),
+        fromChain: Number(fromCid) || null,
+        toChain: Number(toCid) || null,
+        lifiCode: code,
+        admin_brief: 'LiFi отклонил запрос маршрута (комиссия GROM ни при чём): ' + msg.slice(0, 110),
+      },
+    });
+  } catch (_) {}
 }
 
 /** Terminal: mark fee unavailable, toast once, block direct no-fee fallback. */
@@ -22666,7 +22757,7 @@ function gwLifiMarkFeeUnavailable(source) {
   if (!window.__gwLifiFeeUnavailToastAt || now - window.__gwLifiFeeUnavailToastAt > 8000) {
     window.__gwLifiFeeUnavailToastAt = now;
     try {
-      gwToast('Swap unavailable — GROM fee not configured on this route', 'error');
+      gwToast(gwTx('swap_fee_unavailable', null, 'Swap unavailable — GROM fee not configured on this route'), 'error');
     } catch (_) {}
   }
   try {
@@ -22680,7 +22771,7 @@ function gwLifiMarkFeeUnavailable(source) {
       detail: {
         kind: 'fee_unavailable',
         source: String(source || ''),
-        admin_brief: 'LiFi 1011 / fee wallet — маршрут нельзя исполнить с комиссией GROM',
+        admin_brief: 'LiFi: кошелёк комиссии GROM не настроен — маршрут нельзя исполнить с комиссией',
       },
     });
   } catch (_) {}
@@ -23122,6 +23213,27 @@ async function gwLifiQuote({ chainId, fromSym, toSym, amtNum, account, toChainId
         || destAddress;
     }
   } catch (_) {}
+  /* Tron / Solana → an EVM network: the coins land on the user's own connected EVM wallet. Before 03.12
+   * the Tron/Solana sender address went as toAddress; LI.FI refused it («Invalid toAddress», code 1011)
+   * and the swap showed «fee not configured» (owner 03.12: 488 TRX → USDT, Tron → Ethereum). */
+  const toEvm = !isSol(toCid) && !isTron(toCid) && toCid !== 20000000000001; // not Bitcoin
+  if (cross && (isSol(fromCid) || isTron(fromCid)) && toEvm) {
+    const given = String(toAddress || '').trim();
+    const own = /^0x[a-fA-F0-9]{40}$/.test(given) ? given
+      : (typeof gwBridgeEvmDest === 'function' ? gwBridgeEvmDest() : '');
+    if (!own) {
+      try { window.__gwBridgeNeedEvmDest = { at: Date.now(), fromCid, toCid }; } catch (_) {}
+      return null;
+    }
+    destAddress = own;
+  }
+  /* EVM → Tron / Solana with no address there: never send the EVM address as the receiver. */
+  if (cross && !isSol(fromCid) && !isTron(fromCid) && (isSol(toCid) || isTron(toCid)) && !toAddress) {
+    const okDest = isTron(toCid)
+      ? /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(String(destAddress || ''))
+      : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(destAddress || ''));
+    if (!okDest) return null;
+  }
 
   const slip = (slippage != null && Number(slippage) > 0) ? String(slippage) : String(gwSwapSlippageFraction());
   // Backend proxy is EVM-oriented; for Sol/Tron go direct to li.quest
@@ -23209,6 +23321,7 @@ async function gwLifiQuote({ chainId, fromSym, toSym, amtNum, account, toChainId
       console.warn('[GROM] lifi advanced quote', e?.message || e);
     }
     console.warn('[GROM] lifi quote failed', r.status, fromCid, '→', toCid, bodyText.slice(0, 160));
+    try { gwLifiNoteRejected('direct-lifi', r.status, bodyText, fromCid, toCid); } catch (_) {}
     return null;
   }
   let j = await r.json();
@@ -26052,6 +26165,7 @@ async function gwLifiExecSolana({ quote, fromSym, toSym, amtNum }) {
     if (fresh) quote = Object.assign({}, quote || {}, { raw: fresh, transactionRequest: tx });
   }
   if (!tx?.data) throw new Error('LiFi returned no Solana transaction');
+  gwBridgeAssertOwnEvmDest(quote?.raw || quote, quote);
   const tool = quote?.tool || quote?.raw?.tool || 'LiFi';
   gwToast(`Confirm in wallet · ${tool} bridge`, 'info');
   const data = String(tx.data);
@@ -26109,6 +26223,7 @@ async function gwLifiExecTron({ quote, fromSym, toSym, amtNum }) {
     }
     const tronTx = txReq?.customData?.tronTransaction || null;
     if (!tronTx) throw new Error('LiFi returned no Tron transaction — try again');
+    gwBridgeAssertOwnEvmDest(raw, quote);
     const tool = quote?.tool || raw?.tool || 'LiFi';
     gwToast(`Confirm in wallet · ${tool} · Tron bridge`, 'info');
     let signed;

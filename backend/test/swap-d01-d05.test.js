@@ -1027,6 +1027,7 @@ describe('cross-chain swap handoff', () => {
       gwSolGetInjected: () => ({}),
       gwSolSignAndSendBase64: async () => 'solana-signature',
       gwToast() {},
+      gwBridgeAssertOwnEvmDest() {}, // payout-address guard: covered in lifi-bridge-dest.test.js
       window: { GromSwapCore },
     });
     const result = await c.gwLifiExecSolana({
@@ -1062,6 +1063,7 @@ describe('cross-chain swap handoff', () => {
       }),
       gwTronSaveAddr() {},
       gwToast() {},
+      gwBridgeAssertOwnEvmDest() {}, // payout-address guard: covered in lifi-bridge-dest.test.js
       window: { GromSwapCore },
     });
     const result = await c.gwLifiExecTron({

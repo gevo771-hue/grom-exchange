@@ -37,6 +37,7 @@ export const SWAP_ERROR_LABELS = {
   quote_fail: 'Не получили котировку',
   quote_not_ready: 'Котировка не успела',
   fee_unavailable: 'Нет маршрута с комиссией GROM',
+  route_rejected: 'LiFi отклонил запрос маршрута',
   tx_reverted: 'Транзакция отклонена сетью',
   wrong_network: 'Не та сеть в кошельке',
   wallet_no_confirm: 'Кошелёк не подтвердил',

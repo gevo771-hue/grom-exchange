@@ -424,6 +424,39 @@ async function main() {
     } catch (err) { next(err); }
   });
 
+  /* LI.FI reads for the swap page — token lists, token prices, bridge status, Bitcoin/stocks quotes (owner 03.12):
+   * GROM's key and a shared cache instead of each visitor's IP limit at li.quest. Whitelisted parameters only;
+   * quotes get the GROM integrator and fee from the server. */
+  const lifiReadLimiter = rateLimit({
+    windowMs: 60_000, max: 400, standardHeaders: true, legacyHeaders: false,
+    validate: false, keyGenerator: visitorKey,
+  });
+  const lifiReadQuoteLimiter = rateLimit({
+    windowMs: 60_000, max: 90, standardHeaders: true, legacyHeaders: false,
+    validate: false, keyGenerator: visitorKey,
+  });
+  app.get('/api/lifi/:op', lifiReadLimiter,
+    (req, res, next) => (req.params.op === 'quote' ? lifiReadQuoteLimiter(req, res, next) : next()),
+    async (req, res, next) => {
+      res.set('x-grom-lifi', '1');
+      try {
+        const { OPS, lifiRead } = await import('./liquidity/lifi-read-proxy.js');
+        const op = String(req.params.op || '');
+        if (!Object.prototype.hasOwnProperty.call(OPS, op)) {
+          return res.status(404).json({ message: 'unknown LI.FI operation', code: 'not_found' });
+        }
+        if (!String(config.liquidity?.lifiApiKey || '').trim()) {
+          res.set('Cache-Control', 'no-store');
+          return res.status(503).json({ message: 'LI.FI key not configured', code: 'lifi_unavailable' });
+        }
+        const out = await lifiRead(op, req.query || {});
+        const browserCache = out.status === 200 && op === 'tokens' ? 'private, max-age=600'
+          : out.status === 200 && op === 'token' ? 'private, max-age=60' : 'no-store';
+        res.set('Cache-Control', browserCache);
+        res.status(out.status).type('application/json').send(out.text);
+      } catch (err) { next(err); }
+    });
+
   /** Public token list the swap picker scans for wallet balances (no user data). */
   const holdingsLimiter = rateLimit({
     windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false, validate: { trustProxy: false },

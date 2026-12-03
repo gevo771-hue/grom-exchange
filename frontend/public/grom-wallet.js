@@ -5168,7 +5168,7 @@ async function gwMyTokensPrices(chainId, rows) {
     try {
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 2500) : null;
-      const res = await fetch(`${base}/token?chain=${chainId}&token=${r[0]}`, { headers: { accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined });
+      const res = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${base}/token?chain=${chainId}&token=${r[0]}`, { headers: { accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined });
       if (timer) clearTimeout(timer);
       const j = res.ok ? await res.json() : null;
       const px = Number(j && j.priceUSD);
@@ -6496,7 +6496,7 @@ async function gwOcNativePrices() {
         const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 1600) : null;
         try {
           const base = typeof gwLifiEndpoint === 'function' ? gwLifiEndpoint() : 'https://li.quest/v1';
-          const r = await fetch(`${base}/token?chain=${cid}&token=0x0000000000000000000000000000000000000000`,
+          const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${base}/token?chain=${cid}&token=0x0000000000000000000000000000000000000000`,
             { headers: { accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined });
           if (!r.ok) return 0;
           const j = await r.json();
@@ -8962,6 +8962,38 @@ function gwLifiEndpoint() {
     : 'https://li.quest/v1';
 }
 
+/* LI.FI reads go through the GROM server (its LI.FI key, shared cache) so the visitor's own IP limit at
+ * li.quest is not spent (owner 03.12: 429 «retry in 56 minutes»; an open swap made 20+ such calls).
+ * GET /tokens, /token, /status and /quote are mapped to /api/lifi/<op>; quotes lose integrator/fee here
+ * because the server sets them. li.quest is asked directly only when the server cannot answer (older
+ * server without the route, no key, a parameter it does not take). */
+async function gwLifiFetch(url, init) {
+  let mapped = null;
+  try {
+    const u = new URL(String(url));
+    const m = u.origin === 'https://li.quest' ? u.pathname.match(/^\/v1\/(tokens|token|status|quote)$/) : null;
+    const method = String(init?.method || 'GET').toUpperCase();
+    if (m && method === 'GET') {
+      const qs = new URLSearchParams(u.search);
+      if (m[1] === 'quote') ['integrator', 'fee', 'feeAddress'].forEach((k) => qs.delete(k));
+      mapped = `/api/lifi/${m[1]}?${qs}`;
+    }
+  } catch (_) {}
+  if (mapped && !(window.__gwLifiProxyOffAt && Date.now() - window.__gwLifiProxyOffAt < 10 * 60_000)) {
+    try {
+      const r = await fetch(mapped, { headers: { accept: 'application/json' }, signal: init?.signal });
+      const ours = r.headers?.get?.('x-grom-lifi') === '1';
+      if (r.status === 429) return r; // per-visitor limit — do not spend the visitor's li.quest limit instead
+      if (ours && r.status !== 503 && r.status !== 422) return r;
+      if (!ours || r.status === 503) window.__gwLifiProxyOffAt = Date.now(); // older server / no key: direct for a while
+    } catch (e) {
+      if (e?.name === 'AbortError' || init?.signal?.aborted) throw e;
+    }
+  }
+  return fetch(url, init);
+}
+try { window.gwLifiFetch = gwLifiFetch; } catch (_) {}
+
 function gwLifiIndexChain(chainId, list, fetchedAt) {
   const cid = Number(chainId);
   const bySym = new Map();
@@ -9114,7 +9146,7 @@ async function gwLifiEnsureChainTokens(chainId, { force } = {}) {
     const ms = isNonevmPre ? 20000 : 8000;
     const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, ms) : null;
     try {
-      const r = await fetch(`${gwLifiEndpoint()}/tokens?chains=${cid}`, {
+      const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${gwLifiEndpoint()}/tokens?chains=${cid}`, {
         headers: { accept: 'application/json' },
         signal: ctrl ? ctrl.signal : undefined,
       });
@@ -13415,7 +13447,7 @@ async function gwBtcRevQuote({ toChainId, toSym, btcAmt, evmDestAddr, btcRefundA
       ? { fee: String(GW_LIFI_FEE_PCT), feeAddress: GW_LIFI_FEE_ADDR }
       : {}),
   });
-  const r = await fetch(`${GW_LIFI_ENDPOINT}/quote?${qs}`);
+  const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${GW_LIFI_ENDPOINT}/quote?${qs}`);
   if (!r.ok) throw new Error(`LiFi BTC→EVM quote ${r.status}: ${(await r.text()).slice(0, 120)}`);
   return await r.json();
 }
@@ -13427,7 +13459,7 @@ async function gwBtcRevMonitor(txHash, statusEl) {
     if (!statusEl.isConnected) return;
     if (Date.now() - started > 45 * 60_000) { statusEl.textContent = 'Timed out — check LiFi dashboard'; return; }
     try {
-      const r = await fetch(`${GW_LIFI_ENDPOINT}/status?bridge=thorchain&txHash=${txHash}`);
+      const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${GW_LIFI_ENDPOINT}/status?bridge=thorchain&txHash=${txHash}`);
       const j = await r.json();
       const status = j?.status || 'PENDING';
       const substatus = j?.substatus || '';
@@ -14070,7 +14102,7 @@ async function gwLifiBridgeMonitor({ txHash, bridge, fromChainId, toChainId, opI
       const timer = controller ? setTimeout(() => controller.abort(), 10000) : null;
       let j;
       try {
-        const r = await fetch(`${GW_LIFI_ENDPOINT}/status?${qs}`, controller ? { signal: controller.signal } : {});
+        const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${GW_LIFI_ENDPOINT}/status?${qs}`, controller ? { signal: controller.signal } : {});
         if (!r.ok) throw new Error(`LI.FI status HTTP ${r.status}`);
         j = await r.json();
       } finally {
@@ -14516,7 +14548,7 @@ async function gwLifiQuoteToBtc({ fromChainId, fromSym, amtNum, evmAccount, toBt
       ? { fee: String(GW_LIFI_FEE_PCT), feeAddress: GW_LIFI_FEE_ADDR }
       : {}),
   });
-  const r = await fetch(`${GW_LIFI_ENDPOINT}/quote?${qs}`, { headers: { accept: 'application/json' } });
+  const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${GW_LIFI_ENDPOINT}/quote?${qs}`, { headers: { accept: 'application/json' } });
   if (!r.ok) {
     const t = await r.text().catch(() => '');
     if (typeof gwLifiIsFeeConfigErr === 'function' && gwLifiIsFeeConfigErr(r.status, t)) {
@@ -15244,7 +15276,7 @@ function gwCustomTokensSave(v) { try { localStorage.setItem('gw_custom_tokens', 
 async function gwCustomTokenValidate({ chainId, address }) {
   // LiFi /token endpoint returns { symbol, name, decimals, logoURI, priceUSD }
   try {
-    const r = await fetch(`${GW_LIFI_ENDPOINT}/token?chain=${chainId}&token=${address}`);
+    const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${GW_LIFI_ENDPOINT}/token?chain=${chainId}&token=${address}`);
     if (!r.ok) return null;
     const t = await r.json();
     if (!t?.symbol) return null;
@@ -17994,7 +18026,7 @@ async function gwDsContractPriceUsd(chainId, address) {
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
     try {
-      const r = await fetch(`${base}/token?chain=${Number(chainId)}&token=${encodeURIComponent(address)}`, { headers: { accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined });
+      const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${base}/token?chain=${Number(chainId)}&token=${encodeURIComponent(address)}`, { headers: { accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined });
       if (r.ok) price = Number((await r.json())?.priceUSD) || 0;
     } finally { if (timer) clearTimeout(timer); }
   } catch (_) { price = 0; }
@@ -19881,6 +19913,7 @@ async function gwDsRefreshRate() {
     const bridgeHint = '⚠ ' + gwUxText('Нет готового маршрута — выберите другую пару или сеть',
       'No fee-verified aggregator route — try another pair or network');
     let bridgeHint2 = bridgeHint;
+    let minBox = null; // set when the bridge minimum is known: the box shows it instead of «estimate only» + rate
     try {
       const nr = window.__gwDsLastNoRouteSameChain;
       if (nr && Date.now() - nr.at < 60000 && gwDsNormSym(nr.toSym) === to) {
@@ -19908,13 +19941,16 @@ async function gwDsRefreshRate() {
             /* Minimum found by gwBridgeProbeMin (live LI.FI check with the GROM fee), owner 03.12. */
             const mn = typeof gwBridgeMinGet === 'function' ? gwBridgeMinGet(nr2.fromCid, nr2.toCid, from, to) : null;
             const fmtAmt = (x) => (x >= 100 ? x.toFixed(0) : x >= 1 ? String(Number(x.toFixed(2))) : String(Number(x.toPrecision(2))));
+            /* Owner 03.12: instead of «estimate only · swap unavailable» + rate, say from what amount it works. */
             if (mn && mn.usd) {
+              minBox = { badge: gwTx('swap_min_badge', { usd: mn.usd }, `min ≈ $${mn.usd}`) };
               return gwTx('swap_bridge_min_known', { from: fromLbl, to: toLbl, sym: to, usd: mn.usd, amt: fmtAmt(mn.amount), fromSym: mn.sym },
-                `No ${fromLbl} → ${toLbl} route for ${to} at this amount. Minimum right now ≈ $${mn.usd} (≈ ${fmtAmt(mn.amount)} ${mn.sym}).`);
+                `${fromLbl} → ${toLbl} swap is available from ≈ $${mn.usd} (≈ ${fmtAmt(mn.amount)} ${mn.sym}).`);
             }
             if (mn && mn.above) {
+              minBox = { badge: gwTx('swap_min_badge_above', { usd: mn.above }, `min > $${mn.above}`) };
               return gwTx('swap_bridge_min_above', { from: fromLbl, to: toLbl, sym: to, usd: mn.above },
-                `No ${fromLbl} → ${toLbl} route for ${to} at this amount — bridges take this transfer only above $${mn.above}.`);
+                `${fromLbl} → ${toLbl} swap is currently available only above $${mn.above}.`);
             }
             return gwTx('swap_bridge_min_amount', { from: fromLbl, to: toLbl, sym: to },
               `No ${fromLbl} → ${toLbl} route for ${to} at this amount — bridges have a minimum. Try a larger amount.`);
@@ -19925,6 +19961,7 @@ async function gwDsRefreshRate() {
         const ne = window.__gwBridgeNeedEvmDest;
         if (ne && Date.now() - ne.at < 60000 && ne.toCid === forceTo
           && typeof gwBridgeEvmDest === 'function' && !gwBridgeEvmDest()) {
+          minBox = null;
           bridgeHint2 = '⚠ ' + gwTx('swap_need_evm_wallet', { to: toLbl },
             `Connect an EVM wallet (for example MetaMask or Trust Wallet) — the coins arrive at its address on ${toLbl}.`);
         }
@@ -19937,12 +19974,19 @@ async function gwDsRefreshRate() {
       try { solAddr = (typeof gwSolPubkey === 'function' && gwSolPubkey()) || localStorage.getItem('grom_sol_addr') || ''; } catch (_) {}
       try { tronAddr = (typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || window.__gwTronAddr || localStorage.getItem('grom_tron_addr') || ''; } catch (_) {}
       if ((isSolCid(forceTo) || isSolCid(uiCid)) && !solAddr) {
+        minBox = null;
         bridgeHint2 = '⚠ ' + gwTx('swap_need_sol_wallet', null, 'Connect a Solana wallet (for example Phantom) — this route needs your Solana address.');
       } else if ((forceTo === GW_TRON_CHAIN_ID || uiCid === GW_TRON_CHAIN_ID) && !tronAddr) {
+        minBox = null;
         bridgeHint2 = '⚠ ' + gwTx('swap_need_tron_wallet', null, 'Connect a TRON wallet (for example TronLink) — this route needs your TRON address.');
       }
     } catch (_) {}
-    routeEl.innerHTML = `
+    routeEl.innerHTML = minBox
+      ? `
+      <span class="k">${t.route}</span><span class="v">${minBox.badge}</span>
+      <span class="k full" style="color:#fbbf24">${bridgeHint2.replace(/^⚠\s*/, '')}</span>
+    `
+      : `
       <span class="k">${t.route}</span><span class="v">${gwTx('swap_estimate_only', null, 'estimate only · not executable')}</span>
       <span class="k full" id="gwDsRateLine">1 ${from} ≈ ${mid.rate.toFixed(6)} ${to}</span>
       <span class="k full" style="color:#fbbf24">${bridgeHint2}</span>
@@ -20500,7 +20544,7 @@ async function gwGasNativeUsdPrice(sym) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 5000);
     try {
-      const r = await fetch(`${gwLifiEndpoint()}/token?chain=${extra.id}&token=${extra.nativeToken.address}`, { signal: ctrl.signal });
+      const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${gwLifiEndpoint()}/token?chain=${extra.id}&token=${extra.nativeToken.address}`, { signal: ctrl.signal });
       if (r.ok) {
         const t = await r.json();
         if (Number(t.chainId) === extra.id && String(t.address).toLowerCase() === extra.nativeToken.address.toLowerCase()) px = Number(t.priceUSD);
@@ -21450,7 +21494,7 @@ async function gwXstocksQuoteLifiToSol({ chainId, fromSym, amtNum, account, solM
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    const r = await fetch(`${GW_LIFI_ENDPOINT}/quote?${qs}`, { headers: { accept: 'application/json' }, signal: controller.signal });
+    const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${GW_LIFI_ENDPOINT}/quote?${qs}`, { headers: { accept: 'application/json' }, signal: controller.signal });
     if (!r.ok) {
       const t = await r.text().catch(() => '');
       if (gwLifiIsFeeConfigErr(r.status, t)) {
@@ -22182,7 +22226,7 @@ async function gwStocksLifiFetch(qs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const r = await fetch(`${GW_LIFI_ENDPOINT}/quote?${qs}`, { headers: { accept: 'application/json' }, signal: controller.signal });
+    const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${GW_LIFI_ENDPOINT}/quote?${qs}`, { headers: { accept: 'application/json' }, signal: controller.signal });
     if (!r.ok) {
       const body = await r.text().catch(() => '');
       if (gwLifiIsFeeConfigErr(r.status, body)) gwLifiMarkFeeUnavailable('stocks-lifi');

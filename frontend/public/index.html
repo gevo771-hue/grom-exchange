@@ -15470,7 +15470,8 @@ var GROM_XSTOCKS = [
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 6000) : null;
     try {
-      var r = await fetch('https://li.quest/v1/tokens?chains=1,42161,10,56', {
+      /* Through the GROM server when it can (its LI.FI key, shared cache — owner 03.12). */
+      var r = await (window.gwLifiFetch || fetch)('https://li.quest/v1/tokens?chains=1,42161,10,56', {
         headers: { Accept: 'application/json' },
         signal: ctrl ? ctrl.signal : undefined,
       });

@@ -19908,17 +19908,18 @@ async function gwDsRefreshRate() {
     } catch (_) {}
     /* Preview-only mid from CoinGecko path — never executable without fee-verified aggregator */
     applyOut(mid.est);
-    rateLine.textContent = `1 ${from} ≈ ${mid.rate.toFixed(6)} ${to}`;
     routeEl.className = 'gw-ds-route warn';
-    const bridgeHint = '⚠ ' + gwUxText('Нет готового маршрута — выберите другую пару или сеть',
+    /* Owner 03.12: no «estimate only · swap unavailable» + rate + long warning anywhere. The box is
+     * «Route» + one short status on the right + one line: searching / checking the minimum / «available
+     * from ≈ 432 TRX (≈ $125)» / why there is no route. */
+    let bridgeHint2 = gwUxText('Нет готового маршрута — выберите другую пару или сеть',
       'No fee-verified aggregator route — try another pair or network');
-    let bridgeHint2 = bridgeHint;
-    let minBox = null; // set when the bridge minimum is known: the box shows it instead of «estimate only» + rate
+    let badge = gwTx('swap_badge_no_route', null, 'no route');
     try {
       const nr = window.__gwDsLastNoRouteSameChain;
       if (nr && Date.now() - nr.at < 60000 && gwDsNormSym(nr.toSym) === to) {
         const lbl = (typeof gwChainLabel === 'function') ? gwChainLabel(nr.fromCid) : String(nr.fromCid);
-        bridgeHint2 = '⚠ ' + gwTx('swap_no_liq_chain', { from, to, chain: lbl }, `No liquidity for ${from} → ${to} on ${lbl} right now. Pick another receive token or network.`);
+        bridgeHint2 = gwTx('swap_no_liq_chain', { from, to, chain: lbl }, `No liquidity for ${from} → ${to} on ${lbl} right now. Pick another receive token or network.`);
       }
       const forceTo = Number(window.__gwDsForceBridgeTo?.chainId)
         || Number(window.__gwDsUserPickedTo?.chainId) || 0;
@@ -19933,36 +19934,44 @@ async function gwDsRefreshRate() {
         const nt = window.__gwBridgeNoTx;
         const noTx = nt && Date.now() - nt.at < 60000 && nt.fromCid === uiCid && nt.toCid === forceTo
           && !(nr2 && nr2.at > nt.at && noRoute);
-        bridgeHint2 = '⚠ ' + (noTx
-          ? gwTx('swap_bridge_no_tx', { from: fromLbl },
-            `The bridge could not prepare a transaction from your wallet on ${fromLbl} — check that it holds enough for the amount and network fees.`)
-          : noRoute
-          ? (() => {
-            /* Minimum found by gwBridgeProbeMin (live LI.FI check with the GROM fee), owner 03.12. */
-            const mn = typeof gwBridgeMinGet === 'function' ? gwBridgeMinGet(nr2.fromCid, nr2.toCid, from, to) : null;
-            const fmtAmt = (x) => (x >= 100 ? x.toFixed(0) : x >= 1 ? String(Number(x.toFixed(2))) : String(Number(x.toPrecision(2))));
-            /* Owner 03.12: instead of «estimate only · swap unavailable» + rate, say from what amount it works. */
-            if (mn && mn.usd) {
-              minBox = { badge: gwTx('swap_min_badge', { usd: mn.usd }, `min ≈ $${mn.usd}`) };
-              return gwTx('swap_bridge_min_known', { from: fromLbl, to: toLbl, sym: to, usd: mn.usd, amt: fmtAmt(mn.amount), fromSym: mn.sym },
-                `${fromLbl} → ${toLbl} swap is available from ≈ $${mn.usd} (≈ ${fmtAmt(mn.amount)} ${mn.sym}).`);
-            }
-            if (mn && mn.above) {
-              minBox = { badge: gwTx('swap_min_badge_above', { usd: mn.above }, `min > $${mn.above}`) };
-              return gwTx('swap_bridge_min_above', { from: fromLbl, to: toLbl, sym: to, usd: mn.above },
-                `${fromLbl} → ${toLbl} swap is currently available only above $${mn.above}.`);
-            }
-            return gwTx('swap_bridge_min_amount', { from: fromLbl, to: toLbl, sym: to },
-              `No ${fromLbl} → ${toLbl} route for ${to} at this amount — bridges have a minimum. Try a larger amount.`);
-          })()
-          : gwTx('swap_bridge_wait', { from: fromLbl, to: toLbl, sym: to },
-            `Looking for a ${fromLbl} → ${toLbl} route for ${to}… If none appears in a few seconds, try a larger amount.`));
+        if (noTx) {
+          bridgeHint2 = gwTx('swap_bridge_no_tx', { from: fromLbl },
+            `The bridge could not prepare a transaction from your wallet on ${fromLbl} — check that it holds enough for the amount and network fees.`);
+        } else if (noRoute) {
+          /* Minimum found by the GROM server (gwBridgeProbeMin: live LI.FI check with the GROM fee). Owner 03.12:
+           * say it in the coin being paid («≈ 432 TRX»), dollars in brackets; while it is being checked say so
+           * instead of a generic warning. */
+          const mn = typeof gwBridgeMinState === 'function' ? gwBridgeMinState(nr2.fromCid, nr2.toCid, from, to) : {};
+          const fromSym = String(mn.sym || from);
+          if (mn.usd && mn.amount > 0) {
+            const amt = gwBridgeMinFmt(mn.amount);
+            badge = gwTx('swap_min_badge', { amt, sym: fromSym }, `min ≈ ${amt} ${fromSym}`);
+            bridgeHint2 = gwTx('swap_bridge_min_known', { from: fromLbl, to: toLbl, amt, fromSym, usd: mn.usd },
+              `${fromLbl} → ${toLbl} swap is available from ≈ ${amt} ${fromSym} (≈ $${mn.usd}).`);
+          } else if (mn.above && mn.amount > 0) {
+            const amt = gwBridgeMinFmt(mn.amount);
+            badge = gwTx('swap_min_badge_above', { amt, sym: fromSym }, `min > ${amt} ${fromSym}`);
+            bridgeHint2 = gwTx('swap_bridge_min_above', { from: fromLbl, to: toLbl, amt, fromSym, usd: mn.above },
+              `${fromLbl} → ${toLbl} swap is currently available only above ≈ ${amt} ${fromSym} (≈ $${mn.above}).`);
+          } else if (mn.pending) {
+            badge = gwTx('swap_badge_checking', null, 'checking…');
+            bridgeHint2 = gwTx('swap_bridge_min_checking', { from: fromLbl, to: toLbl },
+              `Checking from what amount ${fromLbl} → ${toLbl} works…`);
+          } else {
+            bridgeHint2 = gwTx('swap_bridge_min_amount', { from: fromLbl, to: toLbl, sym: to },
+              `${fromLbl} → ${toLbl} is not available for this amount right now — try a larger amount.`);
+          }
+        } else {
+          badge = gwTx('swap_badge_searching', null, 'searching…');
+          bridgeHint2 = gwTx('swap_bridge_wait', { from: fromLbl, to: toLbl, sym: to },
+            `Looking for a ${fromLbl} → ${toLbl} route for ${to}… If none appears in a few seconds, try a larger amount.`);
+        }
         /* TRON / Solana → EVM needs the user's own EVM wallet to receive the coins. */
         const ne = window.__gwBridgeNeedEvmDest;
         if (ne && Date.now() - ne.at < 60000 && ne.toCid === forceTo
           && typeof gwBridgeEvmDest === 'function' && !gwBridgeEvmDest()) {
-          minBox = null;
-          bridgeHint2 = '⚠ ' + gwTx('swap_need_evm_wallet', { to: toLbl },
+          badge = gwTx('swap_badge_need_wallet', null, 'wallet needed');
+          bridgeHint2 = gwTx('swap_need_evm_wallet', { to: toLbl },
             `Connect an EVM wallet (for example MetaMask or Trust Wallet) — the coins arrive at its address on ${toLbl}.`);
         }
       }
@@ -19974,24 +19983,19 @@ async function gwDsRefreshRate() {
       try { solAddr = (typeof gwSolPubkey === 'function' && gwSolPubkey()) || localStorage.getItem('grom_sol_addr') || ''; } catch (_) {}
       try { tronAddr = (typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || window.__gwTronAddr || localStorage.getItem('grom_tron_addr') || ''; } catch (_) {}
       if ((isSolCid(forceTo) || isSolCid(uiCid)) && !solAddr) {
-        minBox = null;
-        bridgeHint2 = '⚠ ' + gwTx('swap_need_sol_wallet', null, 'Connect a Solana wallet (for example Phantom) — this route needs your Solana address.');
+        badge = gwTx('swap_badge_need_wallet', null, 'wallet needed');
+        bridgeHint2 = gwTx('swap_need_sol_wallet', null, 'Connect a Solana wallet (for example Phantom) — this route needs your Solana address.');
       } else if ((forceTo === GW_TRON_CHAIN_ID || uiCid === GW_TRON_CHAIN_ID) && !tronAddr) {
-        minBox = null;
-        bridgeHint2 = '⚠ ' + gwTx('swap_need_tron_wallet', null, 'Connect a TRON wallet (for example TronLink) — this route needs your TRON address.');
+        badge = gwTx('swap_badge_need_wallet', null, 'wallet needed');
+        bridgeHint2 = gwTx('swap_need_tron_wallet', null, 'Connect a TRON wallet (for example TronLink) — this route needs your TRON address.');
       }
     } catch (_) {}
-    routeEl.innerHTML = minBox
-      ? `
-      <span class="k">${t.route}</span><span class="v">${minBox.badge}</span>
-      <span class="k full" style="color:#fbbf24">${bridgeHint2.replace(/^⚠\s*/, '')}</span>
-    `
-      : `
-      <span class="k">${t.route}</span><span class="v">${gwTx('swap_estimate_only', null, 'estimate only · not executable')}</span>
-      <span class="k full" id="gwDsRateLine">1 ${from} ≈ ${mid.rate.toFixed(6)} ${to}</span>
+    bridgeHint2 = String(bridgeHint2 || '').replace(/^⚠\s*/, '');
+    routeEl.innerHTML = `
+      <span class="k">${t.route}</span><span class="v">${badge}</span>
       <span class="k full" style="color:#fbbf24">${bridgeHint2}</span>
     `;
-    try { gwDsSetQuoteExecReady(false, bridgeHint2.replace(/^⚠\s*/, '')); } catch (_) {}
+    try { gwDsSetQuoteExecReady(false, bridgeHint2); } catch (_) {}
     return;
   }
 
@@ -22789,6 +22793,28 @@ function gwBridgeMinGet(fromCid, toCid, fromSym, toSym) {
     return hit && !hit.pending && !hit.unknown && Date.now() - hit.at < GW_BRIDGE_MIN_TTL_MS ? hit : null;
   } catch (_) { return null; }
 }
+/** Route box state for a pair: the minimum, or { pending } while the server is checking it, or {}. */
+function gwBridgeMinState(fromCid, toCid, fromSym, toSym) {
+  try {
+    const hit = (window.__gwBridgeMin || {})[gwBridgeMinKey(fromCid, toCid, fromSym, toSym)];
+    if (!hit) return {};
+    const age = Date.now() - hit.at;
+    if (hit.pending) return age < 60000 ? { pending: true } : {};
+    if (hit.unknown || age >= GW_BRIDGE_MIN_TTL_MS) return {};
+    return hit;
+  } catch (_) { return {}; }
+}
+/** A minimum to type in: rounded up, so the amount shown is enough (431.2 TRX → 432, 0.003268 ETH → 0.0033). */
+function gwBridgeMinFmt(x) {
+  const n = Number(x);
+  if (!(n > 0) || !Number.isFinite(n)) return '';
+  if (n >= 100) return String(Math.ceil(n - 1e-9));
+  if (n >= 10) return String(Math.ceil(n * 10 - 1e-9) / 10);
+  if (n >= 1) return String(Math.ceil(n * 100 - 1e-9) / 100);
+  const digits = Math.min(12, 1 - Math.floor(Math.log10(n)));
+  const p = 10 ** digits;
+  return String(Number((Math.ceil(n * p - 1e-9) / p).toFixed(digits)));
+}
 async function gwBridgeProbeMin({ url, fromCid, toCid, fromSym, toSym }) {
   const key = gwBridgeMinKey(fromCid, toCid, fromSym, toSym);
   window.__gwBridgeMin = window.__gwBridgeMin || {};
@@ -22799,8 +22825,11 @@ async function gwBridgeProbeMin({ url, fromCid, toCid, fromSym, toSym }) {
     if (prev.unknown && age < 5 * 60000) return; // rate limit / other error: do not retry at once
     if (!prev.pending && !prev.unknown && age < GW_BRIDGE_MIN_TTL_MS) return;
   }
-  if (window.__gwBridgeMinBusy || !url) return;
-  window.__gwBridgeMinBusy = true;
+  if (!url) return;
+  /* Each pair is checked on its own (owner 03.12: Tron → X Layer, then ETH → TRX right away — a single
+   * shared «busy» flag skipped the second pair and the box kept the old warning). The server caches per
+   * pair and runs one check per pair at a time. Marked pending before the first await, so the box can say
+   * «checking…» on its next paint. */
   window.__gwBridgeMin[key] = { pending: true, at: Date.now() };
   let result = { unknown: true, at: Date.now() };
   try {
@@ -22809,19 +22838,18 @@ async function gwBridgeProbeMin({ url, fromCid, toCid, fromSym, toSym }) {
     const r = await fetch(`/api/swap/lifi-x/min?${q}`, { headers: { accept: 'application/json' } });
     let j = {};
     try { j = await r.json(); } catch (_) {}
+    const sym = String(fromSym || '').toUpperCase();
     if (r.ok && Number(j.usd) > 0 && Number(j.amount) > 0) {
-      result = { usd: Number(j.usd), amount: Number(j.amount), sym: String(fromSym || '').toUpperCase(), at: Date.now() };
-    } else if (r.ok && Number(j.above) > 0) {
-      result = { above: Number(j.above), at: Date.now() };
+      result = { usd: Number(j.usd), amount: Number(j.amount), sym, at: Date.now() };
+    } else if (r.ok && Number(j.above) > 0 && Number(j.amount) > 0) {
+      result = { above: Number(j.above), amount: Number(j.amount), sym, at: Date.now() };
     }
   } catch (_) {}
   window.__gwBridgeMin[key] = result;
-  window.__gwBridgeMinBusy = false;
-  if (result.usd || result.above) {
-    try { if (typeof gwDsRefreshRate === 'function') Promise.resolve(gwDsRefreshRate()).catch(() => {}); } catch (_) {}
-  }
+  /* Repaint either way: «checking…» must turn into the minimum or the plain «no route at this amount». */
+  try { if (typeof gwDsRefreshRate === 'function') Promise.resolve(gwDsRefreshRate()).catch(() => {}); } catch (_) {}
 }
-try { window.gwBridgeMinGet = gwBridgeMinGet; } catch (_) {}
+try { window.gwBridgeMinGet = gwBridgeMinGet; window.gwBridgeMinState = gwBridgeMinState; } catch (_) {}
 
 /** LI.FI refused the request for a reason other than the fee (bad address, amount…): note it for the
  * admin with LI.FI's own words, once per pair and reason in 10 min. The fee rule is unchanged. */
@@ -22845,7 +22873,8 @@ function gwLifiNoteRejected(source, status, bodyText, fromCid, toCid, probe) {
   if (Number(code) === 1002) {
     try { window.__gwBridgeNoRoute = { at: Date.now(), fromCid: Number(fromCid), toCid: Number(toCid) }; } catch (_) {}
     if (probe && Number(fromCid) !== Number(toCid)) {
-      try { setTimeout(() => { gwBridgeProbeMin({ ...probe, fromCid, toCid }).catch(() => {}); }, 0); } catch (_) {}
+      /* Started now (not on a timer): the pair is marked «checking» before the route box paints. */
+      try { gwBridgeProbeMin({ ...probe, fromCid, toCid }).catch(() => {}); } catch (_) {}
     }
     return;
   }

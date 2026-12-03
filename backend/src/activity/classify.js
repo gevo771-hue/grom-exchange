@@ -44,9 +44,14 @@ const RULES = [
     summary: 'Лимит внешнего API (часто LiFi / quote) — при нагрузке копятся 429',
   },
   {
+    cause: 'route_rejected',
+    re: /lifi_quote_rejected|LiFi rejected the route|Invalid (?:to|from)Address/i,
+    summary: 'LiFi отклонил запрос маршрута (неверный адрес или параметры) — комиссия GROM ни при чём',
+  },
+  {
     cause: 'fee_unavailable',
-    re: /fee not configured|lifi_fee_unavailable|lifi-fee-unavailable|1011|collecting fees/i,
-    summary: 'Комиссия GROM недоступна на маршруте LiFi (fee wallet / 1011)',
+    re: /fee not configured|lifi_fee_unavailable|lifi-fee-unavailable|collecting fees/i,
+    summary: 'Комиссия GROM недоступна на маршруте LiFi (кошелёк комиссии не настроен)',
   },
   {
     cause: 'quote_not_ready',
@@ -170,6 +175,7 @@ const ACTION_FORCE = {
   quote_not_ready: 'quote_not_ready',
   swap_blocked_preview: 'quote_not_ready',
   lifi_fee_unavailable: 'fee_unavailable',
+  lifi_quote_rejected: 'route_rejected',
   quote_rate_limit: 'rate_limit',
   i18n_drift: 'i18n_drift',
   ui_lag: 'ui_lag',

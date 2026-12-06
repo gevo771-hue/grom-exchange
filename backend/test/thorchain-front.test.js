@@ -30,7 +30,7 @@ function load(extra = {}) {
   vm.createContext(ctx);
   const thor = between('const GW_THOR_AFFILIATE =', 'try {\n  window.gwAggQuoteThor');
   const fee = between('async function gwTronGromFeeSun(', 'async function gwTronWithSigningWeb()');
-  vm.runInContext(thor + fee + '\nthis.api = { gwVerifyThorFee, gwThorUnits, gwThorAssertTronTx, gwThorNetBetter, gwThorUserGasTrx, gwTronCallGasTrx, gwTronGromFeeSun, gwTronSendFeeTrx, GW_THOR_AFFILIATE, GW_THOR_BPS };', ctx);
+  vm.runInContext(thor + fee + (extra.__after || '') + '\nthis.api = { gwTronSunFeeWarn, gwVerifyThorFee, gwThorUnits, gwThorAssertTronTx, gwThorNetBetter, gwThorUserGasTrx, gwTronCallGasTrx, gwTronGromFeeSun, gwTronSendFeeTrx, GW_THOR_AFFILIATE, GW_THOR_BPS };', ctx);
   return ctx.api;
 }
 const tw = (over = {}) => ({ address: { toHex: hexOf }, ...over });
@@ -110,4 +110,51 @@ test('exec: a cached THORChain quote goes to THORChain (out of Tron and inside T
   }
   assert.ok(exec.indexOf('gwThorAssertTronTx(') < exec.indexOf('tw.trx.sign(tx)'), 'checked before signing');
   assert.match(src, /bridgeName === 'thorchain-direct'\n\s+\? await fetch\(`\/api\/swap\/thor\/status\?txHash=/);
+});
+
+test('SunSwap warning: network fee above the swap names THORChain in Tron (from its minimum) and USDT in BSC', async () => {
+  const now = Date.now();
+  const tronMin = { at: now, fromCid: 728126428, toCid: 728126428, from: 'TRX', to: 'USDT', amount: 30.22 };
+  const calls = [];
+  const ctxFee = { energyLeft: 0, bandwidthLeft: 600, energyFeeSun: 100, bytesFeeSun: 1000, memoFeeSun: 1e6 };
+  const extra = (bscQuote) => ({
+    gwTronSavedAddr: () => 'TUser',
+    gwTronFeeContext: async () => ctxFee,
+    gwTronFeeTrx: (c, { energy = 0, txs = 1, memos = 0 } = {}) => (Math.ceil(energy * 1.1 - 1e-6) * 100
+      + Math.max(0, txs * 350 - c.bandwidthLeft) * 1000 + memos * 1e6) / 1e6,
+    gwTronFeeFmt: (x) => (x >= 10 ? String(Math.ceil(x * 10 - 1e-9) / 10) : String(Math.ceil(x * 100 - 1e-9) / 100)),
+    gwBridgeMinFmt: (x) => (x >= 10 ? String(Math.ceil(x * 10 - 1e-9) / 10) : String(Math.ceil(x * 100 - 1e-9) / 100)),
+    gwSwapSlippageFraction: () => 0.005,
+    GW_TRON_ROUTER: 'TRouter',
+    __bscQuote: bscQuote,
+    __calls: calls,
+    __after: `
+gwThorAssetFor = async (cid, sym) => (Number(cid) === 56 && sym === 'USDT' ? 'BSC.USDT-0X55D3' : null);
+gwAggQuoteThor = async (a) => { __calls.push(a); if (__bscQuote) return __bscQuote;
+  window.__gwThorMin = { at: Date.now(), fromCid: 728126428, toCid: 56, from: 'TRX', to: 'USDT', amount: 4.42 }; return null; };
+gwTronSunApproveNeeded = async () => true;
+`,
+  });
+  // MAX 2.55 TRX → SunSwap: 17.6 TRX energy + 0.1 TRX bandwidth (2 txs, 600 free) + 0.2 % — more than the swap.
+  const ctxWin = { __gwThorMin: { ...tronMin } };
+  let api = load({ ...extra(null), window: ctxWin });
+  const html = await api.gwTronSunFeeWarn({ from: 'TRX', to: 'USDT', amt: 2.549435, outAmt: 0.6678 });
+  assert.match(html, /gw-tron-warn/);
+  assert.match(html, /Tron network fee ≈ 17\.8 TRX \(\$4\.6\d?\) — more than the swap \(2\.55 TRX ≈ \$0\.66\)/);
+  assert.match(html, /USDT in Tron via THORChain — from ≈ 30\.3 TRX, network fee ≈ 1\.35 TRX/);
+  assert.match(html, /USDT in BSC via THORChain — from ≈ 4\.42 TRX, network fee ≈ 1\.35 TRX/);
+  assert.equal(calls[0].toCid, 56);
+  assert.equal(ctxWin.__gwThorMin.toCid, 728126428, 'the BSC probe must not overwrite the Tron minimum');
+  // With a BSC quote the line shows what arrives.
+  const q = { toAmount: 2368100000000000000n, outDecimals: 18, _thor: { memo: 'x', inbound_address: 'TVault' } };
+  api = load({ ...extra(q), window: { __gwThorMin: { ...tronMin } } });
+  assert.match(await api.gwTronSunFeeWarn({ from: 'TRX', to: 'USDT', amt: 10, outAmt: 2.6 }), /USDT in BSC via THORChain: ≈ 2\.3681 USDT, network fee ≈ 1\.35 TRX/);
+  // Fee below the amount → no warning.
+  api = load({ ...extra(q), window: { __gwThorMin: { ...tronMin } } });
+  assert.equal(await api.gwTronSunFeeWarn({ from: 'TRX', to: 'USDT', amt: 25, outAmt: 6.5 }), '');
+  // USDT → TRX with a first approve: ≈ 29 TRX of energy for 2 USDT (≈ 7.7 TRX) → warning, no BSC option.
+  api = load({ ...extra(q), window: {} });
+  const u = await api.gwTronSunFeeWarn({ from: 'USDT', to: 'TRX', amt: 2, outAmt: 7.6 });
+  assert.match(u, /Tron network fee ≈ 29\.\d TRX/);
+  assert.doesNotMatch(u, /BSC/);
 });

@@ -11146,6 +11146,8 @@ function gwInjectDashSwapCss() {
     .gw-ds-route .full { grid-column: 1 / -1; }
     .gw-ds-route.warn { border-color: rgba(245,185,77,0.25); background: rgba(245,185,77,0.05); }
     .gw-ds-route.warn .v { color: #f5b94d; }
+    .gw-ds-route .gw-tron-warn { color: #f5b94d; font-weight: 600; margin-top: 2px; }
+    .gw-ds-route .gw-tron-alt { color: #98a8c0; font-weight: 600; }
     .gw-ds-route.err { border-color: rgba(239,68,68,0.25); background: rgba(239,68,68,0.05); }
     .gw-ds-route.err .v { color: #f87171; }
     /* Phase 7 — chain-chip row inside swap panel */
@@ -19630,6 +19632,14 @@ async function gwDsRefreshRate() {
           <span class="k">${t.route}</span><span class="v">${executable ? 'SunSwap · TRON' : 'Indicative · not executable'}</span>
           <span class="k full" id="gwDsRateLine">1 ${from} ≈ ${(rate || 0).toFixed(6)} ${to}${executable ? '' : ' · preview only'}</span>
         `;
+        if (executable && typeof gwTronSunFeeWarn === 'function') {
+          gwTronSunFeeWarn({ from, to, amt, outAmt }).then((w) => {
+            if (!w || !stillMine() || !uiStillMatches() || !routeEl.isConnected) return;
+            if (!/SunSwap/.test(routeEl.textContent || '') || routeEl.querySelector('.gw-tron-warn')) return;
+            routeEl.classList.add('warn');
+            routeEl.insertAdjacentHTML('beforeend', w);
+          }).catch(() => {});
+        }
         // F22: ready only after real SunSwap amountsOut — never after a reference price
         try {
           gwDsSetQuoteExecReady(executable, executable ? '' : 'Tron route is indicative only — open in TronLink/Trust Tron for SunSwap quote');
@@ -26938,6 +26948,101 @@ async function gwThorNetBetter({ thorOut, otherOut, thorGasTrx, otherGasTrx, amt
     }
   } catch (_) {}
   return thorOut >= otherOut * 0.98;
+}
+
+/** Owner 06.12: if the Tron network fee of a SunSwap swap is larger than the swap itself, say so in the route box
+ *  and name the cheaper THORChain options (USDT in BSC; the same pair from THORChain's minimum). Warning only. */
+async function gwTronSunApproveNeeded(user, sym, amtHuman) {
+  const tok = (typeof GW_TRON_TOKENS !== 'undefined' && GW_TRON_TOKENS[sym]) || '';
+  if (!user || !tok) return false;
+  const key = user + '|' + tok;
+  window.__gwTronAllowCache = window.__gwTronAllowCache || {};
+  const c = window.__gwTronAllowCache[key];
+  let allow = c && Date.now() - c.at < 60_000 ? c.v : null;
+  if (allow == null) {
+    try {
+      const tw = await gwTronEnsureReadWeb();
+      const ct = await tw.contract().at(tok);
+      const r = await ct.allowance(user, GW_TRON_ROUTER).call();
+      allow = BigInt(String((r?.remaining ?? r ?? 0).toString()));
+      window.__gwTronAllowCache[key] = { at: Date.now(), v: allow };
+    } catch (_) { return false; }
+  }
+  const dec = (typeof GW_TRON_DECIMALS !== 'undefined' && GW_TRON_DECIMALS[sym]) ?? 6;
+  return allow < BigInt(Math.floor((Number(amtHuman) || 0) * 10 ** dec));
+}
+
+async function gwTronSunFeeWarn({ from, to, amt, outAmt }) {
+  const f = String(from || '').toUpperCase();
+  const t = String(to || '').toUpperCase();
+  const amount = Number(amt) || 0;
+  if (!(amount > 0)) return '';
+  const user = (typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || '';
+  const cached = window.__gwTronWarnCtx;
+  let ctx = cached && cached.user === user && Date.now() - cached.at < 30_000 ? cached.ctx : null;
+  if (!ctx) {
+    ctx = await gwTronFeeContext(user, null);
+    window.__gwTronWarnCtx = { at: Date.now(), user, ctx };
+  }
+  const approve = f === 'TRX' ? false : await gwTronSunApproveNeeded(user, f, amount);
+  let gromSun = 0;
+  try { gromSun = await gwTronGromFeeSun({ fromSym: f, toSym: t, amtHuman: amount, expectedOut: outAmt }); } catch (_) {}
+  // Same budget as the pre-sign check: swap (+ approve) + GROM's fee transfer + the fee itself.
+  const feeTrx = gwTronFeeTrx(ctx, { energy: GW_TRON_ENERGY.swap + (approve ? GW_TRON_ENERGY.approve : 0), txs: (approve ? 2 : 1) + 1 })
+    + gromSun / 1e6;
+  let trxPx = 0;
+  let inPx = 0;
+  try { trxPx = Number(await gwGasTokenUsdPrice('TRX')) || 0; } catch (_) {}
+  if (f !== 'TRX') { try { inPx = Number(await gwDsPriceUsd(f)) || 0; } catch (_) {} }
+  const valueTrx = f === 'TRX' ? amount : (inPx > 0 && trxPx > 0 ? amount * inPx / trxPx : 0);
+  if (!(valueTrx > 0) || !(feeTrx > valueTrx)) return '';
+  const money = (n) => '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const num = (n) => String(Number(n.toFixed(n >= 1 ? 2 : 6)));
+  const amtStr = f === 'TRX'
+    ? `${num(amount)} TRX${trxPx > 0 ? ' ≈ ' + money(amount * trxPx) : ''}`
+    : `${num(amount)} ${f}${inPx > 0 && !/^(USDT|USDC|USDD|TUSD)$/.test(f) ? ' ≈ ' + money(amount * inPx) : ''}`;
+  const feeStr = `${gwTronFeeFmt(feeTrx)} TRX${trxPx > 0 ? ' (' + money(feeTrx * trxPx) + ')' : ''}`;
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const alts = [];
+  const thorFee = gwTronFeeFmt(gwThorUserGasTrx(f));
+  // 1) The same pair through THORChain once the amount reaches its minimum (recorded by this preview's quote).
+  const m = window.__gwThorMin;
+  if (m && m.fromCid === GW_TRON_CHAIN_ID && m.toCid === GW_TRON_CHAIN_ID && m.from === f && m.to === t
+    && Date.now() - m.at < 120_000 && Number(m.amount) > amount) {
+    alts.push(gwTx('swap_tron_alt_same', { to: t, from: f, min: gwBridgeMinFmt(m.amount), fee: thorFee },
+      `${t} in Tron via THORChain — from ≈ ${gwBridgeMinFmt(m.amount)} ${f}, network fee ≈ ${thorFee} TRX`));
+  }
+  // 2) TRX → the same stablecoin in BSC through THORChain (one transfer with a memo).
+  if (f === 'TRX' && (t === 'USDT' || t === 'USDC') && typeof gwThorAssetFor === 'function' && await gwThorAssetFor(56, t)) {
+    const keep = window.__gwThorMin;
+    let q = null;
+    let bscMin = 0;
+    try {
+      const slip = String(typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005);
+      q = await gwAggQuoteThor({ fromCid: GW_TRON_CHAIN_ID, toCid: 56, fromSym: 'TRX', toSym: t, amtNum: String(amount), slippage: slip });
+      const nm = window.__gwThorMin;
+      if (!q && nm && nm !== keep && nm.toCid === 56 && nm.to === t) bscMin = Number(nm.amount) || 0;
+    } catch (_) {}
+    window.__gwThorMin = keep;
+    if (q) {
+      const out = Number(q.toAmount) / 10 ** Number(q.outDecimals);
+      const outS = String(Number(out.toFixed(out >= 1 ? 4 : 6)));
+      alts.push(gwTx('swap_tron_alt_bsc_out', { to: t, out: outS, fee: thorFee },
+        `${t} in BSC via THORChain: ≈ ${outS} ${t}, network fee ≈ ${thorFee} TRX`));
+    } else if (bscMin > 0) {
+      alts.push(gwTx('swap_tron_alt_bsc_min', { to: t, min: gwBridgeMinFmt(bscMin), fee: thorFee },
+        `${t} in BSC via THORChain — from ≈ ${gwBridgeMinFmt(bscMin)} TRX, network fee ≈ ${thorFee} TRX`));
+    } else {
+      alts.push(gwTx('swap_tron_alt_bsc', { to: t, fee: thorFee }, `${t} in BSC via THORChain — network fee ≈ ${thorFee} TRX`));
+    }
+  }
+  let html = `<span class="k full gw-tron-warn">⚠ ${esc(gwTx('swap_tron_fee_warn', { fee: feeStr, amt: amtStr },
+    `Tron network fee ≈ ${feeStr} — more than the swap (${amtStr}).`))}</span>`;
+  if (alts.length) {
+    html += `<span class="k full gw-tron-alt">${esc(gwTx('swap_tron_fee_better', null, 'Cheaper:'))}</span>`;
+    html += alts.map((a) => `<span class="k full gw-tron-alt">• ${esc(a)}</span>`).join('');
+  }
+  return html;
 }
 
 try {

@@ -424,6 +424,48 @@ async function main() {
     } catch (err) { next(err); }
   });
 
+  /* THORChain native swaps (owner 06.12): quotes with GROM's affiliate set by the server, the asset list and the
+   * swap status shaped like LI.FI's for the page's bridge monitor. Public THORNode, no key. */
+  const thorQuoteLimiter = rateLimit({
+    windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false,
+    validate: false, keyGenerator: visitorKey,
+  });
+  const thorReadLimiter = rateLimit({
+    windowMs: 60_000, max: 120, standardHeaders: true, legacyHeaders: false,
+    validate: false, keyGenerator: visitorKey,
+  });
+  app.get('/api/swap/thor/pools', thorReadLimiter, async (_req, res, next) => {
+    res.set('x-grom-thor', '1');
+    try {
+      const { getPools, getInbound } = await import('./liquidity/thorchain.js');
+      const [pools, inbound] = await Promise.all([getPools(), getInbound()]);
+      if (!pools) return res.status(502).json({ code: 'thornode_unreachable', message: 'THORChain pools unavailable' });
+      const paused = Object.entries(inbound || {}).filter(([, v]) => v.halted || v.tradingPaused).map(([k]) => k);
+      res.set('Cache-Control', 'public, max-age=60');
+      res.json({ pools, paused });
+    } catch (err) { next(err); }
+  });
+  app.get('/api/swap/thor/quote', thorQuoteLimiter, async (req, res, next) => {
+    res.set('x-grom-thor', '1');
+    res.set('Cache-Control', 'no-store');
+    try {
+      const { parseThorQuoteQuery, fetchThorQuote } = await import('./liquidity/thorchain.js');
+      const parsed = parseThorQuoteQuery(req.query || {});
+      if (!parsed.ok) return res.status(422).json({ code: 'bad_request', message: parsed.error });
+      const out = await fetchThorQuote(parsed.params);
+      res.status(out.status).json(out.body);
+    } catch (err) { next(err); }
+  });
+  app.get('/api/swap/thor/status', thorReadLimiter, async (req, res, next) => {
+    res.set('x-grom-thor', '1');
+    res.set('Cache-Control', 'no-store');
+    try {
+      const { fetchThorStatus } = await import('./liquidity/thorchain.js');
+      const out = await fetchThorStatus(req.query?.txHash, String(req.query?.toAsset || '').toUpperCase());
+      res.status(out.status).json(out.body);
+    } catch (err) { next(err); }
+  });
+
   /* LI.FI reads for the swap page — token lists, token prices, bridge status, Bitcoin/stocks quotes (owner 03.12):
    * GROM's key and a shared cache instead of each visitor's IP limit at li.quest. Whitelisted parameters only;
    * quotes get the GROM integrator and fee from the server. */

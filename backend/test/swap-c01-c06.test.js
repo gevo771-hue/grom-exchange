@@ -216,7 +216,8 @@ describe('C05 amount string through units helper', () => {
   it('executor keeps string into gwAmtToBaseUnits (no Number(amtNum) coerce)', () => {
     const start = walletSrc.indexOf('// Cap MAX slightly under wallet balance');
     assert.ok(start > 0);
-    const chunk = walletSrc.slice(start, start + 3500);
+    /* 5000: the «no USDC here / it is already on Base» branch (06.12) sits between the cap and the units call. */
+    const chunk = walletSrc.slice(start, start + 5000);
     assert.match(chunk, /useAmtStr/);
     assert.doesNotMatch(chunk, /let useAmt = Number\(amtNum\)/);
     assert.match(chunk, /gwAmtToBaseUnits\(useAmtStr/);

@@ -325,7 +325,7 @@ describe('RR2 fee fixtures (schema-aware)', () => {
       false
     );
   });
-  it('Squid requires fee===45 bps echo (not a decimal fraction)', () => {
+  it('Squid requires fee===20 bps echo (not a decimal fraction, not the old 45)', () => {
     const { gwIsFeeVerified } = evalFeeHelpers(loadWalletSrc());
     const fix = JSON.parse(readFileSync(join(fixDir, 'squid-collect-fees-echo.json'), 'utf8'));
     assert.equal(
@@ -336,6 +336,13 @@ describe('RR2 fee fixtures (schema-aware)', () => {
       gwIsFeeVerified({
         aggregator: 'Squid',
         raw: { route: { params: { collectFees: { integratorAddress: recv, fee: 0.002 } } } },
+      }),
+      false
+    );
+    assert.equal(
+      gwIsFeeVerified({
+        aggregator: 'Squid',
+        raw: { route: { params: { collectFees: { integratorAddress: recv, fee: 45 } } } },
       }),
       false
     );

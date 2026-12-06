@@ -93,8 +93,9 @@ export const config = {
     odosUrl: env('GROM_ODOS_API_URL', 'https://api.odos.xyz'),
     /** Public (non-secret) aggregator fee identifiers published to the browser. */
     squidIntegratorId: env('GROM_SQUID_INTEGRATOR_ID', ''),
-    /** Squid collectFees is expressed in basis points; GROM charges clients 45 bps. */
-    squidFeeBps: envInt('GROM_SQUID_FEE_BPS', 45),
+    /** Squid collectFees is expressed in basis points. GROM charges 20 bps on Squid routes like everywhere
+     * else (owner 06.12; was 45). Fixed, not read from the server env, so an old .env value cannot bring 45 back. */
+    squidFeeBps: 20,
     odosReferralCode: envInt('GROM_ODOS_REFERRAL_CODE', 0),
     /**
      * Jupiter GROM fee mode — must be set explicitly (never inferred from missing env):

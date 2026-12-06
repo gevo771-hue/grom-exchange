@@ -9471,8 +9471,8 @@ if (typeof window !== 'undefined') {
 }
 
 const GW_DS_TR = {
-  ru: { h: 'Мгновенный своп', sub: 'Лучший курс из доступных источников · on-chain', from: 'ОТДАЁШЬ', to: 'ПОЛУЧАЕШЬ', est: 'Введи сумму, чтобы увидеть курс.', cta: 'Сделать своп', ctaOc: 'Своп через кошелёк', ctaReconnect: 'Начать', ctaLogin: 'Войди чтобы свопать', getting: 'Запрос курса…', bal: 'Баланс', modeT: 'Торговый счёт', modeO: 'On-chain кошелёк', slip: 'Проскальзывание', route: 'Маршрут', priceImpact: 'Влияние на цену', fee: 'Комиссия GROM', feeHint: 'если маршрут поддерживает · до 0.45%', feeNone: 'не на этом маршруте', nonCust: 'Без кастодиана', sources: 'источников', recent: 'Недавние свопы', success: 'Своп выполнен', flip: 'Поменять местами', pct25: '25%', pct50: '50%', pct75: '75%', pctMax: 'MAX', rateFail: 'Курс недоступен', rateFailBridge: 'Мост ARB→ETH: нет маршрута для этой пары. Попробуй USDC→ETH или другой токен.', rateFailNet: 'Проверь сеть — выбрана {net}, кошелёк на {wallet}. Нажми ARB сверху.' },
-  en: { h: 'Instant swap',    sub: 'Best rate from available sources · on-chain', from: 'YOU PAY', to: 'YOU GET', est: 'Enter an amount to see the live rate.', cta: 'Swap now', ctaOc: 'Swap via wallet', ctaReconnect: 'Start', ctaLogin: 'Connect wallet to swap', getting: 'Fetching rate…', bal: 'Balance', modeT: 'Wallet', modeO: 'On-chain wallet', slip: 'Slippage', route: 'Route', priceImpact: 'Price impact', fee: 'GROM fee', feeHint: 'when route supports it · up to 0.45%', feeNone: 'not on this route', nonCust: 'Non-custodial', sources: 'sources', recent: 'Recent swaps', success: 'Swap complete', flip: 'Flip', pct25: '25%', pct50: '50%', pct75: '75%', pctMax: 'MAX', rateFail: 'Rate unavailable', rateFailBridge: 'No bridge route for this pair. Try USDC→ETH or another token.', rateFailNet: 'Network mismatch — UI shows {net}, wallet on {wallet}. Tap the correct chain chip.' },
+  ru: { h: 'Мгновенный своп', sub: 'Лучший курс из доступных источников · on-chain', from: 'ОТДАЁШЬ', to: 'ПОЛУЧАЕШЬ', est: 'Введи сумму, чтобы увидеть курс.', cta: 'Сделать своп', ctaOc: 'Своп через кошелёк', ctaReconnect: 'Начать', ctaLogin: 'Войди чтобы свопать', getting: 'Запрос курса…', bal: 'Баланс', modeT: 'Торговый счёт', modeO: 'On-chain кошелёк', slip: 'Проскальзывание', route: 'Маршрут', priceImpact: 'Влияние на цену', fee: 'Комиссия GROM', feeHint: 'если маршрут поддерживает · 0.2%', feeNone: 'не на этом маршруте', nonCust: 'Без кастодиана', sources: 'источников', recent: 'Недавние свопы', success: 'Своп выполнен', flip: 'Поменять местами', pct25: '25%', pct50: '50%', pct75: '75%', pctMax: 'MAX', rateFail: 'Курс недоступен', rateFailBridge: 'Мост ARB→ETH: нет маршрута для этой пары. Попробуй USDC→ETH или другой токен.', rateFailNet: 'Проверь сеть — выбрана {net}, кошелёк на {wallet}. Нажми ARB сверху.' },
+  en: { h: 'Instant swap',    sub: 'Best rate from available sources · on-chain', from: 'YOU PAY', to: 'YOU GET', est: 'Enter an amount to see the live rate.', cta: 'Swap now', ctaOc: 'Swap via wallet', ctaReconnect: 'Start', ctaLogin: 'Connect wallet to swap', getting: 'Fetching rate…', bal: 'Balance', modeT: 'Wallet', modeO: 'On-chain wallet', slip: 'Slippage', route: 'Route', priceImpact: 'Price impact', fee: 'GROM fee', feeHint: 'when route supports it · 0.2%', feeNone: 'not on this route', nonCust: 'Non-custodial', sources: 'sources', recent: 'Recent swaps', success: 'Swap complete', flip: 'Flip', pct25: '25%', pct50: '50%', pct75: '75%', pctMax: 'MAX', rateFail: 'Rate unavailable', rateFailBridge: 'No bridge route for this pair. Try USDC→ETH or another token.', rateFailNet: 'Network mismatch — UI shows {net}, wallet on {wallet}. Tap the correct chain chip.' },
   es: { h: 'Swap instantáneo', sub: 'Mejor tasa entre las fuentes disponibles · on-chain', from: 'PAGAS', to: 'RECIBES', est: 'Introduce un importe para ver el tipo en vivo.', cta: 'Hacer swap', ctaOc: 'Swap con cartera', ctaLogin: 'Conecta cartera', getting: 'Obteniendo…', bal: 'Saldo', modeT: 'Cartera', modeO: 'Cartera on-chain', slip: 'Slippage', route: 'Ruta', priceImpact: 'Impacto', fee: 'Comisión GROM', recent: 'Swaps recientes', success: 'Swap completado', flip: 'Voltear', pct25: '25%', pct50: '50%', pct75: '75%', pctMax: 'MÁX' },
   ar: { h: 'مبادلة فوريّة', sub: 'أفضل سعر · على السلسلة · توقّع أنت', from: 'تدفع', to: 'تستلم', est: 'أدخل المبلغ لرؤية السعر.', cta: 'مبادلة', ctaOc: 'المبادلة عبر المحفظة', ctaLogin: 'اربط المحفظة', getting: 'جلب السعر…', bal: 'الرصيد', modeT: 'المحفظة', modeO: 'محفظة على السلسلة', slip: 'الانزلاق', route: 'المسار', priceImpact: 'أثر السعر', fee: 'رسوم GROM', recent: 'مبادلات حديثة', success: 'تمّت المبادلة', flip: 'تبديل', pct25: '25%', pct50: '50%', pct75: '75%', pctMax: 'الحد' },
   zh: { h: '极速兑换',       sub: '最佳价格 · 链上结算 · 你签名', from: '你支付', to: '你得到', est: '输入金额以查看实时汇率。', cta: '立即兑换', ctaOc: '通过钱包兑换', ctaLogin: '连接钱包', getting: '获取报价…', bal: '余额', modeT: '钱包', modeO: '链上钱包', slip: '滑点', route: '路径', priceImpact: '价格影响', fee: 'GROM 手续费', recent: '最近兑换', success: '兑换完成', flip: '交换', pct25: '25%', pct50: '50%', pct75: '75%', pctMax: '最大' },
@@ -17516,29 +17516,35 @@ function gwDsPickedFromContract(sym, chainId) {
   } catch (_) { return null; }
 }
 
-async function gwDsTokenBalanceOnChain(sym, chainId, opts) {
-  const s = String(sym || '').toUpperCase();
-  const c = Number(chainId);
-  if (!s || !c) return 0;
-  let addr = (opts && opts.account) || '';
-  if (!addr || !/^0x[a-fA-F0-9]{40}$/i.test(addr)) {
-    try { addr = gwOcConnectedAddress() || ''; } catch (_) { addr = ''; }
-  }
-  /* Soft chip / Tron-first WC: ocConnected often null while label/display is live. */
-  if (!addr || !/^0x[a-fA-F0-9]{40}$/i.test(addr)) {
+/** EVM address for balance reads. Soft chip / Tron-first WC / Trust on a phone over WalletConnect:
+ * the connected-address slot is often empty while the label, display or provider account is live. */
+function gwDsBalanceAccount(preferred) {
+  const ok = (a) => /^0x[a-fA-F0-9]{40}$/i.test(String(a || ''));
+  if (ok(preferred)) return String(preferred);
+  let addr = '';
+  try { addr = gwOcConnectedAddress() || ''; } catch (_) { addr = ''; }
+  if (!ok(addr)) {
     try { addr = (typeof gwDisplayAddress === 'function' && gwDisplayAddress()) || ''; } catch (_) {}
   }
-  if (!addr || !/^0x[a-fA-F0-9]{40}$/i.test(addr)) {
+  if (!ok(addr)) {
     try { addr = localStorage.getItem('grom_wallet_label') || ''; } catch (_) {}
   }
-  if (!addr || !/^0x[a-fA-F0-9]{40}$/i.test(addr)) {
+  if (!ok(addr)) {
     try {
       const p = (typeof gwActiveSigningProvider === 'function' && gwActiveSigningProvider())
         || window.gromWallet?.wcProvider;
       addr = p?.accounts?.[0] || '';
     } catch (_) {}
   }
-  if (!addr || !/^0x[a-fA-F0-9]{40}$/i.test(addr)) return 0;
+  return ok(addr) ? String(addr) : '';
+}
+
+async function gwDsTokenBalanceOnChain(sym, chainId, opts) {
+  const s = String(sym || '').toUpperCase();
+  const c = Number(chainId);
+  if (!s || !c) return 0;
+  const addr = gwDsBalanceAccount(opts && opts.account);
+  if (!addr) return 0;
   /* Exact contract the user picked (discovered or pasted token) — read it directly. */
   const picked = gwDsPickedFromContract(s, c);
   if (picked) {
@@ -17571,8 +17577,10 @@ async function gwDsTokenBalanceOnChain(sym, chainId, opts) {
 async function gwDsBestChainForToken(sym, opts) {
   const s = String(sym || '').toUpperCase();
   if (!s) return null;
-  const addr = gwOcConnectedAddress();
-  if (!addr || !/^0x[a-fA-F0-9]{40}$/i.test(addr)) return null;
+  /* Same address as the balance reads — with Trust over WalletConnect on a phone the connected slot
+   * was empty, so «where is my USDC» gave up although 101 USDC sat on Base (06.12). */
+  const addr = gwDsBalanceAccount(opts?.account);
+  if (!addr) return null;
   const prefer = opts?.prefer ? Number(opts.prefer) : null;
   const scan = opts?.chains || [56, 1, 42161, 137, 8453, 10, 43114, 59144, ...GW_EXTRA_EVM_IDS];
   let bestCid = null;
@@ -23166,7 +23174,7 @@ const _gwFeeCfg = {
   feeBps: GW_SWAP_FEE_BPS,
   feeReceiver: '',
   squidIntegratorId: '',
-  squidFeeBps: 45,
+  squidFeeBps: 20,
   odosReferralCode: 0,
   jupiterFeeMode: null,
   jupiterFeeEnabled: false,
@@ -23193,7 +23201,7 @@ function gwApplyPublicFeeConfig(cfg) {
       _gwFeeCfg.squidIntegratorId = String(cfg.squidIntegratorId).trim();
       window.GROM_SQUID_INTEGRATOR_ID = _gwFeeCfg.squidIntegratorId;
     }
-    if (Number(cfg.squidFeeBps) === 45) _gwFeeCfg.squidFeeBps = 45;
+    if (Number(cfg.squidFeeBps) === 20) _gwFeeCfg.squidFeeBps = 20;
     if (cfg.odosReferralCode != null && Number(cfg.odosReferralCode) > 0) {
       _gwFeeCfg.odosReferralCode = Math.floor(Number(cfg.odosReferralCode));
       window.GROM_ODOS_REFERRAL_CODE = _gwFeeCfg.odosReferralCode;
@@ -23298,7 +23306,7 @@ function gwSwapFeeReceiver() {
   return GW_SWAP_FEE_RECEIVER || GW_LIFI_FEE_ADDR || '0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5';
 }
 function gwSwapFeeBps() { return Number(_gwFeeCfg?.feeBps) === 20 ? 20 : GW_SWAP_FEE_BPS; }
-function gwSquidFeeBps() { return Number(_gwFeeCfg?.squidFeeBps) === 45 ? 45 : GW_SQUID_FEE_BPS; }
+function gwSquidFeeBps() { return Number(_gwFeeCfg?.squidFeeBps) === 20 ? 20 : GW_SQUID_FEE_BPS; }
 function gwSwapFeePctLabel() {
   return ((gwSwapFeeBps() / 100)).toFixed(2) + '%'; // 20 bps → "0.20%"
 }
@@ -23612,6 +23620,11 @@ async function gwLifiQuote({ chainId, fromSym, toSym, amtNum, account, toChainId
       : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(destAddress || ''));
     if (!okDest) return null;
   }
+
+  /* Same coin on the same network is not a swap: LI.FI answers «The same token cannot be used as both the
+   * source and destination token» and the admin counted it as a failed swap (06.12, USDC → USDC across
+   * networks asked the same-network leg too). */
+  if (!cross && inAddr && outAddr && String(inAddr).toLowerCase() === String(outAddr).toLowerCase()) return null;
 
   const slip = (slippage != null && Number(slippage) > 0) ? String(slippage) : String(gwSwapSlippageFraction());
   // Backend proxy is EVM-oriented; for Sol/Tron go direct to li.quest
@@ -24447,7 +24460,7 @@ async function gwAggQuoteSquid({ chainId, fromSym, toSym, amtNum, account, toCha
           ...bodyBase,
           collectFees: {
             integratorAddress: gwSwapFeeReceiver(),
-            /* Squid v2: fee is basis points — 45 = 0.45%. */
+            /* Squid v2: fee is basis points — 20 = 0.2% (owner 06.12; Squid keeps half of it). */
             fee: gwSquidFeeBps(),
           },
         }
@@ -24526,7 +24539,7 @@ function gwResolveSwapChainId(walletChainId) {
 /** Mandatory Instant Swap fee = 20 bps (0.20%). Strict, schema-aware verifiers. */
 const GW_REQUIRED_FEE_BPS = 20;
 const GW_REQUIRED_FEE_PCT = 0.002;
-const GW_SQUID_FEE_BPS = 45;
+const GW_SQUID_FEE_BPS = 20;
 
 function gwFeeReceiverNorm() {
   return String(gwSwapFeeReceiver() || '').toLowerCase();
@@ -24688,7 +24701,7 @@ function gwVerifyKyberFee(q) {
 }
 
 /**
- * Squid: require response route.params.collectFees echo (45 bps + treasury).
+ * Squid: require response route.params.collectFees echo (20 bps + treasury).
  * Context-only is NOT accepted.
  */
 function gwVerifySquidFee(q) {
@@ -24866,7 +24879,12 @@ async function gwMetaAggQuoteBest({ chainId, fromSym, toSym, amtNum, account, on
 
   let quotes = [];
   const fromTok = typeof gwResolveEvmToken === 'function' ? gwResolveEvmToken(fromCid, fromSym, 'from') : null;
-  const toTokSame = typeof gwResolveEvmToken === 'function' ? gwResolveEvmToken(fromCid, toSym, 'to') : null;
+  let toTokSame = typeof gwResolveEvmToken === 'function' ? gwResolveEvmToken(fromCid, toSym, 'to') : null;
+  /* USDC → USDC: the same coin on this network is not a swap — only other networks are routes. */
+  if (fromTok?.address && toTokSame?.address
+    && String(fromTok.address).toLowerCase() === String(toTokSame.address).toLowerCase()) {
+    toTokSame = null;
+  }
 
   // Explicit bridge destination (Predict fund, TO picker on another network, same-asset bridge)
   let forceBridgeTo = 0;
@@ -25225,19 +25243,28 @@ async function gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote, p
     balOnChain = await gwDsTokenBalanceOnChain(fromSym, execChain);
   } catch (_) {}
   if (!(balOnChain > 0)) {
-    const best = await gwDsBestChainForToken(fromSym, { prefer: execChain });
+    const best = await gwDsBestChainForToken(fromSym, { prefer: execChain, account });
     if (best && best !== execChain) {
-      const bestBal = await gwDsTokenBalanceOnChain(fromSym, best);
+      const bestBal = await gwDsTokenBalanceOnChain(fromSym, best, { account });
       if (bestBal > 0) {
         const lbl = (typeof gwChainLabel === 'function') ? gwChainLabel(best) : String(best);
         const cur = (typeof gwChainLabel === 'function') ? gwChainLabel(execChain) : String(execChain);
+        /* USDC on Ethereum → Base while the USDC already sits on Base (user 06.12): switching FROM to
+         * Base would make Base → Base, the same coin — say so instead of switching. */
+        const destCid = Number(execQuote?._toChainId || execQuote?._gromToChainId || 0);
+        const sameCoin = typeof gwDsNormSym === 'function'
+          ? gwDsNormSym(fromSym) === gwDsNormSym(toSym)
+          : String(fromSym).toUpperCase() === String(toSym).toUpperCase();
+        if (sameCoin && destCid && Number(best) === destCid) {
+          throw new Error(`0 ${fromSym} on ${cur} — your ${fromSym} is on ${lbl}`);
+        }
         gwDsSetActiveChain(best);
         throw new Error(
-          `Your ${fromSym} is on ${lbl} (not ${cur}). Network switched — tap Swap again`,
+          `Your ${fromSym} is on ${lbl} — network switched, tap Swap again`,
         );
       }
     }
-    throw new Error(`No ${fromSym} on this network — switch chain chip to where your tokens are`);
+    throw new Error(`0 ${fromSym} on ${(typeof gwChainLabel === 'function') ? gwChainLabel(execChain) : String(execChain)} — choose another network`);
   }
   const useAmtNumApprox = Number(useAmtStr); // display/compare only
   if (gasFundingPlan && useAmtNumApprox > balOnChain * 0.9995) throw Object.assign(new Error('Gas funding balance changed'), { code: 'GAS_TOPUP_BAD_AMT' });

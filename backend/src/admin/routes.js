@@ -4,7 +4,8 @@
  */
 import express from 'express';
 import config from '../config/index.js';
-import { query } from '../db/pool.js';
+/* Admin reads run without JIT (see queryNoJit) — the page sends ~25 queries at once. */
+import { queryNoJit as query } from '../db/pool.js';
 import { clientIp, logAdminAudit, auditRowToEntry } from './audit.js';
 import { syncHlFillsIntoActivity } from '../activity/hl-fills-sync.js';
 import { healthView, issueDiagnostics } from '../activity/diagnostics.js';

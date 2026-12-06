@@ -316,7 +316,7 @@ async function main() {
     const lifiKeyOk = !!String(liq.lifiApiKey || '').trim();
     const squidIntegratorId = String(liq.squidIntegratorId || '').trim();
     const squidFeeBps = Number(liq.squidFeeBps);
-    const squidFeeOk = squidFeeBps === 45;
+    const squidFeeOk = squidFeeBps === 20;
     const squidOk = !!(squidIntegratorId && squidIntegratorId !== 'test-sdk' && squidIntegratorId.length >= 4 && squidFeeOk);
     const odosReferralCode = Number(liq.odosReferralCode) || 0;
     const odosOk = odosReferralCode > 0 && Number.isFinite(odosReferralCode);

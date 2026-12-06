@@ -58,6 +58,12 @@ const corsMw = (req, res, next) => {
 async function main() {
   const app = express();
   app.set('trust proxy', 1);
+  /* Owner 06.12: name what was running when the event loop paused (admin «Здоровье»). */
+  {
+    const { trackRequest, startLoopWatch } = await import('./utils/loop-watch.js');
+    app.use(trackRequest);
+    startLoopWatch();
+  }
   app.use(helmet());
   // Include errors and preflight responses: API documents are not search pages.
   app.use(['/api', '/auth'], (_req, res, next) => {

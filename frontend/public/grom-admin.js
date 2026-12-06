@@ -13,9 +13,9 @@
   var SECTION_LABELS = {
     landing: 'Главная (лендинг)', dashboard: 'Своп', markets: 'Рынки', futures: 'Фьючерсы', predict: 'Прогнозы',
     xstocks: 'Акции', wallet: 'Кошелёк', history: 'История', referral: 'Рефералы', settings: 'Настройки',
-    help: 'Помощь', earn: 'Earn', trade: 'Торговля',
+    help: 'Помощь', earn: 'Earn', trade: 'Торговля', packs: 'Gacha', gacha: 'Gacha',
   };
-  var PRODUCT_LABELS = { swap: 'Своп', spot: 'Спот', futures: 'Фьючи', predict: 'Прогнозы', xstocks: 'Акции' };
+  var PRODUCT_LABELS = { swap: 'Своп', spot: 'Спот', futures: 'Фьючи', predict: 'Прогнозы', xstocks: 'Акции', gacha: 'Gacha', earn: 'Earn' };
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -232,13 +232,19 @@
       ['boffDateFrom', 'boffDateTo'].forEach(function (id) { var el = $(id); if (el) el.min = epDay; });
     }
 
+    /* Owner 06.12: bots apart, wallets that add up, swap outcomes apart, GROM's fee. */
+    var swapSub = 'ошибок ' + int(o.swapErrors)
+      + (o.swapCancelled ? ' · отменено ' + int(o.swapCancelled) : '')
+      + (o.swapUnknown ? ' · без ответа кошелька ' + int(o.swapUnknown) : '');
+    var feeSub = (o.feeConfirmedFills ? 'подтверждено ' + usd(o.feeConfirmedUsd) + ' по ' + int(o.feeConfirmedFills) + ' ' + plural(o.feeConfirmedFills, 'сделке', 'сделкам', 'сделкам') + ' · ' : '')
+      + 'оценка 0,2 % от объёма';
     kpis($('gadmKpis'), [
-      { k: 'Посетители', v: int(o.visitors), s: int(o.pageviews) + ' просмотров страниц' },
-      { k: 'Новые кошельки', v: int(o.newWallets), s: 'всего ' + int(o.totalWallets) },
-      { k: 'Активные кошельки', v: int(o.activeWallets), s: 'с любым действием' },
-      { k: 'Свопы', v: int(o.swaps), s: 'ошибок ' + int(o.swapErrors) },
+      { k: 'Посетители', v: int(o.visitors), s: int(o.pageviews) + ' просмотров' + (o.bots ? ' · без ' + int(o.bots) + ' похожих на ботов' : '') },
+      { k: 'Новые кошельки', v: int(o.newWallets), s: 'всего ' + int(o.totalWallets) + ' (служебные не считаются)' },
+      { k: 'Активные кошельки', v: int(o.activeWallets), s: 'с любым действием за период' },
+      { k: 'Свопы', v: int(o.swaps), s: swapSub },
       { k: 'Объём свопов', v: usd(o.swapUsd), s: usdNote },
-      { k: 'Кошельков со свопом', v: int(sw.wallets), s: 'хотя бы один успешный' },
+      { k: 'Комиссия GROM', v: '≈ ' + usd(o.feeUsd), s: feeSub },
     ]);
 
     var days = d.daily || [];
@@ -268,8 +274,9 @@
       var pr = o.products || {};
       ph.innerHTML = '<div class="gadm-prod">' + Object.keys(PRODUCT_LABELS).map(function (k) {
         var p = pr[k] || { ok: 0, errors: 0 };
-        return '<div>' + esc(PRODUCT_LABELS[k]) + '<b>' + int(p.ok) + '</b>' + (p.errors ? '<em>ошибок ' + int(p.errors) + '</em>' : 'без ошибок') + '</div>';
-      }).join('') + '</div><div class="gadm-foot">Действия за период по журналу активности (успешные и ошибки).</div>';
+        var extra = (p.cancelled ? ' · отмен ' + int(p.cancelled) : '') + (p.unknown ? ' · без ответа ' + int(p.unknown) : '');
+        return '<div>' + esc(PRODUCT_LABELS[k]) + '<b>' + int(p.ok) + '</b>' + (p.errors ? '<em>ошибок ' + int(p.errors) + esc(extra) + '</em>' : 'без ошибок' + esc(extra)) + '</div>';
+      }).join('') + '</div><div class="gadm-foot">Действия за период по журналу активности. Отмена в кошельке и «кошелёк не ответил» — не ошибки сайта.</div>';
     }
 
     /* traffic */
@@ -280,6 +287,12 @@
       /* Owner, 01.12: own devices and automated checks are not visitors; «one connection or several». */
       if (tr.ownBrowsers != null) {
         lines.push('Не считаются: ваши браузеры, где входили с кошельком админа' + (tr.ownBrowsers ? ' (' + int(tr.ownBrowsers) + ')' : '') + ', и автоматические проверки.');
+      }
+      var bt = tr.bots;
+      if (bt && bt.visitors) {
+        lines.push('Похоже на ботов и не считаются: ' + int(bt.visitors) + ' ' + plural(bt.visitors, 'посетитель', 'посетителя', 'посетителей') +
+          ' (одна страница без кликов, прямой заход, или поисковый робот)' +
+          ((bt.countries || []).length ? ' — больше всего: ' + bt.countries.slice(0, 3).map(function (c) { return countryName(c.country) + ' ' + int(c.visitors); }).join(', ') : '') + '.');
       }
       var nw = tr.networks;
       if (nw && nw.since) {
@@ -310,9 +323,12 @@
     kpis($('gadmTradeKpis'), [
       { k: 'Успешные свопы', v: int(sw.success) },
       { k: 'В пути', v: int(sw.pending), s: 'межсетевые, ждут зачисления' },
-      { k: 'Ошибки', v: int(sw.errors), cls: sw.errors ? 'err' : '', s: 'сообщения клиентов' },
+      { k: 'Ошибки', v: int(sw.errors), cls: sw.errors ? 'err' : '', s: 'сбои маршрута, сети, котировки' },
+      { k: 'Отменено в кошельке', v: int(sw.cancelled), s: 'пользователь отказался' },
+      { k: 'Кошелёк не ответил', v: int(sw.unknown), s: 'результат неизвестен; если своп прошёл позже — не считается' },
       { k: 'Кошельков', v: int(sw.wallets), s: 'со свопом' },
       { k: 'Объём', v: usd(sw.usd), s: usdNote },
+      { k: 'Комиссия GROM', v: '≈ ' + usd(o.feeUsd), s: feeSub },
       { k: 'Межсетевые', v: int(sw.crossChain), s: 'из другой сети в другую' },
     ]);
     barList($('gadmPairs'), (sw.pairs || []).map(function (r) {

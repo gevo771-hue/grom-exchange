@@ -523,6 +523,36 @@
       if (id === state.generation) area.textContent = e.message;
     }
   }
+  /* Admin «Продукты» / «Лента» (owner 06.12: «нет Earn»): one record per sent deposit / withdrawal, never blocking. */
+  function logEarn(reviewed, hash) {
+    try {
+      const o = reviewed.order;
+      const q = reviewed.quote || {};
+      const usd = Number(q.lifi?.estimate?.fromAmountUSD);
+      const headers = { 'Content-Type': 'application/json' };
+      const jwt = localStorage.getItem('grom_jwt');
+      if (jwt && jwt !== 'demo-session') headers.Authorization = 'Bearer ' + jwt;
+      fetch('/api/activity/log', {
+        method: 'POST',
+        headers,
+        keepalive: true,
+        body: JSON.stringify({
+          product: 'earn',
+          action: o.side === 'withdraw' ? 'withdraw' : 'deposit',
+          tx_hash: hash,
+          wallet: String(o.account || '').toLowerCase(),
+          amount: Number(o.amount) || undefined,
+          asset: String(q.input?.symbol || '').slice(0, 32) || undefined,
+          status: 'submitted',
+          detail: {
+            vault: o.address, chainId: o.chain, fromChainId: q.input?.chainId,
+            protocol: state.vault?.protocol?.name || undefined, vaultName: state.vault?.name || undefined,
+            usd: usd > 0 ? usd : undefined,
+          },
+        }),
+      }).catch(() => {});
+    } catch (_) {}
+  }
   async function confirm() {
     const reviewed = state.review;
     if (!reviewed || state.busy) return;
@@ -545,6 +575,7 @@
       );
       if (!/^0x[\da-f]{64}$/i.test(hash))
         throw Error(t('No transaction hash returned', 'Не получен хеш транзакции'));
+      logEarn(reviewed, hash);
       const source = reviewed.quote.input.chainId;
       const url = window.gromEarnWallet.explorer(source, hash);
       area.innerHTML =

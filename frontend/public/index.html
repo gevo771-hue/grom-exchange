@@ -3190,14 +3190,14 @@
   #page-backoffice .gadm-step .n{font-variant-numeric:tabular-nums;color:var(--silver1);font-weight:700}
   #page-backoffice .gadm-step .n small{color:var(--silver5);font-weight:500;margin-left:6px}
   #page-backoffice .gadm-foot{font-size:11px;color:var(--silver5);margin-top:10px;line-height:1.45}
-  #page-backoffice .gadm-prod{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  #page-backoffice .gadm-prod{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
   #page-backoffice .gadm-prod div{background:rgba(37,45,58,.5);border-radius:9px;padding:9px 10px;font-size:11px;color:var(--silver4)}
   #page-backoffice .gadm-prod b{display:block;font-size:18px;color:var(--silver1);margin-top:2px;font-variant-numeric:tabular-nums}
   #page-backoffice .gadm-prod em{font-style:normal;color:var(--danger)}
   #page-backoffice .gadm-panel > .card{margin-top:0;margin-bottom:12px}
   #page-backoffice #boffUsersList .boff-row,#page-backoffice .gadm-users-head{grid-template-columns:1.3fr 1fr 1fr 1.2fr}
   @media(max-width:1200px){#page-backoffice .gadm-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  @media(max-width:900px){#page-backoffice .gadm-charts,#page-backoffice .gadm-cols{grid-template-columns:minmax(0,1fr)}#page-backoffice .gadm-prod{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:900px){#page-backoffice .gadm-charts,#page-backoffice .gadm-cols{grid-template-columns:minmax(0,1fr)}#page-backoffice .gadm-prod{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:700px){
     #page-backoffice .gadm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
     #page-backoffice .gadm-kpi .v{font-size:19px}
@@ -7774,6 +7774,8 @@
               <option value="futures">Фьючи</option>
               <option value="predict">Прогнозы</option>
               <option value="xstocks">Акции</option>
+              <option value="gacha">Gacha</option>
+              <option value="earn">Earn</option>
             </select>
             <button class="mini-btn" onclick="loadBoffFeed()">Обновить</button>
           </div>
@@ -7843,6 +7845,8 @@
               <option value="futures">Фьючи</option>
               <option value="predict">Прогнозы</option>
               <option value="xstocks">Акции</option>
+              <option value="gacha">Gacha</option>
+              <option value="earn">Earn</option>
               <option value="auth">Авторизация</option>
             </select>
             <button class="mini-btn" onclick="loadBoffIssues()">Обновить</button>
@@ -21336,7 +21340,8 @@ function boffHealthChipHtml(c) {
   var stale = cached && c.fresh !== true;
   var ok = !!c.ok && !stale && (c.severity || 'ok') === 'ok';
   var sev = stale ? 'warn' : c.severity || (ok ? 'ok' : 'err');
-  var label = ({ db: 'PostgreSQL', redis: 'Redis', prices: 'Цены', hl: 'Hyperliquid', hip3: 'HIP-3', xstocks: 'Акции', eventloop: 'Event-loop', memory: 'Память' })[c.id] || c.id;
+  var label = ({ db: 'PostgreSQL', redis: 'Redis', prices: 'Цены', hl: 'Hyperliquid', hip3: 'HIP-3', xstocks: 'Акции', eventloop: 'Event-loop', memory: 'Память',
+    lifi: 'Своп · LI.FI', squid: 'Своп · Squid', jupiter: 'Своп · Jupiter', predict: 'Прогнозы', gacha: 'Gacha', earn: 'Earn' })[c.id] || c.id;
   var age = c.observed_at ? Math.max(0, Math.round((Date.now() - new Date(c.observed_at).getTime()) / 1000)) : null;
   return '<div class="boff-health-chip ' + (ok ? 'ok' : sev === 'warn' ? 'warn' : 'err') + '">'
     + '<div class="boff-health-name">' + boffMonitorEsc(label) + '</div>'
@@ -21573,6 +21578,9 @@ var __boffUserSearchTimer = null;
 window.debouncedUserSearch = function () { clearTimeout(__boffUserSearchTimer); __boffUserSearchTimer = setTimeout(function () { loadBoffUsers(true); }, 300); };
 var __boffUsersPageSize = 5;
 var __boffUsersOffset = 0;
+/* Owner 06.12: two loads at once (page open + period) both wrote page 1 → every wallet twice and «Показать ещё»
+ * asked past the end. Only the latest load may write; each one keeps its own offset. */
+var __boffUsersReq = 0;
 function boffUserRowHtml(u) {
   return '<div class="boff-row"><div class="mono" style="font-size:11px" title="' + boffMonitorEsc(u.wallet_address) + '">' + boffMonitorEsc(boffShortAddr(u.wallet_address)) + '</div><div class="mono" style="font-size:11px">' + boffMonitorEsc(boffFmtTime(u.created_at)) + '</div><div class="mono" style="font-size:11px;color:var(--silver5)">' + boffMonitorEsc(boffFmtTime(u.last_seen_at)) + '</div><div style="font-size:11px">' + boffMonitorEsc(u.record_label || 'Данные входа не проверены') + '</div></div>';
 }
@@ -21589,14 +21597,17 @@ async function loadBoffUsers(reset) {
     return;
   }
   if (reset !== false) __boffUsersOffset = 0;
+  var myOffset = __boffUsersOffset;
+  var reqId = ++__boffUsersReq;
   var q = String(document.getElementById('boffUserSearch')?.value || '').trim().toLowerCase();
-  if (__boffUsersOffset === 0) {
+  if (myOffset === 0) {
     host.innerHTML = '<div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div></div>';
     boffSetUsersMore(false);
   }
   try {
-    var qs = '?limit=' + __boffUsersPageSize + '&offset=' + __boffUsersOffset + (q ? '&search=' + encodeURIComponent(q) : '') + boffPeriodQs();
+    var qs = '?limit=' + __boffUsersPageSize + '&offset=' + myOffset + (q ? '&search=' + encodeURIComponent(q) : '') + boffPeriodQs();
     var data = await gget('/api/admin/users' + qs);
+    if (reqId !== __boffUsersReq) return;
     var rows = (data && data.users) || [];
     var cntEl = document.getElementById('boffUsersCount');
     if (cntEl) {
@@ -21604,21 +21615,22 @@ async function loadBoffUsers(reset) {
       cntEl.textContent = total ? ('(' + total + ')') : '';
     }
     if (!data) {
-      if (__boffUsersOffset === 0) host.innerHTML = '<div class="boff-row" style="opacity:.6"><div class="mono">Ошибка API</div><div></div><div></div><div></div></div>';
+      if (myOffset === 0) host.innerHTML = '<div class="boff-row" style="opacity:.6"><div class="mono">Ошибка API</div><div></div><div></div><div></div></div>';
       boffSetUsersMore(false);
       return;
     }
-    if (!rows.length && __boffUsersOffset === 0) {
+    if (!rows.length && myOffset === 0) {
       host.innerHTML = '<div class="boff-row" style="opacity:.6"><div class="mono">' + (q ? 'Ничего не найдено: ' + boffMonitorEsc(q.slice(0, 20)) : 'Пусто') + '</div><div></div><div></div><div></div></div>';
       boffSetUsersMore(false);
       return;
     }
     var html = rows.map(boffUserRowHtml).join('');
-    if (__boffUsersOffset === 0) host.innerHTML = html; else host.innerHTML += html;
-    __boffUsersOffset += rows.length;
-    boffSetUsersMore(!!(data.hasMore || rows.length >= __boffUsersPageSize));
+    if (myOffset === 0) host.innerHTML = html; else host.innerHTML += html;
+    __boffUsersOffset = myOffset + rows.length;
+    boffSetUsersMore(data.hasMore != null ? !!data.hasMore : rows.length >= __boffUsersPageSize);
   } catch (_) {
-    if (__boffUsersOffset === 0) host.innerHTML = '<div class="boff-row" style="opacity:.6"><div class="mono">Ошибка</div><div></div><div></div><div></div></div>';
+    if (reqId !== __boffUsersReq) return;
+    if (myOffset === 0) host.innerHTML = '<div class="boff-row" style="opacity:.6"><div class="mono">Ошибка</div><div></div><div></div><div></div></div>';
     boffSetUsersMore(false);
   }
 }
@@ -21727,6 +21739,25 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
       gromSendView({ page: 'evt:' + step, visitor_id: gromVisitorId() });
     } catch (_) {}
   };
+  /* Owner 06.12 (traffic looked like bots): the first real interaction of a browser session — a tap, click, key or
+   * mouse wheel (not a scroll, the page scrolls itself) — is reported once, so one-page visits without any interaction can be told apart in the admin. */
+  (function () {
+    var sent = false;
+    function engaged() {
+      if (sent) return;
+      sent = true;
+      ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (t) { window.removeEventListener(t, engaged, true); });
+      try {
+        if ((location.hash || '').indexOf('backoffice') >= 0) return;
+        if (sessionStorage.getItem('grom_engaged')) return;
+        sessionStorage.setItem('grom_engaged', '1');
+        gromSendView({ page: 'evt:engaged', visitor_id: gromVisitorId() });
+      } catch (_) {}
+    }
+    ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (t) {
+      window.addEventListener(t, engaged, { capture: true, passive: true });
+    });
+  })();
   document.addEventListener('grom:wallet-connected', function () { window.gromTrackFunnel('wallet'); });
   window.addEventListener('grom:wallet-connected', function () { window.gromTrackFunnel('wallet'); });
   document.addEventListener('input', function (ev) {

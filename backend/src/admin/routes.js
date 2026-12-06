@@ -9,7 +9,7 @@ import { clientIp, logAdminAudit, auditRowToEntry } from './audit.js';
 import { syncHlFillsIntoActivity } from '../activity/hl-fills-sync.js';
 import { healthView, issueDiagnostics } from '../activity/diagnostics.js';
 import { enrichTradeFacts, addActivitySearch } from '../activity/trade-facts.js';
-import { userRecordEvidence, visibleWalletSql } from './user-evidence.js';
+import { userRecordEvidence, visibleWalletSql, seenWalletsCte } from './user-evidence.js';
 import { adminAnalytics, trafficFeatures, notOwnSql } from './analytics.js';
 import { adminEpoch, clampFrom } from './epoch.js';
 
@@ -20,6 +20,8 @@ const PRODUCT_LABELS = {
   futures: 'Фьючи',
   predict: 'Прогнозы',
   xstocks: 'Акции',
+  gacha: 'Gacha',
+  earn: 'Earn',
   wallet: 'Кошелёк',
   markets: 'Рынки',
   system: 'Система / AI pulse',
@@ -301,42 +303,47 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       const status = String(req.query.status || '').trim();
       const from = clampFrom(parseDateParam(req.query.from), await adminEpoch());
       const to = parseDateParam(req.query.to, true);
+      /* Wallets seen in the period — account rows and wallets known only from the activity log, once each,
+       * so the list, «всего» and «активные» agree (owner 06.12). */
       const params = [];
-      const where = [visibleWalletSql('u.wallet_address')];
+      const where = [];
       if (search) {
         params.push(`%${search.toLowerCase()}%`);
-        where.push(`(u.wallet_address ILIKE $${params.length} OR u.id::text ILIKE $${params.length})`);
+        where.push(`(seen.addr ILIKE $${params.length} OR seen.id::text ILIKE $${params.length})`);
       }
       if (status) {
         params.push(status);
-        where.push(`u.status=$${params.length}`);
+        where.push(`seen.status=$${params.length}`);
       }
       if (from) {
         params.push(from.toISOString());
-        where.push(`u.created_at >= $${params.length}::timestamptz`);
+        where.push(`seen.last_seen >= $${params.length}::timestamptz`);
       }
       if (to) {
         params.push(to.toISOString());
-        where.push(`u.created_at < $${params.length}::timestamptz`);
+        where.push(`seen.first_seen < $${params.length}::timestamptz`);
       }
       const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-      const countRes = await query(`SELECT COUNT(*)::int AS total FROM users u ${whereSql}`, params);
+      const countRes = await query(`WITH ${seenWalletsCte()} SELECT COUNT(*)::int AS total FROM seen ${whereSql}`, params);
       params.push(limit, offset);
       const sql = `
-        SELECT u.id, u.wallet_address, u.role, u.status, u.created_at, u.last_seen_at,
+        WITH ${seenWalletsCte()}
+        SELECT seen.id, seen.addr AS wallet_address, seen.role, seen.status, seen.first_seen AS created_at,
+               seen.last_seen AS last_seen_at, seen.has_account,
                (SELECT MAX(a.created_at) FROM user_activity a
-                 WHERE a.user_id = u.id AND a.product = 'auth'
+                 WHERE lower(a.wallet_address) = seen.addr AND a.product = 'auth'
                    AND a.action IN ('register', 'login') AND a.status = 'done'
                    AND a.detail->>'method' IN ('siwe', 'device_siwe')) AS siwe_recorded_at
-          FROM users u
+          FROM seen
          ${whereSql}
-         ORDER BY u.last_seen_at DESC NULLS LAST, u.created_at DESC
+         ORDER BY seen.last_seen DESC NULLS LAST, seen.first_seen DESC
          LIMIT $${params.length - 1} OFFSET $${params.length}`;
       const { rows } = await query(sql, params);
+      const total = countRes.rows[0]?.total || 0;
       res.json({
         users: rows.map(row => ({ ...row, ...userRecordEvidence(row) })),
-        total: countRes.rows[0]?.total || 0,
-        hasMore: rows.length >= limit,
+        total,
+        hasMore: offset + rows.length < total,
         limit,
         offset,
         from: from ? from.toISOString() : null,

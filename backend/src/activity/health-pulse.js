@@ -11,6 +11,7 @@ import logger from '../utils/logger.js';
 import { logUserActivity } from './log.js';
 import { classifyIssue } from './classify.js';
 import { createPulseController, trackProbe } from './diagnostics.js';
+import { recentPauses, describePause } from '../utils/loop-watch.js';
 
 const INTERVAL_MS = 90_000;
 const REMIND_MS = 45 * 60_1000;
@@ -328,19 +329,125 @@ async function probeXstocks(force = false) {
   };
 }
 
+/* Owner 06.12: «Здоровье» also checks the services swaps, prediction markets, Gacha and Earn depend on.
+ * One light request each, re-checked every 10 min while it is fine (every pulse while it fails). A single
+ * failure only colours the card; two in a row reach the AI monitor. */
+const SERVICE_TTL_MS = 10 * 60_000;
+const lastService = new Map(); // id → { at, result }
+const LOCAL_API = () => `http://127.0.0.1:${Number(process.env.PORT || process.env.GROM_BACKEND_PORT || 4000)}`;
+
+export async function probeService({ id, label, product, run, force = false, now = Date.now }) {
+  const prev = lastService.get(id);
+  if (!force && prev?.result?.ok && now() - prev.at < SERVICE_TTL_MS) {
+    return { ...prev.result, verification: 'cached', observed_at: new Date(prev.at).toISOString(), fresh: true };
+  }
+  const r = await timed(run);
+  const result = r.ok
+    ? { id, ok: true, severity: 'ok', product, ms: r.ms, message: `${label} ok · ${r.value} (${r.ms}ms)` }
+    : { id, ok: false, severity: 'warn', product, ms: r.ms, message: `${label}: ${String(r.error).slice(0, 140)}`,
+      skipIssueLog: !prev || prev.result?.ok === true };
+  lastService.set(id, { at: now(), result });
+  return result;
+}
+
+function ruCount(n, one, few, many) {
+  const a = Math.abs(n) % 100;
+  const b = a % 10;
+  const w = a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many;
+  return `${n} ${w}`;
+}
+
+async function getJson(url, headers = {}, timeout = 8000) {
+  const res = await axios.get(url, { timeout, headers, validateStatus: () => true });
+  if (res.status >= 400) throw new Error('HTTP ' + res.status);
+  return res.data;
+}
+
+function serviceProbes(force) {
+  const liq = config.liquidity || {};
+  const probes = [
+    probeService({
+      id: 'lifi', label: 'LI.FI', product: 'swap', force,
+      run: async () => {
+        const d = await getJson('https://li.quest/v1/chains?chainTypes=EVM', liq.lifiApiKey ? { 'x-lifi-api-key': liq.lifiApiKey } : {});
+        const n = Array.isArray(d?.chains) ? d.chains.length : 0;
+        if (n < 10) throw new Error('мало сетей (' + n + ')');
+        return ruCount(n, 'сеть', 'сети', 'сетей');
+      },
+    }),
+    probeService({
+      id: 'squid', label: 'Squid', product: 'swap', force,
+      run: async () => {
+        if (!liq.squidIntegratorId) throw new Error('не задан GROM_SQUID_INTEGRATOR_ID — маршруты Squid без комиссии GROM');
+        const d = await getJson('https://v2.api.squidrouter.com/v2/chains', { 'x-integrator-id': liq.squidIntegratorId });
+        const n = Array.isArray(d?.chains) ? d.chains.length : 0;
+        if (n < 5) throw new Error('мало сетей (' + n + ')');
+        return ruCount(n, 'сеть', 'сети', 'сетей');
+      },
+    }),
+    probeService({
+      id: 'jupiter', label: 'Jupiter', product: 'swap', force,
+      run: async () => {
+        const d = await getJson('https://lite-api.jup.ag/swap/v1/quote?inputMint=So11111111111111111111111111111111111111112'
+          + '&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=10000000&slippageBps=50');
+        if (!(Number(d?.outAmount) > 0)) throw new Error('нет котировки SOL → USDC');
+        return 'котировка SOL → USDC';
+      },
+    }),
+    probeService({
+      id: 'predict', label: 'Прогнозы (источник рынков)', product: 'predict', force,
+      run: async () => {
+        const d = await getJson('https://gamma-api.polymarket.com/events?limit=1&active=true&closed=false');
+        if (!Array.isArray(d) || !d.length) throw new Error('пустой список событий');
+        return 'события есть';
+      },
+    }),
+    probeService({
+      id: 'earn', label: 'Earn', product: 'earn', force,
+      run: async () => {
+        const d = await getJson(LOCAL_API() + '/api/earn/filters', {}, 12000);
+        const n = Array.isArray(d?.chains) ? d.chains.length : 0;
+        if (!n) throw new Error('нет данных хранилищ');
+        return ruCount(n, 'сеть', 'сети', 'сетей');
+      },
+    }),
+  ];
+  if (String(process.env.GACHA_ENABLED ?? '1') !== '0') {
+    probes.push(probeService({
+      id: 'gacha', label: 'Gacha (каталог карт)', product: 'gacha', force,
+      run: async () => {
+        const d = await getJson(LOCAL_API() + '/api/gacha/catalog', {}, 12000);
+        const n = Array.isArray(d?.packs) ? d.packs.length : 0;
+        if (!n) throw new Error('каталог паков пуст');
+        return ruCount(n, 'пак', 'пака', 'паков');
+      },
+    }));
+  }
+  return probes;
+}
+
+let lastLoopCheckAt = Date.now();
 async function probeEventLoop() {
+  const since = lastLoopCheckAt;
+  lastLoopCheckAt = Date.now();
   const r = await timed(() => new Promise((resolve) => {
     const a = Date.now();
     setImmediate(() => resolve(Date.now() - a));
   }));
   const lag = r.ok ? Number(r.value) : 9999;
-  if (!r.ok || lag > 350) {
+  /* The worst pause since the previous pulse, with the requests that were running (utils/loop-watch.js). */
+  const worst = recentPauses(since)[0] || null;
+  const peak = Math.max(lag, worst?.lagMs || 0);
+  if (!r.ok || peak > 350) {
     return {
       id: 'eventloop',
       ok: false,
-      severity: lag > 700 ? 'error' : 'warn',
-      message: `Event-loop lag ${lag}ms — задержка одного замера; причина требует проверки`,
-      ms: lag,
+      severity: peak > 700 ? 'error' : 'warn',
+      message: worst
+        ? `Event-loop: ${describePause(worst)}`
+        : `Event-loop lag ${lag}ms — задержка одного замера; причина требует проверки`,
+      ms: peak,
+      pause: worst || undefined,
     };
   }
   return { id: 'eventloop', ok: true, severity: 'ok', message: `Event-loop ok (${lag}ms)`, ms: lag };
@@ -395,6 +502,7 @@ async function maybeLogIssue(check) {
       source: 'health_pulse',
       probe: check.id,
       ms: check.ms,
+      pause: check.pause,
       verification: check.verification,
       observed_at: check.observed_at,
       reported_at: new Date().toISOString(),
@@ -414,8 +522,16 @@ async function executeHealthPulse({ priceAggregator, force = false } = {}) {
     probeXstocks(force || lastSnapshot?.checks?.some(check => check.id === 'xstocks' && !check.ok)),
     probeEventLoop(),
     probeMem(),
+    ...serviceProbes(force),
   ]);
 
+  /* A slow Redis ping measured during the same process pause is that pause, not Redis (06.12: 1195 ms / 1196 ms). */
+  const loop = results.find((c) => c.id === 'eventloop');
+  const redis = results.find((c) => c.id === 'redis');
+  if (loop && !loop.ok && redis && !redis.ok && /медленный/.test(redis.message || '') && redis.ms <= (loop.ms || 0) + 300) {
+    redis.message += ' — во время паузы процесса (см. Event-loop), сам Redis не виноват';
+    redis.skipIssueLog = true;
+  }
   const checks = results.map(check => trackProbe(check, lastSnapshot?.checks?.find(prev => prev.id === check.id)));
   const open = checks.filter((c) => !c.ok).length;
   lastSnapshot = {

@@ -11679,9 +11679,8 @@ const GW_TREASURY = {
  * hit the router directly for both quote (getAmountsOut) and swap.
  *
  * Fee collection: SunSwap has no built-in affiliate. We send 0.20 % of
- * the INPUT amount to our Tron treasury as a separate TRC-20 transfer
- * BEFORE the swap. Net user experience: two signatures for the first
- * swap (fee + swap), one for subsequent swaps if we later batch.
+ * the swap's TRX value to our Tron treasury as a separate plain TRX transfer
+ * BEFORE the swap (gwTronSendFeeTrx, 06.12): fee + swap = two signatures.
  *
  * Well-known TRC-20 addresses (mainnet, base58):
  * ========================================================================== */
@@ -13150,23 +13149,41 @@ async function gwTronQuote({ fromSym, toSym, amtHuman }) {
   throw lastErr || new Error('Tron quote failed');
 }
 
-/** Send our 0.20 % fee to the Tron treasury as a separate TRC-20 transfer. */
-async function gwTronSendFee({ fromSym, amtHuman }) {
-  const tw = gwTronGetInjected();
-  if (!tw) return; // fee skip if only WC (handled in swap path later)
-  if (fromSym === 'TRX') {
-    const feeSun = Math.floor(amtHuman * 0.002 * 1e6);
-    if (feeSun < 1_000_000) return;
-    await tw.trx.sendTransaction(GW_TREASURY.tron, feeSun);
-    return;
+/**
+ * GROM 0.20 % on SunSwap (owner 06.12 «делай»: it was never collected — the old TRC-20 fee function was not
+ * called anywhere). Taken in TRX as a separate plain transfer before the swap: bandwidth only, where a USDT
+ * transfer would burn ≈ 6.4 TRX of energy. Value: 0.2 % of the TRX in or out of the swap; other pairs by price.
+ */
+async function gwTronGromFeeSun({ fromSym, toSym, amtHuman, expectedOut }) {
+  const f = String(fromSym || '').toUpperCase();
+  const t = String(toSym || '').toUpperCase();
+  let trx = 0;
+  if (f === 'TRX') trx = Number(amtHuman) || 0;
+  else if (t === 'TRX') trx = Number(expectedOut) || 0;
+  else {
+    const [pIn, pTrx] = await Promise.all([gwDsPriceUsd(f), gwGasTokenUsdPrice('TRX')]);
+    if (!(Number(pIn) > 0) || !(Number(pTrx) > 0)) {
+      throw Object.assign(new Error('Could not price the GROM fee — try again'), { code: 'TRON_FEE_PRICE' });
+    }
+    trx = (Number(amtHuman) || 0) * Number(pIn) / Number(pTrx);
   }
-  const tok = GW_TRON_TOKENS[fromSym];
-  if (!tok) return;
-  const inDec = GW_TRON_DECIMALS[fromSym] ?? 6;
-  const feeUnits = BigInt(Math.floor(amtHuman * 0.002 * 10 ** inDec)).toString();
-  if (feeUnits === '0') return;
-  const contract = await tw.contract().at(tok);
-  await contract.transfer(GW_TREASURY.tron, feeUnits).send({ feeLimit: 100_000_000 });
+  return Math.max(1, Math.floor(trx * 0.002 * 1e6));
+}
+
+async function gwTronSendFeeTrx({ tw, user, feeSun }) {
+  const tx = await tw.transactionBuilder.sendTrx(GW_TREASURY.tron, Number(feeSun), user);
+  const v = tx?.raw_data?.contract?.[0]?.parameter?.value || {};
+  const to = String(v.to_address || '').toLowerCase().replace(/^0x/, '');
+  if (to !== String(tw.address.toHex(GW_TREASURY.tron)).toLowerCase().replace(/^0x/, '') || Number(v.amount) !== Number(feeSun)) {
+    throw Object.assign(new Error('GROM fee transaction check failed'), { code: 'TRON_FEE_CHECK' });
+  }
+  const fee = String(Number(feeSun) / 1e6);
+  gwToast(gwTx('swap_tron_fee_confirm', { fee }, `Confirm in wallet · GROM fee ${fee} TRX (0.2 %), then the swap`), 'info');
+  try { gwMarkSwapWalletRequestDispatched({ method: 'tron_signTransaction', action: 'fee' }); } catch (_) {}
+  const signed = await tw.trx.sign(tx);
+  const r = await tw.trx.sendRawTransaction(signed);
+  if (r && r.result === false && !r.txid) throw new Error('GROM fee transfer was not accepted — swap not sent');
+  return String(r?.txid || signed?.txID || '');
 }
 
 async function gwTronWithSigningWeb() {
@@ -13230,11 +13247,14 @@ async function gwTronSwapExec({ fromSym, toSym, amtHuman, skipGasCheck }) {
   const { tw, user, restore } = ctx;
   gwTronSaveAddr(user);
   try {
-    if (!skipGasCheck && typeof gwEnsureTronGasTopUp === 'function') {
-      await gwEnsureTronGasTopUp({ fromSym, user, tw });
-    }
     const q = await gwTronQuote({ fromSym, toSym, amtHuman });
     const expected = Number(q.amountsOut[q.amountsOut.length - 1]) / 10 ** q.outDec;
+    const feeSun = await gwTronGromFeeSun({ fromSym, toSym, amtHuman, expectedOut: expected });
+    if (!skipGasCheck && typeof gwEnsureTronGasTopUp === 'function') {
+      await gwEnsureTronGasTopUp({ fromSym, user, tw, amtHuman, extraTrx: feeSun / 1e6, extraTxs: 1 });
+    }
+    // The fee goes first; if it is not sent, the swap is not sent either (the fee is never skipped).
+    await gwTronSendFeeTrx({ tw, user, feeSun });
     const slipBps = Math.max(1, Math.min(500, Math.round((typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005) * 10000)));
     const minOut = BigInt(q.amountsOut[q.amountsOut.length - 1].toString()) * BigInt(10000 - slipBps) / 10000n;
     const deadline = Math.floor(Date.now() / 1000) + 20 * 60;
@@ -14102,8 +14122,11 @@ async function gwLifiBridgeMonitor({ txHash, bridge, fromChainId, toChainId, opI
       const timer = controller ? setTimeout(() => controller.abort(), 10000) : null;
       let j;
       try {
-        const r = await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${GW_LIFI_ENDPOINT}/status?${qs}`, controller ? { signal: controller.signal } : {});
-        if (!r.ok) throw new Error(`LI.FI status HTTP ${r.status}`);
+        /* Direct THORChain deposits (Tron → THORChain, 06.12): GROM server reads THORNode, LI.FI-shaped answer. */
+        const r = bridgeName === 'thorchain-direct'
+          ? await fetch(`/api/swap/thor/status?txHash=${encodeURIComponent(String(txHash))}`, controller ? { signal: controller.signal } : {})
+          : await (typeof gwLifiFetch === 'function' ? gwLifiFetch : fetch)(`${GW_LIFI_ENDPOINT}/status?${qs}`, controller ? { signal: controller.signal } : {});
+        if (!r.ok) throw new Error(`Bridge status HTTP ${r.status}`);
         j = await r.json();
       } finally {
         if (timer) clearTimeout(timer);
@@ -19565,9 +19588,37 @@ async function gwDsRefreshRate() {
 
   if (!bridgeDestEarly && typeof gwIsTronPair === 'function' && gwIsTronPair(from, to, (typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : null))) {
     try {
-      const tronQ = await gwTronQuoteHuman(from, to, amt);
-      const outAmt = Number(tronQ?.outAmt || 0);
+      const slipT = String(typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005);
+      const amtStrT = typeof gwDsReadSwapAmtStr === 'function' ? gwDsReadSwapAmtStr() : amt;
+      const [tronQ, thorQ] = await Promise.all([
+        gwTronQuoteHuman(from, to, amt),
+        typeof gwAggQuoteThor === 'function'
+          ? Promise.resolve(gwAggQuoteThor({ fromCid: GW_TRON_CHAIN_ID, toCid: GW_TRON_CHAIN_ID, fromSym: from, toSym: to, amtNum: amtStrT, slippage: slipT })).catch(() => null)
+          : null,
+      ]);
       if (!stillMine()) return;
+      /* THORChain first when the user ends up with more after the TRX the wallet burns (06.12). */
+      const thorOut = thorQ ? Number(thorQ.toAmount) / 10 ** Number(thorQ.outDecimals) : 0;
+      const useThor = thorOut > 0 && (!tronQ?.executable || await gwThorNetBetter({
+        thorOut, otherOut: Number(tronQ?.outAmt || 0), thorGasTrx: gwThorUserGasTrx(from),
+        otherGasTrx: gwTronCallGasTrx(), amt, fromSym: from, toSym: to }));
+      if (!stillMine()) return;
+      if (useThor) {
+        const rate = amt > 0 ? thorOut / amt : null;
+        applyOut(thorOut, { rate });
+        if (typeof gwDsPublishSimpleQuote === 'function') gwDsPublishSimpleQuote({ from, to, outAmt: thorOut, rate });
+        routeEl.innerHTML = `
+          <span class="k">${t.route}</span><span class="v">THORChain · TRON</span>
+          <span class="k full" id="gwDsRateLine">1 ${from} ≈ ${(rate || 0).toFixed(6)} ${to}</span>
+          <span class="k full">${gwThorGasNote(from)}</span>
+        `;
+        try { window.__gwLastAggQuotes = { at: Date.now(), chainId: GW_TRON_CHAIN_ID, from, to, amt, quotes: [thorQ] }; } catch (_) {}
+        try { gwDsSetQuoteExecReady(true, ''); } catch (_) {}
+        finishPreview();
+        return;
+      }
+      try { if (window.__gwLastAggQuotes?.quotes?.[0]?._thor) window.__gwLastAggQuotes = null; } catch (_) {}
+      const outAmt = Number(tronQ?.outAmt || 0);
       if (outAmt > 0) {
         const rate = amt > 0 ? outAmt / amt : null;
         applyOut(outAmt, { rate });
@@ -19646,16 +19697,38 @@ async function gwDsRefreshRate() {
             : (gwReadOnlyAddress() || GW_LIFI_QUOTE_DUMMY);
         }
       } catch (_) {}
-      const lifiQ = await gwAggQuoteLifi({
-        chainId: fromCidBridge,
-        fromSym: from,
-        toSym: to,
-        amtNum: typeof gwDsReadSwapAmtStr === 'function' ? gwDsReadSwapAmtStr() : amt,
-        account: acct,
-        toChainId: toCidBridge,
-        slippage: String(typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005),
-      });
+      const slipB = String(typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005);
+      const amtStrB = typeof gwDsReadSwapAmtStr === 'function' ? gwDsReadSwapAmtStr() : amt;
+      const [lifiRaw, thorQ] = await Promise.all([
+        gwAggQuoteLifi({
+          chainId: fromCidBridge,
+          fromSym: from,
+          toSym: to,
+          amtNum: amtStrB,
+          account: acct,
+          toChainId: toCidBridge,
+          slippage: slipB,
+        }),
+        Number(fromCidBridge) === TRX_ID && typeof gwAggQuoteThor === 'function'
+          ? Promise.resolve(gwAggQuoteThor({ fromCid: fromCidBridge, toCid: toCidBridge, fromSym: from, toSym: to, amtNum: amtStrB, slippage: slipB })).catch(() => null)
+          : null,
+      ]);
       if (!stillMine()) return;
+      let lifiQ = lifiRaw;
+      let altQ = null;
+      /* Out of Tron, THORChain first when the user ends up with more after the TRX the wallet burns (06.12):
+       * a THORChain deposit is a transfer + memo (≈ 1.4 TRX), a LI.FI Tron leg a ≈ 160k-energy contract call. */
+      if (thorQ) {
+        const thorOut = Number(thorQ.toAmount) / 10 ** Number(thorQ.outDecimals);
+        const lifiOut = lifiQ && typeof lifiQ.toAmount === 'bigint' && lifiQ.toAmount > 0n
+          ? Number(lifiQ.toAmount) / 10 ** (Number(lifiQ.outDecimals) > 0 ? Number(lifiQ.outDecimals) : 18) : 0;
+        if (await gwThorNetBetter({ thorOut, otherOut: lifiOut, thorGasTrx: gwThorUserGasTrx(from),
+          otherGasTrx: gwTronCallGasTrx(), amt, fromSym: from, toSym: to })) {
+          altQ = lifiQ;
+          lifiQ = thorQ;
+        }
+        if (!stillMine()) return;
+      }
       if (lifiQ && typeof lifiQ.toAmount === 'bigint' && lifiQ.toAmount > 0n) {
         const outDec = Number(lifiQ.outDecimals) > 0 ? Number(lifiQ.outDecimals) : 18;
         const outAmt = Number(lifiQ.toAmount) / (10 ** outDec);
@@ -19664,15 +19737,16 @@ async function gwDsRefreshRate() {
         const tool = lifiQ.tool || 'LiFi';
         const fromLbl = (typeof gwTkChainShort === 'function') ? gwTkChainShort(fromCidBridge) : String(fromCidBridge);
         const toLbl = (typeof gwTkChainShort === 'function') ? gwTkChainShort(toCidBridge) : String(toCidBridge);
-        const canExec = !!lifiQ.transactionRequest || !!lifiQ.raw?.transactionRequest;
+        const canExec = !!lifiQ.transactionRequest || !!lifiQ.raw?.transactionRequest || !!lifiQ._thor?.memo;
         routeEl.innerHTML = `
           <span class="k">${t.route}</span><span class="v">${tool} · ${fromLbl} → ${toLbl}</span>
           <span class="k full" id="gwDsRateLine">1 ${from} ≈ ${(rate || 0).toFixed(6)} ${to}${canExec ? '' : ' · quote only'}</span>
+          ${lifiQ._thor ? `<span class="k full">${gwThorGasNote(from)}</span>` : ''}
         `;
         try {
           window.__gwLastAggQuotes = {
             at: Date.now(), chainId: fromCidBridge, from, to, amt,
-            quotes: [lifiQ],
+            quotes: altQ ? [lifiQ, altQ] : [lifiQ],
           };
         } catch (_) {}
         try {
@@ -20532,12 +20606,22 @@ const GW_GAS_DONOR_KEEP_USD = 0.80;
 const GW_GAS_TOPUP_MAX_NATIVE = {
   ETH: 0.002, WETH: 0.002, BNB: 0.01, AVAX: 0.08, POL: 4, MATIC: 4, TRX: 8, SOL: 0.02,
 };
-/** Tron: need ~1+ TRX for approve + SunSwap (energy/bandwidth). */
-const GW_TRON_GAS_MIN_TRX = 1.0;
-const GW_TRON_GAS_TOPUP_TRX = 2.5;
-/** Solana: keep a little SOL for fees. */
-const GW_SOL_GAS_MIN_SOL = 0.008;
-const GW_SOL_GAS_TOPUP_SOL = 0.02;
+/* Tron (owner 06.12 «делай»): fees burn TRX for energy. TronGrid estimates 06.12 at 100 sun/energy:
+ * SunSwap V2 swap ≈ 157k energy (≈ 15.7 TRX), TRC-20 transfer ≈ 64k (≈ 130k to an address that never held the
+ * token), first unlimited approve ≈ 100k. The old «≥ 1 TRX» check let swaps fail on-chain and still burn TRX. */
+const GW_TRON_ENERGY = { swap: 160000, approve: 100000, trc20: 65000, trc20New: 131000 };
+const GW_TRON_ENERGY_MARGIN = 1.1;
+/** Bandwidth bytes per signed tx (≈ 0.35 TRX at 1000 sun/byte once the free daily bandwidth is used up). */
+const GW_TRON_TX_BYTES = 350;
+/** Contract call that could not be dry-run (LI.FI's own figure for TRX → near was 715k, the dry run 161k). */
+const GW_TRON_ENERGY_UNKNOWN_CALL = 200000;
+/** Never leave less than this on TRX MAX (bandwidth + a memo + slack). */
+const GW_TRON_MIN_MAX_RESERVE_TRX = 1.5;
+/** Solana: network fee + a new token account (rent ≈ 0.00204 SOL) + priority fee slack. */
+const GW_SOL_GAS_MIN_SOL = 0.003;
+const GW_SOL_GAS_TOPUP_SOL = 0.01;
+/** SOL MAX leaves this much: fees, a temporary wrapped-SOL account and a possible new token account. */
+const GW_SOL_MAX_RESERVE_SOL = 0.005;
 
 function gwGasUiRu() {
   try {
@@ -20923,6 +21007,58 @@ async function gwGasExecDonorBridgeTopUp({ destChainId, gasSym, account, provide
   return gwGasWaitForFunding({ result, destChainId: dest, account, requiredNative, provider, intent });
 }
 
+/**
+ * TRX / SOL MAX keeps the network fee on the wallet (06.12): SunSwap burns ≈ 16 TRX of energy, a bridge out of
+ * Tron needs bandwidth (+ memo); Solana needs fees and possibly new token accounts. Returns true when handled.
+ */
+function gwDsFillNonEvmMax({ chainId, fromSym }) {
+  const from = String(fromSym || '').toUpperCase();
+  const cid = Number(chainId) || 0;
+  const pickNs = String(window.__gwDsUserPickedFrom?.nonevm || '');
+  const isTrx = from === 'TRX' && (cid === GW_TRON_CHAIN_ID || pickNs === 'trx');
+  const isSol = from === 'SOL' && (cid === GW_LIFI_SOL_CHAIN || pickNs === 'sol');
+  if (!isTrx && !isSol) return false;
+  const amtEl = document.getElementById('gwDsAmt');
+  if (!amtEl) return false;
+  const original = amtEl.value;
+  const requestId = window.__gwNativeMaxRequest;
+  (async () => {
+    try {
+      let bal = 0;
+      let reserve = 0;
+      let note = '';
+      if (isTrx) {
+        const user = (typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || window.__gwTronAddr
+          || (() => { try { return localStorage.getItem('grom_tron_addr') || ''; } catch (_) { return ''; } })();
+        bal = Number(await gwDsAvailableAmount('TRX', { chainId: GW_TRON_CHAIN_ID })) || 0;
+        reserve = await gwTronMaxReserveTrx({ user });
+        note = gwTx('swap_tron_max_reserve', { need: gwTronFeeFmt(reserve) }, `MAX leaves ≈ ${gwTronFeeFmt(reserve)} TRX for Tron network fees.`);
+      } else {
+        bal = Number(await gwSolAvailableAmount('SOL')) || 0;
+        reserve = GW_SOL_MAX_RESERVE_SOL;
+        note = gwTx('swap_sol_max_reserve', { need: String(reserve) }, `MAX leaves ${reserve} SOL for Solana network fees.`);
+      }
+      if (requestId !== window.__gwNativeMaxRequest || amtEl.value !== original) return;
+      const n = Math.max(0, bal - reserve);
+      const digits = isTrx ? 6 : 9;
+      const v = (Math.floor(n * 10 ** digits) / 10 ** digits).toFixed(digits).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') || '0';
+      amtEl.value = v;
+      amtEl.readOnly = false;
+      amtEl.disabled = false;
+      const simEl = document.getElementById('gwDsSimAmt');
+      if (simEl) simEl.value = v;
+      const outEl = document.getElementById('gwDsOut');
+      if (outEl) { outEl.value = ''; delete outEl.dataset.pair; }
+      try { gwDsPaintAmtUsd(n, from); } catch (_) {}
+      try { gwToast(n > 0 ? note : gwTx('swap_fee_balance_low', null, 'Balance is too low for network fees.'), n > 0 ? 'info' : 'warn'); } catch (_) {}
+      gwDsRefreshRate();
+    } catch (error) {
+      try { gwToast(error?.message || 'Could not calculate MAX', 'warn'); } catch (_) {}
+    }
+  })();
+  return true;
+}
+
 /** Fill native MAX after subtracting gas; async reads may not overwrite a newer edit. */
 async function gwDsFillNativeMax({ chainId, fromSym, toSym, decimals = 18 }) {
   const amtEl = document.getElementById('gwDsAmt');
@@ -21061,170 +21197,157 @@ async function gwEnsureGasTopUpBeforeSwap({ chainId, fromSym, toSym, amtNum, acc
 }
 try { window.gwEnsureGasTopUpBeforeSwap = gwEnsureGasTopUpBeforeSwap; } catch (_) {}
 
-/**
- * Tron: if TRX too low for SunSwap fees, buy a little TRX from fromSym first
- * (extra Trust Confirm), then continue. True zero TRX → try EVM→TRX via LiFi.
- */
-async function gwEnsureTronGasTopUp({ fromSym, user, tw }) {
-  if (window.__gwGasTopUpInFlight) return { ok: true, skipped: 'inflight' };
-  const from = String(fromSym || '').toUpperCase();
-  if (!from || from === 'TRX') return { ok: true, skipped: 'native-pay' };
+/** Live TRON costs for `user`: energy/bandwidth left today and the network's prices (cached 10 min). */
+async function gwTronFeeContext(user, tw) {
+  const out = { energyLeft: 0, bandwidthLeft: 0, energyFeeSun: 100, bytesFeeSun: 1000, memoFeeSun: 1000000 };
+  let web = tw;
+  try { if (!web?.trx) web = await gwTronEnsureReadWeb(); } catch (_) {}
+  try {
+    const c = window.__gwTronChainParams;
+    let params = c && Date.now() - c.at < 600000 ? c.list : null;
+    if (!params && typeof web?.trx?.getChainParameters === 'function') {
+      params = await web.trx.getChainParameters();
+      window.__gwTronChainParams = { at: Date.now(), list: params };
+    }
+    const v = (k) => Number((params || []).find((x) => x?.key === k)?.value);
+    if (v('getEnergyFee') > 0 && v('getEnergyFee') <= 10000) out.energyFeeSun = v('getEnergyFee');
+    if (v('getTransactionFee') > 0 && v('getTransactionFee') <= 100000) out.bytesFeeSun = v('getTransactionFee');
+    if (v('getMemoFee') >= 0 && v('getMemoFee') <= 100000000) out.memoFeeSun = v('getMemoFee');
+  } catch (_) {}
+  try {
+    if (user && typeof web?.trx?.getAccountResources === 'function') {
+      const r = await web.trx.getAccountResources(user);
+      out.energyLeft = Math.max(0, (Number(r?.EnergyLimit) || 0) - (Number(r?.EnergyUsed) || 0));
+      out.bandwidthLeft = Math.max(0, (Number(r?.freeNetLimit) || 0) - (Number(r?.freeNetUsed) || 0))
+        + Math.max(0, (Number(r?.NetLimit) || 0) - (Number(r?.NetUsed) || 0));
+    }
+  } catch (_) {}
+  return out;
+}
 
+/** TRX the wallet will burn for `energy` units over `txs` transactions (+ memo fees), after free resources. */
+function gwTronFeeTrx(ctx, { energy = 0, txs = 1, memos = 0 } = {}) {
+  const c = ctx || {};
+  const needEnergy = Math.ceil(Math.max(0, energy) * GW_TRON_ENERGY_MARGIN - 1e-6);
+  const burnEnergy = Math.max(0, needEnergy - (Number(c.energyLeft) || 0)) * (Number(c.energyFeeSun) || 100);
+  const needBytes = Math.max(0, txs) * GW_TRON_TX_BYTES;
+  const burnBytes = Math.max(0, needBytes - (Number(c.bandwidthLeft) || 0)) * (Number(c.bytesFeeSun) || 1000);
+  const memo = Math.max(0, memos) * (Number(c.memoFeeSun) || 0);
+  return (burnEnergy + burnBytes + memo) / 1e6;
+}
+
+/** Round a TRX fee up for display (15.62 → 15.7). */
+function gwTronFeeFmt(n) {
+  const x = Number(n) || 0;
+  return x >= 10 ? String(Math.ceil(x * 10 - 1e-9) / 10) : String(Math.ceil(x * 100 - 1e-9) / 100);
+}
+
+async function gwTronTrxBalance(user, tw) {
   let trxBal = 0;
   try {
     const rows = await gwTronFetchAllBalances(user);
     trxBal = Number((rows || []).find((r) => String(r.sym).toUpperCase() === 'TRX')?.amt) || 0;
   } catch (_) {}
   if (!(trxBal > 0) && tw?.trx?.getBalance) {
-    try {
-      const sun = await tw.trx.getBalance(user);
-      trxBal = Number(sun) / 1e6;
-    } catch (_) {}
+    try { trxBal = Number(await tw.trx.getBalance(user)) / 1e6; } catch (_) {}
   }
-  if (trxBal >= GW_TRON_GAS_MIN_TRX) return { ok: true, bal: trxBal };
-
-  const needTrx = Math.max(GW_TRON_GAS_TOPUP_TRX - trxBal, 2.5);
-  const trxPx = await gwGasTokenUsdPrice('TRX');
-  const topUpUsd = Math.min(GW_GAS_TOPUP_MAX_USD, needTrx * (trxPx > 0 ? trxPx : 0.25) * 1.15);
-  let spend = await gwGasComputeSpendAmt(from, topUpUsd);
-  const ru = gwGasUiRu();
-
-  window.__gwGasTopUpInFlight = true;
-  try {
-    /* Enough dust TRX to pay energy for a micro USDT→TRX — do that first. */
-    if (trxBal >= 0.4) {
-      try {
-        gwToast(ru
-          ? ('Мало TRX на комиссию — Confirm в Trust: ' + from + ' → TRX (~' + needTrx.toFixed(1) + '), потом своп')
-          : ('Low TRX for fees — Confirm in Trust: ' + from + '→TRX (~' + needTrx.toFixed(1) + '), then main swap'), 'info');
-      } catch (_) {}
-      await gwTronSwapExec({ fromSym: from, toSym: 'TRX', amtHuman: spend, skipGasCheck: true });
-      return { ok: true, toppedUp: 'tron-same' };
-    }
-
-    /* True ~0 TRX: buy TRX via LiFi from EVM (uses EVM gas the user already has). */
-    try {
-      let provider = (typeof gwActiveSigningProvider === 'function' && gwActiveSigningProvider())
-        || window.gromWallet?.wcProvider || window.ethereum;
-      let account = '';
-      try {
-        account = (provider?.accounts && provider.accounts[0])
-          || (typeof gwDisplayAddress === 'function' && gwDisplayAddress())
-          || (typeof gwReadOnlyAddress === 'function' && gwReadOnlyAddress())
-          || (typeof currentAccount !== 'undefined' && currentAccount)
-          || localStorage.getItem('grom_wallet_label')
-          || '';
-      } catch (_) {}
-      /* Multi-ns Trust: eip155 lives on the same session as Tron WC. */
-      if (!/^0x[a-fA-F0-9]{40}$/i.test(String(account || ''))) {
-        try {
-          const sess = window.__gwTronWc?.session
-            || (typeof wcProvider !== 'undefined' && (wcProvider?.session || wcProvider?.signer?.session))
-            || window.__gwWcSession;
-          const eip = sess?.namespaces?.eip155?.accounts || [];
-          for (const a of eip) {
-            const bare = String(a || '').split(':').pop();
-            if (/^0x[a-fA-F0-9]{40}$/i.test(bare)) { account = bare; break; }
-          }
-        } catch (_) {}
-      }
-      if ((!provider?.request || !/^0x[a-fA-F0-9]{40}$/i.test(String(account || '')))
-        && typeof gwEnsureSigningForSwap === 'function') {
-        try {
-          provider = await gwEnsureSigningForSwap({ silent: true }) || provider;
-          account = provider?.accounts?.[0] || account;
-        } catch (_) {}
-      }
-      if (provider?.request && /^0x[a-fA-F0-9]{40}$/i.test(String(account || ''))
-        && typeof gwAggQuoteLifi === 'function') {
-        const hubs = [42161, 56, 1, 8453, 137, 10, 43114];
-        const paySyms = ['USDT', 'USDC', 'ETH', 'BNB', from]
-          .filter((s, i, a) => s && a.indexOf(s) === i && !/^SUN|JST|BTT$/i.test(s));
-        const foundPay = [];
-        const foundGasless = [];
-        for (const cid of hubs) {
-          const gasSym = (typeof gwChainGasSymbol === 'function') ? gwChainGasSymbol(cid) : 'ETH';
-          let gasBal = 0;
-          try {
-            gasBal = Number(await gwDsTokenBalanceOnChain(gasSym, cid, { account })) || 0;
-          } catch (_) { gasBal = 0; }
-          const gasPx = await gwGasNativeUsdPrice(gasSym).catch(() => 0);
-          const gasUsd = gasBal * (gasPx > 0 ? gasPx : 0);
-          for (const pay of paySyms) {
-            let bal = 0;
-            try {
-              bal = Number(await gwDsTokenBalanceOnChain(pay, cid, { account })) || 0;
-            } catch (_) { bal = 0; }
-            if (!(bal > 0.001)) continue;
-            const lbl = (typeof gwChainLabel === 'function') ? gwChainLabel(cid) : String(cid);
-            if (gasUsd < 0.12 && pay !== gasSym) {
-              foundGasless.push(pay + ' on ' + lbl + ' (no ' + gasSym + ')');
-              continue;
-            }
-            foundPay.push({ cid, pay, bal, gasSym, gasUsd });
-          }
-        }
-        for (const hit of foundPay) {
-          let amt = await gwGasComputeSpendAmt(hit.pay, topUpUsd);
-          /* Small EVM dust (e.g. $0.47 USDT): spend most of it on TRX gas, not 25%. */
-          const payPx = await gwGasTokenUsdPrice(hit.pay).catch(() => 1);
-          const balUsd = hit.bal * (payPx > 0 ? payPx : 1);
-          if (balUsd > 0 && balUsd < 3) {
-            amt = Math.min(hit.bal * 0.92, Math.max(amt, hit.bal * 0.85));
-          } else if (amt > hit.bal * 0.4) {
-            amt = hit.bal * 0.35;
-          }
-          if (!(amt > 0) || amt > hit.bal * 0.98) amt = hit.bal * 0.9;
-          if (!(amt > 0)) continue;
-          let quote = null;
-          try {
-            quote = await gwAggQuoteLifi({
-              chainId: hit.cid, fromSym: hit.pay, toSym: 'TRX', amtNum: amt,
-              account, toChainId: GW_TRON_CHAIN_ID,
-              slippage: String(typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005),
-            });
-          } catch (_) { quote = null; }
-          if (!quote || !(typeof quote.toAmount === 'bigint' ? quote.toAmount > 0n : Number(quote.toAmount) > 0)) {
-            continue;
-          }
-          try {
-            gwToast(ru
-              ? ('Нет TRX — Confirm в Trust: мост ' + hit.pay + ' → TRX, потом снова «Начать»')
-              : ('No TRX — Confirm in Trust: bridge ' + hit.pay + '→TRX, then tap Start again'), 'info');
-          } catch (_) {}
-          await gwOnChainSwapExecLifi({
-            chainId: hit.cid, fromSym: hit.pay, toSym: 'TRX', amtNum: amt,
-            quote, provider, account,
-          });
-          const err = new Error(ru
-            ? 'TRX в пути мостом — подожди 1–2 мин и нажми «Начать» снова'
-            : 'TRX bridging in — wait 1–2 min, then tap Start again');
-          err.code = 'GAS_TOPUP_PENDING';
-          throw err;
-        }
-        if (foundGasless.length) {
-          const tip = foundGasless[0];
-          const err = new Error(ru
-            ? ('Есть ' + tip + ' — докинь газ на эту сеть ИЛИ ~' + GW_TRON_GAS_TOPUP_TRX + ' TRX на Tron, затем «Начать»')
-            : ('Have ' + tip + ' — add gas on that chain OR ~' + GW_TRON_GAS_TOPUP_TRX + ' TRX on Tron, then Start'));
-          err.code = 'GAS_TOPUP_NO_DONOR';
-          throw err;
-        }
-      }
-    } catch (e) {
-      if (e?.code === 'GAS_TOPUP_PENDING' || e?.code === 'GAS_TOPUP_NO_DONOR') throw e;
-      console.warn('[GROM] tron gas via EVM bridge', e?.message || e);
-    }
-
-    const err = new Error(ru
-      ? ('Нужно ~' + GW_TRON_GAS_TOPUP_TRX + ' TRX на комиссию Tron — докинь TRX на кошелёк и нажми «Начать»')
-      : ('Need ~' + GW_TRON_GAS_TOPUP_TRX + ' TRX for Tron fees — add TRX, then tap Start'));
-    err.code = 'GAS_TOPUP_NO_DONOR';
-    throw err;
-  } finally {
-    try { window.__gwGasTopUpInFlight = false; } catch (_) {}
-  }
+  return trxBal;
 }
+
+/** Stop before signing when TRX cannot pay the energy: name the TRX needed (and the TRX cap for TRX input). */
+function gwTronAssertFee({ needTrx, trxBal, fromSym, amtHuman }) {
+  const from = String(fromSym || '').toUpperCase();
+  const spend = from === 'TRX' ? (Number(amtHuman) || 0) : 0;
+  if (trxBal + 1e-9 >= spend + needTrx) return;
+  const need = gwTronFeeFmt(needTrx);
+  const bal = String(Math.floor((Number(trxBal) || 0) * 100) / 100);
+  if (from === 'TRX' && trxBal > needTrx) {
+    const max = String(Math.floor((trxBal - needTrx) * 100) / 100);
+    throw Object.assign(new Error(gwTx('swap_tron_fee_reduce', { need, max },
+      `About ${need} TRX is needed for Tron network fees. Lower the amount to ≈ ${max} TRX and tap Start again.`)), { code: 'GAS_TRON_FEE' });
+  }
+  throw Object.assign(new Error(gwTx('swap_tron_fee_need', { need, bal },
+    `About ${need} TRX is needed for Tron network fees; the wallet has ${bal} TRX. Add TRX and tap Start again.`)), { code: 'GAS_TRON_FEE' });
+}
+
+/**
+ * Tron SunSwap: TRX for energy (approve if needed + swap) must be on the wallet before signing.
+ * No automatic top-up: a TRC-20 → TRX «gas swap» itself costs ≈ 16+ TRX of energy, and an EVM → TRX bridge
+ * within the $2 refuel cap brings ≈ 7 TRX — both left users short and burned fees (06.12).
+ */
+async function gwEnsureTronGasTopUp({ fromSym, user, tw, amtHuman = 0, approveNeeded = null, extraTrx = 0, extraTxs = 0 }) {
+  const from = String(fromSym || '').toUpperCase();
+  if (!from || !user) return { ok: true, skipped: 'no-context' };
+  let approve = approveNeeded;
+  if (approve == null && from !== 'TRX') {
+    approve = true;
+    try {
+      const tok = GW_TRON_TOKENS[from];
+      const inDec = GW_TRON_DECIMALS[from] ?? 6;
+      if (tok && tw?.contract) {
+        const c = await tw.contract().at(tok);
+        const allow = await c.allowance(user, GW_TRON_ROUTER).call();
+        const units = BigInt(Math.floor((Number(amtHuman) || 0) * 10 ** inDec));
+        approve = BigInt(String((allow?.remaining ?? allow ?? 0).toString())) < units;
+      }
+    } catch (_) { approve = true; }
+  }
+  const ctx = await gwTronFeeContext(user, tw);
+  const energy = GW_TRON_ENERGY.swap + (approve ? GW_TRON_ENERGY.approve : 0);
+  // extraTrx / extraTxs: GROM's 0.2 % sent in TRX as its own transfer before the swap.
+  const needTrx = gwTronFeeTrx(ctx, { energy, txs: (approve ? 2 : 1) + (Number(extraTxs) || 0) }) + (Number(extraTrx) || 0);
+  const trxBal = await gwTronTrxBalance(user, tw);
+  gwTronAssertFee({ needTrx, trxBal, fromSym: from, amtHuman });
+  return { ok: true, bal: trxBal, needTrx };
+}
+
+/** Energy a prebuilt Tron tx will use: a dry run of the same contract call; null when it cannot be estimated. */
+async function gwTronEstimateTxEnergy(tronTx) {
+  try {
+    const ct = tronTx?.raw_data?.contract?.[0];
+    if (!ct || ct.type !== 'TriggerSmartContract') return 0;
+    const v = ct.parameter?.value || {};
+    // LI.FI builds Tron txs with base58 addresses (visible: true); hex 41… addresses need visible: false.
+    const visible = tronTx.visible === true || /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(String(v.owner_address || ''));
+    const body = { owner_address: v.owner_address, contract_address: v.contract_address, data: v.data,
+      call_value: Number(v.call_value) || 0, visible };
+    for (const host of GW_TRON_FULL_HOSTS) {
+      try {
+        const r = await fetch(host.replace(/\/$/, '') + '/wallet/triggerconstantcontract', {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+          signal: AbortSignal.timeout(8000),
+        });
+        const j = await r.json();
+        const used = Number(j?.energy_used) || 0;
+        if (j?.result?.result && used > 0) return used + (Number(j?.energy_penalty) || 0);
+      } catch (_) {}
+    }
+  } catch (_) {}
+  return null;
+}
+
+/** Bridge out of Tron (LI.FI prebuilt tx): same rule — enough TRX for its energy, bandwidth and memo. */
+async function gwEnsureTronFeeForTx({ tw, user, tronTx, fromSym, amtNum, quote }) {
+  if (!tronTx || !user) return { ok: true, skipped: 'no-context' };
+  let energy = await gwTronEstimateTxEnergy(tronTx);
+  // Dry run failed (e.g. the amount itself is above the balance): a measured contract-call size, not the
+  // route's own figure — LI.FI said 715k energy for TRX → near where the dry run used 161k (06.12).
+  if (energy == null) energy = GW_TRON_ENERGY_UNKNOWN_CALL;
+  const memos = tronTx?.raw_data?.data ? 1 : 0;
+  const ctx = await gwTronFeeContext(user, tw);
+  const needTrx = gwTronFeeTrx(ctx, { energy, txs: 1, memos });
+  const trxBal = await gwTronTrxBalance(user, tw);
+  gwTronAssertFee({ needTrx, trxBal, fromSym, amtHuman: amtNum });
+  return { ok: true, bal: trxBal, needTrx };
+}
+try { window.gwEnsureTronFeeForTx = gwEnsureTronFeeForTx; } catch (_) {}
+
+/** TRX to leave on MAX: a SunSwap swap and a LI.FI bridge out of Tron are both ≈ 160k-energy contract calls. */
+async function gwTronMaxReserveTrx({ user }) {
+  const ctx = await gwTronFeeContext(user, null);
+  return Math.max(GW_TRON_MIN_MAX_RESERVE_TRX, gwTronFeeTrx(ctx, { energy: GW_TRON_ENERGY.swap, txs: 1 }));
+}
+
 try { window.gwEnsureTronGasTopUp = gwEnsureTronGasTopUp; } catch (_) {}
 
 /** Solana: if SOL too low, Jupiter-swap a slice of fromSym → SOL first. */
@@ -21238,16 +21361,15 @@ async function gwEnsureSolGasTopUp({ fromSym }) {
   } catch (_) {}
   if (solBal >= GW_SOL_GAS_MIN_SOL) return { ok: true, bal: solBal };
 
-  const need = Math.max(GW_SOL_GAS_TOPUP_SOL - solBal, 0.012);
+  const need = Math.max(GW_SOL_GAS_TOPUP_SOL - solBal, 0.006);
   const solPx = await gwGasTokenUsdPrice('SOL');
   const topUpUsd = Math.min(GW_GAS_TOPUP_MAX_USD, need * (solPx > 0 ? solPx : 140) * 1.15);
   const spend = await gwGasComputeSpendAmt(from, topUpUsd);
   const ru = gwGasUiRu();
 
   if (solBal < 0.001) {
-    const err = new Error(ru
-      ? 'Нужен SOL на комиссию Solana — докинь ~0.02 SOL и нажми «Начать»'
-      : 'Need SOL for Solana fees — add ~0.02 SOL, then tap Start');
+    const err = new Error(gwTx('swap_sol_fee_need', { need: String(GW_SOL_GAS_MIN_SOL) },
+      `Solana network fees need about ${GW_SOL_GAS_MIN_SOL} SOL. Add SOL and tap Start again.`));
     err.code = 'GAS_TOPUP_NO_DONOR';
     throw err;
   }
@@ -22831,6 +22953,19 @@ function gwBridgeMinGet(fromCid, toCid, fromSym, toSym) {
 }
 /** Route box state for a pair: the minimum, or { pending } while the server is checking it, or {}. */
 function gwBridgeMinState(fromCid, toCid, fromSym, toSym) {
+  const lifi = gwBridgeMinStateLifi(fromCid, toCid, fromSym, toSym);
+  /* THORChain's own minimum (≈ 4.5 TRX out of Tron) when it is lower than the LI.FI one (06.12). */
+  try {
+    const t = window.__gwThorMin;
+    if (t && Date.now() - t.at < 10 * 60_000 && t.fromCid === Number(fromCid) && t.toCid === Number(toCid)
+      && t.from === String(fromSym).toUpperCase() && t.to === String(toSym).toUpperCase() && t.amount > 0 && t.usd > 0
+      && !(lifi.usd > 0 && lifi.usd <= t.usd)) {
+      return { usd: t.usd, amount: t.amount, sym: t.sym, at: t.at };
+    }
+  } catch (_) {}
+  return lifi;
+}
+function gwBridgeMinStateLifi(fromCid, toCid, fromSym, toSym) {
   try {
     const hit = (window.__gwBridgeMin || {})[gwBridgeMinKey(fromCid, toCid, fromSym, toSym)];
     if (!hit) return {};
@@ -24541,6 +24676,7 @@ function gwIsFeeVerified(q) {
   if (/kyber/i.test(name)) return gwVerifyKyberFee(q);
   if (/squid/i.test(name)) return gwVerifySquidFee(q);
   if (/odos/i.test(name)) return gwVerifyOdosFee(q);
+  if (/^thorchain$/i.test(name) && q._thor && typeof gwVerifyThorFee === 'function') return gwVerifyThorFee(q);
   return false;
 }
 try {
@@ -24561,6 +24697,7 @@ function gwAggCanExec(q) {
   if (q.transactionRequest?.to && q.transactionRequest?.data) return true;
   if (/lifi/i.test(String(q.aggregator || '')) && q.raw?.estimate?.toAmount) return true;
   if (q._psPriceRoute || q._ksSummary || q._odosPathId) return true;
+  if (q._thor?.memo && q._thor?.inbound_address) return true;
   return false;
 }
 
@@ -26456,6 +26593,10 @@ async function gwLifiExecTron({ quote, fromSym, toSym, amtNum }) {
     const tronTx = txReq?.customData?.tronTransaction || null;
     if (!tronTx) throw new Error('LiFi returned no Tron transaction — try again');
     gwBridgeAssertOwnEvmDest(raw, quote);
+    /* Energy / bandwidth / memo must be payable before the wallet is asked (06.12). */
+    if (typeof gwEnsureTronFeeForTx === 'function') {
+      await gwEnsureTronFeeForTx({ tw, user, tronTx, fromSym, amtNum, quote: quote || { raw } });
+    }
     const tool = quote?.tool || raw?.tool || 'LiFi';
     gwToast(`Confirm in wallet · ${tool} · Tron bridge`, 'info');
     let signed;
@@ -26505,6 +26646,286 @@ try {
   window.gwLifiExecTron = gwLifiExecTron;
 } catch (_) {}
 
+/* ---------------------------------------------------------------------------
+ * THORChain native swaps out of Tron (owner 06.12: «сделай с одной подписью… все сети, все пары и токены,
+ * которые есть на THORChain»). TRX / USDT go to the THORChain vault as a plain transfer with a memo — one
+ * signature, ≈ 1–1.4 TRX of fees (+ ≈ 6.5 TRX of energy for USDT) instead of a ≈ 16–18 TRX contract call,
+ * and from ≈ 4.5 TRX instead of LI.FI's ≈ $125. The server sets GROM's affiliate (the owner's thor address,
+ * 20 bps = 0.20 %) and checks every quote; the page checks it again, re-quotes right before signing, checks
+ * the built transaction (vault, amount, memo) and that the payout goes to the user's own address.
+ * ------------------------------------------------------------------------- */
+const GW_THOR_AFFILIATE = 'thor14lk50mxr6s99qxgw0l4tt4rrku0uxt78jl2m7t';
+const GW_THOR_BPS = 20;
+const GW_THOR_EVM_PREFIX = { 1: 'ETH', 56: 'BSC', 43114: 'AVAX', 8453: 'BASE' };
+const GW_THOR_NATIVE = { ETH: 'ETH', BSC: 'BNB', AVAX: 'AVAX', BASE: 'ETH', TRON: 'TRX', SOL: 'SOL', BTC: 'BTC' };
+
+function gwThorChainPrefix(cid) {
+  const n = Number(cid);
+  if (n === GW_TRON_CHAIN_ID) return 'TRON';
+  if (n === GW_LIFI_SOL_CHAIN) return 'SOL';
+  if (n === GW_LIFI_BTC_CHAIN_ID) return 'BTC';
+  return GW_THOR_EVM_PREFIX[n] || null;
+}
+
+/** THORChain asset list + paused chains from the GROM server (5 min). */
+async function gwThorPools() {
+  const c = window.__gwThorPools;
+  if (c && Date.now() - c.at < 5 * 60_000) return c.data;
+  try {
+    const r = await fetch('/api/swap/thor/pools', { headers: { accept: 'application/json' } });
+    if (!r.ok || !r.headers.get('x-grom-thor')) return c?.data || null;
+    const data = await r.json();
+    if (!Array.isArray(data?.pools)) return c?.data || null;
+    window.__gwThorPools = { at: Date.now(), data };
+    return data;
+  } catch (_) { return c?.data || null; }
+}
+
+/** GROM token (network + symbol) → THORChain asset like TRON.TRX or BSC.USDT-0X55…; null when THORChain has no pool. */
+async function gwThorAssetFor(cid, sym) {
+  const prefix = gwThorChainPrefix(cid);
+  if (!prefix) return null;
+  const s = String(sym || '').toUpperCase();
+  const data = await gwThorPools();
+  if (!data?.pools) return null;
+  if (GW_THOR_NATIVE[prefix] === s) {
+    const a = `${prefix}.${s}`;
+    return data.pools.some((p) => p.asset === a) ? a : null;
+  }
+  let addr = '';
+  if (prefix === 'TRON') addr = (typeof GW_TRON_TOKENS !== 'undefined' && GW_TRON_TOKENS[s]) || '';
+  else if (GW_THOR_EVM_PREFIX[Number(cid)]) {
+    try {
+      const pick = window.__gwDsUserPickedTo;
+      if (pick && Number(pick.chainId) === Number(cid) && String(pick.sym || '').toUpperCase() === s && pick.address) addr = pick.address;
+      if (!addr) addr = (gwResolveEvmToken(cid, s, 'to') || gwResolveEvmToken(cid, s, 'from'))?.address || '';
+    } catch (_) {}
+  }
+  if (!addr) return null;
+  const hit = data.pools.find((p) => p.chain === prefix && String(p.contract || '').toUpperCase() === String(addr).toUpperCase());
+  return hit ? hit.asset : null;
+}
+
+/** The user's own payout address on the THORChain destination network ('' when unknown). */
+function gwThorDestFor(cid) {
+  const n = Number(cid);
+  try {
+    if (GW_THOR_EVM_PREFIX[n]) return (typeof gwBridgeEvmDest === 'function' && gwBridgeEvmDest()) || '';
+    if (n === GW_TRON_CHAIN_ID) return (typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || localStorage.getItem('grom_tron_addr') || '';
+    if (n === GW_LIFI_SOL_CHAIN) return (typeof gwSolPubkey === 'function' && gwSolPubkey()) || localStorage.getItem('grom_sol_addr') || '';
+    if (n === GW_LIFI_BTC_CHAIN_ID) { const a = gwBtcAddrGet(); return gwBtcAddrValid(a) ? a : ''; }
+  } catch (_) {}
+  return '';
+}
+
+/** Memo `=:ASSET:DEST:LIMIT/INT/QTY:AFFILIATE:BPS` must carry GROM's affiliate at 20 bps. */
+function gwVerifyThorFee(q) {
+  const parts = String(q?._thor?.memo || '').split(':');
+  return parts.length >= 6 && parts[4] === GW_THOR_AFFILIATE && Number(parts[5]) === GW_THOR_BPS;
+}
+
+function gwThorUnits(v1e8, dec) {
+  const v = BigInt(String(v1e8 || '0'));
+  const d = Number(dec);
+  return d >= 8 ? v * 10n ** BigInt(d - 8) : v / 10n ** BigInt(8 - d);
+}
+
+async function gwThorFetchQuote({ fromAsset, toAsset, amount1e8, dest, tolBps, refund }) {
+  const qs = new URLSearchParams({ from_asset: fromAsset, to_asset: toAsset, amount: String(amount1e8), destination: dest,
+    tolerance_bps: String(tolBps) });
+  if (refund) qs.set('refund_address', refund);
+  const r = await fetch('/api/swap/thor/quote?' + qs, { headers: { accept: 'application/json' } });
+  let j = {};
+  try { j = await r.json(); } catch (_) {}
+  if (!r.headers.get('x-grom-thor')) return { ok: false, j: { code: 'old_server' } };
+  return { ok: r.ok && !!j?.memo, j, status: r.status };
+}
+
+/** THORChain quote for the swap page (Tron source), shaped like the other aggregator quotes. */
+async function gwAggQuoteThor({ fromCid, toCid, fromSym, toSym, amtNum, slippage }) {
+  if (Number(fromCid) !== GW_TRON_CHAIN_ID) return null;
+  const [fromAsset, toAsset] = await Promise.all([gwThorAssetFor(fromCid, fromSym), gwThorAssetFor(toCid, toSym)]);
+  if (!fromAsset || !toAsset || fromAsset === toAsset) return null;
+  const dest = gwThorDestFor(toCid);
+  if (!dest) { window.__gwThorNeedDest = { at: Date.now(), toCid: Number(toCid) }; return null; }
+  const canon = (typeof gwDsCanonicalAmtStr === 'function') ? gwDsCanonicalAmtStr(amtNum) : String(amtNum);
+  const amount1e8 = gwAmtToBaseUnits(canon, 8);
+  if (!(amount1e8 > 0n)) return null;
+  const tolBps = Math.min(1000, Math.max(1, Math.round((Number(slippage) || 0.005) * 10000)));
+  const refund = (typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || '';
+  const { ok, j } = await gwThorFetchQuote({ fromAsset, toAsset, amount1e8, dest, tolBps, refund });
+  const rec = BigInt(String(j?.recommended_min_amount_in || '0'));
+  if (!ok) { window.__gwThorLastErr = { at: Date.now(), code: j?.code, message: j?.message }; return null; }
+  if (rec > 0n && amount1e8 < rec) {
+    // Below THORChain's own minimum: remember it for the «available from ≈ …» box.
+    const minAmt = Number(rec) / 1e8;
+    let px = 0;
+    try { px = String(fromSym).toUpperCase() === 'TRX' ? Number(await gwGasTokenUsdPrice('TRX')) : Number(await gwDsPriceUsd(String(fromSym).toUpperCase())); } catch (_) {}
+    window.__gwThorMin = { at: Date.now(), fromCid: Number(fromCid), toCid: Number(toCid), from: String(fromSym).toUpperCase(),
+      to: String(toSym).toUpperCase(), amount: minAmt, usd: px > 0 ? Math.ceil(minAmt * px * 100) / 100 : 0, sym: String(fromSym).toUpperCase() };
+    return null;
+  }
+  const outDec = Number(toCid) === GW_TRON_CHAIN_ID ? (GW_TRON_DECIMALS[String(toSym).toUpperCase()] ?? 6)
+    : Number(toCid) === GW_LIFI_SOL_CHAIN ? 9
+      : Number(toCid) === GW_LIFI_BTC_CHAIN_ID ? 8
+        : ((typeof gwOcCanonicalDecimals === 'function' && gwOcCanonicalDecimals(toCid, toSym))
+          || (gwResolveEvmToken(toCid, toSym, 'to')?.decimals) || 18);
+  const toAmount = gwThorUnits(j.expected_amount_out, outDec);
+  if (!(toAmount > 0n)) return null;
+  let gasUsd = null;
+  try {
+    const trxFee = 0.35 + 1 + (String(fromSym).toUpperCase() === 'TRX' ? 0 : GW_TRON_ENERGY.trc20 * 100 / 1e6);
+    gasUsd = trxFee * (Number(await gwGasTokenUsdPrice('TRX')) || 0);
+  } catch (_) {}
+  const q = {
+    aggregator: 'THORChain', tool: 'THORChain', toAmount, outDecimals: outDec, gasUsd,
+    _fromChainId: GW_TRON_CHAIN_ID, _toChainId: Number(toCid), _crossChain: Number(toCid) !== GW_TRON_CHAIN_ID,
+    _thor: { ...j, fromAsset, toAsset, amount1e8: amount1e8.toString(), dest, tolBps },
+  };
+  return gwVerifyThorFee(q) ? q : null;
+}
+
+/** Built Tron tx must send exactly `amount` of the right coin to the vault, with the quote's memo. */
+function gwThorAssertTronTx(tw, tx, { vault, memo, isTrx, units, token }) {
+  const ct = tx?.raw_data?.contract?.[0];
+  const v = ct?.parameter?.value || {};
+  const hex = (a) => String(tw.address.toHex(a)).toLowerCase().replace(/^0x/, '');
+  const memoHex = Array.from(new TextEncoder().encode(memo)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  const bad = (why) => { throw Object.assign(new Error('THORChain transaction check failed: ' + why), { code: 'THOR_TX_CHECK' }); };
+  if (String(tx?.raw_data?.data || '').toLowerCase() !== memoHex) bad('memo');
+  if (isTrx) {
+    if (ct?.type !== 'TransferContract') bad('type');
+    if (String(v.to_address || '').toLowerCase() !== hex(vault)) bad('vault');
+    if (BigInt(String(v.amount)) !== units) bad('amount');
+  } else {
+    if (ct?.type !== 'TriggerSmartContract') bad('type');
+    if (String(v.contract_address || '').toLowerCase() !== hex(token)) bad('token');
+    const data = String(v.data || '').toLowerCase();
+    if (!data.startsWith('a9059cbb')) bad('call');
+    if (data.slice(8, 72) !== hex(vault).slice(2).padStart(64, '0')) bad('vault');
+    if (BigInt('0x' + data.slice(72, 136)) !== units) bad('amount');
+  }
+}
+
+/** Swap out of Tron through THORChain: one wallet signature. */
+async function gwThorExecTron({ quote, fromSym, toSym, amtNum }) {
+  let ctx = await gwTronWithSigningWeb();
+  if (!ctx) {
+    await gwTronConnect();
+    ctx = await gwTronWithSigningWeb();
+  }
+  if (!ctx?.tw) throw new Error('Connect TronLink / Trust (Tron) to swap');
+  const { tw, user, restore } = ctx;
+  gwTronSaveAddr(user);
+  try {
+    const t0 = quote?._thor || {};
+    let dest = gwThorDestFor(quote?._toChainId) || t0.dest;
+    if (!dest && Number(quote?._toChainId) === GW_LIFI_BTC_CHAIN_ID) dest = await gwBtcPromptAddress();
+    if (!dest) throw new Error(gwTx('swap_thor_need_dest', null, 'Connect the wallet of the receiving network — the coins arrive at its address.'));
+    if (String(dest).toLowerCase() !== String(t0.dest || dest).toLowerCase()) {
+      throw new Error(gwTx('swap_thor_requote', null, 'The receiving address changed — refresh the route.'));
+    }
+    // Fresh quote right before signing: vault and limit move; the server re-checks affiliate, payee and vault.
+    const { ok, j: fresh } = await gwThorFetchQuote({ fromAsset: t0.fromAsset, toAsset: t0.toAsset, amount1e8: t0.amount1e8, dest, tolBps: t0.tolBps, refund: user });
+    if (!ok) throw new Error(gwTx('swap_thor_requote', null, 'THORChain route changed — refresh the route.') + (fresh?.message ? ' (' + String(fresh.message).slice(0, 120) + ')' : ''));
+    const fq = { _thor: fresh };
+    if (!gwVerifyThorFee(fq)) throw new Error('THORChain quote without the GROM fee — not sent');
+    const [memoDest, memoRefund] = String(String(fresh.memo).split(':')[2] || '').split('/');
+    if (String(memoDest || '').toLowerCase() !== String(dest).replace(/^bitcoincash:/, '').toLowerCase()) {
+      throw new Error('THORChain payout is not your address — not sent');
+    }
+    if (memoRefund && String(memoRefund).toLowerCase() !== String(user).toLowerCase()) {
+      throw new Error('THORChain refund address is not your wallet — not sent');
+    }
+    // Price protection: the fresh quote may not be worse than the shown one by more than the user's tolerance.
+    if (BigInt(String(fresh.expected_amount_out)) * 10000n < BigInt(String(t0.expected_amount_out)) * BigInt(10000 - Number(t0.tolBps || 50))) {
+      throw new Error(gwTx('swap_thor_requote', null, 'THORChain price moved — refresh the route.'));
+    }
+    if (!(Number(fresh.expiry) * 1000 > Date.now() + 60_000)) throw new Error(gwTx('swap_thor_requote', null, 'THORChain quote expired — refresh the route.'));
+    const from = String(fromSym).toUpperCase();
+    const isTrx = from === 'TRX';
+    const feeCtx = await gwTronFeeContext(user, tw);
+    const needTrx = gwTronFeeTrx(feeCtx, { energy: isTrx ? 0 : GW_TRON_ENERGY.trc20, txs: 1, memos: 1 });
+    gwTronAssertFee({ needTrx, trxBal: await gwTronTrxBalance(user, tw), fromSym: from, amtHuman: amtNum });
+    const vault = String(fresh.inbound_address);
+    const token = isTrx ? null : GW_TRON_TOKENS[from];
+    const units = gwThorUnits(t0.amount1e8, isTrx ? 6 : (GW_TRON_DECIMALS[from] ?? 6));
+    if (!(units > 0n)) throw new Error('Amount is too small');
+    let tx;
+    if (isTrx) {
+      tx = await tw.transactionBuilder.sendTrx(vault, Number(units), user);
+    } else {
+      if (!token) throw new Error(from + ' is not supported on THORChain from Tron');
+      const built = await tw.transactionBuilder.triggerSmartContract(token, 'transfer(address,uint256)',
+        { feeLimit: 100_000_000 }, [{ type: 'address', value: vault }, { type: 'uint256', value: units.toString() }], user);
+      tx = built?.transaction;
+    }
+    tx = await tw.transactionBuilder.addUpdateData(tx, String(fresh.memo), 'utf8');
+    gwThorAssertTronTx(tw, tx, { vault, memo: String(fresh.memo), isTrx, units, token });
+    gwToast(gwTx('swap_thor_confirm', null, 'Confirm in wallet · THORChain · one signature'), 'info');
+    try { gwMarkSwapWalletRequestDispatched({ method: 'tron_signTransaction', action: 'swap' }); } catch (_) {}
+    const signed = await tw.trx.sign(tx);
+    const result = await tw.trx.sendRawTransaction(signed);
+    const hash = String(result?.txid || result?.transaction?.txID || signed?.txID || '');
+    const execQuote = { ...quote, _thor: { ...t0, ...fresh, fromAsset: t0.fromAsset, toAsset: t0.toAsset, dest, tolBps: t0.tolBps } };
+    try {
+      window.__gwLastExecNamespace = 'tron';
+      window.__gwLastExecWasBridge = true;
+      window.__gwLastExecQuote = execQuote;
+      window.__gwLastExecConfirmed = false;
+    } catch (_) {}
+    gwToast(gwTx('swap_thor_sent', null, 'Sent to THORChain · swap in progress…'), 'info');
+    return {
+      hash, status: 'bridging', namespace: 'tron', confirmed: false, quote: execQuote,
+      bridge: 'thorchain-direct', tool: 'THORChain', fromChainId: GW_TRON_CHAIN_ID,
+      toChainId: Number(quote?._toChainId) || null, crossChain: true,
+    };
+  } finally {
+    try { restore?.(); } catch (_) {}
+  }
+}
+/** TRX the wallet burns: THORChain deposit (memo 1 TRX + bandwidth; + a USDT transfer's energy) vs a Tron
+ *  contract call (SunSwap swap / LI.FI bridge ≈ 160k energy) — measured on TronGrid 06.12. */
+function gwThorUserGasTrx(fromSym) {
+  return 0.35 + 1 + (String(fromSym || '').toUpperCase() === 'TRX' ? 0 : GW_TRON_ENERGY.trc20 * GW_TRON_ENERGY_MARGIN * 100 / 1e6);
+}
+function gwTronCallGasTrx() {
+  return GW_TRON_ENERGY.swap * GW_TRON_ENERGY_MARGIN * 100 / 1e6 + 0.35;
+}
+
+/** One line under a THORChain route: what the Tron wallet will burn (vs ≈ 18 TRX for a contract call). */
+function gwThorGasNote(fromSym) {
+  const trx = gwTronFeeFmt(gwThorUserGasTrx(fromSym));
+  return gwTx('swap_thor_gas_note', { trx }, `Tron network fee ≈ ${trx} TRX (one transfer with a memo)`);
+}
+
+/** Owner 06.12: «через торчайн в первую очередь из-за газа» — compare what the user really gets: output minus
+ *  the TRX the wallet burns, in output units. Unknown prices: THORChain unless its output is > 2 % lower. */
+async function gwThorNetBetter({ thorOut, otherOut, thorGasTrx, otherGasTrx, amt, fromSym, toSym }) {
+  if (!(otherOut > 0)) return thorOut > 0;
+  try {
+    const trxPx = Number(await gwGasTokenUsdPrice('TRX')) || 0;
+    let outPx = Number(await gwDsPriceUsd(String(toSym || '').toUpperCase())) || 0;
+    if (!(outPx > 0)) {
+      const f = String(fromSym || '').toUpperCase();
+      const inPx = f === 'TRX' ? trxPx : Number(await gwDsPriceUsd(f)) || 0;
+      const best = Math.max(thorOut, otherOut);
+      if (inPx > 0 && best > 0) outPx = (Number(amt) || 0) * inPx / best;
+    }
+    if (trxPx > 0 && outPx > 0) {
+      const inOut = (trx) => trx * trxPx / outPx;
+      return thorOut - inOut(thorGasTrx) >= otherOut - inOut(otherGasTrx);
+    }
+  } catch (_) {}
+  return thorOut >= otherOut * 0.98;
+}
+
+try {
+  window.gwAggQuoteThor = gwAggQuoteThor;
+  window.gwThorExecTron = gwThorExecTron;
+  window.gwThorAssetFor = gwThorAssetFor;
+} catch (_) {}
+
 async function gwOnChainSwapExec(fromSym, toSym, amtNum) {
   /* Keep executor metadata scoped to this attempt; a prior bridge must not
    * turn a later same-chain hash into a bridge monitor (or vice versa). */
@@ -26538,9 +26959,18 @@ async function gwOnChainSwapExec(fromSym, toSym, amtNum) {
       ? gwDsResolveBridgeDest(fromSym, toSym, fromCid0) : 0;
   } catch (_) {}
 
-  // TRON same-chain — SunSwap (skip when bridging off Tron)
+  // TRON same-chain — THORChain when the preview chose it (cheaper in TRX burned, 06.12), else SunSwap
   if (!bridgeTo && typeof gwIsTronPair === 'function' && gwIsTronPair(fromSym, toSym, (typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : null))) {
     await gwTronConnect();
+    try {
+      const c = window.__gwLastAggQuotes;
+      const tq = c?.quotes?.[0];
+      if (tq?._thor && Number(tq._fromChainId) === GW_TRON_CHAIN_ID && Number(tq._toChainId) === GW_TRON_CHAIN_ID
+        && c.from === fromSym && c.to === toSym && Number(c.amt) === Number(amtNum)
+        && Date.now() - Number(c.at || 0) < 90_000 && typeof gwThorExecTron === 'function') {
+        return await gwThorExecTron({ quote: tq, fromSym, toSym, amtNum });
+      }
+    } finally { /* no fallback to SunSwap after a THORChain attempt: one route per click */ }
     return await gwTronSwapExec({ fromSym, toSym, amtHuman: amtNum });
   }
   // Solana same-chain — Jupiter
@@ -26563,6 +26993,9 @@ async function gwOnChainSwapExec(fromSym, toSym, amtNum) {
       && Date.now() - Number(cached.at || 0) < 90_000) {
       if (fromCid === SOL_ID) {
         return await gwLifiExecSolana({ quote: q0, fromSym, toSym, amtNum });
+      }
+      if (fromCid === TRX_ID && q0?._thor && typeof gwThorExecTron === 'function') {
+        return await gwThorExecTron({ quote: q0, fromSym, toSym, amtNum });
       }
       if (fromCid === TRX_ID) {
         return await gwLifiExecTron({ quote: q0, fromSym, toSym, amtNum });
@@ -27762,6 +28195,8 @@ function gwInjectDashSwapPanel() {
           toSym: document.getElementById('gwDsTo')?.value || '', decimals: sourceToken.decimals });
         return;
       }
+      if (pct === 100 && gwDsGetMode() === 'onchain' && typeof gwDsFillNonEvmMax === 'function'
+        && gwDsFillNonEvmMax({ chainId: sourceChain, fromSym: from })) return;
       const fill = (avail) => {
         const amtEl = document.getElementById('gwDsAmt');
         const simEl = document.getElementById('gwDsSimAmt');

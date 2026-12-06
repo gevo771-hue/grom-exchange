@@ -199,9 +199,45 @@ test('a fresh source quote supplies a gas reserve instead of a flat twenty cents
  const c=harness();c.window.__gwLastAggQuotes={chainId:8453,fromSym:'USDT',toSym:'ETH',account,amtNum:'2',at:0,
   quotes:[quote({_fromChainId:8453,raw:{estimate:{gasCosts:[{amountUSD:'1',token:{chainId:8453}},{amountUSD:'5',token:{chainId:1}}]}}})]};
  const a={chainId:8453,fromSym:'USDT',toSym:'ETH',account,amtNum:'2',nativeInput:false};
- assert.equal(c.gwGasSwapReserveUsd(a),2.5);
+ assert.ok(Math.abs(c.gwGasSwapReserveUsd(a)-1.51)<1e-9,'Base: 1.5× route gas + $0.01 L1 data');
+ const base=c.window.__gwLastAggQuotes;
+ c.window.__gwLastAggQuotes={...base,chainId:1,quotes:[quote({_fromChainId:1,raw:{estimate:{gasCosts:[{amountUSD:'1',token:{chainId:1}}]}}})]};
+ assert.equal(c.gwGasSwapReserveUsd({...a,chainId:1}),2.5,'Ethereum keeps 2.5×');
+ c.window.__gwLastAggQuotes=base;
  c.window.__gwLastAggQuotes.account='0x'+'d'.repeat(40);
  assert.equal(c.gwGasSwapReserveUsd(a),.2);
+});
+
+test('BSC IDOL → BNB (04.12): a $0.01 route with $0.017 of BNB swaps directly, no $1.25 bridge from Arbitrum',async()=>{
+ const gwei=n=>'0x'+BigInt(Math.round(n*1e9)).toString(16);
+ const rpc=(bal,gp)=>async(_chain,method)=>method==='eth_gasPrice'?gwei(gp):native(bal);
+ const cache=()=>({chainId:56,fromSym:'IDOL',toSym:'BNB',account,amtNum:'189.37',at:0,
+  quotes:[quote({_fromChainId:56,_toChainId:56,gasUsd:.0062,raw:{priceRoute:{gasCostUSD:'0.0062'}}}),quote({_fromChainId:56,_toChainId:56,gasUsd:.0291,raw:{}})]});
+ const a=args({chainId:56,fromSym:'IDOL',toSym:'BNB',amtNum:'189.37'});
+ const c=harness({gwRpcTry:rpc(.0000349675,.05)});c.window.__gwLastAggQuotes=cache();
+ c.gwGasExecSameChainTokenTopUp=()=>assert.fail('unexpected same-chain top-up');
+ c.gwGasExecDonorBridgeTopUp=()=>assert.fail('unexpected bridge from another network');
+ assert.equal((await c.gwEnsureGasTopUpBeforeSwap(a)).ok,true);
+ const r=c.gwGasSwapReserveUsd({chainId:56,fromSym:'IDOL',toSym:'BNB',account,amtNum:'189.37',nativeInput:false,gasPriceWei:.05e9,px:500});
+ assert.ok(Math.abs(r-.0093)<1e-9,'1.5 × the cheapest route gas, not a flat $0.20: '+r);
+ // Still passes when the cheapest quote is the dearer one ($0.0084) and BNB is $450: 0.0126 < 0.0157.
+ c.window.__gwLastAggQuotes={...cache(),quotes:[quote({_fromChainId:56,_toChainId:56,gasUsd:.0084,raw:{}})]};
+ const r2=c.gwGasSwapReserveUsd({chainId:56,fromSym:'IDOL',toSym:'BNB',account,amtNum:'189.37',nativeInput:false,gasPriceWei:.05e9,px:450});
+ assert.ok(r2<.0000349675*450,'reserve '+r2+' fits the wallet');
+ c.window.__gwLastAggQuotes=cache();
+ // A truly empty wallet still gets funded.
+ const empty=harness({gwRpcTry:rpc(.000001,.05)});empty.window.__gwLastAggQuotes=cache();let donors=0;
+ empty.gwGasExecDonorBridgeTopUp=async()=>{donors++;return {ok:true};};
+ assert.equal((await empty.gwEnsureGasTopUpBeforeSwap(a)).ok,true);assert.equal(donors,1);
+ // The live price is a floor when a route under-reports its gas; a bogus price is ignored.
+ assert.ok(Math.abs(c.gwGasSwapReserveUsd({chainId:56,fromSym:'IDOL',toSym:'BNB',account,amtNum:'189.37',nativeInput:false,gasPriceWei:1e9,px:500})-.175)<1e-9);
+ c.window.__gwLastAggQuotes=null;
+ assert.equal(c.gwGasSwapReserveUsd({chainId:56,fromSym:'IDOL',toSym:'BNB',account,amtNum:'189.37',nativeInput:false}),.2,'no route and no gas price → old $0.20');
+ assert.ok(Math.abs(c.gwGasSwapReserveUsd({chainId:56,fromSym:'IDOL',toSym:'BNB',account,amtNum:'189.37',nativeInput:false,gasPriceWei:.05e9,px:500})-.015)<1e-9,'no route: 600k gas at the live price');
+ assert.equal(c.gwGasSwapReserveUsd({chainId:56,fromSym:'BNB',toSym:'IDOL',account,amtNum:'1',nativeInput:true,gasPriceWei:.05e9,px:500}),.2,'native MAX keeps its floor');
+ // Base / Optimism: + $0.01 for the L1 data fee the wallet adds on top.
+ c.window.__gwLastAggQuotes={chainId:8453,fromSym:'USDC',toSym:'ETH',account,amtNum:'5',at:0,quotes:[quote({_fromChainId:8453,gasUsd:.0026,raw:{estimate:{gasCosts:[{amountUSD:'0.0026',token:{chainId:8453}}]}}})]};
+ assert.ok(Math.abs(c.gwGasSwapReserveUsd({chainId:8453,fromSym:'USDC',toSym:'ETH',account,amtNum:'5',nativeInput:false,gasPriceWei:.006e9,px:1400})-.015)<1e-9);
 });
 
 function execHarness(extra={}) {

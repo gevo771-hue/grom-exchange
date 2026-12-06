@@ -44,21 +44,30 @@ export function visibleWalletSql(address = 'wallet_address', admins = adminWalle
  */
 export function seenWalletsCte() {
   const visU = visibleWalletSql('u.wallet_address');
-  const visA = visibleWalletSql('a.wallet_address');
-  return `seen AS (
+  const visA = visibleWalletSql('act.addr');
+  /* One pass over the activity log, grouped per wallet (a per-wallet subquery rescanned the whole log for
+   * every account — seconds on prod, 06.12). System rows have no wallet and are not wallets. */
+  return `act AS (
+    SELECT lower(wallet_address) AS addr,
+           MAX(created_at) AS last_any,
+           MIN(created_at) FILTER (WHERE product <> 'system') AS first_real,
+           MAX(created_at) FILTER (WHERE product <> 'system') AS last_real
+      FROM user_activity
+     WHERE COALESCE(wallet_address, '') <> ''
+     GROUP BY lower(wallet_address)
+  ),
+  seen AS (
     SELECT lower(u.wallet_address) AS addr, u.id, u.role, u.status, u.created_at AS first_seen,
-           GREATEST(u.created_at, COALESCE(u.last_seen_at, u.created_at),
-             COALESCE((SELECT MAX(x.created_at) FROM user_activity x
-                        WHERE lower(x.wallet_address) = lower(u.wallet_address)), u.created_at)) AS last_seen,
+           GREATEST(u.created_at, COALESCE(u.last_seen_at, u.created_at), COALESCE(a.last_any, u.created_at)) AS last_seen,
            TRUE AS has_account
       FROM users u
+      LEFT JOIN act a ON a.addr = lower(u.wallet_address)
      WHERE ${visU}
     UNION ALL
-    SELECT lower(a.wallet_address) AS addr, NULL AS id, NULL AS role, NULL AS status,
-           MIN(a.created_at) AS first_seen, MAX(a.created_at) AS last_seen, FALSE AS has_account
-      FROM user_activity a
-     WHERE COALESCE(a.wallet_address, '') <> '' AND a.product <> 'system' AND ${visA}
-       AND NOT EXISTS (SELECT 1 FROM users ux WHERE lower(ux.wallet_address) = lower(a.wallet_address))
-     GROUP BY lower(a.wallet_address)
+    SELECT act.addr, NULL AS id, NULL AS role, NULL AS status,
+           act.first_real AS first_seen, act.last_real AS last_seen, FALSE AS has_account
+      FROM act
+     WHERE act.first_real IS NOT NULL AND ${visA}
+       AND NOT EXISTS (SELECT 1 FROM users ux WHERE lower(ux.wallet_address) = act.addr)
   )`;
 }

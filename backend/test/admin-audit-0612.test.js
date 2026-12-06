@@ -18,8 +18,11 @@ test('the admin (service) wallet is hidden from every admin list and counter; on
   // «всего» counts account rows and activity-only wallets once each, lower-case, no system rows.
   const cte = seenWalletsCte();
   assert.match(cte, /lower\(u\.wallet_address\) AS addr/);
-  assert.match(cte, /NOT EXISTS \(SELECT 1 FROM users ux WHERE lower\(ux\.wallet_address\) = lower\(a\.wallet_address\)\)/);
-  assert.match(cte, /a\.product <> 'system'/);
+  assert.match(cte, /NOT EXISTS \(SELECT 1 FROM users ux WHERE lower\(ux\.wallet_address\) = act\.addr\)/);
+  assert.match(cte, /FILTER \(WHERE product <> 'system'\)/);
+  // One grouped pass over the log — no per-wallet rescan of user_activity (seconds on prod, 06.12).
+  assert.match(cte, /GROUP BY lower\(wallet_address\)/);
+  assert.doesNotMatch(cte, /\(SELECT MAX\(x\.created_at\) FROM user_activity x/);
   assert.equal(userRecordEvidence({ wallet_address: '0x' + 'ab'.repeat(20), has_account: false }).record_kind, 'activity_only');
 });
 
@@ -84,4 +87,15 @@ test('page: wallet list keeps one load, Gacha/Earn filters, engagement ping with
   assert.match(earn, /logEarn\(reviewed, hash\);/);
   const gacha = fs.readFileSync(new URL('../src/gacha/routes.js', import.meta.url), 'utf8');
   assert.equal((gacha.match(/logPack\(s, 'pack_paid'/g) || []).length, 2);
+});
+
+test('admin reads run without JIT; the rest of the site keeps its query path', () => {
+  const routes = fs.readFileSync(new URL('../src/admin/routes.js', import.meta.url), 'utf8');
+  assert.match(routes, /import \{ queryNoJit as query \} from '\.\.\/db\/pool\.js'/);
+  const pool = fs.readFileSync(new URL('../src/db/pool.js', import.meta.url), 'utf8');
+  assert.match(pool, /export async function queryNoJit/);
+  assert.match(pool, /SET jit = off/);
+  assert.match(pool, /RESET jit/);
+  // The shared query() is untouched.
+  assert.match(pool, /export async function query\(text, params\) \{\n  const start = Date\.now\(\);\n  try \{\n    const res = await pool\.query\(text, params\);/);
 });

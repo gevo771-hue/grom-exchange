@@ -204,6 +204,30 @@ test('a fresh source quote supplies a gas reserve instead of a flat twenty cents
  assert.equal(c.gwGasSwapReserveUsd(a),.2);
 });
 
+test('BSC IDOL → BNB (04.12): a $0.01 route with $0.017 of BNB swaps directly, no $1.25 bridge from Arbitrum',async()=>{
+ const gwei=n=>'0x'+BigInt(Math.round(n*1e9)).toString(16);
+ const rpc=(bal,gp)=>async(_chain,method)=>method==='eth_gasPrice'?gwei(gp):native(bal);
+ const cache=()=>({chainId:56,fromSym:'IDOL',toSym:'BNB',account,amtNum:'189.37',at:0,
+  quotes:[quote({_fromChainId:56,_toChainId:56,gasUsd:.0062,raw:{priceRoute:{gasCostUSD:'0.0062'}}}),quote({_fromChainId:56,_toChainId:56,gasUsd:.0291,raw:{}})]});
+ const a=args({chainId:56,fromSym:'IDOL',toSym:'BNB',amtNum:'189.37'});
+ const c=harness({gwRpcTry:rpc(.0000349675,.05)});c.window.__gwLastAggQuotes=cache();
+ c.gwGasExecSameChainTokenTopUp=()=>assert.fail('unexpected same-chain top-up');
+ c.gwGasExecDonorBridgeTopUp=()=>assert.fail('unexpected bridge from another network');
+ assert.equal((await c.gwEnsureGasTopUpBeforeSwap(a)).ok,true);
+ const r=c.gwGasSwapReserveUsd({chainId:56,fromSym:'IDOL',toSym:'BNB',account,amtNum:'189.37',nativeInput:false,gasPriceWei:.05e9,px:500});
+ assert.ok(Math.abs(r-.0155)<1e-9,'2.5 × the cheapest route gas, not a flat $0.20: '+r);
+ // A truly empty wallet still gets funded.
+ const empty=harness({gwRpcTry:rpc(.000001,.05)});empty.window.__gwLastAggQuotes=cache();let donors=0;
+ empty.gwGasExecDonorBridgeTopUp=async()=>{donors++;return {ok:true};};
+ assert.equal((await empty.gwEnsureGasTopUpBeforeSwap(a)).ok,true);assert.equal(donors,1);
+ // The live price is a floor when a route under-reports its gas; a bogus price is ignored.
+ assert.ok(Math.abs(c.gwGasSwapReserveUsd({chainId:56,fromSym:'IDOL',toSym:'BNB',account,amtNum:'189.37',nativeInput:false,gasPriceWei:1e9,px:500})-.175)<1e-9);
+ c.window.__gwLastAggQuotes=null;
+ assert.equal(c.gwGasSwapReserveUsd({chainId:56,fromSym:'IDOL',toSym:'BNB',account,amtNum:'189.37',nativeInput:false}),.2,'no route and no gas price → old $0.20');
+ assert.ok(Math.abs(c.gwGasSwapReserveUsd({chainId:56,fromSym:'IDOL',toSym:'BNB',account,amtNum:'189.37',nativeInput:false,gasPriceWei:.05e9,px:500})-.0225)<1e-9,'no route: 900k gas at the live price');
+ assert.equal(c.gwGasSwapReserveUsd({chainId:56,fromSym:'BNB',toSym:'IDOL',account,amtNum:'1',nativeInput:true,gasPriceWei:.05e9,px:500}),.2,'native MAX keeps its floor');
+});
+
 function execHarness(extra={}) {
  const c=harness({currentChainId:8453,GW_META_NATIVE:'0x'+'e'.repeat(40),
   gwDsCanonicalAmtStr:a=>String(a),gwDsTokenBalanceOnChain:async()=>10,

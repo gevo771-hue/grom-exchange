@@ -3078,14 +3078,19 @@ const GW_EXPLORER_WALLET_KEYS = [
 
 let _gwExplorerCatalogCache = null;
 
+/** Wallet deep link for a WalletConnect URI, in the WalletConnect / Reown format `<app link>/wc?uri=<encoded wc:…>`
+ *  (owner 06.12: THORWallet opened from «More wallets» but never showed the request — the old code glued the URI
+ *  straight onto the scheme, `thorwallet://wc%3A…`, which most wallets cannot parse). */
 function gwWcUriLink(tpl, uri) {
   if (!tpl) return null;
   const enc = encodeURIComponent(uri);
-  if (tpl.includes('{uri}')) return tpl.replace(/\{uri\}/g, enc);
-  if (tpl.includes('%s')) return tpl.replace('%s', enc);
-  if (/[?&]uri=$/i.test(tpl)) return tpl + enc;
-  if (tpl.includes('wc?uri=') || tpl.includes('/wc?')) return tpl + enc;
-  return tpl + (tpl.endsWith('/') ? '' : '') + enc;
+  let base = String(tpl).trim();
+  if (base.includes('{uri}')) return base.replace(/\{uri\}/g, enc);
+  if (base.includes('%s')) return base.replace('%s', enc);
+  if (/[?&]uri=$/i.test(base)) return base + enc;
+  if (!/^https?:\/\//i.test(base) && !base.includes('://')) base = base.replace(/[/:]/g, '') + '://';
+  if (!base.endsWith('/')) base += '/';
+  return base + 'wc?uri=' + enc;
 }
 
 function gwCfgFromWcListing(w) {
@@ -3120,6 +3125,7 @@ async function gwLoadExplorerWalletItems() {
     if (cfg) pushItem(key, cfg);
   }
   // Full WalletConnect Cloud explorer catalog (curated keys first).
+  const phoneUa = typeof isPhoneUA === 'function' ? isPhoneUA() : (typeof isMobileUA === 'function' && isMobileUA());
   try {
     for (let page = 1; page <= 8; page++) {
       const r = await fetch(
@@ -3131,6 +3137,11 @@ async function gwLoadExplorerWalletItems() {
       if (!list.length) break;
       for (const w of list) {
         if (!w?.id || !w?.name) continue;
+        // GROM sessions are EVM: a wallet without any eip155 chain (XRPL, Solana-only…) cannot connect here.
+        const chains = Array.isArray(w.chains) ? w.chains : [];
+        if (chains.length && !chains.some((c) => /^eip155:/.test(String(c)))) continue;
+        // On a phone the wallet is opened by its app link; without one the «Open …» button cannot do anything.
+        if (phoneUa && !(w.mobile?.native || w.mobile?.universal)) continue;
         const key = 'wcl_' + String(w.id).slice(0, 16);
         if (GW_WALLET_WC[key] || GW_EXTRA_WALLETS[key]) continue;
         const cfg = gwCfgFromWcListing(w);

@@ -20609,7 +20609,7 @@ const GW_GAS_TOPUP_MAX_NATIVE = {
 /* Tron (owner 06.12 «делай»): fees burn TRX for energy. TronGrid estimates 06.12 at 100 sun/energy:
  * SunSwap V2 swap ≈ 157k energy (≈ 15.7 TRX), TRC-20 transfer ≈ 64k (≈ 130k to an address that never held the
  * token), first unlimited approve ≈ 100k. The old «≥ 1 TRX» check let swaps fail on-chain and still burn TRX. */
-const GW_TRON_ENERGY = { swap: 160000, approve: 100000, trc20: 65000, trc20New: 131000 };
+const GW_TRON_ENERGY = { swap: 160000, approve: 100000, trc20: 65000, trc20New: 131000, bridge: 170000 };
 const GW_TRON_ENERGY_MARGIN = 1.1;
 /** Bandwidth bytes per signed tx (≈ 0.35 TRX at 1000 sun/byte once the free daily bandwidth is used up). */
 const GW_TRON_TX_BYTES = 350;
@@ -21031,7 +21031,9 @@ function gwDsFillNonEvmMax({ chainId, fromSym }) {
         const user = (typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || window.__gwTronAddr
           || (() => { try { return localStorage.getItem('grom_tron_addr') || ''; } catch (_) { return ''; } })();
         bal = Number(await gwDsAvailableAmount('TRX', { chainId: GW_TRON_CHAIN_ID })) || 0;
-        reserve = await gwTronMaxReserveTrx({ user });
+        const toCid = Number(window.__gwDsUserPickedTo?.chainId) || GW_TRON_CHAIN_ID;
+        const toSym = document.getElementById('gwDsTo')?.value || window.__gwDsUserPickedTo?.sym || '';
+        reserve = await gwTronMaxReserveTrx({ user, toCid, toSym, bal });
         note = gwTx('swap_tron_max_reserve', { need: gwTronFeeFmt(reserve) }, `MAX leaves ≈ ${gwTronFeeFmt(reserve)} TRX for Tron network fees.`);
       } else {
         bal = Number(await gwSolAvailableAmount('SOL')) || 0;
@@ -21342,10 +21344,28 @@ async function gwEnsureTronFeeForTx({ tw, user, tronTx, fromSym, amtNum, quote }
 }
 try { window.gwEnsureTronFeeForTx = gwEnsureTronFeeForTx; } catch (_) {}
 
-/** TRX to leave on MAX: a SunSwap swap and a LI.FI bridge out of Tron are both ≈ 160k-energy contract calls. */
-async function gwTronMaxReserveTrx({ user }) {
+/** TRX to leave on MAX: ≈ 1.5 TRX when THORChain takes the amount, else a SunSwap / LI.FI contract-call budget. */
+async function gwTronMaxReserveTrx({ user, toCid = 0, toSym = '', bal = 0 } = {}) {
   const ctx = await gwTronFeeContext(user, null);
-  return Math.max(GW_TRON_MIN_MAX_RESERVE_TRX, gwTronFeeTrx(ctx, { energy: GW_TRON_ENERGY.swap, txs: 1 }));
+  const tronCid = typeof GW_TRON_CHAIN_ID !== 'undefined' ? GW_TRON_CHAIN_ID : 728126428;
+  const sameChain = !Number(toCid) || Number(toCid) === tronCid;
+  // Inside Tron: SunSwap call + GROM's 0.2 % as its own TRX transfer. Out of Tron: one LI.FI contract call
+  // (bridge dry runs ≈ 161k energy).
+  const callFee = Math.max(GW_TRON_MIN_MAX_RESERVE_TRX, sameChain
+    ? gwTronFeeTrx(ctx, { energy: GW_TRON_ENERGY.swap, txs: 2 }) + Math.max(0, Number(bal) || 0) * 0.002
+    : gwTronFeeTrx(ctx, { energy: GW_TRON_ENERGY.bridge, txs: 1 }));
+  // Owner 06.12 «через торчайн в первую очередь из-за газа»: when THORChain takes this amount (one transfer with a
+  // memo), MAX keeps only that fee instead of a SunSwap / LI.FI contract-call budget (≈ 18 TRX).
+  const thorFee = Math.max(GW_TRON_MIN_MAX_RESERVE_TRX, gwTronFeeTrx(ctx, { energy: 0, txs: 1, memos: 1 }));
+  if (!(Number(bal) > thorFee) || !Number(toCid) || !toSym || typeof gwAggQuoteThor !== 'function') return callFee;
+  try {
+    const amt = Math.floor((Number(bal) - thorFee) * 1e6) / 1e6;
+    const slip = String(typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005);
+    const q = await gwAggQuoteThor({ fromCid: GW_TRON_CHAIN_ID, toCid: Number(toCid), fromSym: 'TRX',
+      toSym: String(toSym).toUpperCase(), amtNum: String(amt), slippage: slip });
+    if (q?._thor?.memo && q._thor.inbound_address) return thorFee;
+  } catch (_) {}
+  return callFee;
 }
 
 try { window.gwEnsureTronGasTopUp = gwEnsureTronGasTopUp; } catch (_) {}

@@ -20504,8 +20504,17 @@ function gwUsesGasBalance(chainId, token) {
     && native.address.toLowerCase() === token.address.toLowerCase());
 }
 
-/** Min native USD on the swap source chain before an ERC-20 / bridge tx. */
+/** Min native USD on the swap source chain before an ERC-20 / bridge tx when the real cost is unknown. */
 const GW_GAS_MIN_USD = 0.20;
+/* Owner 04.12: IDOL → BNB on BSC asked to bridge $1.25 of ETH from Arbitrum for gas although the route
+ * cost ≈ $0.01 and the wallet held ≈ $0.017 of BNB — the flat $0.20 floor is 20–30× the real fee on BSC,
+ * Arbitrum or Base. Token-input swaps now reserve from the route's own gas estimate and the live gas price. */
+/** Gas units behind the live floor: an ERC-20 approve plus a typical aggregator swap. */
+const GW_GAS_FLOOR_UNITS = 350000;
+/** Without a fresh route estimate: a generous allowance for approve + a complex route. */
+const GW_GAS_FALLBACK_UNITS = 900000;
+/** Smallest token-input reserve where gas costs fractions of a cent. */
+const GW_GAS_TOKEN_MIN_USD = 0.005;
 /** Target native top-up size when source gas is empty (~covers several txs). */
 const GW_GAS_TOPUP_USD = 1.25;
 /** Ceiling for funding input plus quoted fees; the wallet shows the final network fee. */
@@ -20957,11 +20966,25 @@ async function gwDsFillNativeMax({ chainId, fromSym, toSym, decimals = 18 }) {
   }
 }
 
-function gwGasSwapReserveUsd({ chainId, fromSym, toSym, amtNum, account, nativeInput }) {
+/** Live gas price in wei for a gas floor; 0 when the RPC answer is missing or implausible (> 1000 gwei). */
+async function gwGasLivePriceWei(chainId) {
+  let timer;
+  try {
+    const raw = await Promise.race([gwRpcTry(Number(chainId), 'eth_gasPrice', []),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('gas price timeout')), 4000); })]);
+    if (!/^0x[0-9a-f]+$/i.test(String(raw))) return 0;
+    const wei = Number(BigInt(raw));
+    return wei > 0 && wei <= 1000e9 ? wei : 0;
+  } catch (_) { return 0; } finally { clearTimeout(timer); }
+}
+
+function gwGasSwapReserveUsd({ chainId, fromSym, toSym, amtNum, account, nativeInput, gasPriceWei = 0, px = 0 }) {
+  const live = (units) => (gasPriceWei > 0 && px > 0 ? gasPriceWei * units / 1e18 * px : 0);
+  const fallback = () => (nativeInput ? GW_GAS_MIN_USD : (live(GW_GAS_FALLBACK_UNITS) || GW_GAS_MIN_USD));
   const cache = window.__gwLastAggQuotes;
   if (!cache || Number(cache.chainId) !== Number(chainId) || cache.fromSym !== fromSym || cache.toSym !== toSym
       || String(cache.account || '').toLowerCase() !== String(account || '').toLowerCase()
-      || Number(cache.amtNum) !== Number(amtNum) || Date.now() - cache.at > 20000) return GW_GAS_MIN_USD;
+      || Number(cache.amtNum) !== Number(amtNum) || Date.now() - cache.at > 20000) return fallback();
   const costs = (cache.quotes || []).filter(gwAggCanExec).filter(q => !q._fromChainId || Number(q._fromChainId) === Number(chainId)).map(q => {
     const estimate = q.raw?.route?.estimate || q.raw?.estimate;
     const items = estimate?.gasCosts;
@@ -20971,8 +20994,11 @@ function gwGasSwapReserveUsd({ chainId, fromSym, toSym, amtNum, account, nativeI
     }
     return Number(q.raw?.priceRoute?.gasCostUSD ?? q.raw?.data?.routeSummary?.gasUsd ?? q.gasUsd);
   }).filter(n => Number.isFinite(n) && n > 0);
-  // ERC-20 reserve also covers a possible approval; keep the native swap value separate.
-  return Math.max(GW_GAS_MIN_USD, costs.length ? Math.min(...costs) * (nativeInput ? 1.5 : 2.5) : 0);
+  // Native MAX keeps its $0.20 floor: unused gas simply stays in the wallet.
+  if (nativeInput) return Math.max(GW_GAS_MIN_USD, costs.length ? Math.min(...costs) * 1.5 : 0);
+  if (!costs.length) return fallback();
+  // ERC-20 input: 2.5× the route's own gas also covers a possible approval; the live price is a sanity floor.
+  return Math.max(GW_GAS_TOKEN_MIN_USD, live(GW_GAS_FLOOR_UNITS), Math.min(...costs) * 2.5);
 }
 
 /** Check source gas before asking the wallet; do not retry after a wallet action. */
@@ -20991,7 +21017,8 @@ async function gwEnsureGasTopUpBeforeSwap({ chainId, fromSym, toSym, amtNum, acc
   if (swapNative > bal) throw Object.assign(new Error(gwGasUiRu()
     ? ('Не хватает ' + gasSym + ' для суммы обмена в сети ' + gwChainLabel(dest) + '. Выберите токен и сеть, где есть баланс.')
     : ('Not enough ' + gasSym + ' for the swap amount on ' + gwChainLabel(dest) + '. Choose a funded token and network.')), { code: 'GAS_SWAP_BALANCE' });
-  const reserveUsd = gwGasSwapReserveUsd({ chainId: dest, fromSym, toSym, amtNum, account, nativeInput });
+  const gasPriceWei = nativeInput ? 0 : await gwGasLivePriceWei(dest);
+  const reserveUsd = gwGasSwapReserveUsd({ chainId: dest, fromSym, toSym, amtNum, account, nativeInput, gasPriceWei, px });
   const requiredNative = swapNative + reserveUsd / px;
   if (bal >= requiredNative) return { ok: true, bal };
   // Native MAX pays value and gas from the same balance. Do not bridge more

@@ -20512,9 +20512,16 @@ const GW_GAS_MIN_USD = 0.20;
 /** Gas units behind the live floor: an ERC-20 approve plus a typical aggregator swap. */
 const GW_GAS_FLOOR_UNITS = 350000;
 /** Without a fresh route estimate: a generous allowance for approve + a complex route. */
-const GW_GAS_FALLBACK_UNITS = 900000;
+const GW_GAS_FALLBACK_UNITS = 600000;
 /** Smallest token-input reserve where gas costs fractions of a cent. */
 const GW_GAS_TOKEN_MIN_USD = 0.005;
+/** OP-stack chains add an L1 data fee the route estimate may leave out (wallet charges it on top). */
+const GW_GAS_L1_DATA_USD = { 10: 0.01, 8453: 0.01 };
+/** Route gas multiplier for token input (covers a possible approval + gas price drift). Ethereum keeps 2.5×:
+ *  a failed attempt there costs real money; elsewhere a miss costs under a cent and 2.5× pushed users into
+ *  needless $1.25 refuels (BSC route gas jumps $0.006–0.008 between aggregators). */
+const GW_GAS_TOKEN_MULT = { 1: 2.5 };
+const GW_GAS_TOKEN_MULT_DEFAULT = 1.5;
 /** Target native top-up size when source gas is empty (~covers several txs). */
 const GW_GAS_TOPUP_USD = 1.25;
 /** Ceiling for funding input plus quoted fees; the wallet shows the final network fee. */
@@ -20997,8 +21004,10 @@ function gwGasSwapReserveUsd({ chainId, fromSym, toSym, amtNum, account, nativeI
   // Native MAX keeps its $0.20 floor: unused gas simply stays in the wallet.
   if (nativeInput) return Math.max(GW_GAS_MIN_USD, costs.length ? Math.min(...costs) * 1.5 : 0);
   if (!costs.length) return fallback();
-  // ERC-20 input: 2.5× the route's own gas also covers a possible approval; the live price is a sanity floor.
-  return Math.max(GW_GAS_TOKEN_MIN_USD, live(GW_GAS_FLOOR_UNITS), Math.min(...costs) * 2.5);
+  // ERC-20 input: a multiple of the route's own gas also covers a possible approval; the live price is a sanity floor.
+  const mult = GW_GAS_TOKEN_MULT[Number(chainId)] || GW_GAS_TOKEN_MULT_DEFAULT;
+  return Math.max(GW_GAS_TOKEN_MIN_USD, live(GW_GAS_FLOOR_UNITS), Math.min(...costs) * mult)
+    + (GW_GAS_L1_DATA_USD[Number(chainId)] || 0);
 }
 
 /** Check source gas before asking the wallet; do not retry after a wallet action. */

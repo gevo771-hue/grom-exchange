@@ -10,7 +10,7 @@ import { logSitePageview, markOwnVisitor, normalizeVisitorId } from './views.js'
 import { netHash, visitorIpForStats } from './net-hash.js';
 import { listWalletTokens } from './wallet-tokens.js';
 
-const PRODUCTS = ['swap', 'spot', 'futures', 'predict', 'xstocks', 'wallet', 'auth', 'markets', 'system', 'other'];
+const PRODUCTS = ['swap', 'spot', 'futures', 'predict', 'xstocks', 'gacha', 'earn', 'wallet', 'auth', 'markets', 'system', 'other'];
 
 const logSchema = z.object({
   product: z.enum(PRODUCTS),
@@ -108,7 +108,7 @@ export default function createActivityRouter({ requireAuth }) {
       const authed = tryUserFromAuth(req);
       const wallet = (authed?.addr || body.wallet || '').toLowerCase() || null;
       if (!authed?.sub) {
-        const okGuest = (body.product === 'swap' || body.product === 'spot' || body.product === 'futures' || body.product === 'xstocks')
+        const okGuest = (body.product === 'swap' || body.product === 'spot' || body.product === 'futures' || body.product === 'xstocks' || body.product === 'earn')
           && !!body.tx_hash
           && !!wallet
           && /^0x[a-f0-9]{40}$/i.test(wallet);

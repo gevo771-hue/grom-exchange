@@ -16,6 +16,7 @@ import { gachaBase, gachaEnabled, gachaFetch, gachaPins, upstreamError } from '.
 import { checkBuybackTx, checkPurchaseTx, decodeLookupTable, isSolAddress, parseTransaction } from './soltx.js';
 import { checkEvmBuyback, checkEvmPurchase, checkEvmSignature, isEvmAddress, usdToUnits } from './evm.js';
 import { findPack, insertPack, listPacks, markOpened, markPaid, markSold, packSession, rememberPack } from './store.js';
+import { logUserActivity } from '../activity/log.js';
 
 const lc = (a) => String(a || '').toLowerCase();
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
@@ -322,6 +323,22 @@ const stepLimiter = rateLimit({ windowMs: 60_000, max: 90, standardHeaders: true
 const memoSchema = z.string().trim().min(6).max(80).regex(/^[A-Za-z0-9_-]+$/);
 const b64Schema = z.string().trim().min(100).max(4000).regex(/^[A-Za-z0-9+/=]+$/);
 
+/* Admin «Продукты» / «Лента» (owner 06.12: «нет Gacha»): paid packs, opened cards and buybacks in the activity log.
+ * Never throws; the tx hash (when known) dedupes repeats. */
+function logPack(s, action, { memo, txHash = null, usd = null, extra = {} } = {}) {
+  if (!s?.wallet) return;
+  logUserActivity({
+    wallet: s.wallet,
+    product: 'gacha',
+    action,
+    detail: { memo, pack: s.packType || null, chain: s.chain || null, chainId: s.chainId || null, usd: usd ?? undefined, ...extra },
+    txHash,
+    amount: usd,
+    asset: 'USD',
+    status: 'done',
+  }).catch(() => {});
+}
+
 async function packFor(memo) {
   const s = packSession(memo);
   if (s) return s;
@@ -458,6 +475,7 @@ export function createGachaRouter() {
     if (up.status === 409) return res.json({ ok: true, alreadyUsed: true });
     if (!up.ok) return res.status(up.status === 400 ? 400 : 502).json(upstreamError(up));
     await markPaid(body.memo, up.body?.txHash || null);
+    if (!up.body?.alreadyPaid) logPack(s, 'pack_paid', { memo: body.memo, txHash: up.body?.txHash || null, usd: s.price });
     res.json({ ok: true, txHash: up.body?.txHash || null, alreadyPaid: !!up.body?.alreadyPaid });
   }));
 
@@ -475,6 +493,7 @@ export function createGachaRouter() {
     await smallCardImages([card], 512, 1500);
     if (card.tokenId) {
       await markOpened(body.memo, card);
+      if (!s.openedAt) logPack(s, 'pack_opened', { memo: body.memo, usd: card.value ?? null, extra: { rarity: card.rarity || null, card: card.name || null } });
       rememberPack(body.memo, { ...s, tokenId: card.tokenId, openedAt: Date.now() });
     }
     res.json({ card, minting: code === 'MINTING' && !card.tokenId, retryAfterMs: Number(up.body?.retryAfterMs) || 800 });
@@ -500,7 +519,10 @@ export function createGachaRouter() {
     const s = await packFor(body.memo);
     if (!s) return res.status(404).json({ error: 'unknown_card' });
     const up = await gachaFetch('/api/evm/buyback/settle', { method: 'POST', timeoutMs: 30_000, body: { txHash: body.txHash } });
-    if (up.ok) await markSold(body.memo, body.txHash);
+    if (up.ok) {
+      await markSold(body.memo, body.txHash);
+      logPack(s, 'buyback', { memo: body.memo, txHash: body.txHash });
+    }
     res.status(up.ok ? 200 : 202).json({ ok: up.ok, pending: !up.ok });
   }));
 
@@ -538,6 +560,7 @@ export function createGachaRouter() {
     const up = await gachaFetch('/api/submitTransaction', { method: 'POST', timeoutMs: 60_000, body: { signedTransaction: body.signedTransaction } });
     if (!up.ok || !up.body?.success) return res.status(up.status === 400 ? 400 : 502).json({ ...upstreamError(up), code: up.body?.code || null });
     await markPaid(body.memo, up.body.signature || null);
+    logPack(s, 'pack_paid', { memo: body.memo, txHash: up.body.signature || null, usd: s.price });
     res.json({ ok: true, signature: up.body.signature || null, confirmation: up.body.confirmationStatus || null });
   }));
 
@@ -552,6 +575,7 @@ export function createGachaRouter() {
     const card = cardFromOpen(up.body, cat.byCode[s.packType], 'solana');
     await smallCardImages([card], 512, 1500);
     await markOpened(body.memo, card);
+    if (!s.openedAt) logPack(s, 'pack_opened', { memo: body.memo, usd: card.value ?? null, extra: { rarity: card.rarity || null, card: card.name || null } });
     rememberPack(body.memo, { ...s, nftAddress: card.nftAddress, openedAt: Date.now() });
     res.json({ card });
   }));
@@ -586,6 +610,7 @@ export function createGachaRouter() {
     const up = await gachaFetch('/api/submitTransaction', { method: 'POST', timeoutMs: 60_000, body: { signedTransaction: body.signedTransaction } });
     if (!up.ok || !up.body?.success) return res.status(up.status === 400 ? 400 : 502).json({ ...upstreamError(up), code: up.body?.code || null });
     await markSold(body.memo, up.body.signature || null);
+    logPack(s, 'buyback', { memo: body.memo, txHash: up.body.signature || null, usd: Number(s.buyback?.refundUnits) / 1e6 || null });
     res.json({ ok: true, signature: up.body.signature || null });
   }));
 

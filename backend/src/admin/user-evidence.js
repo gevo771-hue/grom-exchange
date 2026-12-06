@@ -4,19 +4,30 @@ export function userRecordEvidence(row) {
   if (address === 'market-maker') return { record_kind: 'service', record_label: 'Служебная запись' };
   // Historical activity is evidence in the log, not an identity or live-session proof.
   if (row.siwe_recorded_at) return { record_kind: 'siwe_recorded', record_label: 'Есть запись SIWE-входа' };
+  /* Wallet seen only in the activity log (guest swap, or its account row predates the log) — owner 06.12. */
+  if (row.has_account === false) return { record_kind: 'activity_only', record_label: 'Без входа · есть действия' };
   if (/^0x0{36}[a-f0-9]{4}$/.test(address) || /^0x([a-f0-9])\1{39}$/.test(address)) {
     return { record_kind: 'placeholder', record_label: 'Шаблонный адрес · SIWE не записан' };
   }
   return { record_kind: 'unverified', record_label: 'SIWE-вход не записан' };
 }
 
+import config from '../config/index.js';
+
+/** Admin wallets (ADMIN_WALLETS) — the owner's service wallet is not a user (owner 06.12: «служебные скрыты»). */
+export function adminWalletList(wallets = config.admin?.wallets || []) {
+  return [...new Set((wallets || []).map((w) => String(w || '').trim().toLowerCase()).filter((w) => /^0x[0-9a-f]{40}$/.test(w)))];
+}
+
 /** Admin presentation filter only; retained audit records and account access are unchanged.
  * SQL expressions are internal constants, never request input. A recorded signed login
  * protects an unusual but usable address from being hidden by its appearance alone.
  */
-export function visibleWalletSql(address = 'wallet_address') {
+export function visibleWalletSql(address = 'wallet_address', admins = adminWalletList()) {
   const normalized = `lower(COALESCE(${address}, ''))`;
-  return `(${normalized} <> 'market-maker' AND (
+  /* Only validated 0x addresses are inlined (from config, never from a request). */
+  const notAdmin = admins.length ? ` AND ${normalized} NOT IN (${admins.map((a) => `'${a}'`).join(', ')})` : '';
+  return `(${normalized} <> 'market-maker'${notAdmin} AND (
     NOT (${normalized} ~ '^0x0{36}[a-f0-9]{4}$'
       OR (${normalized} ~ '^0x[a-f0-9]{40}$' AND substring(${normalized} from 3) = repeat(substring(${normalized} from 3 for 1), 40)))
     OR EXISTS (SELECT 1 FROM user_activity wallet_evidence
@@ -24,4 +35,30 @@ export function visibleWalletSql(address = 'wallet_address') {
         AND wallet_evidence.product = 'auth' AND wallet_evidence.action IN ('register','login')
         AND wallet_evidence.status = 'done' AND wallet_evidence.detail->>'method' IN ('siwe','device_siwe'))
   ))`;
+}
+
+/**
+ * Every wallet the admin should count, once (lower-case address): account rows plus wallets known only from
+ * the activity log. first_seen / last_seen let «new», «total» and the wallet list agree (owner 06.12: «активных
+ * больше, чем всех»). Defines the CTE `seen`; system rows (no wallet) are not wallets.
+ */
+export function seenWalletsCte() {
+  const visU = visibleWalletSql('u.wallet_address');
+  const visA = visibleWalletSql('a.wallet_address');
+  return `seen AS (
+    SELECT lower(u.wallet_address) AS addr, u.id, u.role, u.status, u.created_at AS first_seen,
+           GREATEST(u.created_at, COALESCE(u.last_seen_at, u.created_at),
+             COALESCE((SELECT MAX(x.created_at) FROM user_activity x
+                        WHERE lower(x.wallet_address) = lower(u.wallet_address)), u.created_at)) AS last_seen,
+           TRUE AS has_account
+      FROM users u
+     WHERE ${visU}
+    UNION ALL
+    SELECT lower(a.wallet_address) AS addr, NULL AS id, NULL AS role, NULL AS status,
+           MIN(a.created_at) AS first_seen, MAX(a.created_at) AS last_seen, FALSE AS has_account
+      FROM user_activity a
+     WHERE COALESCE(a.wallet_address, '') <> '' AND a.product <> 'system' AND ${visA}
+       AND NOT EXISTS (SELECT 1 FROM users ux WHERE lower(ux.wallet_address) = lower(a.wallet_address))
+     GROUP BY lower(a.wallet_address)
+  )`;
 }

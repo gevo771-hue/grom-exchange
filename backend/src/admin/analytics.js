@@ -8,7 +8,7 @@
  * browser session), users (new wallets), user_activity (swaps and their errors). Every query fails
  * soft: a missing column or table only empties its own block.
  */
-import { visibleWalletSql } from './user-evidence.js';
+import { visibleWalletSql, seenWalletsCte } from './user-evidence.js';
 
 const TZ_RE = /^[A-Za-z]+(?:\/[A-Za-z0-9_+\-]+){0,2}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -24,6 +24,7 @@ const PENDING_STATUSES = ['bridging', 'submitted', 'pending'];
 const ERROR_STATUSES = ['error', 'failed', 'fail'];
 const DIAG_ACTIONS = ['probe', 'probe-canary', 'swap_simbolico_poc'];
 const FUNNEL_PAGES = ['evt:wallet', 'evt:quote', 'evt:swap'];
+const GROM_FEE_RATE = 0.002;
 
 const CHAIN_NAMES = {
   1: 'Ethereum', 10: 'Optimism', 56: 'BNB Chain', 137: 'Polygon', 143: 'Monad', 196: 'X Layer', 324: 'zkSync',
@@ -57,7 +58,8 @@ const SOURCE_RULES = [
   [/(^|\.)(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com)$/, 'AI-ассистенты'],
   [/(^|\.)google\.[a-z.]+$/, 'Google'],
   [/(^|\.)bing\.com$/, 'Bing'],
-  [/(^|\.)yandex\.[a-z.]+$|(^|\.)ya\.ru$/, 'Яндекс'],
+  /* Search only: yandex.exchange and other look-alike domains are not Yandex (owner 06.12). */
+  [/(^|\.)yandex\.(ru|com|by|kz|ua|uz|az|am|ge|md|tj|tm|kg|ee|lv|lt|fr|eu|net|com\.tr|com\.am|com\.ge|co\.il)$|(^|\.)ya\.ru$/, 'Яндекс'],
   [/(^|\.)duckduckgo\.com$/, 'DuckDuckGo'],
   [/(^|\.)(brave\.com|search\.brave\.com)$/, 'Brave Search'],
   [/^t\.co$|(^|\.)(x\.com|twitter\.com)$/, 'X (Twitter)'],
@@ -97,7 +99,13 @@ export function refHostOf(ref, selfHost = 'grom.exchange') {
 /** «Google», «X (Twitter)», «Telegram», … from utm_source first, then the referrer host. */
 export function classifySource(refHost, utmSource) {
   const utm = String(utmSource || '').trim().toLowerCase();
-  if (utm) return UTM_LABELS[utm] || utm.slice(0, 40);
+  if (utm) {
+    if (UTM_LABELS[utm]) return UTM_LABELS[utm];
+    /* utm_source=chatgpt.com (ChatGPT adds it to links) → same group as the referrer would be. */
+    const uh = utm.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(uh)) for (const [re, label] of SOURCE_RULES) if (re.test(uh)) return label;
+    return utm.slice(0, 40);
+  }
   const host = String(refHost || '').trim().toLowerCase();
   if (!host) return DIRECT_LABEL;
   for (const [re, label] of SOURCE_RULES) if (re.test(host)) return label;
@@ -232,15 +240,37 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
   const W = (col = 'created_at') => `${col} >= COALESCE($1::timestamptz, '-infinity'::timestamptz) AND ${col} < COALESCE($2::timestamptz, 'infinity'::timestamptz)`;
   const P = [lo, hi];
   const visA = visibleWalletSql('user_activity.wallet_address');
-  const visU = visibleWalletSql('users.wallet_address');
   const okSql = `(COALESCE(status, '') NOT IN ('${ERROR_STATUSES.join("','")}'))`;
   const errSql = `(status IN ('${ERROR_STATUSES.join("','")}'))`;
   const notDiag = `action NOT IN ('${DIAG_ACTIONS.join("','")}')`;
+  /* Owner 06.12: a cancel in the wallet is the user's choice, and «no wallet answer in 20 s» is an unknown
+   * result (the swap may land later) — neither is a site error. An unknown followed by a successful swap of the
+   * same wallet within 30 min is that swap and is not counted at all. */
+  const cancelSql = `(${errSql} AND (action = 'tx_rejected' OR detail->>'cause' = 'user_rejected'))`;
+  const unknownBase = `(${errSql} AND (action = 'wallet_no_confirm' OR detail->>'cause' IN ('wallet_no_confirm', 'wallet_request_timeout')))`;
+  const settledLater = `EXISTS (SELECT 1 FROM user_activity later
+      WHERE later.product = user_activity.product AND lower(later.wallet_address) = lower(user_activity.wallet_address)
+        AND later.created_at >= user_activity.created_at AND later.created_at < user_activity.created_at + INTERVAL '30 minutes'
+        AND COALESCE(later.status, '') NOT IN ('${ERROR_STATUSES.join("','")}') AND later.action NOT IN ('${DIAG_ACTIONS.join("','")}'))`;
+  const unknownSql = `(${unknownBase} AND NOT ${settledLater})`;
+  const realErrSql = `(${errSql} AND NOT ${cancelSql} AND NOT ${unknownBase})`;
   const usdSql = `(CASE WHEN detail->>'usd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'usd')::numeric END)`;
   const dayExpr = (col = 'created_at') => `to_char((${col} AT TIME ZONE $3)::date, 'YYYY-MM-DD')`;
   /* Owner's browsers and the network label (migration 040, owner 01.12). */
   const feat = await trafficFeatures(query);
   const own = notOwnSql(feat.own);
+  /* Owner 06.12: «похоже на ботов» — one page, no click or other action, no sign-in, no referrer; plus crawlers
+   * by user agent. Since 06.12 the page also reports the first real interaction (evt:engaged). */
+  const visCte = `vis AS (
+    SELECT visitor_key,
+           (BOOL_OR(is_entry AND COALESCE(device, '') = 'bot')
+            OR (COUNT(*) FILTER (WHERE page NOT LIKE 'evt:%') <= 1
+                AND COUNT(*) FILTER (WHERE page LIKE 'evt:%') = 0
+                AND NOT BOOL_OR(user_id IS NOT NULL OR wallet_address IS NOT NULL)
+                AND NOT BOOL_OR(is_entry AND (ref_host IS NOT NULL OR utm_source IS NOT NULL)))) AS bot
+      FROM site_pageviews WHERE ${W()}${own}
+     GROUP BY visitor_key)`;
+  const human = (t = 'site_pageviews') => ` AND NOT EXISTS (SELECT 1 FROM vis WHERE vis.visitor_key = ${t}.visitor_key AND vis.bot)`;
   const netCols = feat.net
     ? `, COUNT(DISTINCT net_hash)::int AS networks, (COUNT(DISTINCT visitor_key) FILTER (WHERE net_hash IS NOT NULL))::int AS with_net`
     : '';
@@ -251,30 +281,43 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
     funnelR, funnelSinceR,
     sourcesR, countriesR, devicesR, landingR, sectionsR, entriesR, entriesSinceR,
     statusR, swapWalletsR, pairsR, chainsR, errorsR,
-    firstR, netSinceR, ownR,
+    firstR, netSinceR, ownR, botCountriesR, feeR,
   ] = await Promise.all([
-    soft(query(`SELECT COUNT(DISTINCT visitor_key)::int AS visitors, COUNT(*)::int AS pageviews
-                  FROM site_pageviews WHERE ${W()} AND page NOT LIKE 'evt:%'${own}`, P), EMPTY),
-    soft(query(`SELECT COUNT(*) FILTER (WHERE ${W()})::int AS new_wallets,
-                       COUNT(*) FILTER (WHERE created_at >= COALESCE($3::timestamptz, '-infinity'::timestamptz))::int AS total
-                  FROM users WHERE ${visU}`, [lo, hi, ep]), EMPTY),
-    soft(query(`SELECT COUNT(DISTINCT wallet_address)::int AS active
-                  FROM user_activity WHERE ${W()} AND ${visA} AND ${notDiag}`, P), EMPTY),
+    soft(query(`WITH ${visCte}
+                SELECT COUNT(DISTINCT site_pageviews.visitor_key) FILTER (WHERE NOT vis.bot)::int AS visitors,
+                       COUNT(*) FILTER (WHERE NOT vis.bot)::int AS pageviews,
+                       COUNT(DISTINCT site_pageviews.visitor_key) FILTER (WHERE vis.bot)::int AS bots
+                  FROM site_pageviews JOIN vis ON vis.visitor_key = site_pageviews.visitor_key
+                 WHERE ${W('site_pageviews.created_at')} AND page NOT LIKE 'evt:%'${own}`, P), EMPTY),
+    /* New = first seen in the period; total = every wallet seen since the admin start (account rows and
+     * activity-only wallets, once each) — so «активные» can never exceed «всего» (owner 06.12). */
+    soft(query(`WITH ${seenWalletsCte()}
+                SELECT COUNT(*) FILTER (WHERE ${W('first_seen')})::int AS new_wallets,
+                       COUNT(*) FILTER (WHERE last_seen >= COALESCE($3::timestamptz, '-infinity'::timestamptz))::int AS total
+                  FROM seen`, [lo, hi, ep]), EMPTY),
+    soft(query(`SELECT COUNT(DISTINCT lower(wallet_address))::int AS active
+                  FROM user_activity WHERE ${W()} AND ${visA} AND ${notDiag}
+                   AND COALESCE(wallet_address, '') <> '' AND product <> 'system'`, P), EMPTY),
     soft(query(`SELECT product,
                        COUNT(*) FILTER (WHERE ${okSql})::int AS ok,
-                       COUNT(*) FILTER (WHERE ${errSql})::int AS errors
-                  FROM user_activity WHERE ${W()} AND ${visA} AND ${notDiag} AND product <> 'auth'
+                       COUNT(*) FILTER (WHERE ${realErrSql})::int AS errors,
+                       COUNT(*) FILTER (WHERE ${cancelSql})::int AS cancelled,
+                       COUNT(*) FILTER (WHERE ${unknownSql})::int AS unknown,
+                       COALESCE(SUM(${usdSql}) FILTER (WHERE ${okSql}), 0)::float AS usd
+                  FROM user_activity WHERE ${W()} AND ${visA} AND ${notDiag} AND product NOT IN ('auth', 'system')
                  GROUP BY product`, P), EMPTY),
     soft(query(`SELECT COALESCE(SUM(${usdSql}), 0)::float AS usd, COUNT(${usdSql})::int AS with_usd
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okSql} AND ${notDiag}`, P), EMPTY),
 
-    soft(query(`SELECT ${dayExpr()} AS day, COUNT(DISTINCT visitor_key)::int AS visitors, COUNT(*)::int AS pageviews
-                  FROM site_pageviews WHERE ${W()} AND page NOT LIKE 'evt:%'${own} GROUP BY 1`, [lo, hi, zone]), EMPTY),
-    soft(query(`SELECT ${dayExpr()} AS day, COUNT(*)::int AS new_wallets
-                  FROM users WHERE ${W()} AND ${visU} GROUP BY 1`, [lo, hi, zone]), EMPTY),
+    soft(query(`WITH ${visCte}
+                SELECT ${dayExpr()} AS day, COUNT(DISTINCT visitor_key)::int AS visitors, COUNT(*)::int AS pageviews
+                  FROM site_pageviews WHERE ${W()} AND page NOT LIKE 'evt:%'${own}${human()} GROUP BY 1`, [lo, hi, zone]), EMPTY),
+    soft(query(`WITH ${seenWalletsCte()}
+                SELECT ${dayExpr('first_seen')} AS day, COUNT(*)::int AS new_wallets
+                  FROM seen WHERE ${W('first_seen')} GROUP BY 1`, [lo, hi, zone]), EMPTY),
     soft(query(`SELECT ${dayExpr()} AS day,
                        COUNT(*) FILTER (WHERE ${okSql})::int AS swaps,
-                       COUNT(*) FILTER (WHERE ${errSql})::int AS errors,
+                       COUNT(*) FILTER (WHERE ${realErrSql})::int AS errors,
                        COALESCE(SUM(${usdSql}) FILTER (WHERE ${okSql}), 0)::float AS usd
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} GROUP BY 1`, [lo, hi, zone]), EMPTY),
 
@@ -282,26 +325,34 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                   FROM site_pageviews WHERE ${W()} AND page = ANY($3::text[])${own} GROUP BY page`, [lo, hi, FUNNEL_PAGES]), EMPTY),
     soft(query(`SELECT MIN(created_at) AS since FROM site_pageviews WHERE page LIKE 'evt:%'`), EMPTY),
 
-    soft(query(`SELECT ref_host, utm_source, COUNT(DISTINCT visitor_key)::int AS visitors
-                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}
+    soft(query(`WITH ${visCte}
+                SELECT ref_host, utm_source, COUNT(DISTINCT visitor_key)::int AS visitors
+                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}${human()}
                  GROUP BY 1, 2`, P), EMPTY),
-    soft(query(`SELECT country, COUNT(DISTINCT visitor_key)::int AS visitors${netCols}
-                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}
+    soft(query(`WITH ${visCte}
+                SELECT country, COUNT(DISTINCT visitor_key)::int AS visitors${netCols}
+                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}${human()}
                  GROUP BY 1 ORDER BY 2 DESC LIMIT 15`, P), EMPTY),
-    soft(query(`SELECT device, COUNT(DISTINCT visitor_key)::int AS visitors
-                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}
+    soft(query(`WITH ${visCte}
+                SELECT device, COUNT(DISTINCT visitor_key)::int AS visitors
+                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}${human()}
                  GROUP BY 1 ORDER BY 2 DESC`, P), EMPTY),
-    soft(query(`SELECT path, COUNT(DISTINCT visitor_key)::int AS visitors
-                  FROM site_pageviews WHERE ${W()} AND is_entry AND path IS NOT NULL AND COALESCE(device, '') <> 'bot'${own}
+    soft(query(`WITH ${visCte}
+                SELECT path, COUNT(DISTINCT visitor_key)::int AS visitors
+                  FROM site_pageviews WHERE ${W()} AND is_entry AND path IS NOT NULL AND COALESCE(device, '') <> 'bot'${own}${human()}
                  GROUP BY 1 ORDER BY 2 DESC LIMIT 15`, P), EMPTY),
-    soft(query(`SELECT page, COUNT(*)::int AS views, COUNT(DISTINCT visitor_key)::int AS visitors
-                  FROM site_pageviews WHERE ${W()} AND page NOT LIKE 'evt:%'${own}
+    soft(query(`WITH ${visCte}
+                SELECT page, COUNT(*)::int AS views, COUNT(DISTINCT visitor_key)::int AS visitors
+                  FROM site_pageviews WHERE ${W()} AND page NOT LIKE 'evt:%'${own}${human()}
                  GROUP BY 1 ORDER BY 2 DESC LIMIT 12`, P), EMPTY),
-    soft(query(`SELECT COUNT(DISTINCT visitor_key)::int AS visitors${netCols}
-                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}`, P), EMPTY),
+    soft(query(`WITH ${visCte}
+                SELECT COUNT(DISTINCT visitor_key)::int AS visitors${netCols}
+                  FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(device, '') <> 'bot'${own}${human()}`, P), EMPTY),
     soft(query(`SELECT MIN(created_at) AS since FROM site_pageviews WHERE is_entry`), EMPTY),
 
-    soft(query(`SELECT COALESCE(status, '') AS status, COUNT(*)::int AS n
+    soft(query(`SELECT CASE WHEN ${cancelSql} THEN 'cancelled'
+                            WHEN ${unknownBase} THEN (CASE WHEN ${settledLater} THEN 'settled' ELSE 'unknown' END)
+                            ELSE COALESCE(status, '') END AS status, COUNT(*)::int AS n
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} GROUP BY 1`, P), EMPTY),
     soft(query(`SELECT COUNT(DISTINCT wallet_address)::int AS wallets
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okSql} AND ${notDiag}`, P), EMPTY),
@@ -313,13 +364,21 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okSql} AND ${notDiag}
                  GROUP BY 1, 2`, P), EMPTY),
     soft(query(`SELECT COALESCE(NULLIF(detail->>'cause', ''), action) AS cause, COUNT(*)::int AS n
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${errSql}
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${realErrSql}
                  GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, P), EMPTY),
 
     soft(query(`SELECT to_char((MIN(created_at) AT TIME ZONE $1)::date, 'YYYY-MM-DD') AS day FROM site_pageviews
                  WHERE created_at >= COALESCE($2::timestamptz, '-infinity'::timestamptz)`, [zone, ep]), EMPTY),
     feat.net ? soft(query(`SELECT MIN(created_at) AS since FROM site_pageviews WHERE net_hash IS NOT NULL`), EMPTY) : EMPTY,
     feat.own ? soft(query(`SELECT COUNT(*)::int AS n FROM analytics_own_visitors`), EMPTY) : EMPTY,
+    soft(query(`WITH ${visCte}
+                SELECT country, COUNT(DISTINCT site_pageviews.visitor_key)::int AS visitors
+                  FROM site_pageviews JOIN vis ON vis.visitor_key = site_pageviews.visitor_key AND vis.bot
+                 WHERE ${W('site_pageviews.created_at')} AND is_entry${own}
+                 GROUP BY 1 ORDER BY 2 DESC LIMIT 5`, P), EMPTY),
+    /* Confirmed GROM fee from the fills ledger (integrator fee evidence), not from client reports. */
+    soft(query(`SELECT COALESCE(SUM(fee_usd), 0)::float AS fee, COUNT(*)::int AS n
+                  FROM dimension_fills WHERE status = 'confirmed' AND ${W('executed_at')}`, P), EMPTY),
   ]);
 
   /* ── daily series ── */
@@ -337,7 +396,9 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
 
   /* ── overview ── */
   const products = {};
-  for (const r of productsR.rows) products[r.product] = { ok: num(r.ok), errors: num(r.errors) };
+  for (const r of productsR.rows) {
+    products[r.product] = { ok: num(r.ok), errors: num(r.errors), cancelled: num(r.cancelled), unknown: num(r.unknown), usd: num(r.usd) };
+  }
   const visitors = num(visitsR.rows[0]?.visitors);
 
   /* ── funnel ── */
@@ -367,11 +428,14 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
     .slice(0, 12);
 
   /* ── swaps ── */
-  const st = { success: 0, pending: 0, errors: 0, other: 0 };
+  const st = { success: 0, pending: 0, errors: 0, cancelled: 0, unknown: 0, other: 0 };
   for (const r of statusR.rows) {
     const s = String(r.status || '').toLowerCase();
     const n = num(r.n);
-    if (ERROR_STATUSES.includes(s)) st.errors += n;
+    if (s === 'cancelled') st.cancelled += n;
+    else if (s === 'unknown') st.unknown += n;
+    else if (s === 'settled') continue;
+    else if (ERROR_STATUSES.includes(s)) st.errors += n;
     else if (PENDING_STATUSES.includes(s)) st.pending += n;
     else if (OK_STATUSES.includes(s) || !s) st.success += n;
     else st.other += n;
@@ -393,16 +457,28 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
       newWallets: num(usersR.rows[0]?.new_wallets),
       totalWallets: num(usersR.rows[0]?.total),
       activeWallets: num(activeR.rows[0]?.active),
+      bots: num(visitsR.rows[0]?.bots),
       swaps: products.swap?.ok || 0,
       swapErrors: products.swap?.errors || 0,
+      swapCancelled: products.swap?.cancelled || 0,
+      swapUnknown: products.swap?.unknown || 0,
       swapUsd: num(swapUsdR.rows[0]?.usd),
       swapsWithUsd: num(swapUsdR.rows[0]?.with_usd),
+      /* GROM's fee is 0.20 % on swaps and Earn deposits (mandatory, verified before signing): an estimate from
+       * the dollar volume that is known; Gacha pays no GROM fee here. */
+      feeUsd: Math.round((num(swapUsdR.rows[0]?.usd) + (products.earn?.usd || 0)) * GROM_FEE_RATE * 100) / 100,
+      feeRate: GROM_FEE_RATE,
+      feeConfirmedUsd: num(feeR.rows[0]?.fee),
+      feeConfirmedFills: num(feeR.rows[0]?.n),
       products,
     },
     daily: [...byDay.values()],
     funnel,
     traffic: {
       since: entriesSinceR.rows[0]?.since || null,
+      /* Visitors that look like bots (one page, no action, no referrer, or a crawler) — left out of every
+       * traffic number; their top countries are shown separately (owner 06.12). */
+      bots: { visitors: num(visitsR.rows[0]?.bots), countries: botCountriesR.rows.map((r) => ({ country: r.country || null, visitors: num(r.visitors) })) },
       entries: num(entriesR.rows[0]?.visitors),
       /* Different connections (network label, migration 040): counted only for visits that have it. */
       networks: feat.net ? { count: num(entriesR.rows[0]?.networks), visitors: num(entriesR.rows[0]?.with_net), since: netSinceR.rows[0]?.since || null } : null,

@@ -80,6 +80,17 @@ export function buildHistoryItems({ transfers = [], spotOrders = [], swapActivit
   return items.sort((a, b) => new Date(b.occurredAt) - new Date(a.occurredAt));
 }
 
+/* Owner 06.12: one wallet connection was written 3–4 times within seconds (the page reports every provider event).
+ * Keep one «connect» per wallet per 10 minutes; the account row is still refreshed every time. */
+const CONNECT_LOG_WINDOW_MS = 10 * 60_000;
+const recentConnectLog = new Map();
+export function connectLogDue(address, now = Date.now(), seen = recentConnectLog) {
+  const last = seen.get(address);
+  seen.set(address, now);
+  if (seen.size > 5000) for (const [k, t] of seen) if (now - t > CONNECT_LOG_WINDOW_MS) seen.delete(k);
+  return !(last && now - last < CONNECT_LOG_WINDOW_MS);
+}
+
 export function createWalletRouter({ requireAuth, priceAggregator: _priceAggregator, wsBroadcaster: _wsBroadcaster = null }) {
   const r = express.Router();
 
@@ -91,6 +102,7 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
       if (!/^0x[a-f0-9]{40}$/.test(address)) {
         return res.status(400).json({ error: 'bad_address' });
       }
+      const due = connectLogDue(address);
       const prev = await query('SELECT id FROM users WHERE wallet_address=$1', [address]);
       const isNew = prev.rowCount === 0;
       const { rows } = await query(
@@ -102,14 +114,26 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
         [address, chainId]
       );
       const user = rows[0];
-      await logUserActivity({
-        userId: user.id,
-        wallet: address,
-        product: 'auth',
-        action: isNew ? 'register' : 'connect',
-        detail: { chain_id: chainId, method: 'wallet_connect' },
-        status: 'done',
-      });
+      let logIt = due;
+      if (logIt && !isNew) {
+        /* Another worker (or a restart) may have written it a moment ago. */
+        const recent = await query(
+          `SELECT 1 FROM user_activity WHERE wallet_address = $1 AND product = 'auth' AND action IN ('connect', 'register')
+             AND created_at > NOW() - INTERVAL '10 minutes' LIMIT 1`,
+          [address]
+        ).catch(() => ({ rowCount: 0 }));
+        logIt = recent.rowCount === 0;
+      }
+      if (logIt) {
+        await logUserActivity({
+          userId: user.id,
+          wallet: address,
+          product: 'auth',
+          action: isNew ? 'register' : 'connect',
+          detail: { chain_id: chainId, method: 'wallet_connect' },
+          status: 'done',
+        });
+      }
       res.json({ user, isNew });
     } catch (err) { next(err); }
   });

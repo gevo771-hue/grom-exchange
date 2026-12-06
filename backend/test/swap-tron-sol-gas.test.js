@@ -15,7 +15,7 @@ const between = (a, b) => {
 const consts = between('/* Tron (owner 06.12', 'function gwGasUiRu()');
 const tron = between('/** Live TRON costs for `user`', 'try { window.gwEnsureTronGasTopUp');
 
-function harness({ trx = 0, energyLeft = 0, bandwidthLeft = 0, allowance = 10n ** 30n, constEnergy = null } = {}) {
+function harness({ trx = 0, energyLeft = 0, bandwidthLeft = 0, allowance = 10n ** 30n, constEnergy = null, extra = {} } = {}) {
   const calls = { fetch: [] };
   const tw = {
     trx: {
@@ -37,6 +37,7 @@ function harness({ trx = 0, energyLeft = 0, bandwidthLeft = 0, allowance = 10n *
       calls.fetch.push({ url, body: JSON.parse(init.body) });
       return { json: async () => (constEnergy ? { result: { result: true }, energy_used: constEnergy } : { result: {} }) };
     },
+    ...extra,
   };
   vm.createContext(ctx);
   vm.runInContext(consts + tron + '\nthis.api = { gwTronFeeTrx, gwTronFeeFmt, gwEnsureTronGasTopUp, gwEnsureTronFeeForTx, gwTronMaxReserveTrx, GW_SOL_GAS_MIN_SOL, GW_SOL_MAX_RESERVE_SOL };', ctx);
@@ -94,6 +95,32 @@ test('bridge out of Tron: dry run of the prebuilt contract call; a plain transfe
   const t = harness({ trx: 400 });
   await assert.rejects(t.api.gwEnsureTronFeeForTx({ tw: t.tw, user: 'TUser', tronTx: transfer, fromSym: 'TRX', amtNum: 400 }), /Lower the amount to ≈ 398\.65 TRX/);
   assert.equal((await t.api.gwEnsureTronFeeForTx({ tw: t.tw, user: 'TUser', tronTx: transfer, fromSym: 'TRX', amtNum: 398 })).ok, true);
+});
+
+test('TRX MAX keeps ≈ 1.5 TRX when THORChain takes the amount, else the contract-call budget (SunSwap + fee transfer / LI.FI)', async () => {
+  const asked = [];
+  const thor = (quote) => ({ GW_TRON_CHAIN_ID: 728126428, gwSwapSlippageFraction: () => 0.005,
+    gwAggQuoteThor: async (a) => { asked.push(a); return quote; } });
+  const ok = { _thor: { memo: '=:BSC.USDT:0xabc/TUser:1/1/0:thor1x:20', inbound_address: 'TVault' } };
+  const h = harness({ trx: 20.29, bandwidthLeft: 600, extra: thor(ok) });
+  assert.equal(await h.api.gwTronMaxReserveTrx({ user: 'TUser', toCid: 56, toSym: 'usdt', bal: 20.29 }), 1.5);
+  assert.equal(asked[0].fromSym, 'TRX'); assert.equal(asked[0].toSym, 'USDT'); assert.equal(asked[0].toCid, 56);
+  assert.ok(Math.abs(Number(asked[0].amtNum) - 18.79) < 2e-6, 'THORChain is asked for the balance minus its own fee');
+  // Below THORChain's minimum / no route → SunSwap or LI.FI does the swap: keep the contract-call budget.
+  // SunSwap: 176k energy (17.6) + 2 txs of 350 bytes with 600 free (0.1) + GROM 0.2 % of the balance.
+  const sun = 17.6 + 0.1 + 20.29 * 0.002;
+  const below = harness({ trx: 20.29, bandwidthLeft: 600, extra: thor(null) });
+  const r1 = await below.api.gwTronMaxReserveTrx({ user: 'TUser', toCid: 728126428, toSym: 'USDT', bal: 20.29 });
+  assert.ok(Math.abs(r1 - sun) < 1e-9, String(r1));
+  const noPair = harness({ trx: 20.29, bandwidthLeft: 600, extra: thor(ok) });
+  assert.ok(Math.abs((await noPair.api.gwTronMaxReserveTrx({ user: 'TUser', bal: 20.29 })) - sun) < 1e-9);
+  // The MAX amount still passes the SunSwap pre-sign check (swap + fee transfer + the fee itself).
+  const amt = Math.floor((20.29 - r1) * 1e6) / 1e6;
+  const pass = harness({ trx: 20.29, bandwidthLeft: 600 });
+  assert.equal((await pass.api.gwEnsureTronGasTopUp({ fromSym: 'TRX', user: 'TUser', tw: pass.tw, amtHuman: amt, extraTrx: amt * 0.002, extraTxs: 1 })).ok, true);
+  // Out of Tron without THORChain (LI.FI call, 170k energy budget ≥ the 161k dry run): 18.7 + 0.35 bandwidth.
+  const tiny = harness({ trx: 1.2, extra: thor(ok) });
+  assert.equal(await tiny.api.gwTronMaxReserveTrx({ user: 'TUser', toCid: 56, toSym: 'USDT', bal: 1.2 }), 19.05);
 });
 
 test('no automatic Tron «gas swap» or $2 bridge any more; Solana minimum matches a real swap', () => {

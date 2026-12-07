@@ -52,7 +52,7 @@ test('a pause names the background jobs, GC and large JSON parses around it', as
 
 test('background schedulers are named', () => {
   const routes = fs.readFileSync(new URL('../src/market/routes.js', import.meta.url), 'utf8');
-  assert.match(routes, /bgJob\(`прогнозы \(\$\{loc\}\)`/);
+  assert.match(routes, /bgJob\(`прогнозы \(\$\{loc\}\$\{light \? ', топ' : ''\}\)`/);
   for (const n of ['индексы акций', 'графики акций', 'ликвидность акций', 'новые листинги', 'тренды DEX', 'страницы монет']) {
     assert.ok(routes.includes(`'${n}'`), n);
   }

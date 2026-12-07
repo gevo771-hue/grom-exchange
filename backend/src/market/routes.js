@@ -15,7 +15,7 @@ import { currentXstockMultiplier } from './xstocks-reference.js';
 import { bgJob } from '../utils/loop-watch.js';
 import { parsePmEvents, pmCardsPage } from './pm-events-parse.js';
 import { PM_EVENTS_URL, PM_UA, fetchPmEventsPageWith, pmSeenKeys } from './pm-events-fetch.js';
-import { pmLocale, PREDICT_MAX_EVENTS, normalizePolymarket, normalizePolymarketSliced } from './predict-normalize.js';
+import { pmLocale, PREDICT_MAX_EVENTS, normalizePolymarket, normalizePolymarketSliced, localizePredictCard } from './predict-normalize.js';
 
 const CG_IDS = {
   BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', BNB: 'binancecoin', XRP: 'ripple',
@@ -789,8 +789,8 @@ function schedulePredictRefresh(loc) {
     });
 }
 
-async function ensurePredictCatalog(locale = 'en') {
-  const loc = pmLocale(locale);
+/** One language's own catalog (Gamma `locale=`): cached, refreshed in the background, rebuilt when cold. */
+async function ensureOwnPredictCatalog(loc) {
   const now = Date.now();
   const hit = _predictCacheByLocale.get(loc);
   const pack = (markets, meta, extra) => ({
@@ -810,6 +810,63 @@ async function ensurePredictCatalog(locale = 'en') {
   }
   const rebuilt = await rebuildPredictCatalog(loc);
   return pack(rebuilt.markets, rebuilt.meta, { cached: rebuilt.cached });
+}
+
+/* Cards of other languages, made once per English card and its translation (see localizePredictCards). */
+const _predictLocalized = new Map(); // loc → { data, byId, cards: WeakMap(enCard → { local, card }) }
+
+/** The English cards in another language — same events, order, odds and categories; texts where translated. */
+function localizePredictCards(enCards, loc) {
+  const data = _predictCacheByLocale.get(loc)?.data || [];
+  let st = _predictLocalized.get(loc);
+  if (!st) {
+    st = { data: null, byId: new Map(), cards: new WeakMap() };
+    _predictLocalized.set(loc, st);
+  }
+  if (st.data !== data) {
+    st.data = data;
+    st.byId = new Map(data.map((m) => [m.id, m]));
+  }
+  const out = new Array(enCards.length);
+  for (let i = 0; i < enCards.length; i++) {
+    const en = enCards[i];
+    const local = st.byId.get(en.id) || null;
+    const hit = st.cards.get(en);
+    if (hit && hit.local === local) {
+      out[i] = hit.card;
+      continue;
+    }
+    const card = localizePredictCard(en, local, loc);
+    st.cards.set(en, { local, card });
+    out[i] = card;
+  }
+  return out;
+}
+
+/**
+ * The browse catalog for a language (owner 07.12: «события на всех языках одинаковые; нет перевода — на
+ * английском»). The English catalog decides which events are shown, their order, odds and categories, so every
+ * language shows the same events and counts. The language's own Gamma catalog keeps filling in the background
+ * and only supplies translations; an event it does not have yet is shown in English. Arabic has no Gamma
+ * translation and is served the English catalog (pmLocale).
+ */
+async function ensurePredictCatalog(locale = 'en') {
+  const loc = pmLocale(locale);
+  if (loc === 'en') return ensureOwnPredictCatalog('en');
+  ensureOwnPredictCatalog(loc).catch(() => {}); // translations: warm / refresh without waiting
+  let en;
+  try {
+    en = await ensureOwnPredictCatalog('en');
+  } catch (_) {
+    en = null;
+  }
+  if (!en?.markets?.length) return ensureOwnPredictCatalog(loc); // no English catalog yet → the language's own
+  return {
+    ...en,
+    markets: localizePredictCards(en.markets, loc),
+    meta: { ...(en.meta || {}), locale: loc },
+    locale: loc,
+  };
 }
 
 // Select once from the canonical catalog. Localization only supplies labels;
@@ -1311,7 +1368,14 @@ export function createMarketRouter() {
         ...(catalog.meta || {}),
       });
     } catch (e) {
-      const fallback = _predictCacheByLocale.get(locale) || _predictCacheByLocale.get('en');
+      const enFallback = _predictCacheByLocale.get('en');
+      const fallback = enFallback?.data?.length
+        ? {
+          ...enFallback,
+          data: locale === 'en' ? enFallback.data : localizePredictCards(enFallback.data, locale),
+          meta: { ...(enFallback.meta || {}), locale },
+        }
+        : _predictCacheByLocale.get(locale);
       if (fallback?.data?.length && !qRaw && !slugParam) {
         if (featured) {
           return res.status(502).json({ markets: [], source: 'polymarket', mode: 'featured', locale, error: 'upstream' });

@@ -219,3 +219,30 @@ export async function normalizePolymarketSliced(events, opts = {}) {
   }
   return out;
 }
+
+/**
+ * One card in another language (owner 07.12: «события на всех языках одинаковые; нет перевода — на английском»).
+ * The English card decides everything — the event, its odds, rows, category, volume and picture; the same event's
+ * card fetched in that language (if there is one yet) gives only the texts: title, outcome names (by market id) and
+ * team names. Dates are written in that language. No card in that language → the English texts.
+ */
+export function localizePredictCard(en, local, locale) {
+  const names = new Map();
+  for (const r of (local && Array.isArray(local.rows) ? local.rows : [])) {
+    if (r && r.marketId && r.n) names.set(String(r.marketId), r.n);
+  }
+  const card = {
+    ...en,
+    q: (local && local.q) || en.q,
+    ends: pmEnds(en.endsAt, locale),
+    time: pmTime(en.endsAt, locale),
+    rows: (Array.isArray(en.rows) ? en.rows : []).map((r) => {
+      const n = r && names.get(String(r.marketId || ''));
+      return n ? { ...r, n } : r;
+    }),
+  };
+  if (en.match) {
+    card.match = { ...en.match, a: local?.match?.a || en.match.a, b: local?.match?.b || en.match.b };
+  }
+  return card;
+}

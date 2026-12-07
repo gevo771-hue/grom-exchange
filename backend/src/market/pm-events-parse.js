@@ -1,27 +1,36 @@
 /**
- * Gamma `/events` responses are parsed in a separate thread (07.12).
+ * Prediction work in a separate thread (07.12) — main-thread side. The worker is pm-events-worker.js.
  *
- * Why: the server has one CPU and one Node thread. A chunk of 20 top prediction events is ~5 MB of JSON, and
- * parsing it on the main thread paused every request for ~0.4 s (pause recorder, deploy #391). The worker
- * (pm-events-worker.js) parses the bytes, keeps only the fields the catalog reads (pm-events-slim.js) and returns
- * a ~4× smaller JSON string, so the main thread does a fraction of the work.
+ * Why: the server has one CPU and one Node thread. A prediction refresh downloads ~25 MB of Gamma JSON per language
+ * every 90 s and far more on a full pass (one page of 100 events is 7–15 MB). Parsing it, and even just receiving,
+ * unpacking and copying it, kept the main thread busy and its garbage collector working — the pauses in «Здоровье».
  *
- * Safety: the result feeds the same code as before and gives the same catalog. If the worker fails, times out or
- * cannot start, this falls back to parsing on the main thread exactly as before (after 3 failures in a row the
- * worker is skipped for 10 min). Small responses (< 256 KB) are parsed on the main thread directly.
+ * - pmCardsPage(): the worker downloads a catalog page, keeps only the fields the catalog reads (pm-events-slim.js)
+ *   and makes the cards (predict-normalize.js); the main thread gets { count, seen, cards }.
+ * - parsePmEvents(): used when the main thread downloads a page itself — the worker parses the bytes.
+ *
+ * Safety: the cards are the same as before (tests). If the worker fails, times out or cannot start, the work is done
+ * on the main thread exactly as before (after 3 failures in a row the worker is skipped for 10 min). Bodies under
+ * 256 KB are parsed on the main thread directly.
  */
 import { Worker } from 'node:worker_threads';
+import { PM_EVENTS_URL, PREDICT_CHUNK } from './pm-events-fetch.js';
 
 export const pmParseConfig = {
   workerUrl: new URL('./pm-events-worker.js', import.meta.url),
+  eventsUrl: PM_EVENTS_URL,
   minWorkerBytes: 256 * 1024,
   timeoutMs: 8000,
   maxFails: 3,
   cooldownMs: 10 * 60_000,
-  maxOldGenerationSizeMb: 256,
+  maxOldGenerationSizeMb: 384,
+  /** Lower CPU priority of the worker thread (Linux nice): requests on the main thread go first. */
+  nice: 10,
+  /** Tests: fixed time limit for a page job (default: from the page size, see pageTimeoutMs). */
+  pageTimeoutMs: null,
 };
 
-const stats = { worker: 0, main: 0, fallback: 0, lastError: '' };
+const stats = { worker: 0, main: 0, fallback: 0, pages: 0, pageFallback: 0, pageMain: 0, lastError: '' };
 let worker = null;
 let seq = 0;
 let fails = 0;
@@ -47,6 +56,7 @@ function getWorker() {
   if (worker) return worker;
   const w = new Worker(pmParseConfig.workerUrl, {
     resourceLimits: { maxOldGenerationSizeMb: pmParseConfig.maxOldGenerationSizeMb },
+    workerData: { nice: pmParseConfig.nice },
   });
   w.unref(); // never keeps the process alive on its own
   w.on('message', (msg) => {
@@ -66,7 +76,8 @@ function getWorker() {
   return w;
 }
 
-function viaWorker(bytes) {
+/** Send one job; resolves with the worker's JSON string. */
+function runJob(message, transfer, timeoutMs) {
   return new Promise((resolve, reject) => {
     let w;
     try {
@@ -76,22 +87,30 @@ function viaWorker(bytes) {
       return;
     }
     const id = ++seq;
-    const copy = new Uint8Array(bytes.byteLength);
-    copy.set(bytes); // the original stays here for the fallback; the copy is moved, not cloned
     const timer = setTimeout(() => {
       pending.delete(id);
       reject(new Error('parse worker timeout'));
       dropWorker(w, new Error('parse worker restarted after a timeout'));
-    }, pmParseConfig.timeoutMs);
+    }, timeoutMs);
     pending.set(id, { resolve, reject, timer, w });
     try {
-      w.postMessage({ id, buf: copy }, [copy.buffer]);
+      w.postMessage({ ...message, id }, transfer);
     } catch (e) {
       pending.delete(id);
       clearTimeout(timer);
       reject(e);
     }
   });
+}
+
+function noteFailure(e) {
+  fails += 1;
+  stats.lastError = String(e?.message || e).slice(0, 200);
+  if (fails >= pmParseConfig.maxFails) {
+    fails = 0;
+    offUntil = Date.now() + pmParseConfig.cooldownMs;
+    console.warn(`[predict] parse worker skipped for ${Math.round(pmParseConfig.cooldownMs / 60000)} min: ${stats.lastError}`);
+  }
 }
 
 function toBytes(data) {
@@ -129,21 +148,49 @@ export async function parsePmEvents(data) {
     return parseHere(bytes);
   }
   try {
-    const json = await viaWorker(bytes);
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes); // the original stays here for the fallback; the copy is moved, not cloned
+    const json = await runJob({ buf: copy }, [copy.buffer], pmParseConfig.timeoutMs);
     fails = 0;
     stats.worker += 1;
     return JSON.parse(json);
   } catch (e) {
-    fails += 1;
+    noteFailure(e);
     stats.fallback += 1;
-    stats.lastError = String(e?.message || e).slice(0, 200);
-    if (fails >= pmParseConfig.maxFails) {
-      fails = 0;
-      offUntil = Date.now() + pmParseConfig.cooldownMs;
-      console.warn(`[predict] parse worker skipped for ${Math.round(pmParseConfig.cooldownMs / 60000)} min: ${stats.lastError}`);
-    }
     return parseHere(bytes);
   }
+}
+
+/** Time a page may take: its chunks one after another (each up to `timeout`), plus room for the work. */
+function pageTimeoutMs(params, timeout) {
+  if (pmParseConfig.pageTimeoutMs) return pmParseConfig.pageTimeoutMs;
+  const chunks = Math.max(1, Math.ceil((Number(params?.limit) || 0) / PREDICT_CHUNK));
+  return chunks * (timeout + 5000) + 10_000;
+}
+
+/**
+ * One catalog page as cards, made in the worker: { count, seen, cards }.
+ * fallback() makes the same page on the main thread; it is used when the worker is unavailable.
+ */
+export async function pmCardsPage({ params, locale, maxEvents, timeout = 10000, fallback }) {
+  if (Date.now() >= offUntil) {
+    try {
+      const json = await runJob(
+        { kind: 'page', url: pmParseConfig.eventsUrl, params, timeout, locale, maxEvents },
+        [],
+        pageTimeoutMs(params, timeout),
+      );
+      fails = 0;
+      stats.pages += 1;
+      return JSON.parse(json);
+    } catch (e) {
+      noteFailure(e);
+      stats.pageFallback += 1;
+    }
+  } else {
+    stats.pageMain += 1;
+  }
+  return fallback();
 }
 
 export function pmParseStats() {
@@ -156,7 +203,7 @@ export async function resetPmParseWorker() {
   worker = null;
   fails = 0;
   offUntil = 0;
-  stats.worker = 0; stats.main = 0; stats.fallback = 0; stats.lastError = '';
+  for (const k of Object.keys(stats)) stats[k] = k === 'lastError' ? '' : 0;
   if (w) {
     failPending(w, new Error('reset'));
     await w.terminate().catch(() => {});

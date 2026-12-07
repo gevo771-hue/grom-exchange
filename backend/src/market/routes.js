@@ -1,9 +1,6 @@
 import express from 'express';
 import { registerPredictionEventRoutes } from './predict-event.js';
-import { isUsElection2026 } from './predict-election.js';
 import { createFeaturedPredictionLoader } from './predict-featured.js';
-import { isPmStubTitle, expandPmStubTitle } from './predict-title.js';
-import { pmCategory } from './predict-category.js';
 import rateLimit from 'express-rate-limit';
 import axios from 'axios';
 import fs from 'fs';
@@ -16,7 +13,9 @@ import { fetchAxelarGmpStatus } from './axelar-gmp.js';
 import { createStocksUniverse, createStockLiquidity, registerStocksRoutes, classifyLifiStockToken, LIFI_STOCK_CHAIN_IDS } from './stocks-universe.js';
 import { currentXstockMultiplier } from './xstocks-reference.js';
 import { bgJob } from '../utils/loop-watch.js';
-import { parsePmEvents } from './pm-events-parse.js';
+import { parsePmEvents, pmCardsPage } from './pm-events-parse.js';
+import { PM_EVENTS_URL, PM_UA, fetchPmEventsPageWith, pmSeenKeys } from './pm-events-fetch.js';
+import { pmLocale, PREDICT_MAX_EVENTS, normalizePolymarket, normalizePolymarketSliced } from './predict-normalize.js';
 
 const CG_IDS = {
   BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', BNB: 'binancecoin', XRP: 'ripple',
@@ -55,26 +54,11 @@ const _predictSearchCache = new Map(); // key → { ts, payload }
 const PREDICT_TTL = 90_000; // fresh window — keep odds close to Polymarket
 const PREDICT_STALE_TTL = 20 * 60_000; // serve stale while revalidating
 const PREDICT_SEARCH_TTL = 30_000;
-/** Locales Polymarket Gamma accepts (probe 2026-08). Others fall back to en. */
-const PM_LOCALES = new Set(['en', 'es', 'zh', 'ru', 'hi', 'tr', 'pt', 'fr', 'de']);
-function pmLocale(raw) {
-  const l = String(raw || 'en').trim().toLowerCase().split(/[-_]/)[0];
-  if (!l || l === 'ar') return 'en'; // Arabic unsupported on Gamma → English titles
-  return PM_LOCALES.has(l) ? l : 'en';
-}
 /** Browse catalog — quick volume pages first, then expand via tags. */
-const PREDICT_MAX_EVENTS = 2500;
-const PREDICT_MAX_OUTCOMES = 12;
 const PREDICT_PAGE = 100;
 const PREDICT_VOLUME_PAGES_QUICK = 6; // ~600 events, cold path ~1–2s
 const PREDICT_VOLUME_PAGES_FULL = 10;
 const PREDICT_TAG_PAGES = 3;
-/* 07.12: one Gamma page of 100 events is up to ~18 MB (sports games carry hundreds of markets); parsing it on
- * the single Node thread froze the server ~1 s, and the refresh did this for 61 pages × 4 languages every 90 s.
- * Requests are now cut into chunks of 20 events (each parsed separately, I/O in between; the heaviest chunk, the
- * top 20, is ~8 MB), the top 200 events refresh every 90 s and the full catalog (all volume pages + leagues and
- * topics) every 10 min — about 30× less JSON per hour. */
-const PREDICT_CHUNK = 20;
 const PREDICT_VOLUME_PAGES_LIGHT = 2;
 const PREDICT_FULL_EVERY_MS = 10 * 60_000;
 const PREDICT_FETCH_CONCURRENCY = 6;
@@ -85,7 +69,6 @@ const PREDICT_TAG_SLUGS = [
 ];
 const PREDICT_DEFAULT_LIMIT = 60;
 const PREDICT_MAX_LIMIT = 120;
-const PM_UA = { Accept: 'application/json', 'User-Agent': 'grom-exchange/1.0' };
 
 const axelarStatusLimiter = rateLimit({
   windowMs: 60_000, max: 60,
@@ -461,209 +444,9 @@ async function enrichXstocksMetrics(items) {
   return items;
 }
 
-function safeJson(str, def) { try { return JSON.parse(str); } catch { return def; } }
-
-function pmEmoji(cat) {
-  return { sport: '⚽', crypto: '🪙', esports: '🎮', politics: '🏛️', culture: '🎬', finance: '💹', economy: '📊' }[cat] || '🌐';
-}
-function pmDateLocale(locale = 'en') {
-  const loc = pmLocale(locale);
-  const map = {
-    en: 'en-US', es: 'es-ES', zh: 'zh-CN', ru: 'ru-RU',
-    hi: 'hi-IN', tr: 'tr-TR', pt: 'pt-BR', fr: 'fr-FR', de: 'de-DE',
-  };
-  return map[loc] || 'en-US';
-}
-/* One date formatter per language (07.12): toLocaleDateString/TimeString build a new one on every call, which was
-   the largest share of the prediction refresh on the 1-vCPU server. Same formatter, same text. */
-const PM_DATE_OPTS = { date: { day: 'numeric', month: 'short' }, time: { hour: '2-digit', minute: '2-digit' } };
-const _pmDateFmt = new Map();
-function pmDateFmt(locale, kind) {
-  const loc = pmDateLocale(locale);
-  const key = loc + '|' + kind;
-  let f = _pmDateFmt.get(key);
-  if (!f) {
-    f = new Intl.DateTimeFormat(loc, PM_DATE_OPTS[kind]);
-    _pmDateFmt.set(key, f);
-  }
-  return f;
-}
-function pmEnds(iso, locale = 'en') {
-  if (!iso) return '';
-  const d = new Date(iso); if (Number.isNaN(d.getTime())) return '';
-  try { return pmDateFmt(locale, 'date').format(d); } catch { return ''; }
-}
-function pmTime(iso, locale = 'en') {
-  if (!iso) return '';
-  const d = new Date(iso); if (Number.isNaN(d.getTime())) return '';
-  try { return pmDateFmt(locale, 'time').format(d); } catch { return ''; }
-}
-function pmEndsAt(iso) {
-  if (!iso) return null;
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
-}
-/** Polymarket multi-date events often ship stub titles: "… by...?" / "… к...?" */
-/**
- * Card title must match Polymarket's EVENT title for multi-outcome markets.
- * Never promote a single strike question (e.g. "…$70,000…") over
- * "What price will Bitcoin hit in August?" — that desyncs title vs rows.
- */
-function pickPmTitle(ev, markets, topOutcomeName) {
-  const mk = Array.isArray(markets) ? markets : [];
-  const openMk = mk.filter((m) => !m?.closed && !m?.archived);
-  const multi = openMk.length > 1;
-  const evTitle = String(ev?.title || '').trim();
-  const fill = String(topOutcomeName || '').trim();
-
-  if (multi && evTitle) {
-    if (!isPmStubTitle(evTitle)) return evTitle;
-    const expanded = expandPmStubTitle(evTitle, fill);
-    if (expanded) return expanded;
-    // Keep intentional blanks: "Bitcoin above ___ on August 27?"
-    return evTitle;
-  }
-
-  const marketQs = openMk.map((m) => String(m?.question || '').trim()).filter(Boolean);
-  const candidates = [evTitle, String(ev?.question || '').trim(), ...marketQs]
-    .map((s) => String(s || '').trim())
-    .filter(Boolean);
-  const full = candidates.filter((s) => !isPmStubTitle(s));
-  full.sort((a, b) => b.length - a.length);
-  if (full[0]) return full[0];
-  const stub = candidates.slice().sort((a, b) => b.length - a.length)[0] || '';
-  const expanded = expandPmStubTitle(stub, fill);
-  if (expanded) return expanded;
-  return stub;
-}
-function pmEventIsLive(ev) {
-  if (!ev || ev.closed === true || ev.archived === true) return false;
-  if (ev.active === false) return false;
-  return isCurrentPmEnd(ev.endDate);
-}
-/** Unsettled prop markets stuck at exactly 50/50 after the event ended. */
-function isPmZombieMarket(m, eventEnded) {
-  if (!eventEnded || !m) return false;
-  const prices = safeJson(m.outcomePrices, null);
-  if (!Array.isArray(prices) || prices.length < 2) return false;
-  const yes = Number(prices[0]);
-  const no = Number(prices[1]);
-  return Number.isFinite(yes) && Number.isFinite(no)
-    && Math.abs(yes - 0.5) < 0.0001 && Math.abs(no - 0.5) < 0.0001;
-}
-function normalizePolymarket(events, { maxEvents = PREDICT_MAX_EVENTS, maxOutcomes = PREDICT_MAX_OUTCOMES, locale = 'en', seen = new Set() } = {}) {
-  const out = [];
-  for (const ev of Array.isArray(events) ? events : []) {
-    if (!pmEventIsLive(ev)) continue;
-    const eid = String(ev.id || ev.slug || '');
-    if (eid && seen.has(eid)) continue;
-    const mk = Array.isArray(ev.markets) ? ev.markets : [];
-    const eventEnded = !!(ev.endDate && !isCurrentPmEnd(ev.endDate));
-    let rows = [];
-    let match = null;
-    for (const m of mk) {
-      if (m.closed || m.archived) continue;
-      if (m.enableOrderBook === false) continue;
-      if (isPmZombieMarket(m, eventEnded)) continue;
-      const prices = safeJson(m.outcomePrices, null);
-      const outs = safeJson(m.outcomes, null);
-      const tokens = safeJson(m.clobTokenIds, null);
-      if (!Array.isArray(prices) || !prices.length) continue;
-      const yes = Number(prices[0]);
-      if (!Number.isFinite(yes)) continue;
-      const noRaw = prices.length > 1 ? Number(prices[1]) : NaN;
-      const noPx = Number.isFinite(noRaw) ? noRaw : (1 - yes);
-      /* Game winner line («Team A vs Team B»): the list keeps only the top-priced rows, which for games are
-         totals and props — expose the two sides separately for compact match cards. */
-      if (!match && (m.sportsMarketType === 'moneyline' || (m.slug && m.slug === ev.slug))
-        && Array.isArray(outs) && outs.length === 2 && prices.length === 2 && Number.isFinite(noRaw)
-        && !/^(yes|no)$/i.test(String(outs[0])) && !/^(yes|no)$/i.test(String(outs[1]))) {
-        match = {
-          a: String(outs[0]).trim().slice(0, 40),
-          b: String(outs[1]).trim().slice(0, 40),
-          pa: Math.max(1, Math.min(99, Math.round(yes * 100))),
-          pb: Math.max(1, Math.min(99, Math.round(noRaw * 100))),
-        };
-      }
-      const tokenYes = Array.isArray(tokens) ? String(tokens[0] || '') : '';
-      const tokenNo = Array.isArray(tokens) ? String(tokens[1] || '') : '';
-      let name = (m.groupItemTitle && String(m.groupItemTitle).trim())
-        || (Array.isArray(outs) && outs[0] && outs[0] !== 'Yes' ? outs[0] : 'Yes');
-      rows.push({
-        n: String(name).trim(),
-        p: Math.max(1, Math.min(99, Math.round(yes * 100))),
-        pNo: Math.max(1, Math.min(99, Math.round(noPx * 100))),
-        tokenYes,
-        tokenNo,
-        conditionId: String(m.conditionId || ''),
-        marketId: String(m.id || ''),
-        slug: String(m.slug || ''),
-        tickSize: String(m.orderPriceMinTickSize || '0.01'),
-        minSize: Number(m.orderMinSize) || 5,
-        negRisk: !!m.negRisk,
-        tradeable: !!(tokenYes && tokenNo),
-      });
-    }
-    if (!rows.length) continue;
-    // Multi-outcome: drop near-certain / dust prices (useless for staking UI)
-    if (rows.length > 1) {
-      const usable = rows.filter((r) => r.p >= 5 && r.p <= 95);
-      if (usable.length) rows = usable;
-      else continue; // all extremes — skip event
-    }
-    // Show the top favourites first (multi-outcome events can have dozens of markets).
-    if (rows.length > 1) rows.sort((a, b) => b.p - a.p);
-    rows = rows.slice(0, maxOutcomes);
-    const cat = pmCategory(ev);
-    if (eid) seen.add(eid);
-    // Prefer full market questions over Polymarket stubs like "by...?" / "к...?"
-    const q = pickPmTitle(ev, mk, rows[0] && rows[0].n);
-    const img = String(ev.image || ev.icon || (mk[0] && (mk[0].image || mk[0].icon)) || '').trim();
-    out.push({
-      id: 'pm_' + (ev.id || ev.slug || out.length),
-      eventId: String(ev.id || ''),
-      usElection: isUsElection2026(ev),
-      slug: String(ev.slug || ''),
-      cat,
-      ico: pmEmoji(cat),
-      img,
-      q,
-      vol: Number(ev.volume || ev.volume24hr || 0) || 0,
-      vol24: Number(ev.volume24hr || 0) || 0,
-      ends: pmEnds(ev.endDate, locale),
-      endsAt: pmEndsAt(ev.endDate),
-      time: pmTime(ev.endDate, locale),
-      live: pmEventIsLive(ev),
-      source: 'polymarket',
-      ...(match ? { match } : {}),
-      rows,
-    });
-    if (out.length >= maxEvents) break;
-  }
-  return out;
-}
-
-/**
- * normalizePolymarket in slices of PREDICT_CHUNK events with a pause for other work between them (07.12): 100 events
- * in one go held the 1-vCPU server for ~0.4 s during every prediction refresh. Same cards as one call (shared
- * duplicate check and limit).
- */
-async function normalizePolymarketSliced(events, opts = {}) {
-  const list = Array.isArray(events) ? events : [];
-  const maxEvents = opts.maxEvents ?? PREDICT_MAX_EVENTS;
-  const seen = new Set();
-  const out = [];
-  for (let i = 0; i < list.length; i += PREDICT_CHUNK) {
-    if (i) await new Promise((resolve) => setImmediate(resolve));
-    const part = normalizePolymarket(list.slice(i, i + PREDICT_CHUNK), { ...opts, maxEvents: maxEvents - out.length, seen });
-    for (const m of part) out.push(m);
-    if (out.length >= maxEvents) break;
-  }
-  return out;
-}
 
 async function fetchPmEventsChunk(params, timeout) {
-  const { data } = await axios.get('https://gamma-api.polymarket.com/events', {
+  const { data } = await axios.get(PM_EVENTS_URL, {
     params,
     timeout,
     headers: PM_UA,
@@ -672,27 +455,32 @@ async function fetchPmEventsChunk(params, timeout) {
   return parsePmEvents(data);
 }
 
-/** Same result as one Gamma request, fetched in chunks of PREDICT_CHUNK events (see PREDICT_CHUNK). */
-async function fetchPmEventsPage(params, timeout = 10000) {
-  const limit = Number(params?.limit) || 0;
-  if (!(limit > PREDICT_CHUNK)) {
-    try { return await fetchPmEventsChunk(params, timeout); } catch (_) { return []; }
-  }
-  const base = Number(params.offset) || 0;
-  const out = [];
-  for (let off = 0; off < limit; off += PREDICT_CHUNK) {
-    const size = Math.min(PREDICT_CHUNK, limit - off);
-    let batch;
-    try {
-      batch = await fetchPmEventsChunk({ ...params, limit: size, offset: base + off }, timeout);
-    } catch (_) {
-      break; // keep what came; the next refresh fills the rest
-    }
-    out.push(...batch);
-    if (batch.length < size) break;
-  }
-  return out;
+/** Same result as one Gamma request, fetched in chunks of PREDICT_CHUNK events (pm-events-fetch.js). */
+function fetchPmEventsPage(params, timeout = 10000) {
+  return fetchPmEventsPageWith(fetchPmEventsChunk, params, timeout);
 }
+
+/**
+ * One catalog page as cards (07.12). The parse worker downloads, unpacks and parses the Gamma chunks and makes the
+ * cards itself, so the ~25 MB per language every 90 s (and far more on a full pass) never reach the main thread.
+ * Without the worker the same page is made here, as before. → { count: events on the page, seen: id/slug keys, cards }
+ */
+function fetchPmCardsPage(params, loc) {
+  return pmCardsPage({
+    params,
+    locale: loc,
+    maxEvents: PREDICT_MAX_EVENTS,
+    fallback: async () => {
+      const events = await fetchPmEventsPage(params);
+      return {
+        count: events.length,
+        seen: pmSeenKeys(events),
+        cards: await normalizePolymarketSliced(events, { maxEvents: PREDICT_MAX_EVENTS, locale: loc }),
+      };
+    },
+  });
+}
+
 
 async function mapPool(items, concurrency, worker) {
   const out = new Array(items.length);
@@ -846,9 +634,8 @@ async function fetchPolymarketSearch(q, page = 1, limitPerType = 40, locale = 'e
 function filterStalePredictMarkets(markets) {
   return (markets || []).filter((m) => isCurrentPmEnd(m?.endsAt));
 }
-async function mergePredictEvents(loc, events, { partial = true } = {}) {
-  const fresh = await normalizePolymarketSliced(events, { maxEvents: PREDICT_MAX_EVENTS, locale: loc });
-  // The cache is read after the cards are ready, so the merge below runs in one go.
+/** Merge a page of fresh cards into the locale's catalog (one synchronous step). */
+function mergePredictCards(loc, fresh, { partial = true } = {}) {
   const hit = _predictCacheByLocale.get(loc);
   const prevIds = new Set((hit?.data || []).map((m) => m.eventId || m.id));
   if (!fresh.length && hit?.data?.length) return hit.data.length;
@@ -884,25 +671,11 @@ async function fillPredictCatalog(loc, { light = false } = {}) {
   if (hit0?.expanding) return;
   if (hit0) hit0.expanding = true;
   const seenIds = new Set();
-  const markSeen = (batch) => {
-    for (const ev of batch || []) {
-      const id = String(ev?.id || '');
-      const slug = String(ev?.slug || '');
-      if (id) {
-        seenIds.add(id);
-        seenIds.add('pm_' + id);
-      }
-      if (slug) {
-        seenIds.add(slug);
-        seenIds.add('pm_' + slug);
-      }
-    }
-  };
   try {
     // Revalidate from page 0 so top-volume odds/titles don't go stale.
     const volPages = light ? PREDICT_VOLUME_PAGES_LIGHT : PREDICT_VOLUME_PAGES_FULL;
     for (let page = 0; page < volPages; page++) {
-      const batch = await fetchPmEventsPage({
+      const batch = await fetchPmCardsPage({
         closed: false,
         active: true,
         archived: false,
@@ -911,15 +684,15 @@ async function fillPredictCatalog(loc, { light = false } = {}) {
         limit: PREDICT_PAGE,
         offset: page * PREDICT_PAGE,
         locale: loc,
-      });
-      if (!batch.length) break;
-      markSeen(batch);
-      await mergePredictEvents(loc, batch, { partial: true });
+      }, loc);
+      if (!batch.count) break;
+      for (const k of batch.seen) seenIds.add(k);
+      mergePredictCards(loc, batch.cards, { partial: true });
     }
     // League / topic tags (sports leagues first) — full refresh only.
     for (const tag of (light ? [] : PREDICT_TAG_SLUGS)) {
       for (let page = 0; page < PREDICT_TAG_PAGES; page++) {
-        const batch = await fetchPmEventsPage({
+        const batch = await fetchPmCardsPage({
           tag_slug: tag,
           closed: false,
           active: true,
@@ -929,10 +702,10 @@ async function fillPredictCatalog(loc, { light = false } = {}) {
           limit: PREDICT_PAGE,
           offset: page * PREDICT_PAGE,
           locale: loc,
-        });
-        if (!batch.length) break;
-        markSeen(batch);
-        await mergePredictEvents(loc, batch, { partial: true });
+        }, loc);
+        if (!batch.count) break;
+        for (const k of batch.seen) seenIds.add(k);
+        mergePredictCards(loc, batch.cards, { partial: true });
       }
     }
     const cur = _predictCacheByLocale.get(loc);
@@ -976,7 +749,7 @@ function schedulePredictFill(loc) {
 
 async function rebuildPredictCatalog(loc) {
   // Ultra-fast cold path: first volume page only, then progressive fill
-  const first = await fetchPmEventsPage({
+  const first = await fetchPmCardsPage({
     closed: false,
     active: true,
     archived: false,
@@ -985,10 +758,10 @@ async function rebuildPredictCatalog(loc) {
     limit: PREDICT_PAGE,
     offset: 0,
     locale: loc,
-  });
-  const markets = await normalizePolymarketSliced(first, { maxEvents: PREDICT_MAX_EVENTS, locale: loc });
+  }, loc);
+  const markets = first.cards;
   const meta = {
-    upstreamEvents: first.length,
+    upstreamEvents: first.count,
     capped: false,
     maxEvents: PREDICT_MAX_EVENTS,
     locale: loc,

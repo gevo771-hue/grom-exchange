@@ -4,16 +4,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parsePmEvents } from '../src/market/pm-events-parse.js';
+import { fetchPmEventsPageWith } from '../src/market/pm-events-fetch.js';
 
 const SRC = fs.readFileSync(new URL('../src/market/routes.js', import.meta.url), 'utf8');
+const FETCH_SRC = fs.readFileSync(new URL('../src/market/pm-events-fetch.js', import.meta.url), 'utf8');
 
+/** The page fetch (pm-events-fetch.js since 07.12) with a fake Gamma: fakeGet(url, { params }) → { data }. */
 function loadFetchPage(fakeGet) {
-  const a = SRC.indexOf('async function fetchPmEventsChunk(');
-  const b = SRC.indexOf('\n}\n', SRC.indexOf('async function fetchPmEventsPage(')) + 3;
-  return new Function('axios', 'PM_UA', 'PREDICT_CHUNK', 'parsePmEvents', `${SRC.slice(a, b)}; return fetchPmEventsPage;`)(
-    { get: fakeGet }, {}, 20, parsePmEvents,
-  );
+  const getChunk = async (params, timeout) => {
+    const { data } = await fakeGet('https://gamma-api.polymarket.com/events', { params, timeout });
+    return Array.isArray(data) ? data : [];
+  };
+  return (params, timeout) => fetchPmEventsPageWith(getChunk, params, timeout);
 }
 
 test('a 100-event request is fetched as five sequential chunks of 20 with the right offsets', async () => {
@@ -51,7 +53,7 @@ test('stops at a short chunk, keeps what came on an error, small requests stay s
 });
 
 test('top events every 90 s, the full catalog every 10 min', () => {
-  assert.match(SRC, /const PREDICT_CHUNK = 20;/);
+  assert.match(FETCH_SRC, /export const PREDICT_CHUNK = 20;/);
   assert.match(SRC, /const PREDICT_VOLUME_PAGES_LIGHT = 2;/);
   assert.match(SRC, /const PREDICT_FULL_EVERY_MS = 10 \* 60_000;/);
   const fill = SRC.slice(SRC.indexOf('async function fillPredictCatalog('), SRC.indexOf('function schedulePredictFill('));

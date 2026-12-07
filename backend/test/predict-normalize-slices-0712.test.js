@@ -5,23 +5,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { isUsElection2026 } from '../src/market/predict-election.js';
-import { isPmStubTitle, expandPmStubTitle } from '../src/market/predict-title.js';
 import { pmCategory, keywordMatches } from '../src/market/predict-category.js';
-import { isCurrentPmEnd } from '../src/market/predict-freshness.js';
+import {
+  normalizePolymarket, normalizePolymarketSliced, pmEnds, pmTime, pmDateLocale,
+} from '../src/market/predict-normalize.js';
 
 const SRC = fs.readFileSync(new URL('../src/market/routes.js', import.meta.url), 'utf8');
 const CAT_SRC = fs.readFileSync(new URL('../src/market/predict-category.js', import.meta.url), 'utf8');
 const RAW_TEXT = fs.readFileSync(new URL('./fixtures/predict/gamma-events-0712.json', import.meta.url), 'utf8');
-
-const fnEnd = (marker) => SRC.indexOf('\n}\n', SRC.indexOf(marker)) + 3;
-const { normalizePolymarket, normalizePolymarketSliced, pmEnds, pmTime, pmDateLocale } = new Function(
-  'isUsElection2026', 'isPmStubTitle', 'expandPmStubTitle', 'pmCategory', 'isCurrentPmEnd',
-  'PREDICT_MAX_EVENTS', 'PREDICT_MAX_OUTCOMES', 'PREDICT_CHUNK',
-  `${SRC.slice(SRC.indexOf('const PM_LOCALES'), fnEnd('function pmLocale('))}
-   ${SRC.slice(SRC.indexOf('function safeJson('), fnEnd('async function normalizePolymarketSliced('))}
-   return { normalizePolymarket, normalizePolymarketSliced, pmEnds, pmTime, pmDateLocale };`,
-)(isUsElection2026, isPmStubTitle, expandPmStubTitle, pmCategory, isCurrentPmEnd, 2500, 12, 20);
 
 function atTime(iso, fn) {
   const real = Date.now;
@@ -135,15 +126,21 @@ test('other work runs between the slices', async () => {
   assert.ok(ticks >= Math.floor(events.length / 20) - 1, `${ticks} ticks during ${events.length} events`);
 });
 
-test('the refresh uses the sliced version and waits for each merge', () => {
-  const merge = SRC.slice(SRC.indexOf('async function mergePredictEvents('), SRC.indexOf('/** Progressive fill'));
-  assert.match(merge, /const fresh = await normalizePolymarketSliced\(events, \{ maxEvents: PREDICT_MAX_EVENTS, locale: loc \}\);/);
-  assert.ok(merge.indexOf('await normalizePolymarketSliced') < merge.indexOf('_predictCacheByLocale.get(loc)'),
-    'the cache is read after the cards are ready');
+test('the refresh gets cards per page; the main-thread fallback makes them in slices', () => {
+  const merge = SRC.slice(SRC.indexOf('function mergePredictCards('), SRC.indexOf('/** Progressive fill'));
+  assert.match(merge, /function mergePredictCards\(loc, fresh, \{ partial = true \} = \{\}\) \{/);
+  assert.ok(!/await|normalizePolymarket/.test(merge), 'the merge itself is one synchronous step');
   const fill = SRC.slice(SRC.indexOf('async function fillPredictCatalog('), SRC.indexOf('function schedulePredictFill('));
-  assert.equal((fill.match(/await mergePredictEvents\(loc, batch, \{ partial: true \}\);/g) || []).length, 2);
-  assert.ok(!/[^t] mergePredictEvents\(/.test(fill.replace(/await mergePredictEvents/g, '')), 'no merge without await');
+  assert.equal((fill.match(/const batch = await fetchPmCardsPage\(\{/g) || []).length, 2);
+  assert.equal((fill.match(/mergePredictCards\(loc, batch\.cards, \{ partial: true \}\);/g) || []).length, 2);
+  assert.equal((fill.match(/if \(!batch\.count\) break;/g) || []).length, 2);
   const rebuild = SRC.slice(SRC.indexOf('async function rebuildPredictCatalog('), SRC.indexOf('function schedulePredictRefresh('));
-  assert.match(rebuild, /await normalizePolymarketSliced\(first,/);
-  assert.equal((SRC.match(/mergePredictEvents\(/g) || []).length, 3, 'definition + two calls');
+  assert.match(rebuild, /const first = await fetchPmCardsPage\(\{/);
+  assert.match(rebuild, /const markets = first\.cards;/);
+  assert.match(rebuild, /upstreamEvents: first\.count,/);
+  const page = SRC.slice(SRC.indexOf('function fetchPmCardsPage('), SRC.indexOf('\n}\n', SRC.indexOf('function fetchPmCardsPage(')));
+  assert.match(page, /maxEvents: PREDICT_MAX_EVENTS/);
+  assert.match(page, /cards: await normalizePolymarketSliced\(events, \{ maxEvents: PREDICT_MAX_EVENTS, locale: loc \}\)/);
+  assert.match(page, /seen: pmSeenKeys\(events\)/);
+  assert.equal((SRC.match(/mergePredictCards\(/g) || []).length, 3, 'definition + two calls');
 });

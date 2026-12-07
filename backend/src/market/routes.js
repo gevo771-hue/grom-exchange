@@ -474,15 +474,29 @@ function pmDateLocale(locale = 'en') {
   };
   return map[loc] || 'en-US';
 }
+/* One date formatter per language (07.12): toLocaleDateString/TimeString build a new one on every call, which was
+   the largest share of the prediction refresh on the 1-vCPU server. Same formatter, same text. */
+const PM_DATE_OPTS = { date: { day: 'numeric', month: 'short' }, time: { hour: '2-digit', minute: '2-digit' } };
+const _pmDateFmt = new Map();
+function pmDateFmt(locale, kind) {
+  const loc = pmDateLocale(locale);
+  const key = loc + '|' + kind;
+  let f = _pmDateFmt.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(loc, PM_DATE_OPTS[kind]);
+    _pmDateFmt.set(key, f);
+  }
+  return f;
+}
 function pmEnds(iso, locale = 'en') {
   if (!iso) return '';
   const d = new Date(iso); if (Number.isNaN(d.getTime())) return '';
-  try { return d.toLocaleDateString(pmDateLocale(locale), { day: 'numeric', month: 'short' }); } catch { return ''; }
+  try { return pmDateFmt(locale, 'date').format(d); } catch { return ''; }
 }
 function pmTime(iso, locale = 'en') {
   if (!iso) return '';
   const d = new Date(iso); if (Number.isNaN(d.getTime())) return '';
-  try { return d.toLocaleTimeString(pmDateLocale(locale), { hour: '2-digit', minute: '2-digit' }); } catch { return ''; }
+  try { return pmDateFmt(locale, 'time').format(d); } catch { return ''; }
 }
 function pmEndsAt(iso) {
   if (!iso) return null;
@@ -537,9 +551,8 @@ function isPmZombieMarket(m, eventEnded) {
   return Number.isFinite(yes) && Number.isFinite(no)
     && Math.abs(yes - 0.5) < 0.0001 && Math.abs(no - 0.5) < 0.0001;
 }
-function normalizePolymarket(events, { maxEvents = PREDICT_MAX_EVENTS, maxOutcomes = PREDICT_MAX_OUTCOMES, locale = 'en' } = {}) {
+function normalizePolymarket(events, { maxEvents = PREDICT_MAX_EVENTS, maxOutcomes = PREDICT_MAX_OUTCOMES, locale = 'en', seen = new Set() } = {}) {
   const out = [];
-  const seen = new Set();
   for (const ev of Array.isArray(events) ? events : []) {
     if (!pmEventIsLive(ev)) continue;
     const eid = String(ev.id || ev.slug || '');
@@ -625,6 +638,25 @@ function normalizePolymarket(events, { maxEvents = PREDICT_MAX_EVENTS, maxOutcom
       ...(match ? { match } : {}),
       rows,
     });
+    if (out.length >= maxEvents) break;
+  }
+  return out;
+}
+
+/**
+ * normalizePolymarket in slices of PREDICT_CHUNK events with a pause for other work between them (07.12): 100 events
+ * in one go held the 1-vCPU server for ~0.4 s during every prediction refresh. Same cards as one call (shared
+ * duplicate check and limit).
+ */
+async function normalizePolymarketSliced(events, opts = {}) {
+  const list = Array.isArray(events) ? events : [];
+  const maxEvents = opts.maxEvents ?? PREDICT_MAX_EVENTS;
+  const seen = new Set();
+  const out = [];
+  for (let i = 0; i < list.length; i += PREDICT_CHUNK) {
+    if (i) await new Promise((resolve) => setImmediate(resolve));
+    const part = normalizePolymarket(list.slice(i, i + PREDICT_CHUNK), { ...opts, maxEvents: maxEvents - out.length, seen });
+    for (const m of part) out.push(m);
     if (out.length >= maxEvents) break;
   }
   return out;
@@ -814,10 +846,11 @@ async function fetchPolymarketSearch(q, page = 1, limitPerType = 40, locale = 'e
 function filterStalePredictMarkets(markets) {
   return (markets || []).filter((m) => isCurrentPmEnd(m?.endsAt));
 }
-function mergePredictEvents(loc, events, { partial = true } = {}) {
+async function mergePredictEvents(loc, events, { partial = true } = {}) {
+  const fresh = await normalizePolymarketSliced(events, { maxEvents: PREDICT_MAX_EVENTS, locale: loc });
+  // The cache is read after the cards are ready, so the merge below runs in one go.
   const hit = _predictCacheByLocale.get(loc);
   const prevIds = new Set((hit?.data || []).map((m) => m.eventId || m.id));
-  const fresh = normalizePolymarket(events, { maxEvents: PREDICT_MAX_EVENTS, locale: loc });
   if (!fresh.length && hit?.data?.length) return hit.data.length;
   const byId = new Map();
   for (const m of (hit?.data || [])) byId.set(m.id, m);
@@ -881,7 +914,7 @@ async function fillPredictCatalog(loc, { light = false } = {}) {
       });
       if (!batch.length) break;
       markSeen(batch);
-      mergePredictEvents(loc, batch, { partial: true });
+      await mergePredictEvents(loc, batch, { partial: true });
     }
     // League / topic tags (sports leagues first) — full refresh only.
     for (const tag of (light ? [] : PREDICT_TAG_SLUGS)) {
@@ -899,7 +932,7 @@ async function fillPredictCatalog(loc, { light = false } = {}) {
         });
         if (!batch.length) break;
         markSeen(batch);
-        mergePredictEvents(loc, batch, { partial: true });
+        await mergePredictEvents(loc, batch, { partial: true });
       }
     }
     const cur = _predictCacheByLocale.get(loc);
@@ -953,7 +986,7 @@ async function rebuildPredictCatalog(loc) {
     offset: 0,
     locale: loc,
   });
-  const markets = normalizePolymarket(first, { maxEvents: PREDICT_MAX_EVENTS, locale: loc });
+  const markets = await normalizePolymarketSliced(first, { maxEvents: PREDICT_MAX_EVENTS, locale: loc });
   const meta = {
     upstreamEvents: first.length,
     capped: false,

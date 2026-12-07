@@ -4,6 +4,8 @@
  * running or had just finished, and the heap size, so «Здоровье» can name the cause next time.
  * Paths only (no query strings, no bodies, no IPs).
  */
+import fs from 'node:fs';
+import os from 'node:os';
 import { performance, PerformanceObserver } from 'node:perf_hooks';
 
 const MAX_BLOCKS = 50;
@@ -81,10 +83,98 @@ export function noteBigParse(ms, bytes, now = Date.now(), where = '') {
   trim(bigParses, 200, now - 15 * 60_000);
 }
 
-/** Record a GC (exported for tests). */
+/** Record a GC (exported for tests). 07.12: every GC ≥ 1 ms, not only ≥ 20 ms — a pause made of many short
+ * collections showed «сборка мусора 0 мс»; the pulse reads pauses within 90 s, so 5 min is kept. */
 export function noteGc(ms, at = Date.now()) {
   gcs.push({ at, ms });
-  trim(gcs, 400, at - 15 * 60_000);
+  trim(gcs, 3000, at - 5 * 60_000);
+}
+
+/* 07.12: some pauses had no GC, no big parse and no request in the record. Each tick keeps a cheap CPU
+   snapshot — this (main) thread, the whole process, the whole machine — so a pause says who had the CPU:
+   the main thread itself, other threads of the server (GC helpers, gzip, workers), other programs, or the
+   host (steal). Linux; elsewhere only the process total. Times in ms. */
+const CLK_MS = 10; // USER_HZ = 100 on Linux
+
+/** /proc/stat «cpu …» line → { busy, idle, steal } ms (all CPUs together). */
+export function parseProcStat(text) {
+  const m = /^cpu\s+([\d\s]+)$/m.exec(String(text || ''));
+  if (!m) return null;
+  const v = m[1].trim().split(/\s+/).map(Number);
+  if (v.length < 4 || !v.every(Number.isFinite)) return null;
+  const [user, nice, system, idle, iowait = 0, irq = 0, softirq = 0, steal = 0] = v;
+  return { busy: (user + nice + system + irq + softirq) * CLK_MS, idle: (idle + iowait) * CLK_MS, steal: steal * CLK_MS };
+}
+
+/** /proc/…/task/<tid>/stat → utime + stime ms (the name in brackets may contain spaces). */
+export function parseTaskStat(text) {
+  const s = String(text || '');
+  const i = s.lastIndexOf(')');
+  if (i < 0) return null;
+  const f = s.slice(i + 2).split(' ');
+  const ut = Number(f[11]);
+  const st = Number(f[12]);
+  return Number.isFinite(ut) && Number.isFinite(st) ? (ut + st) * CLK_MS : null;
+}
+
+const linux = process.platform === 'linux';
+/* 4 reads a second: the files stay open and are re-read from the start (procfs regenerates them at offset 0). */
+const procFds = new Map();
+const procBuf = Buffer.alloc(4096);
+function readProc(path) {
+  let fd = procFds.get(path);
+  try {
+    if (fd == null) { fd = fs.openSync(path, 'r'); procFds.set(path, fd); }
+    const n = fs.readSync(fd, procBuf, 0, procBuf.length, 0);
+    return procBuf.toString('latin1', 0, n);
+  } catch {
+    if (fd != null) { try { fs.closeSync(fd); } catch { /* gone */ } procFds.delete(path); }
+    return '';
+  }
+}
+
+function mainThreadCpuMs() {
+  if (typeof process.threadCpuUsage === 'function') {
+    try { const t = process.threadCpuUsage(); return (t.user + t.system) / 1000; } catch { /* below */ }
+  }
+  /* Node 20: this thread's line; /proc/thread-self is the calling thread (the main one — the ticker runs there). */
+  return linux ? parseTaskStat(readProc('/proc/thread-self/stat')) : null;
+}
+
+/** One snapshot (exported for tests). */
+export function cpuSnapshot() {
+  let proc = null;
+  try { const u = process.cpuUsage(); proc = (u.user + u.system) / 1000; } catch { /* none */ }
+  const sys = linux ? parseProcStat(readProc('/proc/stat')) : null;
+  return { proc, main: mainThreadCpuMs(), sys };
+}
+
+let cpuCount = 0;
+function cpus() {
+  if (!cpuCount) {
+    try { cpuCount = typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length; } catch { cpuCount = 1; }
+  }
+  return cpuCount || 1;
+}
+
+/** Who had the CPU between two snapshots → { mainMs, threadsMs, othersMs, stealMs, cpus } (exported for tests). */
+export function cpuDelta(a, b, ncpu = cpus()) {
+  if (!a || !b) return null;
+  const d = (x, y) => (x != null && y != null ? Math.max(0, y - x) : null);
+  const proc = d(a.proc, b.proc);
+  const main = d(a.main, b.main);
+  const out = { cpus: ncpu };
+  if (main != null) out.mainMs = Math.round(main);
+  if (proc != null) {
+    if (main != null) out.threadsMs = Math.round(Math.max(0, proc - main));
+    else out.procMs = Math.round(proc);
+  }
+  if (a.sys && b.sys) {
+    const busy = d(a.sys.busy, b.sys.busy);
+    if (busy != null && proc != null) out.othersMs = Math.round(Math.max(0, busy - proc));
+    out.stealMs = Math.round(d(a.sys.steal, b.sys.steal) || 0);
+  }
+  return out;
 }
 
 /* 07.12: some big parses ran outside any named job («11 713 КБ», no task). For bodies over 1 MB the caller is
@@ -101,7 +191,7 @@ function watchGcAndParse() {
   try {
     gcObserver = new PerformanceObserver((list) => {
       for (const e of list.getEntries()) {
-        if (e.duration >= 20) noteGc(e.duration, Math.round(performance.timeOrigin + e.startTime));
+        if (e.duration >= 1) noteGc(e.duration, Math.round(performance.timeOrigin + e.startTime));
       }
     });
     gcObserver.observe({ entryTypes: ['gc'] });
@@ -145,8 +235,8 @@ export function trackRequest(req, res, next) {
   next();
 }
 
-/** Record one pause (exported for tests). */
-export function notePause(lagMs, now = Date.now()) {
+/** Record one pause (exported for tests). `cpu`: cpuDelta() over the pause, if known. */
+export function notePause(lagMs, now = Date.now(), cpu = null) {
   const reqs = [...inflight.values(), ...finished.filter((r) => r.end >= now - lagMs - 500)]
     .map((r) => `${r.m} ${r.p}${r.end ? ` (${r.end - r.t}мс)` : ' (идёт)'}`);
   const uniq = [...new Set(reqs)].slice(0, 6);
@@ -157,6 +247,7 @@ export function notePause(lagMs, now = Date.now()) {
     requests: uniq,
     jobs: jobsBetween(from, now),
     heapMb: Math.round(process.memoryUsage().heapUsed / 1048576),
+    ...(cpu ? { cpu } : {}),
   });
   while (blocks.length > MAX_BLOCKS) blocks.shift();
 }
@@ -173,11 +264,14 @@ export function startLoopWatch({ intervalMs = 250, thresholdMs = 300 } = {}) {
   if (timer || process.env.NODE_ENV === 'test') return;
   watchGcAndParse();
   let last = performance.now();
+  let snap = cpuSnapshot();
   timer = setInterval(() => {
     const now = performance.now();
     const lag = now - last - intervalMs;
     last = now;
-    if (lag >= thresholdMs) notePause(lag);
+    const prev = snap;
+    snap = cpuSnapshot();
+    if (lag >= thresholdMs) notePause(lag, Date.now(), cpuDelta(prev, snap));
   }, intervalMs);
   timer.unref?.();
 }
@@ -203,6 +297,17 @@ export function describePause(b, tz = 'Europe/Kiev') {
   }
   if (!b.requests?.length && !b.jobs?.length && !(b.gcMs >= 50) && !(b.parses || []).length) {
     parts.push('HTTP-запросов не было — фоновая задача');
+  }
+  /* Who had the CPU during the pause (07.12): the main thread itself, other threads of the server, other programs, the host. */
+  const c = b.cpu;
+  if (c) {
+    const bits = [];
+    if (c.mainMs != null) bits.push(`основной поток ${c.mainMs} мс`);
+    if (c.threadsMs >= 10) bits.push(`другие потоки сервера ${c.threadsMs} мс`);
+    if (c.procMs != null) bits.push(`сервер ${c.procMs} мс`);
+    if (c.othersMs >= 10) bits.push(`другие программы ${c.othersMs} мс`);
+    if (c.stealMs >= 10) bits.push(`хостинг забрал ${c.stealMs} мс`);
+    if (bits.length) parts.push(`процессор: ${bits.join(', ')}${c.cpus > 1 ? ` (ядер ${c.cpus})` : ''}`);
   }
   parts.push(`память ${b.heapMb} МБ`);
   return parts.join(' · ');

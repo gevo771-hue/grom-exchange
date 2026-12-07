@@ -15,6 +15,7 @@
  */
 import { query as dbQuery } from '../db/pool.js';
 import logger from '../utils/logger.js';
+import { bgJobStart } from '../utils/loop-watch.js';
 
 export const LIFI_STATUS_URL = 'https://li.quest/v1/status';
 export const WAITING_STATUSES = ['submitted', 'source_confirmed', 'bridging', 'pending'];
@@ -144,6 +145,7 @@ export function startSwapStatusSync({ intervalMs = 120_000, ledgerEveryMs = 15 *
   const tick = async () => {
     if (busy) return;
     busy = true;
+    const jobDone = bgJobStart('статусы свопов');
     try {
       const r = await checkWaitingSwaps();
       if (r.done || r.failed) logger.info(r, 'swap status: updated from LI.FI');
@@ -159,6 +161,7 @@ export function startSwapStatusSync({ intervalMs = 120_000, ledgerEveryMs = 15 *
       }
     } finally {
       busy = false;
+      jobDone();
     }
   };
   const first = setTimeout(tick, 45_000);

@@ -15,6 +15,7 @@ import { createXstocksCatalogLoader, fetchXstocksCatalogPages } from './xstocks-
 import { fetchAxelarGmpStatus } from './axelar-gmp.js';
 import { createStocksUniverse, createStockLiquidity, registerStocksRoutes, classifyLifiStockToken, LIFI_STOCK_CHAIN_IDS } from './stocks-universe.js';
 import { currentXstockMultiplier } from './xstocks-reference.js';
+import { bgJob } from '../utils/loop-watch.js';
 
 const CG_IDS = {
   BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', BNB: 'binancecoin', XRP: 'ripple',
@@ -936,7 +937,8 @@ function schedulePredictRefresh(loc) {
   const hit = _predictCacheByLocale.get(loc);
   if (!hit || hit.refreshing || hit.expanding) return;
   hit.refreshing = true;
-  const p = hit.data?.length ? fillPredictCatalog(loc) : rebuildPredictCatalog(loc);
+  /* Named for the pause recorder (07.12). */
+  const p = bgJob(`прогнозы (${loc})`, () => (hit.data?.length ? fillPredictCatalog(loc) : rebuildPredictCatalog(loc)));
   Promise.resolve(p)
     .catch(() => {})
     .finally(() => {
@@ -1160,7 +1162,8 @@ let stockWarmersStarted = false;
 function startStockWarmers() {
   if (stockWarmersStarted || process.env.NODE_ENV === 'test') return;
   stockWarmersStarted = true;
-  const every = (ms, fn) => { const t = setInterval(() => { fn().catch(() => {}); }, ms); t.unref?.(); };
+  /* Each warmer runs as a named background job, so a server pause says which one was running (07.12). */
+  const every = (ms, fn, name) => { const t = setInterval(() => { bgJob(name, fn).catch(() => {}); }, ms); t.unref?.(); };
   const top = async (n) => (await stocksUniverse.get())
     .filter((it) => Number(it.mcNum) > 0 || Number(it.price) > 0)
     .sort((a, b) => (Number(b.mcNum) || 0) - (Number(a.mcNum) || 0))
@@ -1181,28 +1184,28 @@ function startStockWarmers() {
     }
   };
   const kick = setTimeout(() => {
-    warmIndices().catch(() => {});
-    warmSpark().catch(() => {});
-    warmLiquidity().catch(() => {});
+    bgJob('индексы акций', warmIndices).catch(() => {});
+    bgJob('графики акций', warmSpark).catch(() => {});
+    bgJob('ликвидность акций', warmLiquidity).catch(() => {});
   }, 20_000);
   kick.unref?.();
-  every(55_000, warmIndices);
+  every(55_000, warmIndices, 'индексы акций');
   /* New listings: keep the coin-list snapshot moving even when nobody opens the home page. */
   const warmListings = async () => { const { newListingsService } = await import('./new-listings.js'); await newListingsService().refreshList(); };
-  setTimeout(() => { warmListings().catch(() => {}); }, 45_000).unref?.();
-  every(30 * 60_000, warmListings);
+  setTimeout(() => { bgJob('новые листинги', warmListings).catch(() => {}); }, 45_000).unref?.();
+  every(30 * 60_000, warmListings, 'новые листинги');
   /* Trending on DEXs: every network stays fresh even when nobody opens the page, so a visitor after a
      quiet spell or a deploy sees all networks at once, not one and then the rest minutes later (owner, 22.11).
      Each run refreshes only networks older than 3 min — about three GeckoTerminal calls a minute. */
   const warmTrending = async () => { const { getTrending } = await import('./trending.js'); await getTrending.warm(); };
-  setTimeout(() => { warmTrending().catch(() => {}); }, 15_000).unref?.();
-  every(60_000, warmTrending);
+  setTimeout(() => { bgJob('тренды DEX', warmTrending).catch(() => {}); }, 15_000).unref?.();
+  every(60_000, warmTrending, 'тренды DEX');
   /* Coin pages (/token/<id>): CoinGecko memes + top coins + pinned + NEW, every 30 min (3 calls). */
   const warmTokens = async () => { const { tokenPagesService } = await import('./token-pages.js'); await tokenPagesService().refresh(); };
-  setTimeout(() => { warmTokens().catch(() => {}); }, 90_000).unref?.();
-  every(30 * 60_000, warmTokens);
-  every(14 * 60_000, warmSpark);
-  every(3 * 60_000, warmLiquidity);
+  setTimeout(() => { bgJob('страницы монет', warmTokens).catch(() => {}); }, 90_000).unref?.();
+  every(30 * 60_000, warmTokens, 'страницы монет');
+  every(14 * 60_000, warmSpark, 'графики акций');
+  every(3 * 60_000, warmLiquidity, 'ликвидность акций');
 }
 
 export function createMarketRouter() {

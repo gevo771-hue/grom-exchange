@@ -20,6 +20,8 @@ import axios from 'axios';
 import fs from 'node:fs';
 import { gtGate } from './gt-gate.js';
 import { LOGO_CHAINS } from '../liquidity/token-logos.js';
+import { workerTask } from './pm-events-parse.js';
+import { addrMapFromLines } from './cg-coin-list.js';
 
 const CG_FREE = 'https://api.coingecko.com/api/v3';
 const CG_PRO = 'https://pro-api.coingecko.com/api/v3';
@@ -287,6 +289,24 @@ export function createNewListings({
   let dexing = null;
   let oldAddrs = null; // contract → CoinGecko id, for coins CoinGecko had before this run's fresh ones
   let oldCoins = new Map(); // id → coin (with platforms), same coins
+  /* 07.12: in production the 3.7 MB coin list is downloaded and kept by the worker thread (cg-coin-list.js);
+     oldCoins then stay there (null here) and are asked for by id. Tests pass their own `get` → as before. */
+  const inWorker = get === axios.get;
+  const cgList = { url: `${cgBase}/coins/list`, params: { include_platform: true }, headers: cgHeaders, timeout: 30000 };
+  async function listFromWorker() {
+    return workerTask('cgList', cgList, { timeoutMs: 90_000, fallback: async () => null });
+  }
+  async function coinsFromWorker(ids, opts = {}) {
+    if (!ids.length) return [];
+    const r = await workerTask('cgCoins', { url: cgList.url, params: cgList.params, ids, ...opts }, { timeoutMs: 30_000, fallback: async () => ({ missing: true }) });
+    if (!r || r.missing) throw new Error('coin list not in the worker');
+    return r.coins || [];
+  }
+  /* rememberOldAddrs for a list kept in the worker: same contract → id map, coins stay there. */
+  function rememberOldAddrsFromLines(lines) {
+    oldAddrs = addrMapFromLines(lines, new Set(state.fresh.map((f) => f.id)));
+    oldCoins = null;
+  }
   let majors = { ts: 0, syms: new Set(), names: new Set() };
   const dexOk = new Map(); // chainId:address → { ok, at } (security + LI.FI), 6 h
   let lastListTry = 0;
@@ -383,19 +403,23 @@ export function createNewListings({
     });
     const t = now();
     const add = [];
+    /* Coins of the list kept in the worker: the same «old coin on a GROM network» entries as oldCoins. */
+    const remote = oldCoins ? null : new Map((await coinsFromWorker(ids, {
+      skip: state.fresh.map((f) => f.id), nlPlatforms: NL_PLATFORMS,
+    })).map((c) => [String(c.id), c]));
     for (const m of Array.isArray(data) ? data : []) {
       const ts = Number(String(m.image || '').split('?')[1]) * 1000;
       const ath = Date.parse(m.ath_date || '');
       const atl = Date.parse(m.atl_date || '');
       if (!(ts > 0 && t - ts >= 0 && t - ts <= NEW_MAX)) continue;
       if (!(ath > 0 && atl > 0 && t - ath <= NEW_MAX + DAY && t - atl <= NEW_MAX + DAY)) continue;
-      const coin = oldCoins.get(String(m.id));
+      const coin = (oldCoins || remote).get(String(m.id));
       if (coin) add.push({ ...coin, at: ts });
     }
     if (!add.length) return;
     addFresh(add, t);
     for (const c of add) {
-      oldCoins.delete(c.id);
+      if (oldCoins) oldCoins.delete(c.id); // in the worker: now fresh, so skipped from then on
       for (const a of Object.values(c.platforms || {})) {
         const v = String(a || '').trim();
         if (v) oldAddrs.delete(EVM_ADDR.test(v) ? v.toLowerCase() : v);
@@ -490,7 +514,25 @@ export function createNewListings({
     listing = (async () => {
       await loaded(); // diff against the saved baseline, not a new one
       const t = now();
-      if (apiKey) {
+      const w = inWorker ? await listFromWorker() : null; // null: no worker → the list is handled here, as before
+      if (w && apiKey) {
+        const { data } = await get(`${cgBase}/coins/list/new`, { timeout: 15000, headers: cgHeaders });
+        const recent = (Array.isArray(data) ? data : []).filter((c) => t - Number(c.activated_at) * 1000 <= NEW_MAX);
+        const byId = new Map((await coinsFromWorker(recent.map((c) => String(c.id)))).map((c) => [String(c.id), c]));
+        addFresh(recent.map((c) => ({ ...byId.get(String(c.id)), id: c.id, at: Number(c.activated_at) * 1000 })), t);
+        state.known = new Set(w.ids);
+        rememberOldAddrsFromLines(w.addrLines);
+      } else if (w) {
+        if (!(w.n >= 1000)) throw new Error('coin list too short');
+        if (!state.known) {
+          state.known = new Set(w.ids);
+        } else {
+          const fresh = w.ids.filter((id) => id && !state.known.has(id)); // diffNewCoins, list order
+          addFresh(await coinsFromWorker(fresh), t);
+          for (const id of w.ids) state.known.add(id);
+        }
+        rememberOldAddrsFromLines(w.addrLines);
+      } else if (apiKey) {
         /* Pro: the latest 200 listings with their activation time — no warm-up needed. */
         const { data } = await get(`${cgBase}/coins/list/new`, { timeout: 15000, headers: cgHeaders });
         const recent = (Array.isArray(data) ? data : []).filter((c) => t - Number(c.activated_at) * 1000 <= NEW_MAX);
@@ -624,7 +666,7 @@ export function createNewListings({
     return { rows, count: rows.length, warming: !state.known, ts: markets.ts || now() };
   }
 
-  return { get: getPayload, refreshList, refreshMarkets, refreshDex, ready, _state: () => state, _dex: () => dex };
+  return { get: getPayload, refreshList, refreshMarkets, refreshDex, ready, _state: () => state, _dex: () => dex, _oldAddrs: () => oldAddrs };
 }
 
 let _svc = null;

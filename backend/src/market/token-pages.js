@@ -15,6 +15,7 @@
  */
 import axios from 'axios';
 import { swapPlatforms } from './new-listings.js';
+import { workerTask } from './pm-events-parse.js';
 import { TOKEN_LOCALES, TOKEN_COPY, tokenLocale, tokenPath } from './token-pages-i18n.js';
 
 export { TOKEN_LOCALES, tokenLocale, tokenPath };
@@ -122,10 +123,22 @@ export function createTokenPages({
     return map;
   }
 
+  /* 07.12: in production the 3.7 MB coin list is downloaded and kept by the worker thread (cg-coin-list.js) — it
+     was parsed here at every start and daily («разбор JSON 3739 КБ — 357 мс (token-pages.js:109)»). Only the
+     platforms of the coins on these pages come back. Tests pass their own `get` → the whole list here, as before. */
+  async function platformsFor(ids) {
+    if (get !== axios.get) return loadPlatforms();
+    const r = await workerTask('cgPlatforms', {
+      url: `${cgBase}/coins/list`, params: { include_platform: true }, headers: cgHeaders, timeout: 30000, ids, maxAgeMs: DAY,
+    }, { timeoutMs: 90_000, fallback: async () => null });
+    if (!r) return loadPlatforms(); // no worker → as before
+    if (!(r.n >= 1000)) throw new Error('coin list unavailable');
+    return new Map(r.found);
+  }
+
   async function refresh() {
     if (refreshing) return refreshing;
     refreshing = (async () => {
-      const map = await loadPlatforms();
       const markets = (params) => cg('/coins/markets', { vs_currency: 'usd', order: 'market_cap_desc', page: 1, price_change_percentage: '24h', ...params })
         .then((d) => (Array.isArray(d) ? d : []));
       const [memes, top, pins] = await Promise.all([
@@ -147,15 +160,20 @@ export function createTokenPages({
       add(memes, 'meme');
       add(top, 'top');
       add(pins, 'pinned');
+      let fresh = null; // NEW listings (optional)
+      if (newRows) {
+        try { fresh = (await newRows()) || []; } catch (_) { fresh = null; }
+      }
+      const map = await platformsFor([...rows.keys(), ...(fresh || []).map((r) => String(r?.id || ''))].filter(Boolean));
       const next = new Map();
       for (const [id, m] of rows) {
         const e = buildEntry(m, map.get(id), kinds.get(id));
         if (e) next.set(id, e);
       }
       /* NEW listings: brand-new coins, the searches with the least competition. */
-      if (newRows) {
+      if (fresh) {
         try {
-          for (const r of (await newRows()) || []) {
+          for (const r of fresh) {
             const id = String(r?.id || '');
             if (!validTokenId(id) || next.has(id) || !r.address || !r.chainId) continue;
             const plats = map.get(id) || { [r.platform || '']: r.address };

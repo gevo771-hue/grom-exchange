@@ -32,7 +32,22 @@ const EVM_ADDR = /^0x[a-fA-F0-9]{40}$/;
 const SOL_MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const TICKER = /^[A-Z][A-Z0-9]{0,6}(?:\.[A-Z])?$/;
 
+/* 07.12: the universe is rebuilt every time the catalog or LI.FI list changes, and the same ~10 000 names and
+   tokens were cleaned and classified again each time (~0.5 s on the 1-vCPU server). Pure functions of their
+   input, so the results are kept. */
+const CLEAN_NAME_CACHE = new Map();
 export function cleanStockName(name) {
+  const key = String(name || '');
+  let out = CLEAN_NAME_CACHE.get(key);
+  if (out === undefined) {
+    out = cleanStockNameUncached(key);
+    if (CLEAN_NAME_CACHE.size >= 20_000) CLEAN_NAME_CACHE.clear();
+    CLEAN_NAME_CACHE.set(key, out);
+  }
+  return out;
+}
+
+function cleanStockNameUncached(name) {
   return String(name || '')
     .replace(/\s*xStock$/i, '')
     .replace(/\s*\(Ondo Tokenized\)$/i, '')
@@ -91,6 +106,37 @@ export function classifyLifiStockToken(token, chainId) {
   return { ...base, kind, ticker, name: cleanStockName(name) || ticker || sym };
 }
 
+/** Stock tokens of a LI.FI /tokens response (what the universe keeps on disk and in memory). */
+export function pickStockLifiTokens(data) {
+  const out = {};
+  for (const [cid, list] of Object.entries(data?.tokens || {})) {
+    const kept = (Array.isArray(list) ? list : []).filter((tok) => classifyLifiStockToken(tok, cid));
+    if (kept.length) out[cid] = kept.map((tok) => ({
+      symbol: tok.symbol, name: tok.name, address: tok.address, decimals: tok.decimals,
+      priceUSD: tok.priceUSD, logoURI: tok.logoURI, verificationStatus: tok.verificationStatus,
+    }));
+  }
+  return out;
+}
+
+/* Classified LI.FI tokens per lifiTokens object — the same list is classified once, not on every rebuild. */
+const CLASSIFIED = new WeakMap();
+function classifiedLifi(lifiTokens) {
+  if (!lifiTokens || typeof lifiTokens !== 'object') return [];
+  let list = CLASSIFIED.get(lifiTokens);
+  if (!list) {
+    list = [];
+    for (const [cidRaw, tokens] of Object.entries(lifiTokens)) {
+      for (const token of Array.isArray(tokens) ? tokens : []) {
+        const t = classifyLifiStockToken(token, cidRaw);
+        if (t) list.push(t);
+      }
+    }
+    CLASSIFIED.set(lifiTokens, list);
+  }
+  return list;
+}
+
 function variantKey(v) {
   return `${v.c}:${v.c === 'solana' ? v.a : String(v.a).toLowerCase()}`;
 }
@@ -123,6 +169,15 @@ function priceAgrees(item, priceUsd) {
 export function buildStocksUniverse({ catalog = [], lifiTokens = {} } = {}) {
   const bySym = new Map();
   const byTokenSym = new Map();
+  const keysOf = new Map(); // item → Set of its variant keys (same check as variants.some(variantKey === …))
+  const hasVariant = (item, key) => {
+    let set = keysOf.get(item);
+    if (!set) {
+      set = new Set(item.variants.map(variantKey));
+      keysOf.set(item, set);
+    }
+    return set.has(key) ? true : (set.add(key), false);
+  };
   for (const it of Array.isArray(catalog) ? catalog : []) {
     const sym = String(it?.sym || '').toUpperCase();
     if (!sym || bySym.has(sym)) continue;
@@ -145,47 +200,43 @@ export function buildStocksUniverse({ catalog = [], lifiTokens = {} } = {}) {
     bySym.set(sym, item);
     if (it.tokenSym) byTokenSym.set(String(it.tokenSym).toLowerCase(), item);
   }
-  for (const [cidRaw, list] of Object.entries(lifiTokens || {})) {
-    for (const token of Array.isArray(list) ? list : []) {
-      const t = classifyLifiStockToken(token, cidRaw);
-      if (!t) continue;
-      const v = { k: t.kind, s: t.symbol, c: t.chainId, a: t.address, d: t.decimals, p: t.priceUsd };
-      let item;
-      if (t.kind === 'x') {
-        item = byTokenSym.get(t.symbol.toLowerCase());
-        if (!item) continue; // unknown xStock outside the canonical catalog
-      } else {
-        item = bySym.get(t.ticker);
-        if (item && !priceAgrees(item, t.priceUsd) && !namesAgree(item.name, t.name)) continue; // same ticker, different company
-        if (!item) {
-          item = {
-            sym: t.ticker,
-            yahooSym: t.ticker.replace(/\./g, '-'),
-            tokenSym: '',
-            name: t.name || t.ticker,
-            logo: t.logo,
-            addrs: {},
-            chains: [],
-            solMint: '',
-            solDecimals: 8,
-            decimals: 18,
-            tradeable: true,
-            halted: false,
-            price: t.priceUsd || 0,
-            fairPrice: 0,
-            chg: null,
-            vol24: '—',
-            mc: '—',
-            variants: [],
-            src: 'lifi',
-          };
-          bySym.set(t.ticker, item);
-        }
-        if (!item.logo && t.logo) item.logo = t.logo;
-        if (!(Number(item.price) > 0) && t.priceUsd) item.price = t.priceUsd;
+  for (const t of classifiedLifi(lifiTokens)) {
+    const v = { k: t.kind, s: t.symbol, c: t.chainId, a: t.address, d: t.decimals, p: t.priceUsd };
+    let item;
+    if (t.kind === 'x') {
+      item = byTokenSym.get(t.symbol.toLowerCase());
+      if (!item) continue; // unknown xStock outside the canonical catalog
+    } else {
+      item = bySym.get(t.ticker);
+      if (item && !priceAgrees(item, t.priceUsd) && !namesAgree(item.name, t.name)) continue; // same ticker, different company
+      if (!item) {
+        item = {
+          sym: t.ticker,
+          yahooSym: t.ticker.replace(/\./g, '-'),
+          tokenSym: '',
+          name: t.name || t.ticker,
+          logo: t.logo,
+          addrs: {},
+          chains: [],
+          solMint: '',
+          solDecimals: 8,
+          decimals: 18,
+          tradeable: true,
+          halted: false,
+          price: t.priceUsd || 0,
+          fairPrice: 0,
+          chg: null,
+          vol24: '—',
+          mc: '—',
+          variants: [],
+          src: 'lifi',
+        };
+        bySym.set(t.ticker, item);
       }
-      if (!item.variants.some((x) => variantKey(x) === variantKey(v))) item.variants.push(v);
+      if (!item.logo && t.logo) item.logo = t.logo;
+      if (!(Number(item.price) > 0) && t.priceUsd) item.price = t.priceUsd;
     }
+    if (!hasVariant(item, variantKey(v))) item.variants.push(v);
   }
   const out = [];
   for (const item of bySym.values()) {

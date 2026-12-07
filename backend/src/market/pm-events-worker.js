@@ -7,6 +7,9 @@
  *   it (TLS, unpacking, parsing, garbage collection) now happens here instead of on the server's main thread.
  * - { buf } → parses one Gamma body already downloaded by the main thread and returns the trimmed events
  *   (used when the main thread fetches a page itself).
+ * - { kind: 'stockLifi', … } → the Stocks section's LI.FI token list: downloads, keeps the stock tokens, writes the
+ *   disk cache and replies { result } (or { upstreamError } when LI.FI fails).
+ * - { kind: 'coinIndex', … } → the token-logo index from LI.FI's token list of 14 networks.
  *
  * The thread runs at a lower CPU priority, so on the 1-vCPU server the main thread (requests) goes first.
  */
@@ -18,6 +21,8 @@ import axios from 'axios';
 import { slimPmEvents } from './pm-events-slim.js';
 import { PM_UA, fetchPmEventsPageWith, pmSeenKeys } from './pm-events-fetch.js';
 import { normalizePolymarket } from './predict-normalize.js';
+import { pickStockLifiTokens } from './stocks-universe.js';
+import { buildCoinIndex, coinIndexToJson } from '../liquidity/token-logos.js';
 
 const nice = Number(workerData?.nice);
 if (Number.isInteger(nice) && nice > 0) {
@@ -41,6 +46,34 @@ async function cardsPage({ url, params, timeout, locale, maxEvents }) {
   return { count: events.length, seen: pmSeenKeys(events), cards: normalizePolymarket(events, { maxEvents, locale }) };
 }
 
+/** Stocks: LI.FI /tokens of the stock networks (~7 MB, 22 000 tokens) → only the stock tokens (~2 MB). */
+async function stockLifi({ url, params, headers, timeout, maxContentLength, diskPath }) {
+  let data;
+  try {
+    ({ data } = await axios.get(url, { params, timeout, headers, maxContentLength, httpsAgent: agent }));
+  } catch (e) {
+    return { upstreamError: String(e?.message || e) };
+  }
+  const result = pickStockLifiTokens(data);
+  if (diskPath && Object.keys(result).length) {
+    try { fs.writeFileSync(diskPath, JSON.stringify({ ts: Date.now(), tokens: result }), 'utf8'); } catch (_) { /* cache only */ }
+  }
+  return { result };
+}
+
+/** Token logos: LI.FI /tokens of 14 networks (~8 MB) → the contract→coin and coin→logos index. */
+async function coinIndex({ url, params, headers, timeout, maxContentLength }) {
+  let data;
+  try {
+    ({ data } = await axios.get(url, { params, timeout, headers, maxContentLength, httpsAgent: agent }));
+  } catch (e) {
+    return { upstreamError: String(e?.message || e) };
+  }
+  return { result: coinIndexToJson(buildCoinIndex(data?.tokens)) };
+}
+
+const TASKS = { stockLifi, coinIndex };
+
 function parseBody(buf) {
   let data = null;
   try {
@@ -54,7 +87,8 @@ function parseBody(buf) {
 parentPort.on('message', async (msg) => {
   const id = msg?.id;
   try {
-    const out = msg?.kind === 'page' ? await cardsPage(msg) : parseBody(msg.buf);
+    const task = TASKS[msg?.kind];
+    const out = msg?.kind === 'page' ? await cardsPage(msg) : task ? await task(msg) : parseBody(msg.buf);
     parentPort.postMessage({ id, json: JSON.stringify(out) });
   } catch (e) {
     parentPort.postMessage({ id, error: String(e?.message || e) });

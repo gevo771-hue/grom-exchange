@@ -119,21 +119,36 @@ export function pickStockLifiTokens(data) {
   return out;
 }
 
+/* 07.12: a rebuild (~1 500 catalog items + ~9 500 LI.FI tokens) took 15–50 ms here, 0.2–1 s on the 1-vCPU
+   server, and the first classification of a LI.FI list ~120 ms (1–2 s there) — each one block of the main thread
+   (the pauses recorded under «ликвидность акций» / «графики акций», which call get() after the catalog was
+   replaced). The build is now a sequence of steps: the async build (createStocksUniverse) lets the event loop run
+   every BUILD_EVERY items, the sync build runs the same steps without stopping. Same order, same result. */
+export const BUILD_EVERY = 250;
+
+function runSteps(gen) {
+  for (;;) {
+    const r = gen.next();
+    if (r.done) return r.value;
+  }
+}
+
 /* Classified LI.FI tokens per lifiTokens object — the same list is classified once, not on every rebuild. */
 const CLASSIFIED = new WeakMap();
-function classifiedLifi(lifiTokens) {
+function* classifiedLifiSteps(lifiTokens, every) {
   if (!lifiTokens || typeof lifiTokens !== 'object') return [];
   let list = CLASSIFIED.get(lifiTokens);
-  if (!list) {
-    list = [];
-    for (const [cidRaw, tokens] of Object.entries(lifiTokens)) {
-      for (const token of Array.isArray(tokens) ? tokens : []) {
-        const t = classifyLifiStockToken(token, cidRaw);
-        if (t) list.push(t);
-      }
+  if (list) return list;
+  list = [];
+  let n = 0;
+  for (const [cidRaw, tokens] of Object.entries(lifiTokens)) {
+    for (const token of Array.isArray(tokens) ? tokens : []) {
+      const t = classifyLifiStockToken(token, cidRaw);
+      if (t) list.push(t);
+      if (every && ++n % every === 0) yield;
     }
-    CLASSIFIED.set(lifiTokens, list);
   }
+  CLASSIFIED.set(lifiTokens, list);
   return list;
 }
 
@@ -166,7 +181,22 @@ function priceAgrees(item, priceUsd) {
  * Merge catalog + classified LI.FI tokens into one item per ticker.
  * Catalog fields are preserved so the legacy trade engine keeps working.
  */
-export function buildStocksUniverse({ catalog = [], lifiTokens = {} } = {}) {
+export function buildStocksUniverse(opts = {}) {
+  return runSteps(universeSteps(opts, 0));
+}
+
+/** The same build, giving the event loop a turn every `every` items (setImmediate). */
+export async function buildStocksUniverseAsync(opts = {}, { every = BUILD_EVERY, pause = () => new Promise((r) => setImmediate(r)) } = {}) {
+  const gen = universeSteps(opts, every);
+  for (;;) {
+    const r = gen.next();
+    if (r.done) return r.value;
+    await pause();
+  }
+}
+
+function* universeSteps({ catalog = [], lifiTokens = {} } = {}, every = 0) {
+  let n = 0;
   const bySym = new Map();
   const byTokenSym = new Map();
   const keysOf = new Map(); // item → Set of its variant keys (same check as variants.some(variantKey === …))
@@ -199,8 +229,11 @@ export function buildStocksUniverse({ catalog = [], lifiTokens = {} } = {}) {
     }
     bySym.set(sym, item);
     if (it.tokenSym) byTokenSym.set(String(it.tokenSym).toLowerCase(), item);
+    if (every && ++n % every === 0) yield;
   }
-  for (const t of classifiedLifi(lifiTokens)) {
+  const classified = yield* classifiedLifiSteps(lifiTokens, every);
+  for (const t of classified) {
+    if (every && ++n % every === 0) yield;
     const v = { k: t.kind, s: t.symbol, c: t.chainId, a: t.address, d: t.decimals, p: t.priceUsd };
     let item;
     if (t.kind === 'x') {
@@ -240,6 +273,7 @@ export function buildStocksUniverse({ catalog = [], lifiTokens = {} } = {}) {
   }
   const out = [];
   for (const item of bySym.values()) {
+    if (every && ++n % every === 0) yield;
     if (!item.variants.length) continue;
     item.k = stockCategory(item.sym, item.name);
     out.push(item);
@@ -359,6 +393,7 @@ export function createStocksUniverse({
   lifiTtlMs = 6 * 60 * 60_000,
   metricsTtlMs = 10 * 60_000,
   coldLifiWaitMs = 6000,
+  buildEvery = BUILD_EVERY,
 } = {}) {
   if (typeof getCatalog !== 'function' || typeof fetchLifiTokens !== 'function') {
     throw new TypeError('getCatalog and fetchLifiTokens are required');
@@ -369,6 +404,10 @@ export function createStocksUniverse({
   let metricsTs = 0;
   let metricsPending = null;
   let built = { key: null, catalog: null, items: [] };
+  /* One rebuild per catalog/key at a time; callers during it get the same promise (07.12, async build). */
+  let building = null;
+  let buildSeq = 0;
+  let builtSeq = 0;
 
   function loadLifi() {
     if (!lifiPending) {
@@ -404,23 +443,34 @@ export function createStocksUniverse({
     /* Rebuild whenever the catalog array is replaced (background price/metrics refresh). */
     const key = `${lifi.ts}|${metricsTs}`;
     if (built.key === key && built.catalog === catalog && built.items.length) return built.items;
-    const items = buildStocksUniverse({ catalog, lifiTokens: lifi.data || {} });
-    for (const it of items) {
-      if (it.src !== 'lifi') continue;
-      const m = extraMetrics.get(it.sym);
-      if (!m) continue;
-      if (m.equityPx > 0 && m.currency === 'USD') { it.fairPrice = m.equityPx; it.fairPriceAt = metricsTs; }
-      if (m.chg != null) it.chg = m.chg;
-      if (m.chgAbs != null) it.chgAbs = m.chgAbs;
-      if (m.mc && m.mc !== '—') it.mc = m.mc;
-      if (m.mcNum) it.mcNum = m.mcNum;
-      if (m.vol24 && m.vol24 !== '—') it.vol24 = m.vol24;
-      if (m.exVol) it.exVol = m.exVol;
-      if (m.pe) it.pe = m.pe;
-    }
-    built = { key, catalog, items };
-    refreshExtraMetrics(items);
-    return items;
+    if (building && building.key === key && building.catalog === catalog) return building.promise;
+    const seq = ++buildSeq;
+    const promise = buildStocksUniverseAsync({ catalog, lifiTokens: lifi.data || {} }, { every: buildEvery }).then((items) => {
+      for (const it of items) {
+        if (it.src !== 'lifi') continue;
+        const m = extraMetrics.get(it.sym);
+        if (!m) continue;
+        if (m.equityPx > 0 && m.currency === 'USD') { it.fairPrice = m.equityPx; it.fairPriceAt = metricsTs; }
+        if (m.chg != null) it.chg = m.chg;
+        if (m.chgAbs != null) it.chgAbs = m.chgAbs;
+        if (m.mc && m.mc !== '—') it.mc = m.mc;
+        if (m.mcNum) it.mcNum = m.mcNum;
+        if (m.vol24 && m.vol24 !== '—') it.vol24 = m.vol24;
+        if (m.exVol) it.exVol = m.exVol;
+        if (m.pe) it.pe = m.pe;
+      }
+      /* A newer rebuild that finished first wins; an older one never replaces it. */
+      if (seq > builtSeq) {
+        builtSeq = seq;
+        built = { key, catalog, items };
+      }
+      refreshExtraMetrics(items);
+      return items;
+    }).finally(() => {
+      if (building && building.seq === seq) building = null;
+    });
+    building = { key, catalog, seq, promise };
+    return promise;
   }
 
   return {

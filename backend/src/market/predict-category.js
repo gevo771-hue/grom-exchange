@@ -1,3 +1,16 @@
+/* Short tickers/league names must be complete words: LEC is not elections, ETH is not Netherlands, and IPO is
+ * not a fragment of a place name. The word pattern is built once per keyword (07.12: building it on every check
+ * was a large share of the prediction refresh on the 1-vCPU server) — same test, same result. */
+const WORD_RE = new Map();
+export function keywordMatches(text, keyword) {
+  let re = WORD_RE.get(keyword);
+  if (re === undefined) {
+    re = /^[a-z0-9]{2,4}$/.test(keyword) ? new RegExp('(?:^|[^a-z0-9])' + keyword + '(?=$|[^a-z0-9])') : null;
+    WORD_RE.set(keyword, re);
+  }
+  return re ? re.test(text) : text.includes(keyword);
+}
+
 /** Classify Polymarket events — tags are localized (en/ru/…), so match both. */
 export function pmCategory(ev) {
   const tags = (Array.isArray(ev.tags) ? ev.tags : [])
@@ -6,11 +19,7 @@ export function pmCategory(ev) {
   const title = String(ev.title || ev.question || '').toLowerCase();
   const series = String(ev.seriesSlug || (Array.isArray(ev.series) && ev.series[0]?.slug) || '').toLowerCase();
   const hay = [String(ev.category || ''), String(ev.slug || '').replace(/-/g, ' '), title, series, ...tags].join(' ').toLowerCase();
-  // Short tickers/league names must be complete words: LEC is not elections,
-  // ETH is not Netherlands, and IPO is not a fragment of a place name.
-  const matches = (text, keyword) => /^[a-z0-9]{2,4}$/.test(keyword)
-    ? new RegExp('(?:^|[^a-z0-9])' + keyword + '(?=$|[^a-z0-9])').test(text)
-    : text.includes(keyword);
+  const matches = keywordMatches;
   const has = (...ks) => ks.some((k) => k && matches(hay, String(k).toLowerCase()));
   const tagHas = (...ks) => tags.some((t) => ks.some((k) => {
     const n = String(k).toLowerCase();

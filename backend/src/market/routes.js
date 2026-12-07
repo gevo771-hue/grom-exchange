@@ -16,6 +16,7 @@ import { fetchAxelarGmpStatus } from './axelar-gmp.js';
 import { createStocksUniverse, createStockLiquidity, registerStocksRoutes, classifyLifiStockToken, LIFI_STOCK_CHAIN_IDS } from './stocks-universe.js';
 import { currentXstockMultiplier } from './xstocks-reference.js';
 import { bgJob } from '../utils/loop-watch.js';
+import { parsePmEvents } from './pm-events-parse.js';
 
 const CG_IDS = {
   BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', BNB: 'binancecoin', XRP: 'ripple',
@@ -634,8 +635,9 @@ async function fetchPmEventsChunk(params, timeout) {
     params,
     timeout,
     headers: PM_UA,
+    responseType: 'arraybuffer', // parsed off the main thread (pm-events-parse.js, 07.12)
   });
-  return Array.isArray(data) ? data : [];
+  return parsePmEvents(data);
 }
 
 /** Same result as one Gamma request, fetched in chunks of PREDICT_CHUNK events (see PREDICT_CHUNK). */

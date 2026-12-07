@@ -18471,6 +18471,38 @@ function gwUxCss() {
 function gwUxAccount() {
   return String(gwReadOnlyAddress() || (typeof gwSolPubkey === 'function' && gwSolPubkey()) || gwTronSavedAddr() || '');
 }
+/** «В Ethereum 0 USDC» on the swap button (owner 07.12: a user chose USDC on Ethereum with 0 there and
+ * only learned it after pressing Swap). Shown only when the balance read for that network is complete. */
+function gwUxZeroLabel(net, sym) {
+  const lang = String((typeof window.getGromLang === 'function' && window.getGromLang()) || localStorage.getItem('grom_lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
+  const t = {
+    ru: `В ${net} 0 ${sym}`, uk: `В ${net} 0 ${sym}`, en: `0 ${sym} on ${net}`, es: `0 ${sym} en ${net}`,
+    ar: `0 ${sym} على ${net}`, zh: `${net} 上 ${sym} 为 0`, hi: `${net} पर 0 ${sym}`, tr: `${net} ağında 0 ${sym}`,
+  };
+  return t[lang] || t.en;
+}
+function gwUxFromZero() {
+  const z = window.__gwDsFromZero;
+  if (!z) return null;
+  const from = String(document.getElementById('gwDsFrom')?.value || '').toUpperCase();
+  const cid = Number(window.__gwDsUserPickedFrom?.chainId) || (typeof gwGetActiveUiChainId === 'function' ? Number(gwGetActiveUiChainId()) : 0);
+  if (!from || z.sym !== from || Number(z.chainId) !== cid) return null;
+  return z;
+}
+async function gwDsCheckFromZero(sym, chainId) {
+  const s = String(sym || '').toUpperCase();
+  const c = Number(chainId);
+  try {
+    /* EVM only, list tokens only (an exact picked contract is read elsewhere), and only a complete read. */
+    if (!s || !c || c === GW_LIFI_SOL_CHAIN || c === GW_TRON_CHAIN_ID || c === 1151111081099710) return false;
+    if (gwDsPickedFromContract(s, c)) return false;
+    const addr = gwDsBalanceAccount();
+    if (!addr || typeof gromFetchOnchainBalances !== 'function') return false;
+    const b = await gromFetchOnchainBalances(addr, c).catch(() => null);
+    if (!b || b.incomplete !== false || !b.tokens || !Object.prototype.hasOwnProperty.call(b.tokens, s)) return false;
+    return Number(b.tokens[s]) === 0;
+  } catch (_) { return false; }
+}
 function gwUxCta() {
   const cta = document.getElementById('gwDsCta'); if (!cta || gwDsGetMode() !== 'onchain') return false;
   const from = document.getElementById('gwDsFrom')?.value, to = document.getElementById('gwDsTo')?.value;
@@ -18481,6 +18513,12 @@ function gwUxCta() {
     pairValid:!!from && !!to && (from !== to || gwDsSameAssetBridgeAllowed(from,to)),
     ready:!!window.__gwDsQuoteExecReady, restored:!gwHasSigningProvider(), error:window.__gwDsQuoteExecReason });
   const labels={connect:['Подключить кошелёк','Connect wallet'],amount:['Введите сумму','Enter amount'],pair:['Выберите другой токен','Choose another token'],swap:['Обменять','Swap'],reconnect:['Подключить и обменять','Reconnect and swap'],loading:['Ищем маршрут…','Finding route…'],retry:['Обновить маршрут','Refresh route'],balance:['Проверьте баланс и газ','Check balance and gas'],preparing:['Подготавливаем обмен…','Preparing swap…'],pending:['Обмен в процессе…','Swap in progress…'],unknown:['Проверьте запрос в кошельке','Check wallet request'],unresolved:['Предыдущий обмен не завершён','Previous swap unresolved']};
+  const zero = ['amount','swap','loading','retry','balance','reconnect'].includes(m.key) ? gwUxFromZero() : null;
+  if (zero) {
+    const net = (typeof gwChainLabel === 'function') ? gwChainLabel(zero.chainId) : String(zero.chainId);
+    cta.textContent = gwUxZeroLabel(net, zero.sym); cta.disabled = true; cta.dataset.uxAction = '';
+    cta.classList.add('not-ready'); cta.title = ''; gwUxProgress(); return true;
+  }
   cta.textContent=op?.purpose==='gas_topup' && op.hash ? gwUxText('Пополняем газ…','Funding gas…') : gwUxText(...labels[m.key]); cta.disabled=!m.enabled; cta.dataset.uxAction=m.action || '';
   cta.classList.toggle('not-ready',!m.enabled); cta.title=window.__gwDsQuoteExecReason || '';
   gwUxProgress(); return true;
@@ -20172,6 +20210,14 @@ async function gwDsRefreshBalances() {
     }
     const fromText = v > 0 ? `${gwDsLang().bal}: ${Number(v).toFixed(6).replace(/0+$/, '').replace(/\.$/, '')} ${from}` : '';
     if (bFrom.textContent !== fromText) bFrom.textContent = fromText;
+    /* Known 0 on this network → the button says so before Swap (07.12). */
+    const zero = v > 0 ? false : await gwDsCheckFromZero(from, fromCid);
+    if (!current()) return;
+    const prevZero = window.__gwDsFromZero;
+    window.__gwDsFromZero = zero ? { sym: String(from).toUpperCase(), chainId: Number(fromCid), at: Date.now() } : null;
+    if (!!prevZero !== !!window.__gwDsFromZero || (zero && prevZero && (prevZero.sym !== window.__gwDsFromZero.sym || prevZero.chainId !== window.__gwDsFromZero.chainId))) {
+      try { gwDsSyncCtaState(); } catch (_) {}
+    }
   }
   if (bTo && to) {
     const destCid = Number(window.__gwDsUserPickedTo?.chainId) || gwTkGetToCatalogChain(gwTkGetFromContext().chainId);

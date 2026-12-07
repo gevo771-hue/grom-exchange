@@ -11,7 +11,7 @@ import logger from '../utils/logger.js';
 import { logUserActivity } from './log.js';
 import { classifyIssue } from './classify.js';
 import { createPulseController, trackProbe } from './diagnostics.js';
-import { recentPauses, describePause } from '../utils/loop-watch.js';
+import { recentPauses, describePause, bgJob } from '../utils/loop-watch.js';
 
 const INTERVAL_MS = 90_000;
 const REMIND_MS = 45 * 60_1000;
@@ -558,7 +558,7 @@ export function startHealthPulse({ priceAggregator, isLeader }) {
   if (!isLeader) return () => {};
   let timer = null;
   const tick = () => {
-    runHealthPulse({ priceAggregator }).catch((e) => {
+    bgJob('проверка здоровья', () => runHealthPulse({ priceAggregator })).catch((e) => {
       logger.warn({ err: e?.message || e }, 'health pulse failed');
     });
   };

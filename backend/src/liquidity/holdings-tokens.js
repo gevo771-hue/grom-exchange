@@ -8,6 +8,7 @@
  */
 import axios from 'axios';
 import logger from '../utils/logger.js';
+import { workerTask } from '../market/pm-events-parse.js';
 
 const LIFI = 'https://li.quest/v1';
 const LIFI_API_KEY = String(process.env.LIFI_API_KEY || '').trim();
@@ -81,8 +82,9 @@ export function pickHoldingsTokens(raw) {
 
 const state = { at: 0, payload: null, logos: new Map(), inflight: null, failAt: 0 };
 
-async function defaultFetch() {
-  const { data } = await axios.get(`${LIFI}/tokens`, {
+function holdingsRequest() {
+  return {
+    url: `${LIFI}/tokens`,
     params: { chains: HOLDINGS_CHAINS.join(','), extended: true },
     timeout: 30_000,
     headers: {
@@ -90,7 +92,12 @@ async function defaultFetch() {
       ...(LIFI_API_KEY ? { 'x-lifi-api-key': LIFI_API_KEY } : {}),
     },
     maxContentLength: 64 * 1024 * 1024,
-  });
+  };
+}
+
+async function defaultFetch() {
+  const { url, ...req } = holdingsRequest();
+  const { data } = await axios.get(url, req);
   return data;
 }
 
@@ -109,15 +116,36 @@ export function buildHoldingsPayload(data, now = Date.now()) {
   return { payload: { v: 1, at: now, chains }, logos };
 }
 
-/** Cached discovery list. Serves the last good copy while a refresh runs or fails. */
-export async function getHoldingsTokens({ fetcher = defaultFetch, now = Date.now } = {}) {
+/** Built list ↔ plain JSON (the worker's reply): logos as [key, url] pairs. */
+export function holdingsToJson({ payload, logos }) {
+  return { payload, logos: [...logos] };
+}
+
+export function holdingsFromJson(j) {
+  return { payload: j?.payload ?? null, logos: new Map(Array.isArray(j?.logos) ? j.logos : []) };
+}
+
+/* 07.12: LI.FI's token list of 14 networks with volumes (~8.8 MB) was parsed on the main thread at the first swap
+   visit after a start and every 6 h — «пауза 463 мс · разбор JSON 8839 КБ — 165 мс (holdings-tokens.js:85)». It is
+   downloaded and reduced in the worker thread now; only the picked tokens and logos come back. A LI.FI failure is
+   not repeated here; without the worker the same download and build run on this thread. */
+async function buildInWorker(at) {
+  const j = await workerTask('holdingsTokens', { ...holdingsRequest(), at }, {
+    timeoutMs: 60_000,
+    fallback: async () => holdingsToJson(buildHoldingsPayload(await defaultFetch(), at)),
+  });
+  return holdingsFromJson(j);
+}
+
+/** Cached discovery list. Serves the last good copy while a refresh runs or fails. `fetcher`: tests. */
+export async function getHoldingsTokens({ fetcher = null, now = Date.now } = {}) {
   const fresh = state.payload && now() - state.at < TTL_MS;
   if (fresh) return state.payload;
   const mayRetry = now() - state.failAt > RETRY_AFTER_FAIL_MS;
   if (!state.inflight && mayRetry) {
     state.inflight = (async () => {
       try {
-        const { payload, logos } = buildHoldingsPayload(await fetcher(), now());
+        const { payload, logos } = fetcher ? buildHoldingsPayload(await fetcher(), now()) : await buildInWorker(now());
         Object.assign(state, { at: payload.at, payload, logos });
       } catch (err) {
         state.failAt = now();

@@ -11,6 +11,7 @@
  *   disk cache and replies { result } (or { upstreamError } when LI.FI fails).
  * - { kind: 'coinIndex', … } → the token-logo index from LI.FI's token list of 14 networks.
  * - { kind: 'cgList' | 'cgCoins' | 'cgPlatforms', … } → the CoinGecko coin list (cg-coin-list.js), kept here.
+ * - { kind: 'holdingsTokens', … } → the swap's «You pay» discovery list from LI.FI's tokens of 14 networks.
  *
  * The thread runs at a lower CPU priority, so on the 1-vCPU server the main thread (requests) goes first.
  */
@@ -25,6 +26,7 @@ import { normalizePolymarket } from './predict-normalize.js';
 import { pickStockLifiTokens } from './stocks-universe.js';
 import { buildCoinIndex, coinIndexToJson } from '../liquidity/token-logos.js';
 import { coinAddrLines, coinsByIds } from './cg-coin-list.js';
+import { buildHoldingsPayload, holdingsToJson } from '../liquidity/holdings-tokens.js';
 
 const nice = Number(workerData?.nice);
 if (Number.isInteger(nice) && nice > 0) {
@@ -72,6 +74,21 @@ async function coinIndex({ url, params, headers, timeout, maxContentLength }) {
     return { upstreamError: String(e?.message || e) };
   }
   return { result: coinIndexToJson(buildCoinIndex(data?.tokens)) };
+}
+
+/** Swap discovery: LI.FI /tokens of 14 networks with volumes (~8.8 MB) → the picked tokens and their logos. */
+async function holdingsTokens({ url, params, headers, timeout, maxContentLength, at }) {
+  let data;
+  try {
+    ({ data } = await axios.get(url, { params, timeout, headers, maxContentLength, httpsAgent: agent }));
+  } catch (e) {
+    return { upstreamError: String(e?.message || e) };
+  }
+  try {
+    return { result: holdingsToJson(buildHoldingsPayload(data, at)) };
+  } catch (e) {
+    return { upstreamError: String(e?.message || e) }; // empty catalog: the same error as on the main thread
+  }
 }
 
 /* CoinGecko coin list, kept here between calls (cg-coin-list.js): { key, at, n, byId } */
@@ -122,7 +139,7 @@ async function cgPlatformsTask(msg) {
   return { result: { n: cgList.n, found } };
 }
 
-const TASKS = { stockLifi, coinIndex, cgList: cgListTask, cgCoins: cgCoinsTask, cgPlatforms: cgPlatformsTask };
+const TASKS = { stockLifi, coinIndex, cgList: cgListTask, cgCoins: cgCoinsTask, cgPlatforms: cgPlatformsTask, holdingsTokens };
 
 function parseBody(buf) {
   let data = null;

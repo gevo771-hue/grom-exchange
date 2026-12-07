@@ -1,0 +1,191 @@
+name: GROM Server Settings
+
+# Owner 07.12: a safe way to change a few server settings without SSH keys in chat.
+# Values live in GitHub → Settings → Secrets and variables → Actions → Variables.
+# Only the keys listed in ALLOWED are written to /opt/grom-exchange/.env; nothing else can be run.
+#   show  — which allowed keys are set on the server (values hidden, except the fee mode) + load
+#   apply — copy .env, write the allowed keys that have a Variable, recreate the backend, check /health;
+#           on a failed health check the copy is restored.
+# A Variable set to __unset__ removes that key from the server .env.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'show — только посмотреть; apply — записать настройки из Variables и перезапустить бэкенд'
+        type: choice
+        options: [show, apply]
+        default: show
+
+concurrency:
+  group: grom-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  settings:
+    name: Server settings (${{ inputs.action }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+
+    steps:
+      - name: Validate required secrets
+        run: |
+          test -n "${{ secrets.GROM_DEPLOY_HOST }}"
+          test -n "${{ secrets.GROM_DEPLOY_PORT }}"
+          test -n "${{ secrets.GROM_DEPLOY_USER }}"
+          test -n "${{ secrets.GROM_DEPLOY_KEY }}"
+
+      - name: Configure SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.GROM_DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.GROM_DEPLOY_PORT }}
+          DEPLOY_KEY: ${{ secrets.GROM_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/grom_deploy_key
+          chmod 600 ~/.ssh/grom_deploy_key
+          ssh-keyscan -p "$DEPLOY_PORT" "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Collect allowed settings from Variables
+        env:
+          V_GROM_JUP_FEE_MODE: ${{ vars.GROM_JUP_FEE_MODE }}
+          V_GROM_JUP_FEE_OWNER: ${{ vars.GROM_JUP_FEE_OWNER }}
+          V_GROM_JUP_FEE_ACCOUNTS_JSON: ${{ vars.GROM_JUP_FEE_ACCOUNTS_JSON }}
+          V_SOLANA_RPC_URL: ${{ vars.SOLANA_RPC_URL }}
+        run: |
+          python3 - <<'PY' > /tmp/grom-settings.b64
+          import os, base64
+          ALLOWED = ['GROM_JUP_FEE_MODE', 'GROM_JUP_FEE_OWNER', 'GROM_JUP_FEE_ACCOUNTS_JSON', 'SOLANA_RPC_URL']
+          for k in ALLOWED:
+              v = os.environ.get('V_' + k, '')
+              if v != '':
+                  print(k + ' ' + base64.b64encode(v.encode()).decode())
+          PY
+          echo "Variables found: $(cut -d' ' -f1 /tmp/grom-settings.b64 | tr '\n' ' ')"
+
+      - name: Run on the server
+        env:
+          DEPLOY_HOST: ${{ secrets.GROM_DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.GROM_DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.GROM_DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.GROM_DEPLOY_PATH || '/opt/grom-exchange' }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          case "$ACTION" in show|apply) ;; *) echo "unknown action"; exit 1 ;; esac
+          {
+            echo "set -euo pipefail"
+            echo "cd '$DEPLOY_PATH'"
+            echo "exec 9>/tmp/grom-deploy.lock"
+            echo "flock -w 300 9"
+            echo "cat > /tmp/grom-settings.b64 <<'B64'"
+            cat /tmp/grom-settings.b64
+            echo "B64"
+            cat <<'REMOTE'
+          python3 - "__ACTION__" <<'PY'
+          import base64, json, os, re, shutil, sys, time
+          action = sys.argv[1]
+          ALLOWED = ['GROM_JUP_FEE_MODE', 'GROM_JUP_FEE_OWNER', 'GROM_JUP_FEE_ACCOUNTS_JSON', 'SOLANA_RPC_URL']
+          SHOW_VALUE = {'GROM_JUP_FEE_MODE'}
+          B58 = re.compile(r'^[1-9A-HJ-NP-Za-km-z]{32,44}$')
+
+          def check(k, v):
+              if v == '__unset__':
+                  return None
+              if '\n' in v or '\r' in v or "'" in v:
+                  return 'no newlines or single quotes'
+              if k == 'GROM_JUP_FEE_MODE' and v not in ('free', 'fee'):
+                  return 'must be free or fee'
+              if k == 'GROM_JUP_FEE_OWNER' and not B58.match(v):
+                  return 'must be a Solana address'
+              if k == 'GROM_JUP_FEE_ACCOUNTS_JSON':
+                  try:
+                      m = json.loads(v)
+                  except Exception:
+                      return 'must be JSON'
+                  if not isinstance(m, dict) or not m or not all(B58.match(str(a)) and B58.match(str(b)) for a, b in m.items()):
+                      return 'must be {"mint": "token account"} with Solana addresses'
+              if k == 'SOLANA_RPC_URL' and not v.startswith('https://'):
+                  return 'must start with https://'
+              return None
+
+          updates = {}
+          for line in open('/tmp/grom-settings.b64').read().split('\n'):
+              if not line.strip():
+                  continue
+              k, b = line.split(' ', 1)
+              if k in ALLOWED:
+                  updates[k] = base64.b64decode(b).decode()
+          os.remove('/tmp/grom-settings.b64')
+
+          lines = open('.env').read().split('\n') if os.path.exists('.env') else []
+          def current(k):
+              for l in lines:
+                  if l.startswith(k + '='):
+                      return l[len(k) + 1:].strip().strip("'").strip('"')
+              return None
+
+          print('Server .env, allowed keys:')
+          for k in ALLOWED:
+              v = current(k)
+              shown = 'not set' if v is None else (v if k in SHOW_VALUE else f'set ({len(v)} chars)')
+              print(f'  {k}: {shown}')
+          if action == 'show':
+              sys.exit(0)
+
+          bad = {k: e for k, v in updates.items() if (e := check(k, v))}
+          if bad:
+              for k, e in bad.items():
+                  print(f'REFUSED {k}: {e}')
+              sys.exit(1)
+          changed = [k for k, v in updates.items() if (None if v == '__unset__' else v) != current(k)]
+          if not changed:
+              print('Nothing to change.')
+              open('/tmp/grom-settings.changed', 'w').write('')
+              sys.exit(0)
+          backup = f'.env.bak-{time.strftime("%Y%m%d-%H%M%S")}'
+          if os.path.exists('.env'):
+              shutil.copy2('.env', backup)
+          out = [l for l in lines if not any(l.startswith(k + '=') for k in changed)]
+          while out and out[-1] == '':
+              out.pop()
+          for k in changed:
+              if updates[k] != '__unset__':
+                  out.append(f"{k}='{updates[k]}'")
+          mode = os.stat('.env').st_mode & 0o777 if os.path.exists('.env') else 0o600
+          open('.env', 'w').write('\n'.join(out) + '\n')
+          os.chmod('.env', mode)
+          open('/tmp/grom-settings.changed', 'w').write(backup)
+          print('Changed: ' + ', '.join(changed) + f' (copy: {backup})')
+          PY
+          if [ "__ACTION__" = "show" ]; then
+            echo; echo "Load:"; uptime; free -m | head -2
+            docker stats --no-stream --format '{{.Name}} cpu {{.CPUPerc}} mem {{.MemUsage}}' || true
+            exit 0
+          fi
+          BACKUP="$(cat /tmp/grom-settings.changed 2>/dev/null || true)"
+          rm -f /tmp/grom-settings.changed
+          if [ -z "$BACKUP" ]; then exit 0; fi
+          docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 backend || true
+          ok=0
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS http://127.0.0.1:4000/health >/dev/null; then ok=1; break; fi
+            sleep 5
+          done
+          if [ "$ok" != 1 ]; then
+            echo "Backend did not come back — restoring $BACKUP"
+            cp "$BACKUP" .env
+            docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 backend || true
+            docker compose logs --tail 40 backend || true
+            exit 1
+          fi
+          echo "Backend is up with the new settings."
+          REMOTE
+          } | sed "s/__ACTION__/$ACTION/g" > /tmp/grom-remote.sh
+          ssh -p "$DEPLOY_PORT" \
+            -i ~/.ssh/grom_deploy_key \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "bash -s" < /tmp/grom-remote.sh
+          rm -f /tmp/grom-remote.sh /tmp/grom-settings.b64

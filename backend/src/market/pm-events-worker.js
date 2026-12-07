@@ -10,6 +10,7 @@
  * - { kind: 'stockLifi', … } → the Stocks section's LI.FI token list: downloads, keeps the stock tokens, writes the
  *   disk cache and replies { result } (or { upstreamError } when LI.FI fails).
  * - { kind: 'coinIndex', … } → the token-logo index from LI.FI's token list of 14 networks.
+ * - { kind: 'cgList' | 'cgCoins' | 'cgPlatforms', … } → the CoinGecko coin list (cg-coin-list.js), kept here.
  *
  * The thread runs at a lower CPU priority, so on the 1-vCPU server the main thread (requests) goes first.
  */
@@ -23,6 +24,7 @@ import { PM_UA, fetchPmEventsPageWith, pmSeenKeys } from './pm-events-fetch.js';
 import { normalizePolymarket } from './predict-normalize.js';
 import { pickStockLifiTokens } from './stocks-universe.js';
 import { buildCoinIndex, coinIndexToJson } from '../liquidity/token-logos.js';
+import { coinAddrLines, coinsByIds } from './cg-coin-list.js';
 
 const nice = Number(workerData?.nice);
 if (Number.isInteger(nice) && nice > 0) {
@@ -72,7 +74,55 @@ async function coinIndex({ url, params, headers, timeout, maxContentLength }) {
   return { result: coinIndexToJson(buildCoinIndex(data?.tokens)) };
 }
 
-const TASKS = { stockLifi, coinIndex };
+/* CoinGecko coin list, kept here between calls (cg-coin-list.js): { key, at, n, byId } */
+let cgList = null;
+const cgKey = (url, params) => url + '?' + JSON.stringify(params || {});
+
+async function loadCgList({ url, params, headers, timeout }) {
+  const { data } = await axios.get(url, { params, timeout, headers, httpsAgent: agent });
+  const list = Array.isArray(data) ? data : [];
+  const byId = new Map();
+  for (const c of list) if (c && c.id != null) byId.set(String(c.id), c); // last one wins, like new Map(list.map(…))
+  cgList = { key: cgKey(url, params), at: Date.now(), n: list.length, byId };
+  return list;
+}
+
+/** New listings: download the list; reply all ids and the contract → coin lines. */
+async function cgListTask(msg) {
+  let list;
+  try {
+    list = await loadCgList(msg);
+  } catch (e) {
+    return { upstreamError: String(e?.message || e) };
+  }
+  return { result: { n: list.length, ids: list.map((c) => String(c?.id || '')), addrLines: coinAddrLines(list) } };
+}
+
+/** A few coins of the kept list (new listings, promotions). { missing } when the list is not here (worker restarted). */
+async function cgCoinsTask({ url, params, ids, skip, nlPlatforms }) {
+  if (!cgList || cgList.key !== cgKey(url, params)) return { result: { missing: true } };
+  return { result: { coins: coinsByIds(cgList.byId, ids, { skip, nlPlatforms }) } };
+}
+
+/** Coin pages: platforms of the given coins, from the kept list when it is fresh enough, else downloaded. */
+async function cgPlatformsTask(msg) {
+  const fresh = cgList && cgList.key === cgKey(msg.url, msg.params) && Date.now() - cgList.at <= (Number(msg.maxAgeMs) || 0);
+  if (!fresh) {
+    try {
+      await loadCgList(msg);
+    } catch (e) {
+      return { upstreamError: String(e?.message || e) };
+    }
+  }
+  const found = [];
+  for (const raw of msg.ids || []) {
+    const c = cgList.byId.get(String(raw));
+    if (c && c.platforms && Object.keys(c.platforms).length) found.push([String(raw), c.platforms]);
+  }
+  return { result: { n: cgList.n, found } };
+}
+
+const TASKS = { stockLifi, coinIndex, cgList: cgListTask, cgCoins: cgCoinsTask, cgPlatforms: cgPlatformsTask };
 
 function parseBody(buf) {
   let data = null;

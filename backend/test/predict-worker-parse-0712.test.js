@@ -5,10 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { isUsElection2026 } from '../src/market/predict-election.js';
-import { isPmStubTitle, expandPmStubTitle } from '../src/market/predict-title.js';
-import { pmCategory } from '../src/market/predict-category.js';
-import { isCurrentPmEnd } from '../src/market/predict-freshness.js';
+import { normalizePolymarket } from '../src/market/predict-normalize.js';
 import {
   slimPmEvents, PM_EVENT_FIELDS, PM_MARKET_FIELDS, PM_FIRST_MARKET_EXTRA_FIELDS, PM_TAG_FIELDS, PM_SERIES_FIELDS,
 } from '../src/market/pm-events-slim.js';
@@ -25,16 +22,9 @@ function sliceFn(startMarker) {
   return [a, SRC.indexOf('\n}\n', a) + 3];
 }
 
-/** normalizePolymarket and its helpers, exactly as in routes.js. */
-const NORMALIZE_SRC = SRC.slice(SRC.indexOf('function safeJson('), sliceFn('function normalizePolymarket(')[1]);
-const normalizePolymarket = (() => {
-  const locales = SRC.slice(SRC.indexOf('const PM_LOCALES'), sliceFn('function pmLocale(')[1]);
-  return new Function(
-    'isUsElection2026', 'isPmStubTitle', 'expandPmStubTitle', 'pmCategory', 'isCurrentPmEnd',
-    'PREDICT_MAX_EVENTS', 'PREDICT_MAX_OUTCOMES',
-    `${locales}\n${NORMALIZE_SRC}\nreturn normalizePolymarket;`,
-  )(isUsElection2026, isPmStubTitle, expandPmStubTitle, pmCategory, isCurrentPmEnd, 2500, 12);
-})();
+/** normalizePolymarket and its helpers (market/predict-normalize.js since 07.12, moved from routes.js unchanged). */
+const NORMALIZE_SRC = fs.readFileSync(new URL('../src/market/predict-normalize.js', import.meta.url), 'utf8');
+const FETCH_SRC = fs.readFileSync(new URL('../src/market/pm-events-fetch.js', import.meta.url), 'utf8');
 
 /** Events go live/expire with the clock — run at the times the samples were taken (and after some ended). */
 const NOWS = ['2026-11-15T12:00:00Z', '2026-12-07T07:00:00Z', '2026-12-07T09:00:00Z', '2026-12-31T23:00:00Z'];
@@ -131,11 +121,12 @@ test('every field the catalog code reads is kept (static check of routes.js and 
   for (const k of tagKeys) assert.ok(PM_TAG_FIELDS.includes(k), `tag.${k}`);
   for (const k of seriesKeys) assert.ok(PM_SERIES_FIELDS.includes(k), `series.${k}`);
   assert.ok(evKeys.size >= 12 && mKeys.size >= 12, 'the scan found the reads');
-  // The fill code only passes events to normalizePolymarket and reads id/slug; nothing else keeps them.
+  // Besides the cards, the refresh keeps only id/slug of each event (pmSeenKeys) and the page size.
+  const seenFn = FETCH_SRC.slice(FETCH_SRC.indexOf('export function pmSeenKeys('));
+  assert.deepEqual([...grab(seenFn, /\bev\??\.(\w+)/g)].sort(), ['id', 'slug']);
   const fill = SRC.slice(SRC.indexOf('async function fillPredictCatalog('), SRC.indexOf('function schedulePredictFill('));
-  assert.deepEqual([...grab(fill, /\bev\??\.(\w+)/g)].sort(), ['id', 'slug']);
-  const merge = SRC.slice(SRC.indexOf('function mergePredictEvents('), SRC.indexOf('/** Progressive fill'));
-  assert.ok(!/\bevents\[|events\.(?!length)/.test(merge.replace('normalizePolymarket(events', '')), 'merge only normalizes');
+  assert.deepEqual([...grab(fill, /\bbatch\.(\w+)/g)].sort(), ['cards', 'count', 'seen']);
+  assert.ok(!/\bev\??\./.test(fill), 'no raw event in the fill code');
 });
 
 test('every field read at run time is kept (recorded on real events)', () => {
@@ -241,5 +232,5 @@ test('the Gamma chunk fetch asks for raw bytes and hands them to the parser', ()
   const chunk = SRC.slice(...sliceFn('async function fetchPmEventsChunk('));
   assert.match(chunk, /responseType: 'arraybuffer'/);
   assert.match(chunk, /return parsePmEvents\(data\);/);
-  assert.match(SRC, /import \{ parsePmEvents \} from '\.\/pm-events-parse\.js';/);
+  assert.match(SRC, /import \{ parsePmEvents, pmCardsPage \} from '\.\/pm-events-parse\.js';/);
 });

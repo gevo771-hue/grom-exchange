@@ -68,6 +68,14 @@ const PREDICT_PAGE = 100;
 const PREDICT_VOLUME_PAGES_QUICK = 6; // ~600 events, cold path ~1–2s
 const PREDICT_VOLUME_PAGES_FULL = 10;
 const PREDICT_TAG_PAGES = 3;
+/* 07.12: one Gamma page of 100 events is up to ~18 MB (sports games carry hundreds of markets); parsing it on
+ * the single Node thread froze the server ~1 s, and the refresh did this for 61 pages × 4 languages every 90 s.
+ * Requests are now cut into chunks of 20 events (each parsed separately, I/O in between; the heaviest chunk, the
+ * top 20, is ~8 MB), the top 200 events refresh every 90 s and the full catalog (all volume pages + leagues and
+ * topics) every 10 min — about 30× less JSON per hour. */
+const PREDICT_CHUNK = 20;
+const PREDICT_VOLUME_PAGES_LIGHT = 2;
+const PREDICT_FULL_EVERY_MS = 10 * 60_000;
 const PREDICT_FETCH_CONCURRENCY = 6;
 const PREDICT_TAG_SLUGS = [
   // Sports leagues first so «Спорт» fills quickly
@@ -621,17 +629,35 @@ function normalizePolymarket(events, { maxEvents = PREDICT_MAX_EVENTS, maxOutcom
   return out;
 }
 
+async function fetchPmEventsChunk(params, timeout) {
+  const { data } = await axios.get('https://gamma-api.polymarket.com/events', {
+    params,
+    timeout,
+    headers: PM_UA,
+  });
+  return Array.isArray(data) ? data : [];
+}
+
+/** Same result as one Gamma request, fetched in chunks of PREDICT_CHUNK events (see PREDICT_CHUNK). */
 async function fetchPmEventsPage(params, timeout = 10000) {
-  try {
-    const { data } = await axios.get('https://gamma-api.polymarket.com/events', {
-      params,
-      timeout,
-      headers: PM_UA,
-    });
-    return Array.isArray(data) ? data : [];
-  } catch (_) {
-    return [];
+  const limit = Number(params?.limit) || 0;
+  if (!(limit > PREDICT_CHUNK)) {
+    try { return await fetchPmEventsChunk(params, timeout); } catch (_) { return []; }
   }
+  const base = Number(params.offset) || 0;
+  const out = [];
+  for (let off = 0; off < limit; off += PREDICT_CHUNK) {
+    const size = Math.min(PREDICT_CHUNK, limit - off);
+    let batch;
+    try {
+      batch = await fetchPmEventsChunk({ ...params, limit: size, offset: base + off }, timeout);
+    } catch (_) {
+      break; // keep what came; the next refresh fills the rest
+    }
+    out.push(...batch);
+    if (batch.length < size) break;
+  }
+  return out;
 }
 
 async function mapPool(items, concurrency, worker) {
@@ -816,7 +842,9 @@ function mergePredictEvents(loc, events, { partial = true } = {}) {
 
 /** Progressive fill: page-by-page so cache grows even if Gamma is slow.
  *  Also re-fetches page 0 and prunes closed events so titles/odds stay in sync. */
-async function fillPredictCatalog(loc) {
+const _predictFullAt = new Map();
+
+async function fillPredictCatalog(loc, { light = false } = {}) {
   const hit0 = _predictCacheByLocale.get(loc);
   if (hit0?.expanding) return;
   if (hit0) hit0.expanding = true;
@@ -837,7 +865,8 @@ async function fillPredictCatalog(loc) {
   };
   try {
     // Revalidate from page 0 so top-volume odds/titles don't go stale.
-    for (let page = 0; page < PREDICT_VOLUME_PAGES_FULL; page++) {
+    const volPages = light ? PREDICT_VOLUME_PAGES_LIGHT : PREDICT_VOLUME_PAGES_FULL;
+    for (let page = 0; page < volPages; page++) {
       const batch = await fetchPmEventsPage({
         closed: false,
         active: true,
@@ -852,8 +881,8 @@ async function fillPredictCatalog(loc) {
       markSeen(batch);
       mergePredictEvents(loc, batch, { partial: true });
     }
-    // League / topic tags (sports leagues first)
-    for (const tag of PREDICT_TAG_SLUGS) {
+    // League / topic tags (sports leagues first) — full refresh only.
+    for (const tag of (light ? [] : PREDICT_TAG_SLUGS)) {
       for (let page = 0; page < PREDICT_TAG_PAGES; page++) {
         const batch = await fetchPmEventsPage({
           tag_slug: tag,
@@ -872,8 +901,12 @@ async function fillPredictCatalog(loc) {
       }
     }
     const cur = _predictCacheByLocale.get(loc);
-    // Drop closed/expired events that Gamma no longer returns as active.
-    if (cur?.data?.length && seenIds.size >= 40) {
+    if (!light) _predictFullAt.set(loc, Date.now());
+    // Drop closed/expired events that Gamma no longer returns as active (full refresh only — a light one sees
+    // just the top events).
+    if (light) {
+      /* odds of the top events refreshed; the rest waits for the full pass */
+    } else if (cur?.data?.length && seenIds.size >= 40) {
       const before = cur.data.length;
       cur.data = cur.data.filter((m) => {
         const eid = String(m.eventId || '');
@@ -937,8 +970,9 @@ function schedulePredictRefresh(loc) {
   const hit = _predictCacheByLocale.get(loc);
   if (!hit || hit.refreshing || hit.expanding) return;
   hit.refreshing = true;
-  /* Named for the pause recorder (07.12). */
-  const p = bgJob(`прогнозы (${loc})`, () => (hit.data?.length ? fillPredictCatalog(loc) : rebuildPredictCatalog(loc)));
+  /* Named for the pause recorder (07.12). Top events every call (90 s); everything every 10 min. */
+  const light = !!hit.data?.length && Date.now() - (_predictFullAt.get(loc) || 0) < PREDICT_FULL_EVERY_MS;
+  const p = bgJob(`прогнозы (${loc}${light ? ', топ' : ''})`, () => (hit.data?.length ? fillPredictCatalog(loc, { light }) : rebuildPredictCatalog(loc)));
   Promise.resolve(p)
     .catch(() => {})
     .finally(() => {

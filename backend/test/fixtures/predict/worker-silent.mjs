@@ -1,0 +1,3 @@
+// Test double: a parse worker that never answers.
+import { parentPort } from 'node:worker_threads';
+parentPort.on('message', () => {});

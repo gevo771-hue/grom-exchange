@@ -5,7 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { localizePredictCard, normalizePolymarket, pmEnds, pmTime, pmLocale } from '../src/market/predict-normalize.js';
+import { localizePredictCard, normalizePolymarket, pmEnds, pmTime, pmLocale, predictTextsOnly } from '../src/market/predict-normalize.js';
+import { localizeFeaturedPredictions } from '../src/market/predict-featured.js';
 
 const SRC = fs.readFileSync(new URL('../src/market/routes.js', import.meta.url), 'utf8');
 const RAW = JSON.parse(fs.readFileSync(new URL('./fixtures/predict/gamma-events-0712.json', import.meta.url), 'utf8'));
@@ -68,20 +69,39 @@ test('no translation yet → the English card with dates in that language', () =
   assert.equal(localizePredictCard(en, null, 'en').ends, en.ends, 'English dates unchanged');
 });
 
+test('other languages keep only texts — the shown cards are the same as with full translated cards', () => {
+  for (const en of enCards()) {
+    const local = translated(en);
+    const slim = predictTextsOnly(local);
+    assert.deepEqual(localizePredictCard(en, slim, 'ru'), localizePredictCard(en, local, 'ru'));
+    assert.deepEqual(localizeFeaturedPredictions([en], [slim]), localizeFeaturedPredictions([en], [local]), 'featured labels too');
+    for (const k of ['tokenYes', 'tokenNo', 'conditionId', 'p']) assert.ok(slim.rows.every((r) => !(k in r)), `no ${k}`);
+    for (const k of ['id', 'eventId', 'slug', 'endsAt', 'vol', 'vol24']) assert.deepEqual(slim[k], local[k], k);
+    assert.ok(JSON.stringify(slim).length < JSON.stringify(local).length / 2, 'much smaller');
+  }
+});
+
 test('every language serves the English catalog with its own texts; Arabic is English', () => {
   const ensure = SRC.slice(SRC.indexOf('async function ensurePredictCatalog('), SRC.indexOf('\n}\n', SRC.indexOf('async function ensurePredictCatalog(')));
-  assert.match(ensure, /if \(loc === 'en'\) return ensureOwnPredictCatalog\('en'\);/);
+  assert.match(ensure, /if \(loc === 'en'\) return \{ \.\.\.\(await ensureOwnPredictCatalog\('en'\)\), localize: \(cards\) => cards/);
   assert.match(ensure, /ensureOwnPredictCatalog\(loc\)\.catch\(\(\) => \{\}\);/, 'the language keeps filling for translations, not awaited');
-  assert.match(ensure, /en = await ensureOwnPredictCatalog\('en'\);/);
-  assert.match(ensure, /markets: localizePredictCards\(en\.markets, loc\)/);
+  assert.match(ensure, /const en = await ensureOwnPredictCatalog\('en'\);/);
+  assert.match(ensure, /localize: \(cards\) => localizePredictCards\(cards, loc\)/);
   assert.match(ensure, /meta: \{ \.\.\.\(en\.meta \|\| \{\}\), locale: loc \}/);
   const loc = SRC.slice(SRC.indexOf('function localizePredictCards('), SRC.indexOf('\n}\n', SRC.indexOf('function localizePredictCards(')));
-  assert.match(loc, /localizePredictCard\(en, local, loc\)/);
-  assert.match(loc, /st\.byId\.get\(en\.id\) \|\| null/);
-  // the browse route and its fallback use it
+  assert.match(loc, /localizePredictCard\(en, byId\.get\(en\.id\) \|\| null, loc\)/);
+  // the browse route localises only the page it sends; the fallback uses the English cards too
   const route = SRC.slice(SRC.indexOf("r.get('/predict'"));
   assert.match(route, /const catalog = await ensurePredictCatalog\(locale\);/);
-  assert.match(route, /localizePredictCards\(enFallback\.data, locale\)/);
+  assert.match(route, /markets: catalog\.localize\(page\.markets\),/);
+  assert.match(route, /markets: catalog\.localize\(filtered\),/);
+  assert.match(route, /page\.markets = localizePredictCards\(page\.markets, locale\);/);
+  assert.ok(!/_predictCacheByLocale\.get\(locale\)/.test(route), 'no language-only cards are ever sent');
+  // other languages store texts only
+  const merge = SRC.slice(SRC.indexOf('function mergePredictCards('), SRC.indexOf('/** Progressive fill'));
+  assert.match(merge, /const fresh = loc === 'en' \? cards : cards\.map\(predictTextsOnly\);/);
+  assert.match(SRC, /const markets = loc === 'en' \? first\.cards : first\.cards\.map\(predictTextsOnly\);/);
+  assert.match(SRC, /getCatalog: \(\) => ensureOwnPredictCatalog\('en'\),/);
   assert.equal(pmLocale('ar'), 'en');
   for (const l of ['ru', 'es', 'zh', 'hi', 'tr']) assert.equal(pmLocale(l), l);
 });

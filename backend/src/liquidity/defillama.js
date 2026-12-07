@@ -4,6 +4,7 @@
 import { EventEmitter } from 'node:events';
 import axios from 'axios';
 import logger from '../utils/logger.js';
+import { bgJob } from '../utils/loop-watch.js';
 
 const COIN_MAP = {
   'BTC/USDT': 'coingecko:bitcoin',
@@ -30,7 +31,7 @@ export class DefiLlamaSource extends EventEmitter {
   async start() {
     await this._poll();
     this._timer = setInterval(() => {
-      this._poll().catch((err) => logger.warn({ err: err.message }, 'defillama poll'));
+      bgJob('цены DefiLlama', () => this._poll()).catch((err) => logger.warn({ err: err.message }, 'defillama poll'));
     }, POLL_MS);
     if (this._timer.unref) this._timer.unref();
   }

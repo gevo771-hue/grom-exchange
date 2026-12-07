@@ -6,6 +6,7 @@ import { EventEmitter } from 'node:events';
 import axios from 'axios';
 import logger from '../utils/logger.js';
 import { metrics } from '../utils/metrics.js';
+import { bgJob } from '../utils/loop-watch.js';
 
 const ID_MAP = {
   'BTC/USDT': 'bitcoin',
@@ -33,7 +34,7 @@ export class CoinGeckoSource extends EventEmitter {
   async start() {
     await this._poll();
     this._timer = setInterval(() => {
-      this._poll().catch((err) => logger.warn({ err: err.message }, 'coingecko poll'));
+      bgJob('цены CoinGecko', () => this._poll()).catch((err) => logger.warn({ err: err.message }, 'coingecko poll'));
     }, POLL_MS);
     if (this._timer.unref) this._timer.unref();
   }

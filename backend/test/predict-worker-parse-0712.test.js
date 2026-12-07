@@ -224,6 +224,7 @@ test('a worker that hangs → timeout, main-thread parse, and a fresh worker nex
   assert.equal(pmParseStats().fallback, 2);
   assert.equal(pmParseStats().workerAlive, false, 'the stuck worker was stopped');
   pmParseConfig.workerUrl = DEFAULTS.workerUrl;
+  pmParseConfig.timeoutMs = DEFAULTS.timeoutMs; // a fresh worker may take longer than 150 ms to start on a busy runner
   assert.deepEqual(await parsePmEvents(Buffer.from(RAW_TEXT)), slimPmEvents(RAW), 'a new worker works');
   assert.equal(pmParseStats().worker, 1);
 });

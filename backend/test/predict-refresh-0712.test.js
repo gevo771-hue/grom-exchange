@@ -4,14 +4,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { parsePmEvents } from '../src/market/pm-events-parse.js';
 
 const SRC = fs.readFileSync(new URL('../src/market/routes.js', import.meta.url), 'utf8');
 
 function loadFetchPage(fakeGet) {
   const a = SRC.indexOf('async function fetchPmEventsChunk(');
   const b = SRC.indexOf('\n}\n', SRC.indexOf('async function fetchPmEventsPage(')) + 3;
-  return new Function('axios', 'PM_UA', 'PREDICT_CHUNK', `${SRC.slice(a, b)}; return fetchPmEventsPage;`)(
-    { get: fakeGet }, {}, 20,
+  return new Function('axios', 'PM_UA', 'PREDICT_CHUNK', 'parsePmEvents', `${SRC.slice(a, b)}; return fetchPmEventsPage;`)(
+    { get: fakeGet }, {}, 20, parsePmEvents,
   );
 }
 

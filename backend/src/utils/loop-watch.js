@@ -75,9 +75,9 @@ function parsesBetween(from, to) {
     .sort((a, b) => b.ms - a.ms).slice(0, 3);
 }
 
-/** Record a large JSON.parse (exported for tests). */
-export function noteBigParse(ms, bytes, now = Date.now()) {
-  bigParses.push({ at: now, ms: Math.round(ms), kb: Math.round(bytes / 1024), jobs: runningJobNames().slice(0, 3) });
+/** Record a large JSON.parse (exported for tests). `where`: the code that asked for it, e.g. «token-logos.js:133». */
+export function noteBigParse(ms, bytes, now = Date.now(), where = '') {
+  bigParses.push({ at: now, ms: Math.round(ms), kb: Math.round(bytes / 1024), jobs: runningJobNames().slice(0, 3), ...(where ? { where } : {}) });
   trim(bigParses, 200, now - 15 * 60_000);
 }
 
@@ -85,6 +85,16 @@ export function noteBigParse(ms, bytes, now = Date.now()) {
 export function noteGc(ms, at = Date.now()) {
   gcs.push({ at, ms });
   trim(gcs, 400, at - 15 * 60_000);
+}
+
+/* 07.12: some big parses ran outside any named job («11 713 КБ», no task). For bodies over 1 MB the caller is
+   taken from the stack (async frames included) — cheap next to such a parse. */
+export function parseCaller(stack) {
+  for (const line of String(stack || '').split('\n').slice(1)) {
+    const m = line.match(/[\\/]src[\\/]([^():]+?\.js):(\d+)/);
+    if (m && !/utils[\\/]loop-watch\.js$/.test(m[1])) return `${m[1].split(/[\\/]/).pop()}:${m[2]}`;
+  }
+  return '';
 }
 
 function watchGcAndParse() {
@@ -102,10 +112,11 @@ function watchGcAndParse() {
     /* Only large strings are timed (a length check for the rest). */
     JSON.parse = function gromTimedParse(text, reviver) {
       if (typeof text !== 'string' || text.length < 200_000) return parse(text, reviver);
+      const where = text.length >= 1_000_000 ? parseCaller(new Error().stack) : '';
       const t0 = performance.now();
       try { return parse(text, reviver); } finally {
         const ms = performance.now() - t0;
-        if (ms >= 50) noteBigParse(ms, text.length);
+        if (ms >= 50) noteBigParse(ms, text.length, Date.now(), where);
       }
     };
   }
@@ -154,7 +165,7 @@ export function notePause(lagMs, now = Date.now()) {
 function enrich(b) {
   const from = b.at - b.lagMs - 500;
   const gc = gcBetween(from, b.at + 50);
-  const parses = parsesBetween(from, b.at + 50).map((x) => ({ ms: x.ms, kb: x.kb, jobs: x.jobs }));
+  const parses = parsesBetween(from, b.at + 50).map((x) => ({ ms: x.ms, kb: x.kb, jobs: x.jobs, ...(x.where ? { where: x.where } : {}) }));
   return { ...b, gcMs: gc.ms, gcCount: gc.n, parses };
 }
 
@@ -186,7 +197,10 @@ export function describePause(b, tz = 'Europe/Kiev') {
   if (b.requests?.length) parts.push(`шли: ${b.requests.join(', ')}`);
   if (b.jobs?.length) parts.push(`фоновые задачи: ${b.jobs.join(', ')}`);
   if (b.gcMs >= 50) parts.push(`сборка мусора ${b.gcMs} мс`);
-  for (const x of (b.parses || []).slice(0, 2)) parts.push(`разбор JSON ${x.kb} КБ — ${x.ms} мс${x.jobs?.length ? ` (${x.jobs[0]})` : ''}`);
+  for (const x of (b.parses || []).slice(0, 2)) {
+    const from = [x.jobs?.[0], x.where].filter(Boolean).join(', ');
+    parts.push(`разбор JSON ${x.kb} КБ — ${x.ms} мс${from ? ` (${from})` : ''}`);
+  }
   if (!b.requests?.length && !b.jobs?.length && !(b.gcMs >= 50) && !(b.parses || []).length) {
     parts.push('HTTP-запросов не было — фоновая задача');
   }

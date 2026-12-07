@@ -233,5 +233,5 @@ test('the Gamma chunk fetch asks for raw bytes and hands them to the parser', ()
   const chunk = SRC.slice(...sliceFn('async function fetchPmEventsChunk('));
   assert.match(chunk, /responseType: 'arraybuffer'/);
   assert.match(chunk, /return parsePmEvents\(data\);/);
-  assert.match(SRC, /import \{ parsePmEvents, pmCardsPage \} from '\.\/pm-events-parse\.js';/);
+  assert.match(SRC, /import \{ parsePmEvents, pmCardsPage, workerTask \} from '\.\/pm-events-parse\.js';/);
 });

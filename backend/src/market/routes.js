@@ -10,12 +10,12 @@ import { registerXstocksChartRoute } from './xstocks-chart.js';
 import { registerXstocksReferenceRoute } from './xstocks-reference.js';
 import { createXstocksCatalogLoader, fetchXstocksCatalogPages } from './xstocks-catalog-fetch.js';
 import { fetchAxelarGmpStatus } from './axelar-gmp.js';
-import { createStocksUniverse, createStockLiquidity, registerStocksRoutes, classifyLifiStockToken, LIFI_STOCK_CHAIN_IDS } from './stocks-universe.js';
+import { createStocksUniverse, createStockLiquidity, registerStocksRoutes, LIFI_STOCK_CHAIN_IDS, pickStockLifiTokens } from './stocks-universe.js';
 import { currentXstockMultiplier } from './xstocks-reference.js';
 import { bgJob } from '../utils/loop-watch.js';
-import { parsePmEvents, pmCardsPage } from './pm-events-parse.js';
+import { parsePmEvents, pmCardsPage, workerTask } from './pm-events-parse.js';
 import { PM_EVENTS_URL, PM_UA, fetchPmEventsPageWith, pmSeenKeys } from './pm-events-fetch.js';
-import { pmLocale, PREDICT_MAX_EVENTS, normalizePolymarket, normalizePolymarketSliced, localizePredictCard } from './predict-normalize.js';
+import { pmLocale, PREDICT_MAX_EVENTS, normalizePolymarket, normalizePolymarketSliced, localizePredictCard, predictTextsOnly } from './predict-normalize.js';
 
 const CG_IDS = {
   BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', BNB: 'binancecoin', XRP: 'ripple',
@@ -100,7 +100,12 @@ function loadXstocksDiskCache() {
     }
   } catch (_) {}
 }
+let _xstocksDiskAt = 0;
 function saveXstocksDiskCache(items) {
+  /* 07.12: the disk copy only serves a cold start after a restart; turning ~1 500 items into JSON and writing them
+     on every 5-min refresh held the 1-vCPU server. At most every 30 min now. */
+  if (Date.now() - _xstocksDiskAt < 30 * 60_000) return;
+  _xstocksDiskAt = Date.now();
   try {
     fs.writeFileSync(XSTOCKS_DISK, JSON.stringify({ ts: Date.now(), sourceAt: _xstocksSourceAt || Date.now(), items }), 'utf8');
   } catch (_) {}
@@ -635,7 +640,9 @@ function filterStalePredictMarkets(markets) {
   return (markets || []).filter((m) => isCurrentPmEnd(m?.endsAt));
 }
 /** Merge a page of fresh cards into the locale's catalog (one synchronous step). */
-function mergePredictCards(loc, fresh, { partial = true } = {}) {
+function mergePredictCards(loc, cards, { partial = true } = {}) {
+  // Other languages keep only their texts (predictTextsOnly): the cards shown are the English ones.
+  const fresh = loc === 'en' ? cards : cards.map(predictTextsOnly);
   const hit = _predictCacheByLocale.get(loc);
   const prevIds = new Set((hit?.data || []).map((m) => m.eventId || m.id));
   if (!fresh.length && hit?.data?.length) return hit.data.length;
@@ -759,7 +766,7 @@ async function rebuildPredictCatalog(loc) {
     offset: 0,
     locale: loc,
   }, loc);
-  const markets = first.cards;
+  const markets = loc === 'en' ? first.cards : first.cards.map(predictTextsOnly);
   const meta = {
     upstreamEvents: first.count,
     capped: false,
@@ -812,35 +819,24 @@ async function ensureOwnPredictCatalog(loc) {
   return pack(rebuilt.markets, rebuilt.meta, { cached: rebuilt.cached });
 }
 
-/* Cards of other languages, made once per English card and its translation (see localizePredictCards). */
-const _predictLocalized = new Map(); // loc → { data, byId, cards: WeakMap(enCard → { local, card }) }
+/* Translations of one language by card id, rebuilt when that language's catalog changes. */
+const _predictTexts = new Map(); // loc → { data, byId }
 
-/** The English cards in another language — same events, order, odds and categories; texts where translated. */
-function localizePredictCards(enCards, loc) {
+function predictTextsById(loc) {
   const data = _predictCacheByLocale.get(loc)?.data || [];
-  let st = _predictLocalized.get(loc);
-  if (!st) {
-    st = { data: null, byId: new Map(), cards: new WeakMap() };
-    _predictLocalized.set(loc, st);
+  let st = _predictTexts.get(loc);
+  if (!st || st.data !== data) {
+    st = { data, byId: new Map(data.map((m) => [m.id, m])) };
+    _predictTexts.set(loc, st);
   }
-  if (st.data !== data) {
-    st.data = data;
-    st.byId = new Map(data.map((m) => [m.id, m]));
-  }
-  const out = new Array(enCards.length);
-  for (let i = 0; i < enCards.length; i++) {
-    const en = enCards[i];
-    const local = st.byId.get(en.id) || null;
-    const hit = st.cards.get(en);
-    if (hit && hit.local === local) {
-      out[i] = hit.card;
-      continue;
-    }
-    const card = localizePredictCard(en, local, loc);
-    st.cards.set(en, { local, card });
-    out[i] = card;
-  }
-  return out;
+  return st.byId;
+}
+
+/** English cards in another language: same events, odds and categories; texts where translated (cards shown only). */
+function localizePredictCards(enCards, loc) {
+  if (loc === 'en') return enCards;
+  const byId = predictTextsById(loc);
+  return enCards.map((en) => localizePredictCard(en, byId.get(en.id) || null, loc));
 }
 
 /**
@@ -849,30 +845,28 @@ function localizePredictCards(enCards, loc) {
  * language shows the same events and counts. The language's own Gamma catalog keeps filling in the background
  * and only supplies translations; an event it does not have yet is shown in English. Arabic has no Gamma
  * translation and is served the English catalog (pmLocale).
+ *
+ * `markets` are the English cards (filtering and paging use them); `localize(cards)` turns the cards that are
+ * actually sent into the language — so a request never copies the whole catalog.
  */
 async function ensurePredictCatalog(locale = 'en') {
   const loc = pmLocale(locale);
-  if (loc === 'en') return ensureOwnPredictCatalog('en');
+  if (loc === 'en') return { ...(await ensureOwnPredictCatalog('en')), localize: (cards) => cards, titleOf: (m) => m.q };
   ensureOwnPredictCatalog(loc).catch(() => {}); // translations: warm / refresh without waiting
-  let en;
-  try {
-    en = await ensureOwnPredictCatalog('en');
-  } catch (_) {
-    en = null;
-  }
-  if (!en?.markets?.length) return ensureOwnPredictCatalog(loc); // no English catalog yet → the language's own
+  const en = await ensureOwnPredictCatalog('en');
   return {
     ...en,
-    markets: localizePredictCards(en.markets, loc),
     meta: { ...(en.meta || {}), locale: loc },
     locale: loc,
+    localize: (cards) => localizePredictCards(cards, loc),
+    titleOf: (m) => predictTextsById(loc).get(m.id)?.q || m.q,
   };
 }
 
 // Select once from the canonical catalog. Localization only supplies labels;
 // independently filled/translated catalogs must never choose different events.
 const loadFeaturedPredictions = createFeaturedPredictionLoader({
-  getCatalog: () => ensurePredictCatalog('en'),
+  getCatalog: () => ensureOwnPredictCatalog('en'),
   translate: async (selected, locale) => {
     const ids = new Set(selected.map((m) => String(m.id)));
     const cached = (_predictCacheByLocale.get(locale)?.data || []).filter((m) => ids.has(String(m.id)));
@@ -920,24 +914,27 @@ async function fetchStockLifiTokens() {
     const headers = { Accept: 'application/json', 'User-Agent': 'grom-exchange/1.0' };
     const key = String(config.liquidity?.lifiApiKey || '').trim();
     if (key) headers['x-lifi-api-key'] = key;
-    const { data } = await axios.get('https://li.quest/v1/tokens', {
+    const req = {
+      url: 'https://li.quest/v1/tokens',
       params: { chains: LIFI_STOCK_CHAIN_IDS.join(',') },
       timeout: 20000,
       headers,
       maxContentLength: 40 * 1024 * 1024,
+    };
+    /* 07.12: ~7 MB / 22 000 tokens — downloaded, classified and saved to disk in the worker (the start-up pause
+       after every deploy); only the stock tokens come back. Without the worker: the same here. */
+    const out = await workerTask('stockLifi', { ...req, diskPath: STOCK_LIFI_DISK }, {
+      timeoutMs: 60_000,
+      fallback: async () => {
+        const { data } = await axios.get(req.url, { params: req.params, timeout: req.timeout, headers, maxContentLength: req.maxContentLength });
+        const picked = pickStockLifiTokens(data);
+        if (Object.keys(picked).length) {
+          try { fs.writeFileSync(STOCK_LIFI_DISK, JSON.stringify({ ts: Date.now(), tokens: picked }), 'utf8'); } catch (_) {}
+        }
+        return picked;
+      },
     });
-    const out = {};
-    for (const [cid, list] of Object.entries(data?.tokens || {})) {
-      const kept = (Array.isArray(list) ? list : []).filter((tok) => classifyLifiStockToken(tok, cid));
-      if (kept.length) out[cid] = kept.map((tok) => ({
-        symbol: tok.symbol, name: tok.name, address: tok.address, decimals: tok.decimals,
-        priceUSD: tok.priceUSD, logoURI: tok.logoURI, verificationStatus: tok.verificationStatus,
-      }));
-    }
-    if (Object.keys(out).length) {
-      try { fs.writeFileSync(STOCK_LIFI_DISK, JSON.stringify({ ts: Date.now(), tokens: out }), 'utf8'); } catch (_) {}
-      return out;
-    }
+    if (out && Object.keys(out).length) return out;
   } catch (_) {}
   return readStockLifiDisk();
 }
@@ -1301,10 +1298,10 @@ export function createMarketRouter() {
           try {
             const cat = await ensurePredictCatalog(locale);
             const ql = qRaw.toLowerCase();
-            const extra = (cat.markets || []).filter((m) => {
-              const blob = ((m.q || '') + ' ' + (m.slug || '') + ' ' + (m.eventId || '')).toLowerCase();
+            const extra = cat.localize((cat.markets || []).filter((m) => {
+              const blob = ((cat.titleOf(m) || '') + ' ' + (m.slug || '') + ' ' + (m.eventId || '')).toLowerCase();
               return blob.includes(ql);
-            });
+            }).slice(0, PREDICT_MAX_LIMIT));
             const seen = new Set(markets.map((m) => m.id));
             for (const m of extra) {
               if (seen.has(m.id)) continue;
@@ -1343,7 +1340,7 @@ export function createMarketRouter() {
       const filtered = filterPredictCat(catalog.markets, catParam);
       if (wantAll) {
         return res.json({
-          markets: filtered,
+          markets: catalog.localize(filtered),
           source: 'polymarket',
           mode: 'browse',
           locale,
@@ -1360,6 +1357,7 @@ export function createMarketRouter() {
       const page = slicePredictPage(filtered, offset, limit);
       return res.json({
         ...page,
+        markets: catalog.localize(page.markets),
         source: 'polymarket',
         mode: 'browse',
         locale,
@@ -1368,20 +1366,16 @@ export function createMarketRouter() {
         ...(catalog.meta || {}),
       });
     } catch (e) {
+      // Only the English catalog has full cards; other languages keep texts (predictTextsOnly).
       const enFallback = _predictCacheByLocale.get('en');
-      const fallback = enFallback?.data?.length
-        ? {
-          ...enFallback,
-          data: locale === 'en' ? enFallback.data : localizePredictCards(enFallback.data, locale),
-          meta: { ...(enFallback.meta || {}), locale },
-        }
-        : _predictCacheByLocale.get(locale);
+      const fallback = enFallback?.data?.length ? { ...enFallback, meta: { ...(enFallback.meta || {}), locale } } : null;
       if (fallback?.data?.length && !qRaw && !slugParam) {
         if (featured) {
           return res.status(502).json({ markets: [], source: 'polymarket', mode: 'featured', locale, error: 'upstream' });
         }
 
         const page = slicePredictPage(filterPredictCat(fallback.data, catParam), offset, limit);
+        page.markets = localizePredictCards(page.markets, locale);
         return res.json({
           ...page,
           cached: true,

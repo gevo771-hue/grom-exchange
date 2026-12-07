@@ -246,3 +246,26 @@ export function localizePredictCard(en, local, locale) {
   }
   return card;
 }
+
+/**
+ * What another language's own catalog keeps (07.12): only its texts, plus the fields its refresh needs to merge,
+ * prune and expire cards. A full card per event per language (rows with token ids, condition ids …) made the
+ * server's main memory ~130 MB, and every garbage collection on the 1-vCPU server walked all of it — the
+ * pauses without a named task. The cards shown are always the English ones (localizePredictCard).
+ */
+export function predictTextsOnly(card) {
+  const out = {
+    id: card.id,
+    eventId: card.eventId,
+    slug: card.slug,
+    endsAt: card.endsAt,
+    vol: card.vol,
+    vol24: card.vol24,
+    q: card.q,
+    ends: card.ends,
+    time: card.time,
+    rows: (Array.isArray(card.rows) ? card.rows : []).map((r) => ({ marketId: r?.marketId, n: r?.n })),
+  };
+  if (card.match) out.match = { a: card.match.a, b: card.match.b };
+  return out;
+}

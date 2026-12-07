@@ -128,7 +128,7 @@ test('other work runs between the slices', async () => {
 
 test('the refresh gets cards per page; the main-thread fallback makes them in slices', () => {
   const merge = SRC.slice(SRC.indexOf('function mergePredictCards('), SRC.indexOf('/** Progressive fill'));
-  assert.match(merge, /function mergePredictCards\(loc, fresh, \{ partial = true \} = \{\}\) \{/);
+  assert.match(merge, /function mergePredictCards\(loc, cards, \{ partial = true \} = \{\}\) \{/);
   assert.ok(!/await|normalizePolymarket/.test(merge), 'the merge itself is one synchronous step');
   const fill = SRC.slice(SRC.indexOf('async function fillPredictCatalog('), SRC.indexOf('function schedulePredictFill('));
   assert.equal((fill.match(/const batch = await fetchPmCardsPage\(\{/g) || []).length, 2);
@@ -136,7 +136,7 @@ test('the refresh gets cards per page; the main-thread fallback makes them in sl
   assert.equal((fill.match(/if \(!batch\.count\) break;/g) || []).length, 2);
   const rebuild = SRC.slice(SRC.indexOf('async function rebuildPredictCatalog('), SRC.indexOf('function schedulePredictRefresh('));
   assert.match(rebuild, /const first = await fetchPmCardsPage\(\{/);
-  assert.match(rebuild, /const markets = first\.cards;/);
+  assert.match(rebuild, /const markets = loc === 'en' \? first\.cards : first\.cards\.map\(predictTextsOnly\);/);
   assert.match(rebuild, /upstreamEvents: first\.count,/);
   const page = SRC.slice(SRC.indexOf('function fetchPmCardsPage('), SRC.indexOf('\n}\n', SRC.indexOf('function fetchPmCardsPage(')));
   assert.match(page, /maxEvents: PREDICT_MAX_EVENTS/);

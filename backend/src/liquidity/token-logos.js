@@ -14,6 +14,7 @@
 import axios from 'axios';
 import config from '../config/index.js';
 import { gtGate } from '../market/gt-gate.js';
+import { workerTask } from '../market/pm-events-parse.js';
 
 const DS = 'https://api.dexscreener.com/tokens/v1';
 const LIFI_TOKENS = 'https://li.quest/v1/tokens';
@@ -126,14 +127,31 @@ export function coinLogo(index, chainId, key) {
   return urls.find((u) => u !== hit.own) || hit.own || '';
 }
 
+/** The coin index as plain arrays (it crosses from the worker thread) and back. */
+export function coinIndexToJson(ix) {
+  return ix ? { coinOf: [...ix.coinOf], logos: [...ix.logos] } : null;
+}
+export function coinIndexFromJson(j) {
+  return j && Array.isArray(j.coinOf) ? { coinOf: new Map(j.coinOf), logos: new Map(j.logos || []) } : null;
+}
+
 async function fetchCoinIndex(get) {
   const headers = { Accept: 'application/json', 'User-Agent': 'grom-exchange/1.0' };
   const key = String(config.liquidity?.lifiApiKey || '').trim();
   if (key) headers['x-lifi-api-key'] = key;
-  const { data } = await get(LIFI_TOKENS, {
-    params: { chains: COIN_CHAINS.join(',') }, timeout: 20000, headers, maxContentLength: 40 * 1024 * 1024,
+  const req = { params: { chains: COIN_CHAINS.join(',') }, timeout: 20000, headers, maxContentLength: 40 * 1024 * 1024 };
+  const here = async () => {
+    const { data } = await get(LIFI_TOKENS, req);
+    return buildCoinIndex(data?.tokens);
+  };
+  if (get !== axios.get) return here(); // tests pass their own get
+  /* 07.12: ~8 MB of LI.FI tokens for 14 networks — downloaded and indexed in the worker thread; only the index
+     (~12 000 contracts → coin, ~4 000 coins → logos) comes back. Without the worker: the same here. */
+  const j = await workerTask('coinIndex', { url: LIFI_TOKENS, ...req }, {
+    timeoutMs: 60_000,
+    fallback: async () => coinIndexToJson(await here()),
   });
-  return buildCoinIndex(data?.tokens);
+  return coinIndexFromJson(j);
 }
 
 export function createTokenLogos({

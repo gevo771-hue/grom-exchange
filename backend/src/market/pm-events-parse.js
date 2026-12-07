@@ -30,7 +30,7 @@ export const pmParseConfig = {
   pageTimeoutMs: null,
 };
 
-const stats = { worker: 0, main: 0, fallback: 0, pages: 0, pageFallback: 0, pageMain: 0, lastError: '' };
+const stats = { worker: 0, main: 0, fallback: 0, pages: 0, pageFallback: 0, pageMain: 0, tasks: 0, taskFallback: 0, taskMain: 0, lastError: '' };
 let worker = null;
 let seq = 0;
 let fails = 0;
@@ -191,6 +191,31 @@ export async function pmCardsPage({ params, locale, maxEvents, timeout = 10000, 
     stats.pageMain += 1;
   }
   return fallback();
+}
+
+/**
+ * Another big download done in the worker (07.12), e.g. the LI.FI token list of the Stocks section: { result }.
+ * fallback() does the same work on the main thread when the worker is unavailable. A failed upstream request
+ * inside the worker rejects without a fallback — the same as that request failing on the main thread.
+ */
+export async function workerTask(kind, payload, { timeoutMs = 60_000, fallback }) {
+  if (Date.now() < offUntil) {
+    stats.taskMain += 1;
+    return fallback();
+  }
+  let json;
+  try {
+    json = await runJob({ ...payload, kind }, [], timeoutMs);
+    fails = 0;
+    stats.tasks += 1;
+  } catch (e) {
+    noteFailure(e);
+    stats.taskFallback += 1;
+    return fallback();
+  }
+  const reply = JSON.parse(json);
+  if (reply && reply.upstreamError) throw new Error(reply.upstreamError);
+  return reply ? reply.result : undefined;
 }
 
 export function pmParseStats() {

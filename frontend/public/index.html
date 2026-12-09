@@ -9664,7 +9664,9 @@ function openConnectModal() {
       }
       document.documentElement.classList.remove('gw-wc-flow', 'gw-trust-flow');
     }
-    localStorage.removeItem('grom:logged_out');
+    /* 09.12: the logout flag stays until the user picks a wallet (gromWalletConnect removes it). Removing it here let
+     * an extension that still exposes its address (Phantom, MetaMask…) count as «connected», so the modal did not
+     * open, and closing the modal without connecting brought the old session back on the next load. */
   } catch (_) {}
   try {
     if (!wcSheetOpen && typeof window.gwIsOrphanWalletChip === 'function' && window.gwIsOrphanWalletChip()) {

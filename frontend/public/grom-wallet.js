@@ -3421,6 +3421,7 @@ function gwWcSessionAddress(session) {
 try { window.gwWcSessionAddress = gwWcSessionAddress; } catch (_) {}
 
 function gwHasInjectedEthAddress() {
+  if (gwLoggedOutNow()) return false;
   try {
     const a = window.ethereum?.selectedAddress;
     if (a && /^0x[a-fA-F0-9]{40}$/i.test(a)) return true;
@@ -3856,7 +3857,16 @@ function gwWalletBootGraceActive() {
 }
 try { window.gwWalletBootGraceActive = gwWalletBootGraceActive; } catch (_) {}
 
+/** 09.12: after Logout an extension (Phantom, MetaMask…) still exposes its address — a site cannot revoke that
+ * (Phantom: «There is no way to programmatically disconnect»). Every «which address is connected» reader honours
+ * the logout until the user connects again (connect / restore remove the flag). */
+function gwLoggedOutNow() {
+  try { return localStorage.getItem('grom:logged_out') === '1'; } catch (_) { return false; }
+}
+try { window.gwLoggedOutNow = gwLoggedOutNow; } catch (_) {}
+
 function gwResolvedWalletAddress() {
+  if (gwLoggedOutNow()) return null;
   const p = gwActiveSigningProvider();
   try {
     if (p?.accounts?.[0] && gwAddrOk(p.accounts[0])) return p.accounts[0].trim();
@@ -3884,6 +3894,7 @@ function gwDisplayAddress() {
   try { return gwDisplayAddressNow(); } finally { _gwDisplayAddrBusy = false; }
 }
 function gwDisplayAddressNow() {
+  if (gwLoggedOutNow()) return null;
   if (gwHasSigningProvider()) {
     const live = gwResolvedWalletAddress();
     if (live) return live;
@@ -5684,7 +5695,8 @@ function hook() {
   try {
     const best = typeof gwPickBestInjectedProvider === 'function' ? gwPickBestInjectedProvider() : window.ethereum;
     const addr = best?.selectedAddress || window.ethereum?.selectedAddress;
-    if (addr) updateChip(addr);
+    /* Not after Logout: the extension still exposes its address (09.12). */
+    if (addr && !gwLoggedOutNow()) updateChip(addr);
   } catch (_) {}
 
   console.log('[grom-wallet] ready · project:', WC_PROJECT_ID.slice(0, 8) + '…');
@@ -6703,6 +6715,7 @@ function gwInjectOnchainCardCss() {
 }
 
 function gwOcConnectedAddress() {
+  if (gwLoggedOutNow()) return null;
   if (typeof gwDisplayAddress === 'function') {
     const a = gwDisplayAddress();
     if (gwAddrOk(a)) return a.trim();
@@ -7834,6 +7847,7 @@ function gwMpDexZero() {
 }
 
 function gwMpDexConnected() {
+  if (gwLoggedOutNow()) return false;
   try {
     if (typeof gwIsWalletUiConnected === 'function' && gwIsWalletUiConnected()) return true;
   } catch (_) {}
@@ -14830,6 +14844,7 @@ const GW_LIFI_SOL_CHAIN = 1151111081099710;
 
 function gwSolPubkey() {
   try {
+    if (gwLoggedOutNow()) return '';
     if (window.__gwSolAddr) return String(window.__gwSolAddr);
     const p = window.solana || window.phantom?.solana;
     return p?.publicKey?.toString?.() || (p?.publicKey ? String(p.publicKey) : '') || '';

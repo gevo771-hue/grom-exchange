@@ -2283,9 +2283,23 @@ function gwBindSideChainsFromWcSession(session) {
   return side;
 }
 
+/** Solana provider of the same extension as the EVM signer (09.12: Phantom EVM → Phantom Solana, not another wallet's). */
+function gwSolProviderOfSigner(signer) {
+  try {
+    const s = signer || window.__gwLiveInjectedProvider || window.__gwSoftInjectedProvider || null;
+    if (!s) return null;
+    if (s.isPhantom) return window.phantom?.solana || null;
+    if (s.isTrust || s.isTrustWallet || s.isTrustWalletProvider || s === window.trustwallet || s === window.trustwallet?.ethereum) return window.trustwallet?.solana || null;
+    if (s.isOkxWallet || s.isOKExWallet) return window.okxwallet?.solana || null;
+    if (s.isBitKeep || s.isBitgetWallet) return window.bitkeep?.solana || null;
+  } catch (_) {}
+  return null;
+}
+
 function gwSolGetInjected() {
   try {
-    return window.trustwallet?.solana
+    return gwSolProviderOfSigner()
+      || window.trustwallet?.solana
       || window.okxwallet?.solana
       || window.bitkeep?.solana
       || window.solana
@@ -2313,10 +2327,28 @@ async function gwSolTrySilentConnect() {
   }
 }
 
+/** Ask the wallet for its Solana address (popup) — only right after the user connected that wallet. */
+async function gwSolInteractiveConnect() {
+  const p = gwSolGetInjected();
+  if (!p || typeof p.connect !== 'function') return null;
+  try {
+    const existing = p.publicKey?.toString?.() || p.publicKey;
+    if (existing) return String(existing);
+    await Promise.race([p.connect(), new Promise((r) => setTimeout(r, 90_000))]);
+    const pk = p.publicKey?.toString?.() || p.publicKey;
+    return pk ? String(pk) : null;
+  } catch (e) {
+    console.log('[GROM] Solana connect declined:', e?.message || e);
+    return null;
+  }
+}
+
 /**
  * After EVM Connect (inject or WC): attach every other chain the wallet
  * already exposes — WC multi-ns session first, then silent inject probes.
  * Never opens a second QR / TronLink sheet. Safe no-op for MetaMask-only etc.
+ * opts.interactiveSol (09.12): the user just connected a wallet that also has Solana (Phantom, Trust, OKX, Bitget
+ * extension or in-app browser) — if Solana is not approved yet, that wallet asks once.
  */
 async function gwFanOutSideChains(opts) {
   opts = opts || {};
@@ -2368,7 +2400,8 @@ async function gwFanOutSideChains(opts) {
     }
     if (!fromWc.solana) {
       try {
-        const s = (await gwSolTrySilentConnect()) || '';
+        let s = (await gwSolTrySilentConnect()) || '';
+        if (!s && opts.interactiveSol) s = (await gwSolInteractiveConnect()) || '';
         if (s) {
           gwBindSideChainAddress('solana', s);
           sol = s;
@@ -2798,7 +2831,9 @@ async function connectWithProvider(provider, label) {
       console.log('[GROM] SIWE after injected connect:', e?.message || e);
     }
     try {
-      await gwFanOutSideChains({ toast: true });
+      /* 09.12: Phantom / Trust / OKX / Bitget are one wallet with EVM + Solana — on this explicit connect the
+       * same extension may ask once for Solana too (silent when already approved). */
+      await gwFanOutSideChains({ toast: true, interactiveSol: !!gwSolProviderOfSigner(provider) });
     } catch (e) {
       console.log('[GROM] inject side-chain fan-out:', e?.message || e);
     }
@@ -4805,6 +4840,11 @@ async function disconnect() {
   try { localStorage.setItem('grom:logged_out', '1'); } catch (_) {}
   const oldWc = wcProvider;
   const oldTronWc = window.__gwTronWc;
+  /* 09.12: also end the Solana side of the same extension (Phantom…), so it does not keep feeding balances. */
+  try {
+    const oldSol = gwSolGetInjected();
+    if (oldSol?.isConnected && typeof oldSol.disconnect === 'function') Promise.resolve(oldSol.disconnect()).catch(() => {});
+  } catch (_) {}
   wcProvider = null;
   try { currentAccount = null; currentChainId = null; } catch (_) {}
   try { window.__gwDsUserPickedFrom = null; } catch (_) {}
@@ -5460,6 +5500,18 @@ window.gromFetchOnchainBalances = async function gromFetchOnchainBalances(addres
 
 /* ----- Wallet connect router (used by index.html cnConnect) ----- */
 async function connectPhantomWallet() {
+  /* 09.12: Phantom has EVM and Solana addresses — connect both (EVM like any extension, then Solana from the same
+   * Phantom). Only when Phantom offers no EVM provider: the Solana-only path below, as before. */
+  const phEth = (() => { try { return window.phantom?.ethereum; } catch (_) { return null; } })();
+  if (phEth?.isPhantom && typeof phEth.request === 'function') {
+    try {
+      return await connectWithProvider(phEth, 'Phantom');
+    } catch (e) {
+      const declined = e?.code === 4001 || /reject|denied|cancel/i.test(String(e?.message || ''));
+      if (declined) throw e;
+      console.log('[GROM] Phantom EVM connect failed — Solana only:', e?.message || e);
+    }
+  }
   try { await gwEnsureFeeConfig(); } catch (_) {}
   if (!gwJupiterReady()) {
     try { gwToast('Solana Instant Swap is temporarily unavailable', 'warn'); } catch (_) {}
@@ -8122,6 +8174,8 @@ function gwSetupMetaPortfolio() {
   gwOnDashboardRoute(run);
   document.addEventListener('grom:wallet-connected', () => { gwInvalidateMpCache(); run(); });
   document.addEventListener('grom:tron-connected', () => { gwInvalidateMpCache(); run(); });
+  /* 09.12: a Solana address bound after the EVM one (Phantom, Trust…) must show up in the total too. */
+  document.addEventListener('grom:solana-connected', () => { gwInvalidateMpCache(); run(); });
   document.addEventListener('grom:wallet-disconnected', () => { gwResetMetaPortfolioUi(); run(); });
   window.addEventListener('grom:hl-ready', () => { gwInvalidateMpCache(); run(); });
   window.addEventListener('grom:hl-balances', () => { gwInvalidateMpCache(); run(); });
@@ -14337,16 +14391,8 @@ async function gwSolConfirmMonitor({ signature, opId }) {
       return;
     }
     try {
-      const r = await fetch('https://api.mainnet-beta.solana.com', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          jsonrpc: '2.0', id: 1,
-          method: 'getSignatureStatuses',
-          params: [[sig], { searchTransactionHistory: true }],
-        }),
-      });
-      const j = await r.json();
+      /* Through the server: the public node refuses browsers (403) — 09.12. */
+      const j = await gwSolRpcRaw('getSignatureStatuses', [[sig], { searchTransactionHistory: true }]);
       if (!stillMine()) return;
       const parsed = window.GromSwapCore?.parseSolanaSignatureStatuses
         ? window.GromSwapCore.parseSolanaSignatureStatuses(j)
@@ -14790,14 +14836,24 @@ function gwSolPubkey() {
   } catch (_) { return ''; }
 }
 
-async function gwSolRpc(method, params) {
-  const r = await fetch('https://api.mainnet-beta.solana.com', {
+/* 09.12: Solana reads go through GROM's server. The public node api.mainnet-beta.solana.com answers requests
+ * from a site (browser Origin) with 403 «Access forbidden», so balances read 0 and swap status never confirmed.
+ * Read-only methods: getBalance, getTokenAccountsByOwner, getSignatureStatuses. Returns the JSON-RPC answer. */
+async function gwSolRpcRaw(method, params) {
+  const r = await fetch('/api/wallet/sol-rpc', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
-  if (!r.ok) throw new Error('Solana RPC ' + r.status);
-  const j = await r.json();
+  let j = null;
+  try { j = await r.json(); } catch (_) {}
+  if (!j) throw new Error('Solana RPC ' + r.status);
+  return j;
+}
+try { window.gwSolRpcRaw = gwSolRpcRaw; } catch (_) {}
+
+async function gwSolRpc(method, params) {
+  const j = await gwSolRpcRaw(method, params);
   if (j?.error) throw new Error(j.error.message || 'Solana RPC error');
   return j.result;
 }

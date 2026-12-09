@@ -9762,6 +9762,7 @@ function gwEnsureChipMenu() {
     + 'color:#eceff4;font:inherit;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;'
     + 'cursor:pointer;text-align:left;letter-spacing:.02em;word-break:break-all;line-height:1.45"></button>'
     + '<div class="gw-chip-session" style="font-size:12px;color:#a9bdd2;margin-top:8px;line-height:1.4"></div>'
+    + '<div class="gw-chip-side" style="display:none;margin-top:10px;padding-top:8px;border-top:1px solid rgba(136,192,208,.12)"></div>'
     + '</div>'
     + '<button type="button" data-chip-act="reconnect" role="menuitem" style="display:none;width:100%;padding:10px 12px;margin-bottom:6px;border:0;border-radius:10px;background:#88c0d0;color:#162536;font:inherit;font-size:13px;font-weight:700;cursor:pointer"></button>'
     + '<button type="button" data-chip-act="wallet" role="menuitem" '
@@ -9780,8 +9781,8 @@ function gwEnsureChipMenu() {
     if (!btn) return;
     var act = btn.getAttribute('data-chip-act');
     menu.style.display = 'none';
-    if (act === 'copy') {
-      var addr = menu.getAttribute('data-addr') || '';
+    if (act === 'copy' || act === 'copy-side') {
+      var addr = (act === 'copy-side' ? btn.getAttribute('data-side-addr') : menu.getAttribute('data-addr')) || '';
       if (addr && navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(addr).then(function () {
           if (typeof toast === 'function') toast('Address copied', 'success');
@@ -9833,6 +9834,38 @@ function gwPaintChipMenu() {
   if (status) status.textContent = !evm ? '' : live
     ? (ru ? 'Подключение активно' : 'Connection active')
     : (ru ? 'Адрес сохранён · подключение не активно' : 'Address saved · connection inactive');
+  /* 09.12: other addresses of the same wallet (Phantom / Trust: Solana, Tron) — each copies on click. */
+  var side = menu.querySelector('.gw-chip-side');
+  if (side) {
+    var rows = [];
+    try {
+      var sol = String((window.GROM_CONN && GROM_CONN.solana) || localStorage.getItem('grom_sol_addr') || '').trim();
+      var trx = String((window.GROM_CONN && GROM_CONN.tron) || localStorage.getItem('grom_tron_addr') || '').trim();
+      if (evm && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(sol)) rows.push(['Solana', sol]);
+      if (evm && /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(trx)) rows.push(['Tron', trx]);
+    } catch (_) {}
+    side.innerHTML = '';
+    rows.forEach(function (r) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-chip-act', 'copy-side');
+      b.setAttribute('data-side-addr', r[1]);
+      b.setAttribute('role', 'menuitem');
+      b.title = (ru ? 'Скопировать адрес ' : 'Copy address ') + r[0];
+      b.style.cssText = 'display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;'
+        + 'padding:5px 0;border:0;background:transparent;font:inherit;cursor:pointer;text-align:left';
+      var n = document.createElement('span');
+      n.textContent = r[0];
+      n.style.cssText = 'font-size:12px;color:#a9bdd2';
+      var a = document.createElement('span');
+      a.textContent = r[1].slice(0, 6) + '…' + r[1].slice(-4);
+      a.style.cssText = 'font-size:13px;font-weight:700;color:#eceff4;font-variant-numeric:tabular-nums;letter-spacing:.02em';
+      b.appendChild(n);
+      b.appendChild(a);
+      side.appendChild(b);
+    });
+    side.style.display = rows.length ? 'block' : 'none';
+  }
   var restore = menu.querySelector('[data-chip-act="reconnect"]');
   if (restore) {
     restore.style.display = evm && !live ? 'block' : 'none';

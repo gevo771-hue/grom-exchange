@@ -270,6 +270,7 @@ describe('D02 submitted stays active until terminal', () => {
         'gwSwapOpIsActive',
         'gwSwapWalletActionPending',
         'gwMonitorTerminal',
+        'gwSolRpcRaw',
         'gwSolConfirmMonitor',
         'gwDsSubmit',
       ],
@@ -419,12 +420,16 @@ describe('D03 Solana result.value parse', () => {
 
   it('gwSolConfirmMonitor with result.value finalized → completed + unlock', async () => {
     const storage = {};
+    const urls = [];
+    const bodies = [];
     const c = makeCtx(
-      ['gwSwapOpGet', 'gwSwapOpUpdate', 'gwSwapOpClear', 'gwMonitorTerminal', 'gwSolConfirmMonitor'],
+      ['gwSwapOpGet', 'gwSwapOpUpdate', 'gwSwapOpClear', 'gwMonitorTerminal', 'gwSolRpcRaw', 'gwSolConfirmMonitor'],
       {
         _storage: storage,
         window: { __gwSwapOp: { id: 'OP', stage: 'submitted', hash: 'SIG' } },
-        fetch: async () => ({
+        fetch: async (url, init) => ({
+          // 09.12: through GROM's server (the public node refuses browsers)
+          _ok: (urls.push(url), bodies.push(JSON.parse(init.body))),
           json: async () => ({
             result: { context: { slot: 1 }, value: [{ err: null, confirmationStatus: 'finalized' }] },
           }),
@@ -444,6 +449,9 @@ describe('D03 Solana result.value parse', () => {
     assert.equal(c.window.__gwSwapOp, null);
     assert.equal(c.gwDsSubmit._busy, false);
     assert.equal(JSON.parse(storage.gw_swap_op_last).stage, 'completed');
+    assert.equal(urls[0], '/api/wallet/sol-rpc');
+    assert.equal(bodies[0].method, 'getSignatureStatuses');
+    assert.deepEqual(bodies[0].params, [['SIG'], { searchTransactionHistory: true }]);
   });
 });
 

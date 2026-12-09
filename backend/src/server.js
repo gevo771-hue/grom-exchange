@@ -551,6 +551,14 @@ async function main() {
       next(err);
     }
   });
+  /** Solana reads for the browser (balances, token accounts, swap status) — the public node refuses browsers (09.12). */
+  const solRpcLimiter = rateLimit({
+    windowMs: 60_000, max: 120, standardHeaders: true, legacyHeaders: false, validate: { trustProxy: false },
+  });
+  app.post('/api/wallet/sol-rpc', solRpcLimiter, async (req, res) => {
+    const { solRpcRoute } = await import('./wallet/sol-rpc.js');
+    return solRpcRoute(req, res);
+  });
   app.get('/api/swap/token-logo/:chainId/:address', async (req, res) => {
     const { holdingsTokenLogo } = await import('./liquidity/holdings-tokens.js');
     const url = /^0x[0-9a-fA-F]{40}$/.test(req.params.address)

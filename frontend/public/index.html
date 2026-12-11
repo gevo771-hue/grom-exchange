@@ -11030,6 +11030,8 @@ function resetFuturesChartData() {
   st.candles = [];
   st.lastBucket = null;
   st.anchorPrice = null;
+  st.realKey = null;
+  st._realLoading = null;
   st._tvDataLen = 0;
   st._tvMa7Len = 0;
   st._tvMa25Len = 0;
@@ -11732,6 +11734,102 @@ function _gromTVCreate(container, mode) {
 function _gromTVBucketTime(ts, intervalSec) {
   return Math.floor(ts / 1000 / intervalSec) * intervalSec;
 }
+/* 11.12: Trade charts draw the market's real candles (Hyperliquid candleSnapshot, perps and spot),
+ * then move only the last candle with the live mid. They used to start from 140 made-up candles
+ * around the current price, so history, volume, MA and VWAP had nothing to do with the market. */
+var _GROM_TV_HL_IV = { 60: '1m', 300: '5m', 900: '15m', 3600: '1h', 14400: '4h', 86400: '1d' };
+var _GROM_TV_REAL_REFRESH_MS = 60000;
+/* Lightweight Charts draws time in UTC; shift by the viewer's offset so the axis shows their local time. */
+function _gromTVT(t) {
+  var n = Number(t);
+  if (!Number.isFinite(n)) return t;
+  try { return n - new Date(n * 1000).getTimezoneOffset() * 60; } catch (_) { return n; }
+}
+function _gromTVRealKey(id, pair, intervalSec) {
+  if (id !== 'futChart' && id !== 'spotChart') return null;
+  if (!_GROM_TV_HL_IV[intervalSec]) return null;
+  var spot = id === 'spotChart' || !!(window.futDeskState && window.futDeskState.tradeMode === 'spot');
+  return (spot ? 'spot|' : 'perp|') + String(pair || '') + '|' + intervalSec;
+}
+function _gromTVResetLens(state) {
+  state._tvDataLen = 0;
+  state._tvMa7Len = 0;
+  state._tvMa25Len = 0;
+  state._tvVwapLen = 0;
+  state._tvVolLen = 0;
+}
+function _gromTVParseHlCandles(rows) {
+  var byTime = Object.create(null);
+  (Array.isArray(rows) ? rows : []).forEach(function (r) {
+    if (!r) return;
+    var t = Math.floor(Number(r.t) / 1000);
+    var o = Number(r.o), h = Number(r.h), l = Number(r.l), c = Number(r.c);
+    if (!Number.isFinite(t) || t <= 0) return;
+    if (![o, h, l, c].every(function (v) { return Number.isFinite(v) && v > 0; })) return;
+    byTime[t] = { time: t, open: o, high: Math.max(h, o, c), low: Math.min(l, o, c), close: c, volume: Math.max(0, Number(r.v) || 0) };
+  });
+  return Object.keys(byTime).map(Number).sort(function (a, b) { return a - b; }).map(function (t) { return byTime[t]; });
+}
+function _gromTVLoadReal(id, state, pair, intervalSec, key) {
+  var hl = window.gromHL;
+  if (!hl || typeof hl.candleSnapshot !== 'function' || typeof hl.candleCoinForPair !== 'function') return false;
+  if (state._realLoading === key) return true;
+  state._realLoading = key;
+  var spot = key.indexOf('spot|') === 0;
+  var coin;
+  try { coin = hl.candleCoinForPair(pair, spot); } catch (_) { coin = ''; }
+  if (!coin) { state._realLoading = null; return false; }
+  var now = Date.now();
+  hl.candleSnapshot(coin, _GROM_TV_HL_IV[intervalSec], now - 300 * intervalSec * 1000, now).then(function (rows) {
+    if (state._realLoading !== key) return;
+    var candles = _gromTVParseHlCandles(rows).slice(-300);
+    if (candles.length < 2) throw new Error('no candles');
+    var first = state.realKey !== key;
+    state.candles = candles;
+    state.realKey = key;
+    state.realAt = Date.now();
+    state.realEmpty = false;
+    state.lastBucket = candles[candles.length - 1].time;
+    _gromTVResetLens(state);
+    if (first) state._tvForceFit = true;
+  }).catch(function () {
+    if (state._realLoading !== key) return;
+    /* No history from the market: draw only what arrives live from now on, never invented candles. */
+    if (state.realKey !== key) {
+      state.candles = [];
+      state.realKey = key;
+      state.realEmpty = true;
+      state.lastBucket = null;
+      _gromTVResetLens(state);
+      state._tvForceFit = true;
+    }
+    state.realAt = Date.now();
+  }).then(function () {
+    if (state._realLoading === key) state._realLoading = null;
+    if (typeof scheduleDeskChartDraw === 'function') scheduleDeskChartDraw(id);
+  });
+  return true;
+}
+/* Live mid → last real candle (or a new one when its interval begins). No random wicks or volume. */
+function _gromTVAggregateReal(state, price, ts, intervalSec) {
+  price = Number(price);
+  if (!Number.isFinite(price) || price <= 0) return null;
+  var bucket = _gromTVBucketTime(ts, intervalSec);
+  var last = state.candles[state.candles.length - 1];
+  if (last && bucket < last.time) return last;
+  if (!last || last.time !== bucket) {
+    var open = last ? Number(last.close) || price : price;
+    var row = { time: bucket, open: open, high: Math.max(open, price), low: Math.min(open, price), close: price, volume: 0 };
+    state.candles.push(row);
+    if (state.candles.length > 300) state.candles.shift();
+    state.lastBucket = bucket;
+    return row;
+  }
+  last.close = price;
+  last.high = Math.max(Number(last.high) || price, price);
+  last.low = Math.min(Number(last.low) || price, price);
+  return last;
+}
 function _gromTVAggregate(state, price, ts, intervalSec) {
   price = Number(price);
   if (!Number.isFinite(price) || price <= 0) return null;
@@ -12012,6 +12110,8 @@ function gromDrawTVChart(id, opts) {
       state.pair = pair;
       state.intervalSec = intervalSec;
       state.candles = [];
+      state.realKey = null;
+      state._realLoading = null;
       state.lastBucket = null;
       state._tvForceFit = true;
       state._tvDataLen = 0;
@@ -12100,48 +12200,74 @@ function gromDrawTVChart(id, opts) {
   try { state.series.applyOptions({ priceFormat: _gromPriceFormatFor(px) }); } catch (_) {}
   var now = Date.now();
 
-  if (!state.candles.length || _gromTVNeedsReseed(state, px)) {
-    _gromTVSeedCandles(state, px, now, intervalSec);
-    state._tvForceFit = true;
-    state._tvDataLen = 0;
+  var realKey = _gromTVRealKey(id, pair, intervalSec);
+  if (realKey) {
+    if (state.realKey !== realKey) {
+      if (state._tvShownKey !== realKey) {
+        /* Another pair / timeframe / Perps↔Spot: clear the old candles while the new ones load. */
+        state.candles = [];
+        state.lastBucket = null;
+        _gromTVResetLens(state);
+        state._tvForceFit = true;
+        state._tvShownKey = realKey;
+        [state.series, state.ma7, state.ma25, state.vwap, state.volSeries].forEach(function (sr) {
+          if (sr) { try { sr.setData([]); } catch (_) {} }
+        });
+      }
+      _gromTVLoadReal(id, state, pair, intervalSec, realKey);
+      return false;
+    }
+    if (now - (state.realAt || 0) > _GROM_TV_REAL_REFRESH_MS) _gromTVLoadReal(id, state, pair, intervalSec, realKey);
+    _gromTVAggregateReal(state, px, now, intervalSec);
+  } else {
+    if (!state.candles.length || _gromTVNeedsReseed(state, px)) {
+      _gromTVSeedCandles(state, px, now, intervalSec);
+      state._tvForceFit = true;
+      state._tvDataLen = 0;
+    }
+    _gromTVAggregate(state, px, now, intervalSec);
   }
-  _gromTVAggregate(state, px, now, intervalSec);
+  if (!state.candles.length) return false;
+  /* Axis and crosshair in the viewer's local time (shifted copy; state.candles stay in UTC). */
+  var tvCandles = state.candles.map(function (k) {
+    return { time: _gromTVT(k.time), open: k.open, high: k.high, low: k.low, close: k.close, volume: k.volume };
+  });
 
   var pushMode = state._tvForceFit ? 'full' : 'tick';
   if (mode === 'candles' || mode === 'heikin' || mode === 'bars') {
-    var ohlcData = state.candles.map(function (k) { return { time: k.time, open: k.open, high: k.high, low: k.low, close: k.close }; });
-    if (mode === 'heikin') ohlcData = _gromToHeikinSeries(state.candles);
+    var ohlcData = tvCandles.map(function (k) { return { time: k.time, open: k.open, high: k.high, low: k.low, close: k.close }; });
+    if (mode === 'heikin') ohlcData = _gromToHeikinSeries(tvCandles);
     pushMode = _gromTVPushSeriesData(state, state.series, ohlcData, state._tvForceFit);
     if (state.ma7) {
-      var ma7Data = _gromComputeSMA(state.candles, 7);
+      var ma7Data = _gromComputeSMA(tvCandles, 7);
       if (pushMode === 'full' || !state._tvMa7Len) state.ma7.setData(ma7Data);
       else if (ma7Data.length) state.ma7.update(ma7Data[ma7Data.length - 1]);
       state._tvMa7Len = ma7Data.length;
     }
     if (state.ma25) {
-      var ma25Data = _gromComputeSMA(state.candles, 25);
+      var ma25Data = _gromComputeSMA(tvCandles, 25);
       if (pushMode === 'full' || !state._tvMa25Len) state.ma25.setData(ma25Data);
       else if (ma25Data.length) state.ma25.update(ma25Data[ma25Data.length - 1]);
       state._tvMa25Len = ma25Data.length;
     }
     if (state.vwap) {
-      var vwapData = _gromComputeVWAP(state.candles);
+      var vwapData = _gromComputeVWAP(tvCandles);
       if (pushMode === 'full' || !state._tvVwapLen) state.vwap.setData(vwapData);
       else if (vwapData.length) state.vwap.update(vwapData[vwapData.length - 1]);
       state._tvVwapLen = vwapData.length;
     }
     if (state.volSeries) {
-      var volData = state.candles.map(function (k) {
-        return { time: k.time, value: Number(k.volume || 100), color: k.close >= k.open ? 'rgba(34,193,124,0.45)' : 'rgba(232,87,107,0.45)' };
+      var volData = tvCandles.map(function (k) {
+        return { time: k.time, value: Number(k.volume || 0), color: k.close >= k.open ? 'rgba(34,193,124,0.45)' : 'rgba(232,87,107,0.45)' };
       });
       if (pushMode === 'full' || !state._tvVolLen) state.volSeries.setData(volData);
       else if (volData.length) state.volSeries.update(volData[volData.length - 1]);
       state._tvVolLen = volData.length;
     }
     // Update legend
-    var ma7Arr  = _gromComputeSMA(state.candles, 7);
-    var ma25Arr = _gromComputeSMA(state.candles, 25);
-    var vwapArr = _gromComputeVWAP(state.candles);
+    var ma7Arr  = _gromComputeSMA(tvCandles, 7);
+    var ma25Arr = _gromComputeSMA(tvCandles, 25);
+    var vwapArr = _gromComputeVWAP(tvCandles);
     var ma7v  = ma7Arr.length  ? ma7Arr[ma7Arr.length - 1].value  : null;
     var ma25v = ma25Arr.length ? ma25Arr[ma25Arr.length - 1].value : null;
     var vwapv = vwapArr.length ? vwapArr[vwapArr.length - 1].value : null;
@@ -12150,7 +12276,7 @@ function gromDrawTVChart(id, opts) {
     var el25 = document.getElementById(id + '_ma25v'); if (el25) el25.textContent = fmtN(ma25v);
     var elVwap = document.getElementById(id + '_vwapv'); if (elVwap) elVwap.textContent = fmtN(vwapv);
   } else {
-    pushMode = _gromTVPushSeriesData(state, state.series, state.candles.map(function (k) { return { time: k.time, value: k.close }; }), state._tvForceFit);
+    pushMode = _gromTVPushSeriesData(state, state.series, tvCandles.map(function (k) { return { time: k.time, value: k.close }; }), state._tvForceFit);
   }
   if (pushMode === 'full' && state._tvForceFit) _gromTVFitChart(state);
   var liqTop = null;

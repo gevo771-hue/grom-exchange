@@ -9034,8 +9034,8 @@ function gwSetupConnectModalRows() {
  * before signing up.
  * ============================================================================ */
 // Fully DEX: Wallet page is on-chain only — never JWT-gated.
-// referral / history / settings still need a backend session when no wallet is live.
-const GW_GATED_PAGES = ['referral', 'history', 'settings'];
+// referral / history still need a backend session when no wallet is live.
+const GW_GATED_PAGES = ['referral', 'history'];
 
 /** Backend session = valid JWT. Wallet chip alone is NOT signed-in. */
 function gwIsAuthed() {
@@ -10706,6 +10706,100 @@ function gwSwapSlippageFraction() {
   } catch (_) {}
   return 0.005; // 0.5%
 }
+/* Swap slippage control — moved here from the retired Settings page (11.12).
+ * Same storage as before (gw_dex_prefs.slippage, PERCENT), so saved values keep working. */
+const GW_DS_SLIP_TR = {
+  ru: { lbl: 'Проскальзывание', hint: 'Насколько цена может сдвинуться до исполнения. Больше — своп проходит чаще, но можно получить меньше.', custom: 'Своё', saved: 'Проскальзывание сохранено', high: 'Высокое проскальзывание: можно получить заметно меньше.' },
+  en: { lbl: 'Slippage', hint: 'How far the price may move before your swap executes. Higher goes through more often, but you may receive less.', custom: 'Custom', saved: 'Slippage saved', high: 'High slippage: you may receive noticeably less.' },
+  es: { lbl: 'Deslizamiento', hint: 'Cuánto puede moverse el precio antes de ejecutar el swap. Más alto se ejecuta más a menudo, pero puedes recibir menos.', custom: 'Otro', saved: 'Deslizamiento guardado', high: 'Deslizamiento alto: podrías recibir bastante menos.' },
+  ar: { lbl: 'الانزلاق', hint: 'مقدار تحرّك السعر المسموح قبل تنفيذ المبادلة. القيمة الأعلى تنجح أكثر لكن قد تستلم أقل.', custom: 'مخصص', saved: 'تم حفظ الانزلاق', high: 'انزلاق مرتفع: قد تستلم أقل بشكل ملحوظ.' },
+  zh: { lbl: '滑点', hint: '兑换执行前价格允许变动的幅度。越高越容易成交，但到账可能更少。', custom: '自定义', saved: '滑点已保存', high: '滑点较高：实际到账可能明显减少。' },
+  hi: { lbl: 'स्लिपेज', hint: 'स्वैप पूरा होने से पहले कीमत कितनी बदल सकती है। ज़्यादा रखने पर स्वैप अक्सर पूरा होता है, पर कम मिल सकता है।', custom: 'कस्टम', saved: 'स्लिपेज सेव हुआ', high: 'ज़्यादा स्लिपेज: आपको काफ़ी कम मिल सकता है।' },
+  tr: { lbl: 'Kayma', hint: 'Swap gerçekleşmeden önce fiyatın ne kadar oynayabileceği. Yüksek değer daha sık geçer ama daha az alabilirsin.', custom: 'Özel', saved: 'Kayma kaydedildi', high: 'Yüksek kayma: belirgin şekilde daha az alabilirsin.' },
+  pt: { lbl: 'Slippage', hint: 'Quanto o preço pode variar antes de o swap ser executado. Mais alto passa com mais frequência, mas você pode receber menos.', custom: 'Outro', saved: 'Slippage salvo', high: 'Slippage alto: você pode receber bem menos.' },
+  vi: { lbl: 'Trượt giá', hint: 'Mức giá được phép thay đổi trước khi giao dịch thực hiện. Cao hơn thì dễ khớp hơn, nhưng có thể nhận ít hơn.', custom: 'Tùy chỉnh', saved: 'Đã lưu trượt giá', high: 'Trượt giá cao: bạn có thể nhận ít hơn đáng kể.' },
+  id: { lbl: 'Slippage', hint: 'Seberapa jauh harga boleh bergerak sebelum swap dieksekusi. Lebih tinggi lebih sering berhasil, tapi kamu bisa menerima lebih sedikit.', custom: 'Lainnya', saved: 'Slippage disimpan', high: 'Slippage tinggi: kamu bisa menerima jauh lebih sedikit.' },
+};
+const GW_DS_SLIP_PRESETS = [0.1, 0.5, 1, 3];
+function gwDsSlipT() {
+  let code = 'en';
+  try {
+    code = String((typeof window.getGromLang === 'function' && window.getGromLang()) || localStorage.getItem('grom_lang') || 'en').toLowerCase();
+  } catch (_) {}
+  if (code.indexOf('pt') === 0) code = 'pt';
+  return GW_DS_SLIP_TR[code] || GW_DS_SLIP_TR.en;
+}
+/** Current swap slippage in percent (0.5 = 0.5%), as used for quotes. */
+function gwDsSlipPct() { return Math.round(gwSwapSlippageFraction() * 10000) / 100; }
+/** Save a percent value (clamped 0.05–10, same limits as the old Settings field). Returns the saved value or null. */
+function gwDsSlipSave(raw) {
+  let v = Number(String(raw == null ? '' : raw).replace('%', '').replace(',', '.').trim());
+  if (!Number.isFinite(v) || v <= 0) return null;
+  v = Math.max(0.05, Math.min(10, Math.round(v * 100) / 100));
+  const prefs = (typeof gwDpPrefLoad === 'function') ? gwDpPrefLoad() : {};
+  if (typeof gwDpPrefSave === 'function') gwDpPrefSave({ ...prefs, slippage: v });
+  return v;
+}
+function gwDsSlipRender() {
+  const t = gwDsSlipT();
+  const pct = gwDsSlipPct();
+  const label = pct + '%';
+  const btn = document.getElementById('gwDsSlipBtn');
+  if (btn) {
+    btn.innerHTML = '<span class="ic" aria-hidden="true">⚙</span><span class="v">' + label + '</span>';
+    btn.setAttribute('aria-label', t.lbl + ': ' + label);
+    btn.title = t.lbl + ': ' + label;
+  }
+  const sim = document.getElementById('gwDsSimSlip');
+  if (sim) sim.textContent = label;
+  const panel = document.getElementById('gwDsSlipPanel');
+  if (panel && !panel.hidden) {
+    const isPreset = GW_DS_SLIP_PRESETS.includes(pct);
+    panel.innerHTML = '<div class="gw-ds-slip-head">' + t.lbl + '</div>'
+      + '<div class="gw-ds-slip-opts" role="group" aria-label="' + t.lbl + '">'
+      + GW_DS_SLIP_PRESETS.map((v) => '<button type="button" data-slip="' + v + '" aria-pressed="' + (v === pct) + '" class="' + (v === pct ? 'on' : '') + '">' + v + '%</button>').join('')
+      + '<label class="gw-ds-slip-custom' + (isPreset ? '' : ' on') + '"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="gwDsSlipInp" aria-label="' + t.lbl + ' (' + t.custom + ')" placeholder="' + t.custom + '" value="' + (isPreset ? '' : pct) + '"/>%</label>'
+      + '</div>'
+      + '<p class="gw-ds-slip-hint">' + t.hint + '</p>'
+      + (pct > 3 ? '<p class="gw-ds-slip-warn" role="note">' + t.high + '</p>' : '');
+  }
+}
+function gwDsSlipApply(raw) {
+  const v = gwDsSlipSave(raw);
+  gwDsSlipRender();
+  if (v == null) return;
+  try { gwToast(gwDsSlipT().saved + ': ' + v + '%', 'success'); } catch (_) {}
+  try { window.dispatchEvent(new CustomEvent('grom:slippage-change', { detail: { pct: v } })); } catch (_) {}
+  try {
+    if (typeof gwDsReadSwapAmtStr === 'function' && gwDsReadSwapAmtStr() && typeof gwDsRefreshRate === 'function') gwDsRefreshRate();
+  } catch (_) {}
+}
+function gwDsSlipWire(root) {
+  if (!root || root.__gwSlipWired) return;
+  root.__gwSlipWired = true;
+  root.addEventListener('click', (e) => {
+    const btn = e.target.closest('#gwDsSlipBtn');
+    if (btn) {
+      const panel = document.getElementById('gwDsSlipPanel');
+      if (!panel) return;
+      panel.hidden = !panel.hidden;
+      btn.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+      gwDsSlipRender();
+      return;
+    }
+    const opt = e.target.closest('#gwDsSlipPanel [data-slip]');
+    if (opt) gwDsSlipApply(opt.dataset.slip);
+  });
+  root.addEventListener('change', (e) => { if (e.target && e.target.id === 'gwDsSlipInp') gwDsSlipApply(e.target.value); });
+  root.addEventListener('keydown', (e) => {
+    if (e.target && e.target.id === 'gwDsSlipInp' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+  });
+  gwDsSlipRender();
+}
+try {
+  window.addEventListener('grom:lang-change', () => { try { gwDsSlipRender(); } catch (_) {} });
+  window.addEventListener('storage', (e) => { if (e.key === 'gw_dex_prefs') { try { gwDsSlipRender(); } catch (_) {} } });
+} catch (_) {}
 function gwSwapSlippageKyberBps() {
   return Math.round(gwSwapSlippageFraction() * 10000); // Kyber aggregator uses bps (100 = 1%)
 }
@@ -11338,7 +11432,7 @@ function gwDsSimBuild() {
         <span class="val" id="gwDsSimRateVal">—</span>
       </div>
       <div class="gw-ds-sim-meta">
-        <span><span class="b">${t.slip || 'Slippage'}</span> 0.5%</span>
+        <span><span class="b">${t.slip || 'Slippage'}</span> <span id="gwDsSimSlip">${gwDsSlipPct()}%</span></span>
         <span>·</span>
         <span>${t.nonCust || 'Non-custodial'}</span>
       </div>
@@ -11556,6 +11650,20 @@ function gwInjectDashSwapCss() {
       background: linear-gradient(180deg,#fff,#c7d8ec); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
       display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; white-space: nowrap; }
     .gw-ds-sub { font-size: 12px; color: #7a8fa4; line-height: 1.4; margin: 0; }
+    .gw-ds-slip-btn { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; background: rgba(255,255,255,0.05); color: #c7d8ec; border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; font-variant-numeric: tabular-nums; }
+    .gw-ds-slip-btn:hover, .gw-ds-slip-btn[aria-expanded="true"] { border-color: rgba(0,194,255,0.5); color: #fff; }
+    .gw-ds-slip-btn:focus-visible { outline: 2px solid #3ac2ff; outline-offset: 2px; }
+    .gw-ds-slip-btn .ic { font-size: 13px; line-height: 1; }
+    .gw-ds-slip-panel { margin: 6px 0 4px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.10); }
+    .gw-ds-slip-panel[hidden] { display: none !important; }
+    .gw-ds-slip-head { font-size: 12px; font-weight: 700; color: #c7d8ec; margin-bottom: 8px; }
+    .gw-ds-slip-opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .gw-ds-slip-opts button { background: rgba(255,255,255,0.05); color: #c7d8ec; border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
+    .gw-ds-slip-opts button.on, .gw-ds-slip-custom.on { background: rgba(0,194,255,0.14); border-color: rgba(0,194,255,0.55); color: #fff; }
+    .gw-ds-slip-custom { display: inline-flex; align-items: center; gap: 4px; border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; padding: 2px 10px 2px 4px; color: #c7d8ec; font-size: 12px; font-weight: 700; }
+    .gw-ds-slip-custom input { width: 64px; background: transparent; border: 0; outline: 0; color: #fff; font: inherit; text-align: right; padding: 4px; }
+    .gw-ds-slip-hint { margin: 8px 0 0; font-size: 11px; line-height: 1.4; color: rgba(199,216,236,0.72); }
+    .gw-ds-slip-warn { margin: 6px 0 0; font-size: 11px; line-height: 1.4; color: #ffb547; }
     .gw-ds-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(0,194,255,0.12); color: #3ac2ff; padding: 4px 9px; border-radius: 999px; font-size: 9px; font-weight: 800; letter-spacing: .12em; flex-shrink: 0; border: 1px solid rgba(0,194,255,0.22); }
     .gw-ds-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #22c17c; box-shadow: 0 0 6px #22c17c; animation: gwDsDot 1.6s ease-in-out infinite; }
     @keyframes gwDsDot { 50% { opacity: 0.35; } }
@@ -17853,8 +17961,10 @@ function gwDsBuildPanel() {
       <div class="gw-ds-head">
         <div class="gw-ds-head-top">
           <h3 class="gw-ds-title">${t.h}</h3>
+          <button type="button" class="gw-ds-slip-btn" id="gwDsSlipBtn" aria-expanded="false" aria-controls="gwDsSlipPanel"></button>
           <span class="gw-ds-badge">LIVE</span>
         </div>
+        <div class="gw-ds-slip-panel" id="gwDsSlipPanel" hidden></div>
         <div class="gw-ds-head-actions"></div>
       </div>
       ${gwDsChainChipsHtml(null)}
@@ -17912,6 +18022,7 @@ function gwDsBuildPanel() {
       ${recentHtml}
     </div>
   `;
+  try { gwDsSlipWire(wrap); } catch (_) {}
   return wrap;
 }
 
@@ -17954,6 +18065,7 @@ function gwDsApplyI18nLabels() {
   }
   const recentTitle = card.querySelector('.gw-ds-recent-title');
   if (recentTitle) recentTitle.textContent = t.recent;
+  try { gwDsSlipRender(); } catch (_) {}
 
   // Idle route hint + live quote must follow language without a full page reload
   // (mobile/stable UI skips panel rebuild on grom:lang-change).
@@ -33483,23 +33595,17 @@ function gwSetupMegaCards() {
 }
 
 /* ==========================================================================
- * DEX overlay for Referral / Wallet / Settings — 2026-07-10
+ * DEX overlay for Referral / Wallet — 2026-07-10
  * Adds wallet-native DEX cards. Idempotent and i18n-friendly.
  * ========================================================================== */
 const GW_DP_TR = {
   ru: {
     walletH: '⚡ DEX Quick Actions', walletSub: 'Всё что нужно — свап, мост, обзор on-chain',
     walletA1: 'Мгновенный своп', walletA1s: 'несколько сетей', walletA2: 'Bridge между сетями', walletA2s: 'LiFi + Squid', walletA3: 'Открыть в explorer', walletA3s: 'Etherscan/BscScan', walletA4: 'Свап через wallet', walletA4s: 'Non-custodial',
-    setH: '⚙ DEX Preferences', setSub: 'Допустимое проскальзывание при обмене',
-    setSlip: 'Slippage по умолчанию', setSlipS: 'Максимальное проскальзывание для свапов',
-    saved: 'Сохранено',
   },
   en: {
     walletH: '⚡ DEX Quick Actions', walletSub: 'Everything you need — swap, bridge, on-chain review',
     walletA1: 'Instant Swap', walletA1s: 'multiple chains', walletA2: 'Cross-chain Bridge', walletA2s: 'LiFi + Squid', walletA3: 'View on explorer', walletA3s: 'Etherscan/BscScan', walletA4: 'Swap via wallet', walletA4s: 'Non-custodial',
-    setH: '⚙ DEX Preferences', setSub: 'Slippage tolerance for swaps',
-    setSlip: 'Default slippage', setSlipS: 'Maximum slippage tolerated on swaps',
-    saved: 'Saved',
   },
 };
 function gwDpLang() { let l='en'; try { const s=localStorage.getItem('grom_lang'); if (s&&GW_DP_TR[s]) l=s; } catch (_) {} return GW_DP_TR[l]||GW_DP_TR.en; }
@@ -33617,41 +33723,6 @@ function gwRenderDexWalletActions() {
   try { if (typeof renderConnectedWalletsList === 'function') renderConnectedWalletsList(); } catch (_) {}
 }
 
-function gwRenderDexSettings() {
-  const page = document.getElementById('page-settings'); if (!page) return;
-  gwInjectDexPagesCss();
-  let wrap = document.getElementById('gwDpSettingsCard');
-  if (!wrap) {
-    wrap = document.createElement('div'); wrap.id = 'gwDpSettingsCard'; wrap.className = 'gw-dp-wrap';
-    const title = page.querySelector('.page-title, h1.page-title') || page.querySelector('h1');
-    const subtitle = title?.nextElementSibling?.classList.contains('page-subtitle') ? title.nextElementSibling : null;
-    (subtitle || title || page).after ? (subtitle || title || page).after(wrap) : page.prepend(wrap);
-  }
-  const t = gwDpLang();
-  const prefs = gwDpPrefLoad();
-  const savedSlip = Number(prefs.slippage);
-  const slip = Number.isFinite(savedSlip) && savedSlip > 0 ? Math.max(0.05, Math.min(10, savedSlip)) : 0.5;
-  wrap.innerHTML = `<div class="gw-dp-card">
-    <div class="gw-dp-head"><div>
-      <h3 class="gw-dp-h">${t.setH}</h3>
-      <p class="gw-dp-sub">${t.setSub}</p>
-    </div><span class="gw-dp-badge">DEX</span></div>
-    <div class="gw-dp-row">
-      <div class="k">${t.setSlip}<small>${t.setSlipS}</small></div>
-      <div><input type="number" step="0.1" min="0.05" max="10" class="gw-dp-inp" id="gwDpSlippage" value="${slip}" style="width:80px" /> %</div>
-    </div>
-  </div>`;
-  const input = document.getElementById('gwDpSlippage');
-  if (input) input.addEventListener('change', () => {
-    let pct = Number(String(input.value).replace(',', '.'));
-    if (!Number.isFinite(pct) || pct <= 0) pct = 0.5;
-    pct = Math.max(0.05, Math.min(10, pct));
-    input.value = String(pct);
-    gwDpPrefSave({ ...gwDpPrefLoad(), slippage: pct });
-    try { gwToast(t.saved, 'success'); } catch (_) {}
-  });
-}
-
 /** Render the account-backed invite URL as a QR code, never a placeholder. */
 function gwFixReferralQR() {
   const page = document.getElementById('page-referral');
@@ -33674,7 +33745,6 @@ function gwSetupDexPages() {
     // DEX Quick Actions removed
     // try { if (document.getElementById('page-wallet'))   gwRenderDexWalletActions();   } catch (_) {}
     try { if (document.getElementById('page-wallet')?.classList.contains('active'))   gwHydrateWalletPageAssets();  } catch (_) {}
-    try { if (document.getElementById('page-settings')?.classList.contains('active')) gwRenderDexSettings();        } catch (_) {}
     try { if (document.getElementById('page-referral')?.classList.contains('active')) {
       gwFixReferralQR();
     } } catch (_) {}
@@ -33693,7 +33763,7 @@ function gwSetupDexPages() {
       if (slotCard && wb) wb.appendChild(slotCard);
       page && page.querySelector('.ref-workbench')?.classList.remove('gw-ref-wb-emptied');
     } catch (_) {}
-    ['gwDpWalletCard', 'gwDpSettingsCard'].forEach(id => document.getElementById(id)?.remove());
+    document.getElementById('gwDpWalletCard')?.remove();
     run();
   });
 }

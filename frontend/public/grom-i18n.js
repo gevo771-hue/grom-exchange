@@ -24,7 +24,6 @@
       nav_futures: "Trade",
       nav_referral: "Рефералы",
       nav_history: "История",
-      nav_settings: "Настройки",
       nav_help: "Помощь",
       nav_predict: "Прогнозы",
       nav_xstocks: "Акции",
@@ -320,8 +319,6 @@
       ref_sign_for_code: "Подпишите сообщение, чтобы создать код",
       ref_sign_for_link: "Подпишите сообщение, чтобы открыть ссылку",
       ref_sign_to_load: "Войти подписью кошелька",
-      pg_settings_title: "Параметры",
-      pg_settings_sub: "Язык, уведомления и торговые значения по умолчанию хранятся в этом браузере, пока вы не войдёте кошельком.",
       pg_futures_bc: "Trade",
       pg_futures_title: "Trade · Perp и Spot",
       pg_futures_sub: "Изолированная и кросс-маржа, глубина с агрегированных площадок, bracket / OCO — тот же риск-движок, что и на Spot, с размером контракта и превью фандинга.",
@@ -337,10 +334,6 @@
       ref_stat_inv: "Приглашено",
       ref_stat_vol: "Их объём (30д)",
       ref_stat_earn: "Ваши ребейты",
-      pg_settings_bc: "Настройки",
-      set_lang_title: "Язык",
-      set_notif_title: "Уведомления",
-      set_notif_desc: "Алерты в колокольчике: исполнения, депозиты/выводы и обновления продукта.",
       notif_title: "Уведомления",
       notif_mark_all: "Прочитать всё",
       notif_empty_title: "Пока нет уведомлений",
@@ -415,7 +408,6 @@
       nav_futures: "Trade",
       nav_referral: "Referrals",
       nav_history: "History",
-      nav_settings: "Settings",
       nav_help: "Help & support",
       nav_predict: "Predictions",
       nav_xstocks: "Stocks",
@@ -573,8 +565,6 @@
       ref_sign_for_code: "Sign a message to generate your code",
       ref_sign_for_link: "Sign a message to reveal your link",
       ref_sign_to_load: "Sign in with wallet",
-      pg_settings_title: "Preferences",
-      pg_settings_sub: "Language, notifications, and trading defaults are stored in this browser until you sign in with a wallet.",
       pg_futures_bc: "Trade",
       pg_futures_title: "Trade · Perp & Spot",
       pg_futures_sub: "Isolated and cross margin, depth from aggregated venues, and bracket / OCO exits — same risk engine as spot, with contract sizing and funding previews.",
@@ -591,10 +581,6 @@
       ref_stat_inv: "Invited",
       ref_stat_vol: "Their volume (30d)",
       ref_stat_earn: "Your rebates",
-      pg_settings_bc: "Settings",
-      set_lang_title: "Language",
-      set_notif_title: "Notifications",
-      set_notif_desc: "In-app alerts in the bell: fills and product updates.",
       notif_title: "Notifications",
       notif_mark_all: "Mark all read",
       notif_empty_title: "No notifications yet",
@@ -838,7 +824,6 @@
       nav_futures: "Trade",
       nav_referral: "Referidos",
       nav_history: "Historial",
-      nav_settings: "Ajustes",
       nav_help: "Ayuda y soporte",
       wallet_deposit: "Receive",
       auth_logout: "Salir",
@@ -955,7 +940,6 @@
       nav_futures: "Trade",
       nav_referral: "الإحالات",
       nav_history: "السجل",
-      nav_settings: "الإعدادات",
       nav_help: "المساعدة والدعم",
       wallet_deposit: "Receive",
       auth_logout: "تسجيل الخروج",
@@ -1072,7 +1056,6 @@
       nav_futures: "Trade",
       nav_referral: "推荐",
       nav_history: "历史",
-      nav_settings: "设置",
       nav_help: "帮助与支持",
       wallet_deposit: "Receive",
       auth_logout: "退出",
@@ -1189,7 +1172,6 @@
       nav_futures: "Trade",
       nav_referral: "रेफ़रल",
       nav_history: "इतिहास",
-      nav_settings: "सेटिंग्स",
       nav_help: "सहायता और समर्थन",
       wallet_deposit: "Receive",
       auth_logout: "लॉग आउट",
@@ -1306,7 +1288,6 @@
       nav_futures: "Trade",
       nav_referral: "Referanslar",
       nav_history: "Geçmiş",
-      nav_settings: "Ayarlar",
       nav_help: "Yardım ve destek",
       wallet_deposit: "Receive",
       auth_logout: "Çıkış",
@@ -1476,11 +1457,6 @@
     if (ru) ru.textContent = 'Русский';
     var en = document.getElementById('langEn');
     if (en) en.textContent = 'English';
-    var seg = document.getElementById('setLangSeg');
-    if (seg) {
-      seg.querySelectorAll('button[data-lng="ru"]').forEach(function (b) { b.textContent = 'Русский'; });
-      seg.querySelectorAll('button[data-lng="en"]').forEach(function (b) { b.textContent = 'English'; });
-    }
     Object.keys(LANG_BTNS).forEach(function (id) {
       var b = document.getElementById(id);
       if (b) b.classList.toggle('active', LANG_BTNS[id] === lng);
@@ -1497,7 +1473,6 @@
     applyI18n();
     syncLangButtons(lng);
     try {
-      if (typeof window.syncSettingsLangSeg === 'function') window.syncSettingsLangSeg(lng);
       if (typeof window.refreshAuthLoginLabel === 'function') window.refreshAuthLoginLabel();
       if (typeof window.gromRefreshI18nPages === 'function') window.gromRefreshI18nPages();
     } catch (_) {}

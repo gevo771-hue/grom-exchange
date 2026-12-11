@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import config from '../config/index.js';
 import { query } from '../db/pool.js';
 import { logUserActivity } from '../activity/log.js';
+import { cleanWalletApp } from '../activity/wallet-app.js';
 import {
   JUP_MINT_RE,
   jupFeeBpsFromConfig,
@@ -102,6 +103,8 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
       if (!/^0x[a-f0-9]{40}$/.test(address)) {
         return res.status(400).json({ error: 'bad_address' });
       }
+      /* Owner 11.12: which wallet app connected (Trust Wallet, Phantom, MetaMask…) for the admin «Кошельки» tab. */
+      const walletApp = cleanWalletApp(req.body?.wallet_app);
       const due = connectLogDue(address);
       const prev = await query('SELECT id FROM users WHERE wallet_address=$1', [address]);
       const isNew = prev.rowCount === 0;
@@ -130,7 +133,7 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
           wallet: address,
           product: 'auth',
           action: isNew ? 'register' : 'connect',
-          detail: { chain_id: chainId, method: 'wallet_connect' },
+          detail: { chain_id: chainId, method: 'wallet_connect', ...(walletApp ? { wallet_app: walletApp } : {}) },
           status: 'done',
         });
       }

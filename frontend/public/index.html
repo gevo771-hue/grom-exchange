@@ -3195,7 +3195,7 @@
   #page-backoffice .gadm-prod b{display:block;font-size:18px;color:var(--silver1);margin-top:2px;font-variant-numeric:tabular-nums}
   #page-backoffice .gadm-prod em{font-style:normal;color:var(--danger)}
   #page-backoffice .gadm-panel > .card{margin-top:0;margin-bottom:12px}
-  #page-backoffice #boffUsersList .boff-row,#page-backoffice .gadm-users-head{grid-template-columns:1.3fr 1fr 1fr 1.2fr}
+  #page-backoffice #boffUsersList .boff-row,#page-backoffice .gadm-users-head{grid-template-columns:1.3fr 1fr 1fr 1.2fr 1fr}
   @media(max-width:1200px){#page-backoffice .gadm-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
   @media(max-width:900px){#page-backoffice .gadm-charts,#page-backoffice .gadm-cols{grid-template-columns:minmax(0,1fr)}#page-backoffice .gadm-prod{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:700px){
@@ -3214,6 +3214,8 @@
     #page-backoffice #boffUsersList .boff-row > div:nth-child(2)::before{content:'Первая запись';display:block;font-size:10px;color:var(--silver5)}
     #page-backoffice #boffUsersList .boff-row > div:nth-child(3)::before{content:'Последняя активность';display:block;font-size:10px;color:var(--silver5)}
     #page-backoffice #boffUsersList .boff-row > div:nth-child(4){grid-column:1/-1}
+    #page-backoffice #boffUsersList .boff-row > div:nth-child(5){grid-column:1/-1}
+    #page-backoffice #boffUsersList .boff-row > div:nth-child(5):not(:empty)::before{content:'Приложение';display:block;font-size:10px;color:var(--silver5)}
   }
   #boffHealthGrid > :only-child{grid-column:1/-1}
   @media(max-width:1200px){#boffHealthGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -7801,7 +7803,7 @@
           </div>
         </div>
         <details class="boff-help"><summary>Какие кошельки здесь показаны</summary><p>Шаблонные адреса без записи подписанного входа и служебные аккаунты скрыты из списка, ленты и счётчиков. Остальные записи могут быть неподтверждёнными; их количество не равно числу клиентов. SIWE в журнале не устанавливает личность человека.</p></details>
-        <div class="boff-row boff-head gadm-users-head"><div>Кошелёк</div><div>Первая запись</div><div>Последняя активность</div><div>Данные входа</div></div>
+        <div class="boff-row boff-head gadm-users-head"><div>Кошелёк</div><div>Первая запись</div><div>Последняя активность</div><div>Данные входа</div><div>Приложение</div></div>
         <div id="boffUsersList">
           <div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div></div>
         </div>
@@ -19148,7 +19150,7 @@ window.gromFullLogout = async function gromFullLogout() {
   gromPurgeSessionStores();
   try { if (typeof window.gwPurgeStaleWcStorage === 'function') window.gwPurgeStaleWcStorage(); } catch (_) {}
   try {
-    var keys = ['grom_jwt', 'grom_wallet_label', 'grom_wallet_method', 'grom:wc:session', 'grom_ref_code', 'grom_tron_addr', 'grom_sol_addr'];
+    var keys = ['grom_jwt', 'grom_wallet_label', 'grom_wallet_method', 'grom_wallet_app', 'grom:wc:session', 'grom_ref_code', 'grom_tron_addr', 'grom_sol_addr'];
     keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (_) {} });
     for (var i = localStorage.length - 1; i >= 0; i--) {
       var k = localStorage.key(i);
@@ -21616,8 +21618,15 @@ var __boffUsersOffset = 0;
 /* Owner 06.12: two loads at once (page open + period) both wrote page 1 → every wallet twice and «Показать ещё»
  * asked past the end. Only the latest load may write; each one keeps its own offset. */
 var __boffUsersReq = 0;
+/* Owner 11.12: which wallet app connected. Recorded on connect / sign-in / swap after this change; older wallets
+ * may show the AI monitor's guess (≈), or «—» when nothing was reported. */
+function boffWalletAppCellHtml(u) {
+  if (!u.wallet_app) return '<div style="font-size:11px;color:var(--silver5)" title="Нет данных: приложение записывается с подключений после обновления">—</div>';
+  if (u.wallet_app_source === 'monitor') return '<div style="font-size:11px;color:var(--silver4)" title="По отчёту AI-монитора, может быть неточно">≈ ' + boffMonitorEsc(u.wallet_app) + '</div>';
+  return '<div style="font-size:11px">' + boffMonitorEsc(u.wallet_app) + '</div>';
+}
 function boffUserRowHtml(u) {
-  return '<div class="boff-row"><div class="mono" style="font-size:11px" title="' + boffMonitorEsc(u.wallet_address) + '">' + boffMonitorEsc(boffShortAddr(u.wallet_address)) + '</div><div class="mono" style="font-size:11px">' + boffMonitorEsc(boffFmtTime(u.created_at)) + '</div><div class="mono" style="font-size:11px;color:var(--silver5)">' + boffMonitorEsc(boffFmtTime(u.last_seen_at)) + '</div><div style="font-size:11px">' + boffMonitorEsc(u.record_label || 'Данные входа не проверены') + '</div></div>';
+  return '<div class="boff-row"><div class="mono" style="font-size:11px" title="' + boffMonitorEsc(u.wallet_address) + '">' + boffMonitorEsc(boffShortAddr(u.wallet_address)) + '</div><div class="mono" style="font-size:11px">' + boffMonitorEsc(boffFmtTime(u.created_at)) + '</div><div class="mono" style="font-size:11px;color:var(--silver5)">' + boffMonitorEsc(boffFmtTime(u.last_seen_at)) + '</div><div style="font-size:11px">' + boffMonitorEsc(u.record_label || 'Данные входа не проверены') + '</div>' + boffWalletAppCellHtml(u) + '</div>';
 }
 function boffSetUsersMore(show) {
   var el = document.getElementById('boffUsersMore');

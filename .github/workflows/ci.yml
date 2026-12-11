@@ -104,6 +104,9 @@ jobs:
         run: npm test --if-present
 
       - name: Dependency audit
+        # On a PR a fresh advisory in an untouched dependency only warns;
+        # on a push to main high still fails the job.
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: |
           npm audit --audit-level=high --omit=dev
           # Moderate qs tracked separately; high must fail the job.
@@ -128,6 +131,7 @@ jobs:
 
       - name: Full dependency audit
         working-directory: backend
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: npm audit --audit-level=high
 
   build-and-push:

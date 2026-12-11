@@ -18538,6 +18538,15 @@ var GROM_XSTOCKS = [
     var list = page.querySelector('#gromPredictPos .gxp-list'); if (!list) return;
     list.innerHTML = '<div class="gxp-empty">' + tx('px_empty_bets_live', 'No open positions yet. Place a live bet above.') + '</div>';
   }
+  /* 11.12: when the positions service fails, say so instead of "no open positions" (a user with real
+     positions read that as lost money). A list already shown stays until a good answer replaces it. */
+  function renderPredictPosErrorLive() {
+    var page = document.getElementById('page-predict'); if (!page) return;
+    var list = page.querySelector('#gromPredictPos .gxp-list'); if (!list) return;
+    if (list.querySelector('.gxp-row')) return;
+    list.dataset.gxpSig = '';
+    list.innerHTML = '<div class="gxp-empty">' + tx('px_pos_unavailable', "Couldn't load your positions right now. Try again in a minute.") + '</div>';
+  }
   async function renderPredictPosLive() {
     var page = document.getElementById('page-predict'); if (!page) return;
     var list = page.querySelector('#gromPredictPos .gxp-list'); if (!list) return;
@@ -18578,7 +18587,7 @@ var GROM_XSTOCKS = [
       }
       if (live) {
         if (gwxConnected() && window.gromPredict) {
-          renderPredictPosLive().catch(function () { renderPredictPosEmptyLive(); });
+          renderPredictPosLive().catch(function () { renderPredictPosErrorLive(); });
         } else {
           clearDemoPredictBets();
           renderPredictPosEmptyLive();

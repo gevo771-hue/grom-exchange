@@ -21069,7 +21069,7 @@ async function boffAutoSignIn(manual) {
   if (!manual && Date.now() - __boffAutoSignAt < 60000) return false;
   __boffAutoSignAt = Date.now();
   window.__boffAutoSignBusy = true;
-  boffSetAuthStatus('Подтвердите вход в кошельке — это подпись, не транзакция…');
+  if (manual) boffSetAuthStatus('Подтвердите вход в кошельке — это подпись, не транзакция…');
   try {
     try {
       var payload = typeof window.gwJwtPayload === 'function' ? window.gwJwtPayload() : null;
@@ -21077,7 +21077,10 @@ async function boffAutoSignIn(manual) {
       if (owner && owner !== addr) localStorage.removeItem('grom_jwt');
     } catch (_) {}
     var ok = typeof window.gwEnsureSignedIn === 'function'
-      ? await window.gwEnsureSignedIn({ allowRemoteSignature: true, rejectToast: 'Вход в админку отменён в кошельке.' })
+      ? await window.gwEnsureSignedIn({ allowRemoteSignature: true, rejectToast: 'Вход в админку отменён в кошельке.',
+        /* 11.12: opening the admin never wakes a locked wallet (Phantom popped its unlock window
+         * on every load in Chrome); only the «Войти» button may ask it to unlock. */
+        silentOnly: !manual, expectAddress: addr })
       : false;
     if (ok && checkAdminAccessFromJwt()) {
       boffSetAuthStatus('');
@@ -21086,7 +21089,9 @@ async function boffAutoSignIn(manual) {
       boffRefreshAll();
       return true;
     }
-    boffSetAuthStatus('Вход не подтверждён. Нажмите «Войти» и подтвердите подпись в кошельке.');
+    boffSetAuthStatus(manual
+      ? 'Вход не подтверждён. Нажмите «Войти» и подтвердите подпись в кошельке.'
+      : 'Нажмите «Войти», чтобы подтвердить вход в кошельке.');
     return false;
   } catch (e) {
     boffSetAuthStatus(String(e && e.message || e).slice(0, 160));

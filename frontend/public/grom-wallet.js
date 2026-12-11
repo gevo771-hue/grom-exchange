@@ -8986,6 +8986,14 @@ async function gwEnsureSignedIn(opts) {
       addr = String(accs?.[0] || '');
     }
   } catch (_) {}
+  /* 11.12: a sign-in nobody clicked (the admin page on open, a wallet restore after F5) may only ask
+   * a wallet that is already unlocked and shares the expected account. A locked extension answers
+   * eth_accounts with [] and would pop its own unlock window (Phantom in desktop Chrome) on every load. */
+  if (opts.silentOnly) {
+    const want = String(opts.expectAddress || '').toLowerCase();
+    if (!provider?.request || !gwAddrOk(addr)) return false;
+    if (gwAddrOk(want) && addr.toLowerCase() !== want) return false;
+  }
   if (!gwAddrOk(addr)) {
     try {
       addr = (typeof gwDisplayAddress === 'function' && gwDisplayAddress())

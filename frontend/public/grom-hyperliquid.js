@@ -262,7 +262,12 @@
     };
   }
 
-  async function getAddress() {
+  /* 11.12 (owner: «опять фантом открылся»): balance and position reads run on every page load (dashboard
+   * meta-portfolio, wallet-connected), and with a locked Phantom eth_requestAccounts opened its unlock window.
+   * Reads take the connected address without asking; only an action (order, deposit, withdraw, signing)
+   * passes { interactive: true } and may ask the wallet. */
+  async function getAddress(opts) {
+    const interactive = !!opts?.interactive;
     const provider = eth();
     let address = '';
     /* Prefer already-known session accounts — WC rejects eth_requestAccounts. */
@@ -275,7 +280,7 @@
         address = String(acc?.[0] || '');
       } catch (_) {}
     }
-    if (!address && provider?.request) {
+    if (!address && interactive && provider?.request) {
       try {
         const acc = await provider.request({ method: 'eth_requestAccounts' });
         address = String(acc?.[0] || '');
@@ -413,7 +418,7 @@
       } catch (_) {}
     }
     if (!provider?.request) throw new Error('Connect wallet first');
-    const address = await getAddress();
+    const address = await getAddress({ interactive: true });
     const browserProvider = new ethersMod.BrowserProvider(provider);
     /* Pass address so ethers does not call eth_requestAccounts on WC. */
     const wallet = await browserProvider.getSigner(address);
@@ -1610,7 +1615,7 @@
     if (!eth()?.request) {
       throw new Error(hlWalletLabel() + ' session offline — Connect again, then tap Transfer');
     }
-    const address = await getAddress();
+    const address = await getAddress({ interactive: true });
     if (!address) throw new Error('Connect wallet first');
     const arb = await fetchArbUsdc(address);
     const want = amountUsd != null ? Number(amountUsd) : arb;
@@ -1677,7 +1682,7 @@
     if (!(amt >= HL_MIN_WITHDRAW_USD)) {
       throw new Error('Hyperliquid withdrawal minimum is $' + HL_MIN_WITHDRAW_USD + ' (includes $1 fee)');
     }
-    const address = await getAddress();
+    const address = await getAddress({ interactive: true });
     const client = await getExchangeClient();
     if (typeof client.withdraw3 !== 'function') {
       throw new Error('SDK has no withdraw3 — reload the page');
@@ -1872,7 +1877,7 @@
     const asset = meta.assetBySym.get(normalizeSpotSym(pair));
     if (!asset) throw new Error('Not listed on Hyperliquid spot: ' + pair);
 
-    const address = await getAddress();
+    const address = await getAddress({ interactive: true });
     const isBuy = side === 'buy' || side === 'long';
     if (isBuy) await ensureMarginOrGuide(!!reduceOnly, { spot: true });
     assertHlMinOrderValue(size, Number(price) || Number(window.__hlSpotMids[asset.name] || 0));
@@ -2034,7 +2039,7 @@
     const asset = meta.assetByCoin.get(coin);
     if (!asset) throw new Error('Not listed on Hyperliquid: ' + coin);
 
-    const address = await getAddress();
+    const address = await getAddress({ interactive: true });
     await ensureMarginOrGuide(!!reduceOnly);
     assertHlMinOrderValue(size, Number(price) || Number(window.__hlMids[coin] || 0));
     let client = await getExchangeClient();

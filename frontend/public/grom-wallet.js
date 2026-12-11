@@ -8261,6 +8261,14 @@ function gwMpDexLang() {
   const tr = {
     ru: { eye: 'МЕТА-ПОРТФЕЛЬ', on: 'On-chain', trade: 'Trade', pred: 'Прогнозы', stocks: 'Акции', chains: 'сетей', pos: 'позиций', loading: 'Загружаем портфель…' },
     en: { eye: 'META PORTFOLIO', on: 'On-chain', trade: 'Trade', pred: 'Predictions', stocks: 'Stocks', chains: 'chains', pos: 'positions', loading: 'Loading portfolio…' },
+    es: { eye: 'METAPORTAFOLIO', on: 'On-chain', trade: 'Trade', pred: 'Predicciones', stocks: 'Acciones', chains: 'redes', pos: 'posiciones', loading: 'Cargando portafolio…' },
+    ar: { eye: 'المحفظة الشاملة', on: 'On-chain', trade: 'Trade', pred: 'التوقعات', stocks: 'الأسهم', chains: 'شبكات', pos: 'مراكز', loading: 'جارٍ تحميل المحفظة…' },
+    zh: { eye: '综合投资组合', on: '链上', trade: 'Trade', pred: '预测', stocks: '股票', chains: '条链', pos: '个持仓', loading: '正在加载投资组合…' },
+    hi: { eye: 'मेटा पोर्टफोलियो', on: 'On-chain', trade: 'Trade', pred: 'प्रेडिक्शन', stocks: 'स्टॉक्स', chains: 'नेटवर्क', pos: 'पोज़िशन', loading: 'पोर्टफोलियो लोड हो रहा है…' },
+    tr: { eye: 'META PORTFÖY', on: 'On-chain', trade: 'Trade', pred: 'Tahminler', stocks: 'Hisseler', chains: 'ağ', pos: 'pozisyon', loading: 'Portföy yükleniyor…' },
+    pt: { eye: 'METAPORTFÓLIO', on: 'On-chain', trade: 'Trade', pred: 'Previsões', stocks: 'Ações', chains: 'redes', pos: 'posições', loading: 'Carregando portfólio…' },
+    vi: { eye: 'DANH MỤC TỔNG', on: 'On-chain', trade: 'Trade', pred: 'Dự đoán', stocks: 'Cổ phiếu', chains: 'mạng', pos: 'vị thế', loading: 'Đang tải danh mục…' },
+    id: { eye: 'META PORTOFOLIO', on: 'On-chain', trade: 'Trade', pred: 'Prediksi', stocks: 'Saham', chains: 'jaringan', pos: 'posisi', loading: 'Memuat portofolio…' },
   };
   return tr[lang] || tr.en;
 }

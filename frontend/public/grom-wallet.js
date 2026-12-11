@@ -19067,6 +19067,8 @@ function gwUxCss() {
     #gwSwapProgress a,#gwSwapProgress button{color:#9bdcea}#gwSwapProgress button,.gw-ux-picker-tabs button,.gw-ux-star{background:transparent;border:1px solid #506174;border-radius:9px;padding:7px;cursor:pointer;color:inherit}
     .gw-ux-picker-tabs{display:flex;flex-wrap:nowrap;gap:4px;margin:0 14px 12px;padding:5px;overflow:visible!important;scrollbar-width:none!important;-ms-overflow-style:none!important;min-height:48px;border:1px solid rgba(151,178,199,.16);border-radius:15px;background:linear-gradient(145deg,rgba(20,30,43,.94),rgba(30,43,58,.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 5px 14px -12px rgba(0,0,0,.9)}.gw-ux-picker-tabs::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}.gw-ux-picker-tabs button{position:relative;white-space:nowrap;flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 5px!important;border:1px solid transparent!important;border-radius:10px!important;color:#b8c5d4!important;font-size:12px!important;line-height:1.2!important;font-weight:680!important;visibility:visible!important;opacity:1!important;background:transparent!important;box-shadow:none;transition:color .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}.gw-ux-picker-tabs button:hover{color:#edf6fb!important;border-color:rgba(164,205,221,.15)!important;background:rgba(145,180,197,.09)!important}.gw-ux-picker-tabs button.on{color:#edf5f9!important;border-color:rgba(174,207,222,.18)!important;background:linear-gradient(180deg,rgba(133,154,170,.28),rgba(83,103,122,.24))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 9px -7px rgba(0,0,0,.9)}.gw-ux-picker-tabs button.on:after{content:"";position:absolute;left:50%;bottom:3px;width:18px;height:2px;border-radius:2px;background:linear-gradient(90deg,#78c8d9,#a9dce5);transform:translateX(-50%);opacity:.9}.gw-ux-picker-tabs button:focus-visible{outline:2px solid rgba(120,200,217,.72);outline-offset:2px;z-index:1}
     .gw-ux-star{flex:0 0 auto!important;margin-left:6px;color:#a6cddd!important;min-width:32px}.gw-ux-star.on{color:#f3d381!important}
+    #gwDsCard.gw-ux-nofunds #gwDsAmt,#gwDsCard.gw-ux-nofunds #gwDsBalFrom,#gwDsCard.gw-ux-nofunds #gwDsBalFrom:hover{color:#ff6b6b}
+    #gwDsCard .gw-ds-cta.gw-ux-nofunds-cta,#gwDsCard .gw-order-create.gw-ux-nofunds-cta{background:#2b3747;border:1px solid rgba(151,178,199,.18);color:#a8b6c6;box-shadow:none;opacity:1;filter:none;cursor:not-allowed;transform:none}
     .gw-ux-extra{grid-column:1/-1}.gw-ux-note{font-size:12px;color:#9eafc4;margin:8px 0;line-height:1.5}
     .gw-ux-order-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0;border-top:1px solid #3b4d60}.gw-ux-order-row p{margin:0;flex:1;min-width:180px}
     .gw-ux-order-form{display:flex;flex-wrap:wrap;gap:10px}.gw-ux-order-form label{flex:1;min-width:150px}.gw-ux-order-form input,.gw-ux-order-form select{width:100%;box-sizing:border-box;background:#263445;color:#e7eef8;border:1px solid #506174;border-radius:8px;padding:10px}.gw-ux-order-form button,.gw-ux-order-row button{background:#88c0d0;color:#162c36;border:0;border-radius:9px;padding:10px;cursor:pointer}
@@ -19137,8 +19139,112 @@ async function gwDsCheckFromZero(sym, chainId) {
     return Number(b.tokens[s]) === 0;
   } catch (_) { return false; }
 }
+/** Key of the pay-side balance read: token + network + wallet (same as the balance line's own context). */
+function gwDsFromBalCtx(from) {
+  try {
+    const sym = from === undefined ? document.getElementById('gwDsFrom')?.value : from;
+    return [sym, Number(window.__gwDsUserPickedFrom?.chainId) || (typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : 0), gwOcConnectedAddress() || ''].join('|');
+  } catch (_) { return ''; }
+}
+/** «Недостаточно USDC» / «Недостаточно ETH на комиссию» on the swap button (one line at phone width) (owner 11.12, as on Uniswap). */
+function gwUxShortLabel(sym, fee) {
+  const lang = String((typeof window.getGromLang === 'function' && window.getGromLang()) || localStorage.getItem('grom_lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
+  const t = fee ? {
+    ru: `Недостаточно ${sym} на комиссию`, uk: `Недостаточно ${sym} на комиссию`,
+    en: `Not enough ${sym} for network fee`, es: `${sym} insuficiente para la comisión`,
+    ar: `رصيد ${sym} لا يكفي لرسوم الشبكة`, zh: `${sym} 不足以支付网络费`, hi: `नेटवर्क शुल्क के लिए ${sym} पर्याप्त नहीं`,
+    tr: `Ağ ücreti için yetersiz ${sym}`, pt: `${sym} insuficiente para a taxa de rede`,
+    vi: `Không đủ ${sym} để trả phí mạng`, id: `${sym} tidak cukup untuk biaya jaringan`,
+  } : {
+    ru: `Недостаточно ${sym}`, uk: `Недостаточно ${sym}`, en: `Insufficient ${sym}`, es: `${sym} insuficiente`,
+    ar: `رصيد ${sym} غير كافٍ`, zh: `${sym} 余额不足`, hi: `${sym} पर्याप्त नहीं`, tr: `Yetersiz ${sym}`,
+    pt: `${sym} insuficiente`, vi: `Không đủ ${sym}`, id: `${sym} tidak cukup`,
+  };
+  return t[lang] || t.en;
+}
+/** Amount above the known balance, or a native coin with too little left for the network fee.
+ * Unknown balance (still loading, failed read) → null: never red before the balance is known. */
+function gwUxBalShort() {
+  try {
+    if (gwDsGetMode() !== 'onchain') return null;
+    const b = window.__gwDsFromBal;
+    if (!b || b.ctx !== gwDsFromBalCtx()) return null;
+    const amt = gwDsReadSwapAmt();
+    if (!(amt > 0)) return null;
+    const from = String(document.getElementById('gwDsFrom')?.value || '').toUpperCase();
+    if (amt > b.amt * (1 + 1e-9) + 1e-12) return { kind: 'balance', sym: from };
+    const f = window.__gwDsFeeShort;
+    if (f && f.key === gwUxFeeKey()) return { kind: 'fee', sym: f.sym };
+  } catch (_) {}
+  return null;
+}
+function gwUxFeeKey() {
+  return JSON.stringify([gwDsFromBalCtx(), gwDsReadSwapAmtStr(), document.getElementById('gwDsTo')?.value || '',
+    Number(window.__gwDsUserPickedTo?.chainId) || 0]);
+}
+let gwUxFeeTimer = null;
+function gwUxScheduleFeeCheck() {
+  clearTimeout(gwUxFeeTimer);
+  gwUxFeeTimer = setTimeout(() => { gwUxFeeCheck().catch(() => {}); }, 450);
+}
+/** Native input only (ETH/BNB/…, TRX, SOL): the same reserve MAX leaves and the swap preflight requires.
+ * Token input is not blocked here: GROM can fund its gas itself before the swap. */
+async function gwUxFeeCheck() {
+  const key = gwUxFeeKey();
+  const set = (v) => {
+    const prev = window.__gwDsFeeShort;
+    const same = (!prev && !v) || (prev && v && prev.key === v.key && prev.sym === v.sym);
+    window.__gwDsFeeShort = v;
+    if (!same) { try { gwDsSyncCtaState(); } catch (_) {} }
+  };
+  const b = window.__gwDsFromBal;
+  const amt = gwDsReadSwapAmt();
+  if (gwDsGetMode() !== 'onchain' || !b || b.ctx !== gwDsFromBalCtx() || !(amt > 0) || amt > b.amt) { set(null); return; }
+  const from = String(document.getElementById('gwDsFrom')?.value || '').toUpperCase();
+  const toSym = document.getElementById('gwDsTo')?.value || '';
+  const pick = window.__gwDsUserPickedFrom || {};
+  const cid = Number(pick.chainId || (typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : 0)) || 0;
+  const ns = String(pick.nonevm || '');
+  let reserve = 0;
+  let gasSym = '';
+  try {
+    if (from === 'TRX' && (cid === GW_TRON_CHAIN_ID || ns === 'trx')) {
+      // Tron fees stay under ~20 TRX plus GROM's 0.2 %: far below the balance there is nothing to check.
+      if (b.amt - amt > 40 + b.amt * 0.002) { set(null); return; }
+      gasSym = 'TRX';
+      reserve = await gwTronMaxReserveTrx({ user: gwTronSavedAddr(), toCid: Number(window.__gwDsUserPickedTo?.chainId) || GW_TRON_CHAIN_ID, toSym, bal: b.amt });
+    } else if (from === 'SOL' && (cid === GW_LIFI_SOL_CHAIN || ns === 'sol')) {
+      gasSym = 'SOL';
+      reserve = GW_SOL_MAX_RESERVE_SOL;
+    } else if (cid && typeof gwResolveEvmToken === 'function' && gwUsesGasBalance(cid, gwResolveEvmToken(cid, from, 'from'))) {
+      gasSym = gwChainGasSymbol(cid);
+      const px = await gwGasNativeUsdPrice(gasSym);
+      reserve = gwGasSwapReserveUsd({ chainId: cid, fromSym: from, toSym, amtNum: amt,
+        account: gwReadOnlyAddress() || '', nativeInput: true }) / px;
+    } else { set(null); return; }
+  } catch (_) { set(null); return; }
+  if (key !== gwUxFeeKey()) return;
+  set(reserve > 0 && amt + reserve > b.amt * (1 + 1e-9) ? { key, sym: gasSym } : null);
+}
+/** Red amount + red balance line while the amount is above the balance. */
+function gwUxPaintShort(on) {
+  document.getElementById('gwDsCard')?.classList.toggle('gw-ux-nofunds', !!on);
+}
+/** Limit / DCA «Создать план»: same «Недостаточно X» while the amount above is more than the balance. */
+function gwUxOrderBtnShort(sym) {
+  const add = document.getElementById('gwOrderAdd');
+  if (!add) return;
+  if (add.dataset.label === undefined) add.dataset.label = add.textContent;
+  add.textContent = sym ? gwUxShortLabel(sym, false) : add.dataset.label;
+  add.disabled = !!sym;
+  add.classList.toggle('gw-ux-nofunds-cta', !!sym);
+}
 function gwUxCta() {
-  const cta = document.getElementById('gwDsCta'); if (!cta || gwDsGetMode() !== 'onchain') return false;
+  const cta = document.getElementById('gwDsCta');
+  if (!cta || gwDsGetMode() !== 'onchain') {
+    if (cta) { gwUxPaintShort(false); cta.classList.remove('gw-ux-nofunds-cta'); gwUxOrderBtnShort(null); }
+    return false;
+  }
   const from = document.getElementById('gwDsFrom')?.value, to = document.getElementById('gwDsTo')?.value;
   const op = gwSwapOpGet();
   const m = window.GromSwapCore.swapCtaModel({ amount:gwDsReadSwapAmt(), connected:!!gwUxAccount(),
@@ -19147,7 +19253,18 @@ function gwUxCta() {
     pairValid:!!from && !!to && (from !== to || gwDsSameAssetBridgeAllowed(from,to)),
     ready:!!window.__gwDsQuoteExecReady, restored:!gwHasSigningProvider(), error:window.__gwDsQuoteExecReason });
   const labels={connect:['Подключить кошелёк','Connect wallet'],amount:['Введите сумму','Enter amount'],pair:['Выберите другой токен','Choose another token'],swap:['Обменять','Swap'],reconnect:['Подключить и обменять','Reconnect and swap'],loading:['Ищем маршрут…','Finding route…'],retry:['Обновить маршрут','Refresh route'],balance:['Проверьте баланс и газ','Check balance and gas'],preparing:['Подготавливаем обмен…','Preparing swap…'],pending:['Обмен в процессе…','Swap in progress…'],unknown:['Проверьте запрос в кошельке','Check wallet request'],unresolved:['Предыдущий обмен не завершён','Previous swap unresolved']};
-  const zero = ['amount','swap','loading','retry','balance','reconnect'].includes(m.key) ? gwUxFromZero() : null;
+  const fundsKey = ['amount','swap','loading','retry','balance','reconnect'].includes(m.key);
+  const zero = fundsKey ? gwUxFromZero() : null;
+  const short = fundsKey && !zero ? gwUxBalShort() : null;
+  const amtNow = gwDsReadSwapAmt();
+  gwUxPaintShort((short && short.kind === 'balance') || (zero && amtNow > 0));
+  gwUxOrderBtnShort(short && short.kind === 'balance' ? short.sym : (zero && amtNow > 0 ? zero.sym : null));
+  cta.classList.toggle('gw-ux-nofunds-cta', !!short);
+  if (fundsKey && !zero && (!short || short.kind === 'fee') && amtNow > 0 && window.__gwDsFromBal) gwUxScheduleFeeCheck();
+  if (short) {
+    cta.textContent = gwUxShortLabel(short.sym, short.kind === 'fee'); cta.disabled = true; cta.dataset.uxAction = '';
+    cta.classList.remove('not-ready'); cta.title = ''; gwUxProgress(); return true;
+  }
   if (zero) {
     const net = (typeof gwChainLabel === 'function') ? gwChainLabel(zero.chainId) : String(zero.chainId);
     cta.textContent = gwUxZeroLabel(net, zero.sym); cta.disabled = true; cta.dataset.uxAction = '';
@@ -20821,7 +20938,7 @@ async function gwDsRefreshBalances() {
   let fromCtx = '';
   let toCtx = '';
   try {
-    fromCtx = [from, Number(window.__gwDsUserPickedFrom?.chainId) || (typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : 0), gwOcConnectedAddress() || ''].join('|');
+    fromCtx = gwDsFromBalCtx(from);
     toCtx = [to, Number(window.__gwDsUserPickedTo?.chainId) || gwTkGetToCatalogChain(gwTkGetFromContext().chainId), gwOcConnectedAddress() || ''].join('|');
   } catch (_) {}
   if (bFrom && !bFrom.dataset) bFrom.dataset = {};
@@ -20829,6 +20946,8 @@ async function gwDsRefreshBalances() {
   if (bFrom && bFrom.dataset.ctx !== fromCtx) {
     bFrom.textContent = ''; delete bFrom.dataset.max; delete bFrom.dataset.maxSym; delete bFrom.dataset.maxCid;
     bFrom.dataset.ctx = fromCtx;
+    /* New token / network / wallet: no red «not enough» until this balance is read. */
+    window.__gwDsFromBal = null;
   }
   if (bTo && bTo.dataset.ctx !== toCtx) { bTo.textContent = ''; bTo.dataset.ctx = toCtx; }
   if (bFrom && from) {
@@ -20852,11 +20971,10 @@ async function gwDsRefreshBalances() {
     /* Known 0 on this network → the button says so before Swap (07.12). */
     const zero = v > 0 ? false : await gwDsCheckFromZero(from, fromCid);
     if (!current()) return;
-    const prevZero = window.__gwDsFromZero;
     window.__gwDsFromZero = zero ? { sym: String(from).toUpperCase(), chainId: Number(fromCid), at: Date.now() } : null;
-    if (!!prevZero !== !!window.__gwDsFromZero || (zero && prevZero && (prevZero.sym !== window.__gwDsFromZero.sym || prevZero.chainId !== window.__gwDsFromZero.chainId))) {
-      try { gwDsSyncCtaState(); } catch (_) {}
-    }
+    /* Known balance (a read 0 counts only when the read was complete) → «Недостаточно X» on the button (11.12). */
+    window.__gwDsFromBal = (v > 0 || zero) ? { ctx: fromCtx, amt: v > 0 ? Number(v) : 0 } : null;
+    try { gwDsSyncCtaState(); } catch (_) {}
   }
   if (bTo && to) {
     const destCid = Number(window.__gwDsUserPickedTo?.chainId) || gwTkGetToCatalogChain(gwTkGetFromContext().chainId);
@@ -27011,6 +27129,7 @@ function gwRenderAdvancedPanel() {
     }catch(e){gwToast(e.message,'warn');}
   };
   panel.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>gwOrdDelete(b.dataset.del));
+  try{gwDsSyncCtaState();}catch(_){}
   panel.querySelectorAll('[data-review]').forEach(b=>b.onclick=async()=>{const o=gwOrdLoad().find(o=>o.id===b.dataset.review);try{await gwOrdTryAutoExec(o);}catch(e){gwToast(e.message,'warn');}});
 }
 
@@ -29051,6 +29170,8 @@ function gwInjectDashSwapPanel() {
         } catch (_) {}
         try { el.readOnly = false; el.disabled = false; } catch (_) {}
         try { gwDsPaintAmtUsd(gwDsParseAmt(el.value), document.getElementById('gwDsFrom')?.value); } catch (_) {}
+        /* Red amount / «Недостаточно X» right away, not after the quote debounce. */
+        try { gwDsSyncCtaState(); } catch (_) {}
       }
       clearTimeout(gwDsQuoteTimer);
       gwDsQuoteTimer = setTimeout(gwDsRefreshRate, 220);

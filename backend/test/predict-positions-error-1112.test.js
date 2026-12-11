@@ -17,3 +17,10 @@ test('error text exists in Russian and English', () => {
   assert.match(i18n, /px_pos_unavailable: 'Не удалось загрузить позиции\. Попробуй через минуту\.'/);
   assert.match(i18n, /px_pos_unavailable: "Couldn't load your positions right now\. Try again in a minute\."/);
 });
+
+test('History leaves out diagnostic probe rows on both history endpoints', () => {
+  const routes = readFileSync(new URL('../src/wallet/routes.js', import.meta.url), 'utf8');
+  assert.match(routes, /const HISTORY_NOT_DIAG = "coalesce\(action,''\) NOT IN \('probe', 'probe-canary', 'swap_simbolico_poc'\)";/);
+  const uses = routes.match(/AND \$\{HISTORY_NOT_DIAG\}/g) || [];
+  assert.equal(uses.length, 2, 'both /history and /history/onchain filter probes');
+});

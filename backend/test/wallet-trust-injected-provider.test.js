@@ -97,6 +97,7 @@ test('Trust namespace EVM provider is discovered even without wallet marker flag
     extractFunction('gwPickBestInjectedProvider'),
     extractFunction('gwActiveSigningProvider'),
     extractFunction('gwWcProviderUsable'),
+    extractFunction('gwPassiveReadUnsafe'),
     extractFunction('gwRestoreInjectedEthereum'),
     extractFunction('gwEnsureSigningForSwap'),
     extractFunction('gwProviderRequestWithWake'),

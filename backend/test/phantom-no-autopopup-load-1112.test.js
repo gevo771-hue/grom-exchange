@@ -65,7 +65,8 @@ function hlSetup(accounts) {
 test('futures balance reads never ask a locked wallet to connect', async () => {
   const h = hlSetup([]);
   assert.equal(await h.ctx.getAddress(), addr);
-  assert.deepEqual(h.calls, ['eth_accounts']);
+  /* 11.12 (third report): not even eth_accounts — Phantom's wallet picker opens on it. */
+  assert.deepEqual(h.calls, []);
 });
 
 test('a futures action may still ask the wallet', async () => {

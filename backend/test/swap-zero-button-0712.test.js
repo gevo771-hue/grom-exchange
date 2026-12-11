@@ -38,7 +38,8 @@ test('only a complete EVM read of a list token counts as zero', () => {
 
 test('button: zero state only for idle states, disabled, and tied to the current coin and network', () => {
   const cta = body('gwUxCta');
-  assert.match(cta, /\['amount','swap','loading','retry','balance','reconnect'\]\.includes\(m\.key\) \? gwUxFromZero\(\) : null/);
+  assert.match(cta, /const fundsKey = \['amount','swap','loading','retry','balance','reconnect'\]\.includes\(m\.key\);/);
+  assert.match(cta, /const zero = fundsKey \? gwUxFromZero\(\) : null;/);
   assert.match(cta, /cta\.textContent = gwUxZeroLabel\(net, zero\.sym\); cta\.disabled = true;/);
   const fz = body('gwUxFromZero');
   assert.match(fz, /z\.sym !== from \|\| Number\(z\.chainId\) !== cid/);

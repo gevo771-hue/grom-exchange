@@ -37,7 +37,7 @@ test('Help page has its search, topic chips and FAQ answers', () => {
   assert.match(helpHtml, /id="helpSearch"/);
   assert.match(helpHtml, /id="helpCats"/);
   assert.ok((helpHtml.match(/<details class="faq"/g) || []).length >= 30);
-  assert.match(helpHtml, /mailto:support@grom\.exchange/);
+  assert.match(helpHtml, /mailto:support\.grom@gmail\.com/);
 });
 
 test('every Help key exists in every language with its own pack', () => {
@@ -64,7 +64,17 @@ test('Telegram card on Help calls @Grom_DeFi a news channel and sends questions 
   const w = boot();
   for (const l of Object.keys(w.GROM_STR)) {
     assert.ok(TR[l], `${l} has no Telegram card text`);
-    assert.match(TR[l].sub + TR[l].b3, /support@grom\.exchange/, `${l} card does not point to support email`);
+    assert.match(TR[l].sub + TR[l].b3, /support\.grom@gmail\.com/, `${l} card does not point to support email`);
   }
   assert.ok(!/Direct line|team support/i.test(TR.en.sub + TR.en.b1 + TR.en.b2 + TR.en.b3));
+});
+
+test('support email shown to users is support.grom@gmail.com (support@grom.exchange bounces)', () => {
+  // 11.12: mail to support@grom.exchange is rejected by the domain's mail server; the owner chose the Gmail address.
+  for (const f of ['index.html', 'grom-wallet.js', 'grom-i18n.js', 'grom-i18n-extra.js', 'grom-i18n-more.js']) {
+    assert.ok(!read(f).includes('support@grom.exchange'), `${f} still shows support@grom.exchange`);
+  }
+  const caps = fs.readFileSync(new URL('../src/ai/capabilities.js', import.meta.url), 'utf8');
+  assert.ok(!caps.includes('support@grom.exchange'));
+  assert.match(caps, /support\.grom@gmail\.com/);
 });

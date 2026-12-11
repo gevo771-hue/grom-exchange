@@ -22,6 +22,8 @@ import { extractCoachPayload, sanitizeAction } from './sanitize.js';
 import { getFeeSnapshot, redactSnapshotForModel } from './tools.js';
 import { logChatTurn, rateChatTurn, gapTopic } from './chat-log.js';
 import { loadLiveKnowledge, selectKnowledge, knowledgeForPrompt } from './knowledge.js';
+import { chatModel, requestExtras, responseText } from './model.js';
+import { gatherLiveData } from './live-data.js';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 
@@ -343,7 +345,7 @@ export function createAiRouter({ requireAuth }) {
   });
 
   r.get('/capabilities', (_req, res) => {
-    res.json({ ok: true, ...CAPABILITIES, fees: getFeeSnapshot() });
+    res.json({ ok: true, ...CAPABILITIES, model: chatModel(), fees: getFeeSnapshot() });
   });
 
   r.get('/fees', (_req, res) => {
@@ -484,17 +486,19 @@ export function createAiRouter({ requireAuth }) {
         { role: 'user', content: message },
       ];
 
-      let knowledgeRows = [];
-      try {
-        knowledgeRows = selectKnowledge(
-          await loadLiveKnowledge(query),
-          message,
-          historyArr.filter((m) => m?.role === 'user' && typeof m.content === 'string').map((m) => m.content)
-        );
-      } catch (_) {}
+      const userHistory = historyArr.filter((m) => m?.role === 'user' && typeof m.content === 'string').map((m) => m.content);
+      /* Knowledge base and live market data (prices, stocks, prediction odds) are read in parallel. */
+      const [knowledgeRows, live] = await Promise.all([
+        loadLiveKnowledge(query).then((rows) => selectKnowledge(rows, message, userHistory)).catch(() => []),
+        gatherLiveData(message, {
+          history: userHistory,
+          lang: String(lang || 'en'),
+          base: `http://127.0.0.1:${config.ports?.backend || 4000}`,
+        }).catch(() => null),
+      ]);
 
-      const model = process.env.GROM_AI_MODEL || 'claude-haiku-4-5-20251001';
-      const maxTokens = Number(process.env.GROM_AI_MAX_TOKENS || 1200);
+      const model = chatModel();
+      const maxTokens = Number(process.env.GROM_AI_MAX_TOKENS || 2500);
       const system = buildSystemPrompt({
         snapshot,
         lang: String(lang || '').slice(0, 8),
@@ -506,6 +510,7 @@ export function createAiRouter({ requireAuth }) {
           chainId: uiContext.chainId != null ? Number(uiContext.chainId) || undefined : undefined,
         } : null,
         knowledge: knowledgeForPrompt(knowledgeRows),
+        live,
       });
 
       const responseId = req.user?.sub
@@ -537,7 +542,7 @@ export function createAiRouter({ requireAuth }) {
             'anthropic-version': '2023-06-01',
             'content-type': 'application/json',
           },
-          body: JSON.stringify({ model, max_tokens: maxTokens, system, messages }),
+          body: JSON.stringify({ model, max_tokens: maxTokens, system, messages, ...requestExtras(model, process.env.GROM_AI_EFFORT || 'low') }),
         });
       } catch (e) {
         clearTimeout(upstreamTimer);
@@ -555,21 +560,22 @@ export function createAiRouter({ requireAuth }) {
         return res.status(502).json(publicError('ai_upstream', body?.error?.message));
       }
 
-      const modelText = (body?.content || [])
-        .filter((c) => c.type === 'text')
-        .map((c) => c.text)
-        .join('\n')
-        .trim();
+      const modelText = responseText(body);
+      const refused = body?.stop_reason === 'refusal';
+      const ruUi = /^(ru|uk)/i.test(String(lang || ''));
 
-      const parsed = extractCoachPayload(modelText);
-      const reply = parsed.reply || modelText || '…';
+      const parsed = refused ? { reply: '', action: null } : extractCoachPayload(modelText);
+      const reply = refused
+        ? (ruUi ? 'С этим вопросом я помочь не могу. Спроси о свопах, фьючерсах, прогнозах, акциях или другом разделе GROM.'
+          : "I can't help with that one. Ask me about swaps, futures, predictions, stocks or another part of GROM.")
+        : (parsed.reply || modelText || '…');
       const gap = gapTopic(parsed.gap);
       logChatTurn(query, {
         ...journal,
         model: body?.model || model,
         answer: reply,
         actionType: parsed.action?.type || null,
-        outcome: gap ? 'no_info' : 'answered',
+        outcome: refused ? 'error' : (gap ? 'no_info' : 'answered'),
         gap,
         latencyMs: Date.now() - started,
         usage: body?.usage,

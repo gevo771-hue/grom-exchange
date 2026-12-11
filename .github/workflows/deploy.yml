@@ -115,3 +115,10 @@ jobs:
           set -euo pipefail
           chmod +x scripts/health-check.sh
           ./scripts/health-check.sh "$BASE_URL"
+
+      # Waits for market data to reload after the restart and fails loudly if stocks (24h change,
+      # market cap, trends), predictions or futures stay empty (11.12: «—» on the stocks page after a deploy).
+      - name: Post-deploy data smoke
+        env:
+          BASE_URL: https://grom.exchange
+        run: node scripts/post-deploy-smoke.mjs "$BASE_URL"

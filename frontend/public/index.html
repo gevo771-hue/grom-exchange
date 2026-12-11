@@ -21815,6 +21815,10 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
       window.__gromViewSent = true;
       page = String(page || 'landing').slice(0, 64);
       if (page === 'backoffice' || page === 'admin') return;
+      /* Owner 11.12: show() runs again for the page already open (hashchange, wallet flows), and every run was
+       * a new «просмотр» — 89 for 2 visitors of Фьючерсы. A view is a move to another section or a new load. */
+      if (window.__gromLastViewPage === page) return;
+      window.__gromLastViewPage = page;
       var entry = gromEntrySource();
       if (entry) {
         entry.page = page;

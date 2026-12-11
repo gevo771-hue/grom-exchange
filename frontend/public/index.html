@@ -3236,6 +3236,42 @@
   @media (max-width: 900px) { .help-grid { grid-template-columns: repeat(2, 1fr); } }
   #page-help .faq { padding: 0 24px; }
   #page-help .faq summary { padding: 18px 0; }
+  /* Help center: search, topic chips, grouped FAQ (2026-12-11) */
+  #page-help a.qa { text-decoration: none; color: inherit; }
+  #page-help .hc-tools { padding: 0 24px 6px; display: flex; flex-direction: column; gap: 12px; }
+  #page-help .hc-search {
+    display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 44px;
+    border-radius: 12px; border: 1px solid rgba(200, 212, 232, 0.12);
+    background: rgba(31, 42, 56, 0.6); color: var(--silver5);
+  }
+  #page-help .hc-search:focus-within { border-color: rgba(0, 194, 255, 0.55); }
+  #page-help .hc-search input {
+    flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent;
+    color: var(--silver1); font: inherit; font-size: 14px;
+  }
+  #page-help .hc-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+  #page-help .hc-cats button {
+    padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    color: var(--silver3); background: rgba(59, 69, 88, 0.35); border: 1px solid rgba(200, 212, 232, 0.08);
+  }
+  #page-help .hc-cats button.active { color: #04131c; background: var(--steel1, #00c2ff); border-color: transparent; }
+  #page-help .hc-group { padding-top: 10px; }
+  #page-help .hc-group[hidden], #page-help .hc-faq .faq[hidden] { display: none; }
+  #page-help .hc-group h4 {
+    margin: 8px 24px 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--steel1, #00c2ff);
+  }
+  #page-help .hc-faq .faq { border-bottom: 1px solid rgba(200, 212, 232, 0.06); }
+  #page-help .hc-faq .faq p a { color: var(--steel1, #00c2ff); }
+  #page-help .hc-empty { padding: 18px 24px 22px; margin: 0; color: var(--silver4); font-size: 13px; }
+  @media (max-width: 600px) {
+    #page-help .hc-tools { padding: 0 16px 6px; }
+    #page-help .hc-cats { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+    #page-help .hc-cats::-webkit-scrollbar { display: none; }
+    #page-help .hc-cats button { flex: 0 0 auto; }
+    #page-help .hc-group h4 { margin: 8px 16px 0; }
+    #page-help .faq { padding: 0 16px; }
+  }
   .faq {
     border-bottom: 1px solid rgba(200, 212, 232, 0.06);
     padding: 0 16px;
@@ -7902,42 +7938,132 @@
     <!-- HELP -->
     <section class="page" id="page-help">
       <h1 class="page-title" data-i18n="pg_help_title">Help &amp; support</h1>
-      <p class="page-subtitle" data-i18n="pg_help_sub">How to use the DEX hub: Swap, Perpetuals, Predictions, Tokenized Stocks — and how to reach the team.</p>
+      <p class="page-subtitle" data-i18n="hc_sub">Answers about swaps, fees, wallets and every GROM product — and how to reach the team.</p>
 
       <div class="support-grid">
         <div class="support-card">
           <div class="t" data-i18n="help_card_wallet_t">Wallet = account</div>
-          <div class="d" data-i18n="help_card_wallet_d">GROM is non-custodial: no exchange deposits, no withdrawal queues. Funds stay in your wallet; trades settle on-chain.</div>
+          <div class="d" data-i18n="hc_card_wallet_d">GROM is non-custodial: no deposits to the exchange, no withdrawal queues. Funds stay in your wallet and every trade is a transaction you sign.</div>
           <div class="foot" data-i18n="help_card_wallet_f">Self-custody · on-chain</div>
         </div>
         <div class="support-card">
-          <div class="t" data-i18n="help_card_markets_t">Four markets, one wallet</div>
-          <div class="d" data-i18n="help_card_markets_d">Swap, Spot and perpetuals, predictions and tokenized stocks — from one connected wallet.</div>
-          <div class="foot">Swap · Perps · Predict · Stocks</div>
+          <div class="t" data-i18n="hc_card_markets_t">Everything from one wallet</div>
+          <div class="d" data-i18n="hc_card_markets_d">Swap, futures and spot, predictions, tokenized stocks, card packs and Earn — all from one connected wallet.</div>
+          <div class="foot" data-i18n="hc_card_markets_f">Swap · Futures · Predict · Stocks · Packs · Earn</div>
         </div>
         <div class="support-card">
           <div class="t" data-i18n="help_card_support_t">Support</div>
-          <div class="d" data-i18n="help_card_support_d">Message us on Telegram or email. Include the product, wallet address, UTC time, and tx hash — that helps us respond faster.</div>
-          <div class="foot">support@grom.exchange · Telegram</div>
+          <div class="d" data-i18n="hc_card_support_d">Email us with the product, wallet address, network, UTC time and transaction hash — that helps us answer faster.</div>
+          <div class="foot">support@grom.exchange</div>
         </div>
       </div>
 
       <div class="help-grid">
-        <button type="button" class="qa" onclick="show('dashboard')"><span class="ico"><svg width="18" height="18"><use href="#i-help"/></svg></span><span class="t" data-i18n="help_qa_dash">Open dashboard</span><span class="d">Swap · Perps · Predict · Stocks</span></button>
-        <button type="button" class="qa" onclick="window.open('https://t.me/Grom_DeFi','_blank','noopener')"><span class="ico">✈</span><span class="t" data-i18n="help_qa_tg">Telegram</span><span class="d" data-i18n="help_qa_tg_d">Official channel</span></button>
-        <button type="button" class="qa" onclick="window.location.href='mailto:support@grom.exchange?subject=GROM%20Support'"><span class="ico">✉</span><span class="t" data-i18n="help_qa_email">Email</span><span class="d">support@grom.exchange</span></button>
-        <button type="button" class="qa" onclick="openHelpTopic('contact')"><span class="ico">💬</span><span class="t" data-i18n="help_qa_contact">How to contact us</span><span class="d" data-i18n="help_qa_contact_d">FAQ below</span></button>
+        <a class="qa" href="mailto:support@grom.exchange?subject=GROM%20Support"><span class="ico">✉</span><span class="t" data-i18n="hc_qa_email">Email support</span><span class="d">support@grom.exchange</span></a>
+        <a class="qa" href="https://t.me/Grom_DeFi" target="_blank" rel="noopener"><span class="ico">✈</span><span class="t" data-i18n="help_qa_tg">Telegram</span><span class="d" data-i18n="hc_qa_tg_d">News channel · @Grom_DeFi</span></a>
+        <a class="qa" href="https://x.com/GromExchange" target="_blank" rel="noopener"><span class="ico">𝕏</span><span class="t" data-i18n="hc_qa_x">X (Twitter)</span><span class="d">@GromExchange</span></a>
+        <button type="button" class="qa" onclick="openHelpTopic('contact')"><span class="ico">💬</span><span class="t" data-i18n="hc_qa_contact">What to include</span><span class="d" data-i18n="hc_qa_contact_d">For a fast answer</span></button>
       </div>
 
-      <div class="card">
-        <div class="card-head"><h3 data-i18n="help_faq_title">Frequently asked questions</h3><span class="sub" data-i18n="help_faq_sub">DEX</span></div>
-        <details class="faq"><summary data-i18n="help_faq_cust_q">GROM custodial?</summary><p data-i18n="help_faq_cust_a">No. This is a non-custodial DEX hub. Swaps go through aggregators (LiFi and others) straight to your wallet. Perpetuals margin sits on Hyperliquid. Predictions and Tokenized Stocks also settle to your address. We never hold user funds.</p></details>
-        <details class="faq"><summary data-i18n="help_faq_do_q">What can I do?</summary><p data-i18n-html="help_faq_do_a"><strong>Swap</strong> — available routes between tokens and networks.<br><strong>Trade</strong> — Hyperliquid Spot and perpetuals; leverage depends on the market.<br><strong>Predictions</strong> — trade event outcomes.<br><strong>Stocks</strong> — tokenized xStocks.</p></details>
-        <details class="faq"><summary data-i18n="help_faq_swap_q">How does Swap work?</summary><p data-i18n="help_faq_swap_a">Connect your wallet, pick tokens, compare quotes, and sign the transaction. Tokens arrive at your address — no internal GROM balance.</p></details>
-        <details class="faq"><summary data-i18n="help_faq_funds_q">How do I add funds?</summary><p data-i18n="help_faq_funds_a">Send crypto to your wallet address from an external wallet. There is no deposit onto GROM — Receive shows your address.</p></details>
-        <details class="faq"><summary data-i18n="help_faq_fee_q">What are the fees?</summary><p data-i18n="help_faq_fee_a">On Swap — a routing fee (shown in the quote) plus network gas. Hyperliquid, Predict, and xStocks have their own venue fees. GROM routes swaps on-chain and uses venue-native order books for supported trading products.</p></details>
-        <details class="faq" id="topic-kyc"><summary data-i18n="help_faq_kyc_q">Is KYC required?</summary><p data-i18n="help_faq_kyc_a">Not for wallet trading on GROM. You connect a wallet and sign on-chain. Third-party rails may have their own rules. Some regions may be restricted.</p></details>
-        <details class="faq" id="topic-contact"><summary data-i18n="help_faq_contact_q">How do I reach a human?</summary><p data-i18n="help_faq_contact_a">Email <a href="mailto:support.grom@gmail.com?subject=GROM%20Support">support.grom@gmail.com</a> or Telegram <a href="https://t.me/Grom_DeFi" target="_blank" rel="noopener">t.me/Grom_DeFi</a>. Include the product (Swap / Perps / Predict / Stocks), public address, UTC time, tx hash, and screenshots.</p></details>
+      <div class="card hc-faq" id="helpFaq">
+        <div class="card-head"><h3 data-i18n="help_faq_title">Frequently asked questions</h3></div>
+        <div class="hc-tools">
+          <div class="hc-search">
+            <svg width="16" height="16" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="helpSearch" type="search" autocomplete="off" placeholder="Search: swap, fee, wallet…" data-i18n-placeholder="hc_search_ph" aria-label="Search help" data-i18n-tip="hc_search_ph" oninput="helpFilter()"/>
+          </div>
+          <div class="hc-cats" id="helpCats" role="tablist">
+            <button type="button" class="active" data-hc-cat="all" data-i18n="hc_cat_all">All</button>
+            <button type="button" data-hc-cat="start" data-i18n="hc_g_start">Getting started</button>
+            <button type="button" data-hc-cat="swap" data-i18n="hc_g_swap">Swap</button>
+            <button type="button" data-hc-cat="trade" data-i18n="hc_g_trade">Futures &amp; spot</button>
+            <button type="button" data-hc-cat="predict" data-i18n="hc_g_predict">Predictions</button>
+            <button type="button" data-hc-cat="stocks" data-i18n="hc_g_stocks">Stocks</button>
+            <button type="button" data-hc-cat="packs" data-i18n="hc_g_packs">Gacha packs</button>
+            <button type="button" data-hc-cat="earn" data-i18n="hc_g_earn">Earn</button>
+            <button type="button" data-hc-cat="account" data-i18n="hc_g_account">Portfolio &amp; referrals</button>
+            <button type="button" data-hc-cat="safety" data-i18n="hc_g_safety">Security</button>
+            <button type="button" data-hc-cat="support" data-i18n="hc_g_support">Support</button>
+          </div>
+        </div>
+
+        <div class="hc-group" data-hc-group="start">
+          <h4 data-i18n="hc_g_start">Getting started</h4>
+          <details class="faq" id="topic-what"><summary data-i18n="hc_q_what">What is GROM?</summary><p data-i18n="hc_a_what">GROM is a non-custodial DeFi terminal. From your own wallet you can swap tokens across more than 15 networks, trade futures and spot, trade predictions, buy tokenized stocks 24/7, open card packs and deposit into Earn vaults.</p></details>
+          <details class="faq" id="topic-connect"><summary data-i18n="hc_q_connect">How do I connect a wallet?</summary><p data-i18n="hc_a_connect">Tap Connect wallet at the top and pick yours: MetaMask, Trust Wallet, Binance Web3 Wallet, OKX Wallet, Coinbase Wallet, Phantom (Solana) or TronLink (Tron). Any other wallet connects through WalletConnect: scan the QR code with your phone. On a phone, opening grom.exchange in your wallet's built-in browser usually works best.</p></details>
+          <details class="faq" id="topic-signin"><summary data-i18n="hc_q_signin">Why does GROM ask me to sign a message?</summary><p data-i18n="hc_a_signin">Signing proves the wallet is yours and signs you in for 24 hours (notifications, referrals, history). It is free, sends no transaction and cannot move your funds. Swaps work without signing in.</p></details>
+          <details class="faq" id="topic-custody"><summary data-i18n="hc_q_cust">Does GROM hold my funds?</summary><p data-i18n="hc_a_cust">No. GROM is non-custodial: there is no deposit to the exchange and no withdrawal queue. Every trade is a transaction you sign in your own wallet, and the tokens arrive at your address. We never see your keys or seed phrase.</p></details>
+          <details class="faq" id="topic-kyc"><summary data-i18n="hc_q_kyc">Is KYC required?</summary><p data-i18n="hc_a_kyc">No. There is no sign-up, email or ID: your wallet is your account. Partner services and some countries have their own rules, so certain products may be unavailable in your region.</p></details>
+          <details class="faq" id="topic-funds"><summary data-i18n="hc_q_funds">How do I add funds?</summary><p data-i18n="hc_a_funds">There is no deposit to GROM: you trade from your own wallet. Send crypto to your wallet address from another wallet or an exchange. To copy your address, open the wallet menu at the top of the page. Keep a little of the network's coin (ETH, BNB, SOL, POL…) to pay the network fee.</p></details>
+        </div>
+
+        <div class="hc-group" data-hc-group="swap">
+          <h4 data-i18n="hc_g_swap">Swap</h4>
+          <details class="faq" id="topic-swap"><summary data-i18n="hc_q_swap">How does a swap work?</summary><p data-i18n="hc_a_swap">Pick the tokens and networks and enter an amount. GROM compares routes from several aggregators and bridges and shows the best quote: what you receive, the fees and the expected time. Check it and confirm in your wallet; the tokens arrive at your address.</p></details>
+          <details class="faq" id="topic-chains"><summary data-i18n="hc_q_chains">Which networks are supported?</summary><p data-i18n="hc_a_chains">Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin and Tron, plus newer networks such as HyperEVM, Monad, Robinhood Chain, Plasma, X Layer and Arc. You can swap within one network or between networks.</p></details>
+          <details class="faq" id="topic-fees"><summary data-i18n="hc_q_fee">What are the fees?</summary><p data-i18n="hc_a_fee">Swap: a GROM fee of 0.2% on most routes plus the network fee (gas); routes between networks may add a bridge fee. The quote shows every fee before you sign. Earn: 0.2%. Futures and spot: 0.05% on top of the venue's trading fee. Predictions and stocks: the fee is shown in the order window.</p></details>
+          <details class="faq" id="topic-slippage"><summary data-i18n="hc_q_slip">What is slippage?</summary><p data-i18n="hc_a_slip">Slippage is how far the price may move between the quote and the execution. The default is 0.5% and you can change it with the ⚙ button at the top of the swap panel. If the price moves further, the swap is cancelled instead of filling at a worse rate. Raise it slightly only for volatile or thinly traded tokens.</p></details>
+          <details class="faq" id="topic-time"><summary data-i18n="hc_q_time">How long does a swap take?</summary><p data-i18n="hc_a_time">Within one network: usually seconds. Between networks: usually 1–5 minutes, longer when a network is busy. Bitcoin routes wait for block confirmations and take longer. The quote shows the expected time.</p></details>
+          <details class="faq" id="topic-approve"><summary data-i18n="hc_q_approve">Why do I confirm two transactions?</summary><p data-i18n="hc_a_approve">On EVM networks the first transaction for a token is usually an approval that lets the swap contract use that token; the second is the swap itself. The approval is needed once per token.</p></details>
+          <details class="faq" id="topic-failed"><summary data-i18n="hc_q_failed">My swap failed or is stuck. What now?</summary><p data-i18n="hc_a_failed">Check the status in Recent swaps in the swap panel or on the History page. A transfer between networks can take longer than the estimate and GROM keeps tracking it, so wait before swapping again. If a route fails, the bridge usually returns the funds to your wallet on the source network, sometimes as a stablecoin. If nothing has arrived after an hour, email us the transaction hash.</p></details>
+          <details class="faq" id="topic-whyfail"><summary data-i18n="hc_q_whyfail">Why can a swap fail?</summary><p data-i18n="hc_a_whyfail">Usual reasons: the price moved more than your slippage, there is not enough coin for the network fee, the token charges a transfer tax, liquidity is low, or the request was rejected in the wallet. Refresh the quote, check the network fee balance and try again.</p></details>
+        </div>
+
+        <div class="hc-group" data-hc-group="trade">
+          <h4 data-i18n="hc_g_trade">Futures &amp; spot</h4>
+          <details class="faq" id="topic-perps"><summary data-i18n="hc_q_perps">How do futures work?</summary><p data-i18n="hc_a_perps">Perpetual futures let you go long or short with leverage on an on-chain order book; the leverage limit depends on the market. Spot pairs trade in the same place. Your margin is USDC in a trading balance linked to your wallet, and only your wallet can withdraw it.</p></details>
+          <details class="faq" id="topic-deposit"><summary data-i18n="hc_q_deposit">How do I fund the trading balance?</summary><p data-i18n="hc_a_deposit">Deposit USDC on Arbitrum from $5 on the Futures or Portfolio page. If you hold another token, GROM first swaps it to USDC on Arbitrum. A deposit usually arrives within a minute or two.</p></details>
+          <details class="faq" id="topic-withdraw"><summary data-i18n="hc_q_withdraw">How do I withdraw?</summary><p data-i18n="hc_a_withdraw">Withdraw from the trading balance to your wallet on Arbitrum, from $2. The venue charges a $1 fee and it usually takes about 5 minutes. Use Transfer on the Portfolio page to move funds between spot and futures.</p></details>
+          <details class="faq" id="topic-liq"><summary data-i18n="hc_q_liq">What is liquidation?</summary><p data-i18n="hc_a_liq">If the price moves against a leveraged position and your margin falls below the required level, the position is closed automatically and you can lose that margin. Lower leverage keeps the liquidation price further away; watch it on the open position.</p></details>
+        </div>
+
+        <div class="hc-group" data-hc-group="predict">
+          <h4 data-i18n="hc_g_predict">Predictions</h4>
+          <details class="faq" id="topic-predict"><summary data-i18n="hc_q_pred">How do predictions work?</summary><p data-i18n="hc_a_pred">You buy YES or NO shares in an event outcome. The share price, from $0.01 to $0.99, reflects the probability the market gives that outcome. If your outcome happens, each share pays $1; if not, it pays nothing. Orders are real, on Polygon, signed in your EVM wallet; the minimum is $1.</p></details>
+          <details class="faq" id="topic-pusd"><summary data-i18n="hc_q_pusd">How do I fund predictions?</summary><p data-i18n="hc_a_pusd">Predictions use pUSD on Polygon. In the order window you can swap any token to pUSD, or convert USDC.e on Polygon to pUSD. Keep a little POL to pay Polygon network fees.</p></details>
+          <details class="faq" id="topic-predsell"><summary data-i18n="hc_q_predsell">How do I sell a position or collect winnings?</summary><p data-i18n="hc_a_predsell">Your positions are listed on the Predictions page. Selling before the result and collecting winnings are not available inside GROM yet. The shares are in your own wallet on Polygon, so nothing is lost: you can sell or redeem them in any app that supports these markets.</p></details>
+        </div>
+
+        <div class="hc-group" data-hc-group="stocks">
+          <h4 data-i18n="hc_g_stocks">Stocks</h4>
+          <details class="faq" id="topic-stocks"><summary data-i18n="hc_q_stocks">What are tokenized stocks?</summary><p data-i18n="hc_a_stocks">Tokens that track the price of a real share or ETF, such as Apple, Tesla, Nvidia or S&amp;P 500 funds. You buy them with crypto on Solana, Ethereum, BNB Chain, Arbitrum, Base and other networks and keep them in your wallet. Tokens are not shares: rights such as voting depend on the token issuer's terms.</p></details>
+          <details class="faq" id="topic-stocks247"><summary data-i18n="hc_q_stocks247">Can I trade at night and on weekends?</summary><p data-i18n="hc_a_stocks247">Yes, 24/7. When the stock exchange is closed, the token price can differ from the last exchange price; the order window shows this difference before you buy.</p></details>
+          <details class="faq" id="topic-stocksregion"><summary data-i18n="hc_q_stocksregion">Who can buy tokenized stocks?</summary><p data-i18n="hc_a_stocksregion">They are not available in every country. Tokenized stocks may be regulated financial instruments where you live, so check your local rules before buying.</p></details>
+        </div>
+
+        <div class="hc-group" data-hc-group="packs">
+          <h4 data-i18n="hc_g_packs">Gacha packs</h4>
+          <details class="faq" id="topic-gacha"><summary data-i18n="hc_q_gacha">What is Gacha?</summary><p data-i18n="hc_a_gacha">Gacha is packs of real graded collectible cards kept in a vault. You open a pack, get a random card, and it lands in your wallet as an NFT. You can try a free demo opening first. 18+, and it may be unavailable in your country.</p></details>
+          <details class="faq" id="topic-packpay"><summary data-i18n="hc_q_packpay">How do I pay for a pack?</summary><p data-i18n="hc_a_packpay">With USDC on Base, Arbitrum or Solana, or USDG on Robinhood Chain; on these networks the partner pays the network fee. From another network, swap to USDC on Base first.</p></details>
+          <details class="faq" id="topic-buyback"><summary data-i18n="hc_q_buyback">Can I sell a card back?</summary><p data-i18n="hc_a_buyback">Yes. Within 72 hours of opening you can sell the card back for the buyback share shown on the pack, usually 85–93% of the card's value. After 72 hours the card simply stays in your wallet.</p></details>
+        </div>
+
+        <div class="hc-group" data-hc-group="earn">
+          <h4 data-i18n="hc_g_earn">Earn</h4>
+          <details class="faq" id="topic-earn"><summary data-i18n="hc_q_earn">What is Earn?</summary><p data-i18n="hc_a_earn">Earn lets you deposit tokens into DeFi vaults (more than 300 to choose from) for variable yield. Deposits go from your wallet straight into the vault; GROM charges 0.2% plus the network fee. Yield is not guaranteed, and vaults carry protocol and asset risks.</p></details>
+          <details class="faq" id="topic-earnwd"><summary data-i18n="hc_q_earnwd">How do I withdraw from Earn?</summary><p data-i18n="hc_a_earnwd">Open the vault in Earn and choose Withdraw. If a vault does not allow withdrawal through GROM, you will see a link to the vault's own app.</p></details>
+        </div>
+
+        <div class="hc-group" data-hc-group="account">
+          <h4 data-i18n="hc_g_account">Portfolio &amp; referrals</h4>
+          <details class="faq" id="topic-portfolio"><summary data-i18n="hc_q_portfolio">Where do I see my balances and trades?</summary><p data-i18n="hc_a_portfolio">Portfolio shows your tokens on all networks, the trading balance and connected wallets. History lists swaps, spot, futures, predictions and stocks with filters and CSV export.</p></details>
+          <details class="faq" id="topic-referral"><summary data-i18n="hc_q_ref">How does the referral program work?</summary><p data-i18n="hc_a_ref">Open Referrals to get your link and invite code. A friend counts as your invite when their new wallet connects and signs in through your link within 30 days. Invite tracking works now; rewards and payouts have not launched yet.</p></details>
+          <details class="faq" id="topic-lang"><summary data-i18n="hc_q_lang">How do I change the language?</summary><p data-i18n="hc_a_lang">Use the globe icon in the top bar.</p></details>
+        </div>
+
+        <div class="hc-group" data-hc-group="safety">
+          <h4 data-i18n="hc_g_safety">Security</h4>
+          <details class="faq" id="topic-safety"><summary data-i18n="hc_q_safe">How do I keep my funds safe?</summary><p data-i18n="hc_a_safe">GROM never asks for your seed phrase or private key, and support never messages you first. Before you sign, check that the address bar shows grom.exchange and read what your wallet asks you to confirm. Official links: grom.exchange, X @GromExchange and the Telegram channel @Grom_DeFi.</p></details>
+          <details class="faq" id="topic-scam"><summary data-i18n="hc_q_scam">Someone offers help in a private message. Is it GROM?</summary><p data-i18n="hc_a_scam">No. GROM support answers only from support@grom.exchange and never asks you to send funds, share a seed phrase or install anything. Report such messages to us.</p></details>
+        </div>
+
+        <div class="hc-group" data-hc-group="support">
+          <h4 data-i18n="hc_g_support">Support</h4>
+          <details class="faq" id="topic-contact"><summary data-i18n="hc_q_contact">How do I reach the team?</summary><p data-i18n-html="hc_a_contact_html">Email <a href="mailto:support@grom.exchange?subject=GROM%20Support">support@grom.exchange</a>. Include the product (Swap, Futures, Predictions, Stocks, Packs, Earn), your public wallet address, the network, the time in UTC, the transaction hash and a screenshot. Never send your seed phrase or private key. News and updates: Telegram <a href="https://t.me/Grom_DeFi" target="_blank" rel="noopener">@Grom_DeFi</a> and X <a href="https://x.com/GromExchange" target="_blank" rel="noopener">@GromExchange</a>.</p></details>
+          <details class="faq" id="topic-assistant"><summary data-i18n="hc_q_ai">Is there an assistant?</summary><p data-i18n="hc_a_ai">Yes. The AI assistant answers questions about GROM in your language. For anything about your own funds or a stuck transaction, email support with the transaction hash.</p></details>
+        </div>
+
+        <p class="hc-empty" id="helpEmpty" hidden data-i18n="hc_empty">Nothing found. Try another word, or email support@grom.exchange.</p>
       </div>
 
       <div class="card" id="help-responsible-trading">
@@ -15270,9 +15396,52 @@ function exportHistoryCsv() {
 })();
 initMarketsFilter();
 
+/* Help center: search box + topic chips filter the grouped FAQ (2026-12-11). */
+var helpCat = 'all';
+function helpFilter() {
+  var page = document.getElementById('helpFaq');
+  if (!page) return;
+  var input = document.getElementById('helpSearch');
+  var words = String(input && input.value || '').toLowerCase().split(/\s+/).filter(Boolean);
+  var shown = 0;
+  page.querySelectorAll('.hc-group').forEach(function (g) {
+    var inCat = helpCat === 'all' || g.getAttribute('data-hc-group') === helpCat;
+    var groupShown = 0;
+    g.querySelectorAll('details.faq').forEach(function (d) {
+      var text = d.textContent.toLowerCase();
+      var hit = inCat && words.every(function (w) { return text.indexOf(w) >= 0; });
+      d.hidden = !hit;
+      if (hit) { groupShown++; if (words.length) d.open = true; }
+    });
+    g.hidden = groupShown === 0;
+    shown += groupShown;
+  });
+  var empty = document.getElementById('helpEmpty');
+  if (empty) empty.hidden = shown > 0;
+}
+function helpResetFilter() {
+  helpCat = 'all';
+  var input = document.getElementById('helpSearch');
+  if (input) input.value = '';
+  document.querySelectorAll('#helpCats button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-hc-cat') === 'all'); });
+  helpFilter();
+}
+(function () {
+  var cats = document.getElementById('helpCats');
+  if (!cats) return;
+  cats.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-hc-cat]');
+    if (!b) return;
+    helpCat = b.getAttribute('data-hc-cat');
+    cats.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === b); });
+    helpFilter();
+  });
+})();
+
 function openHelpTopic(topic) {
   var map = { 'responsible-trading': 'responsible', 'terms': 'terms', 'privacy': 'privacy' };
   show('help');
+  helpResetFilter();
   requestAnimationFrame(function () {
     var el = document.getElementById('topic-' + (map[topic] || topic));
     if (el) {

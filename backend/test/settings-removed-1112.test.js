@@ -99,3 +99,16 @@ test('saving from the swap panel uses the same key, keeps other prefs and the ol
   assert.equal(c.gwDsSlipSave('-2'), null);
   assert.equal(JSON.parse(store.get('gw_dex_prefs')).slippage, 0.05);
 });
+
+test('the ⚙ button gets its label while the swap panel is still detached (build time)', () => {
+  const { c } = slipContext({ slippage: 1 });
+  const els = {};
+  const mk = (id) => (els[id] = { id, hidden: true, innerHTML: '', textContent: '', title: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } });
+  mk('gwDsSlipBtn'); mk('gwDsSlipPanel');
+  const root = { querySelector: (sel) => els[sel.replace('#', '')] || null };
+  c.gwDsSlipRender(root);
+  assert.match(els.gwDsSlipBtn.innerHTML, /1%/);
+  assert.match(els.gwDsSlipBtn.attrs['aria-label'], /1%/);
+  const wire = slice(wallet, 'function gwDsSlipWire(root) {', 'function gwSwapSlippageKyberBps() {');
+  assert.match(wire, /gwDsSlipRender\(root\);\n\}/);
+});

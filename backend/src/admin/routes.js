@@ -10,7 +10,7 @@ import { clientIp, logAdminAudit, auditRowToEntry } from './audit.js';
 import { syncHlFillsIntoActivity } from '../activity/hl-fills-sync.js';
 import { healthView, issueDiagnostics } from '../activity/diagnostics.js';
 import { enrichTradeFacts, addActivitySearch } from '../activity/trade-facts.js';
-import { userRecordEvidence, visibleWalletSql, seenWalletsCte } from './user-evidence.js';
+import { userRecordEvidence, visibleWalletSql, seenWalletsCte, walletAppSelectSql, walletAppEvidence } from './user-evidence.js';
 import { adminAnalytics, trafficFeatures, notOwnSql } from './analytics.js';
 import { adminEpoch, clampFrom } from './epoch.js';
 
@@ -334,7 +334,8 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
                (SELECT MAX(a.created_at) FROM user_activity a
                  WHERE lower(a.wallet_address) = seen.addr AND a.product = 'auth'
                    AND a.action IN ('register', 'login') AND a.status = 'done'
-                   AND a.detail->>'method' IN ('siwe', 'device_siwe')) AS siwe_recorded_at
+                   AND a.detail->>'method' IN ('siwe', 'device_siwe')) AS siwe_recorded_at,
+               ${walletAppSelectSql('seen.addr')}
           FROM seen
          ${whereSql}
          ORDER BY seen.last_seen DESC NULLS LAST, seen.first_seen DESC
@@ -342,7 +343,11 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       const { rows } = await query(sql, params);
       const total = countRes.rows[0]?.total || 0;
       res.json({
-        users: rows.map(row => ({ ...row, ...userRecordEvidence(row) })),
+        users: rows.map(({ wallet_app_monitor: _monitor, ...row }) => ({
+          ...row,
+          ...userRecordEvidence(row),
+          ...walletAppEvidence({ wallet_app: row.wallet_app, wallet_app_monitor: _monitor }),
+        })),
         total,
         hasMore: offset + rows.length < total,
         limit,

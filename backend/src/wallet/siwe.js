@@ -21,6 +21,7 @@ import config from '../config/index.js';
 import logger from '../utils/logger.js';
 import { attachReferralCode, ensureReferralCode } from '../referral/invite.js';
 import { logUserActivity } from '../activity/log.js';
+import { cleanWalletApp } from '../activity/wallet-app.js';
 
 const NONCE_TTL_MS = 5 * 60 * 1000;
 
@@ -56,7 +57,7 @@ async function ensureUserSettingsRow(userId) {
 }
 
 /** Shared SIWE verify → JWT. Returns { token, user } or { error, status, extra }. */
-async function completeSiweLogin({ message, signature, referralCode, req, method }) {
+async function completeSiweLogin({ message, signature, referralCode, req, method, walletApp }) {
   let result;
   try {
     const siwe = new SiweMessage(message);
@@ -142,7 +143,11 @@ async function completeSiweLogin({ message, signature, referralCode, req, method
     wallet: addr,
     product: 'auth',
     action: isNew ? 'register' : 'login',
-    detail: { chain_id: Number(chainId), method: method || 'siwe' },
+    detail: {
+      chain_id: Number(chainId),
+      method: method || 'siwe',
+      ...(cleanWalletApp(walletApp) ? { wallet_app: cleanWalletApp(walletApp) } : {}),
+    },
     status: 'done',
   });
 
@@ -212,12 +217,13 @@ export function createAuthRouter() {
     message:   z.string().min(20),
     signature: z.string().min(20),
     referralCode: z.string().trim().max(16).optional(),
+    wallet_app: z.string().max(80).optional(),
   });
 
   r.post('/verify', verifyLimiter, async (req, res, next) => {
     try {
-      const { message, signature, referralCode } = verifySchema.parse(req.body);
-      const out = await completeSiweLogin({ message, signature, referralCode, req });
+      const { message, signature, referralCode, wallet_app: walletApp } = verifySchema.parse(req.body);
+      const out = await completeSiweLogin({ message, signature, referralCode, req, walletApp });
       if (out.error) return res.status(out.status).json({ error: out.error, ...(out.extra || {}) });
       res.json({ token: out.token, user: out.user });
     } catch (err) {

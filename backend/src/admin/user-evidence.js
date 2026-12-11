@@ -13,6 +13,7 @@ export function userRecordEvidence(row) {
 }
 
 import config from '../config/index.js';
+import { cleanWalletApp, walletAppFromMonitor, UA_WALLET_APP_SQL_RE } from '../activity/wallet-app.js';
 
 /** Admin wallets (ADMIN_WALLETS) — the owner's service wallet is not a user (owner 06.12: «служебные скрыты»). */
 export function adminWalletList(wallets = config.admin?.wallets || []) {
@@ -70,4 +71,27 @@ export function seenWalletsCte() {
      WHERE act.first_real IS NOT NULL AND ${visA}
        AND NOT EXISTS (SELECT 1 FROM users ux WHERE lower(ux.wallet_address) = act.addr)
   )`;
+}
+
+/** Latest wallet app for an admin wallet row: recorded on connect / sign-in / swap, else the monitor's guess. */
+export function walletAppEvidence(row) {
+  const recorded = cleanWalletApp(row?.wallet_app);
+  if (recorded) return { wallet_app: recorded, wallet_app_source: 'recorded' };
+  const guessed = walletAppFromMonitor(row?.wallet_app_monitor);
+  if (guessed) return { wallet_app: guessed, wallet_app_source: 'monitor' };
+  return { wallet_app: null, wallet_app_source: null };
+}
+
+/** Subqueries for /admin/users (`seen.addr` is lower-case; the log stores lower-case addresses, so the
+ * wallet index is used). Only a few rows per page, like siwe_recorded_at. */
+export function walletAppSelectSql(addr = 'seen.addr') {
+  return `(SELECT wa.detail->>'wallet_app' FROM user_activity wa
+            WHERE wa.wallet_address = ${addr} AND COALESCE(wa.detail->>'wallet_app', '') <> ''
+            ORDER BY wa.created_at DESC LIMIT 1) AS wallet_app,
+          (SELECT jsonb_build_object('label', wm.detail->>'walletLabel', 'ua', wm.detail->>'ua')
+             FROM user_activity wm
+            WHERE wm.wallet_address = ${addr} AND wm.status = 'error'
+              AND (COALESCE(wm.detail->>'walletLabel', '') NOT IN ('', 'wallet')
+                   OR COALESCE(wm.detail->>'ua', '') ~* '${UA_WALLET_APP_SQL_RE}')
+            ORDER BY wm.created_at DESC LIMIT 1) AS wallet_app_monitor`;
 }

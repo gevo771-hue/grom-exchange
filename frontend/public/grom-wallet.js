@@ -1889,7 +1889,7 @@ Issued At: ${issuedAt}`;
   const verifyRes = await fetch('/auth/verify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, signature: sigStr, ...gromReferralPayload() })
+    body: JSON.stringify({ message, signature: sigStr, ...gromReferralPayload(), wallet_app: (typeof gwWalletAppName === 'function' && gwWalletAppName(provider)) || undefined })
   });
   const verifyJson = await verifyRes.json().catch(() => ({}));
   if (!verifyRes.ok || !verifyJson.token) {
@@ -2807,6 +2807,7 @@ function isCoinbaseProvider(p) {
 
 async function connectWithProvider(provider, label) {
   if (!provider?.request) throw new Error(label + ' provider unavailable');
+  try { window.__gwConnectApp = { provider, label }; } catch (_) {}
   window.__gromConnecting = true;
   try {
     const accounts = await provider.request({ method: 'eth_requestAccounts' });
@@ -3538,6 +3539,55 @@ function gwDetectWalletMethod(addr) {
   return 'wallet';
 }
 
+/* Owner 11.12: which wallet app connected (Trust Wallet, Phantom, MetaMask…), for the admin «Кошельки» tab.
+ * Display text only. Most specific first: WalletConnect peer, EIP-6963 name, the wallet the user picked, flags. */
+const GW_WALLET_APP_FLAGS = [
+  ['isPhantom', 'Phantom'], ['isRabby', 'Rabby'], ['isTrust', 'Trust Wallet'], ['isTrustWallet', 'Trust Wallet'],
+  ['isTrustWalletProvider', 'Trust Wallet'], ['isOkxWallet', 'OKX Wallet'], ['isOKExWallet', 'OKX Wallet'],
+  ['isBitKeep', 'Bitget Wallet'], ['isBitgetWallet', 'Bitget Wallet'], ['isBinance', 'Binance Wallet'],
+  ['isBinanceWallet', 'Binance Wallet'], ['isCoinbaseWallet', 'Coinbase Wallet'], ['isTokenPocket', 'TokenPocket'],
+  ['isSafePal', 'SafePal'], ['isImToken', 'imToken'], ['isZerion', 'Zerion'], ['isOneKey', 'OneKey'],
+  ['isBraveWallet', 'Brave Wallet'], ['isMetaMask', 'MetaMask'],
+];
+function gwCleanWalletApp(name) {
+  const s = String(name || '').replace(/[\u0000-\u001f<>"'`&\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return /^(wallet|unknown|injected)$/i.test(s) ? '' : s;
+}
+function gwLiveWalletAppName(provider) {
+  try {
+    const p = provider || (typeof gwActiveSigningProvider === 'function' ? gwActiveSigningProvider() : null);
+    if (!p) return '';
+    const session = p.session || p.signer?.session || null;
+    const peer = gwCleanWalletApp(session?.peer?.metadata?.name);
+    if (peer) return peer;
+    for (const entry of EIP6963.values()) {
+      if (entry?.provider === p && entry.info?.name) return gwCleanWalletApp(entry.info.name);
+    }
+    const picked = window.__gwConnectApp;
+    if (picked && picked.provider === p && picked.label) return gwCleanWalletApp(picked.label);
+    if (p === window.phantom?.ethereum) return 'Phantom';
+    if (p === window.trustwallet || p === window.trustwallet?.ethereum) return 'Trust Wallet';
+    if (p === window.okxwallet) return 'OKX Wallet';
+    for (const [flag, name] of GW_WALLET_APP_FLAGS) if (p[flag]) return name;
+  } catch (_) {}
+  return '';
+}
+function gwWalletAppName(provider) {
+  const live = gwLiveWalletAppName(provider);
+  if (live) return live;
+  try {
+    const stored = gwCleanWalletApp(localStorage.getItem('grom_wallet_app'));
+    if (stored) return stored;
+  } catch (_) {}
+  try {
+    const key = gwConnectedWcWalletKey();
+    const label = key ? gwCleanWalletApp(gwWalletCfg(key)?.label) : '';
+    if (label) return label;
+  } catch (_) {}
+  return '';
+}
+try { window.gwWalletAppName = gwWalletAppName; } catch (_) {}
+
 function gwShortWalletLabel(addr) {
   const s = String(addr || '').trim();
   if (s.length <= 12) return s;
@@ -3650,10 +3700,13 @@ function gwNotifyWalletConnected(addr, opts) {
   } catch (_) {}
   if (isEvm) {
     try {
+      const liveApp = gwLiveWalletAppName();
+      if (liveApp) localStorage.setItem('grom_wallet_app', liveApp);
+      const walletApp = liveApp || gwWalletAppName();
       fetch('/api/wallet/connect', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ address: address.toLowerCase(), chain_id: currentChainId || 1 }),
+        body: JSON.stringify({ address: address.toLowerCase(), chain_id: currentChainId || 1, wallet_app: walletApp || undefined }),
       }).catch(function () {});
     } catch (_) {}
   }
@@ -4885,7 +4938,7 @@ async function disconnect() {
     }
     keysToRemove.forEach((k) => { try { localStorage.removeItem(k); } catch (_) {} });
     [
-      'grom_jwt', 'grom_wallet_label', 'grom_wallet_method', 'grom_wc_wallet_key', 'grom_ref_code',
+      'grom_jwt', 'grom_wallet_label', 'grom_wallet_method', 'grom_wallet_app', 'grom_wc_wallet_key', 'grom_ref_code',
       'grom_tron_addr', 'grom_sol_addr',
       'gw_ds_recent',
     ].forEach((k) => { try { localStorage.removeItem(k); } catch (_) {} });
@@ -25830,6 +25883,7 @@ function gwTxLogPush(entry) {
           market: e.market, outcome: e.outcome, orderId: e.orderId, price: e.price, aggregator: e.aggregator,
           toToken: e.toToken, toDec: e.toDec,
           usd: Number.isFinite(Number(e.usd)) && Number(e.usd) > 0 ? Number(e.usd) : undefined,
+          wallet_app: (typeof gwWalletAppName === 'function' && gwWalletAppName()) || undefined,
         },
         tx_hash: /^(?:0x[a-f\d]{64}|hl:\d+|[1-9A-HJ-NP-Za-km-z]{64,88})$/i.test(String(e.hash || e.tx_hash || '')) ? (e.hash || e.tx_hash) : undefined,
         amount: e.amt != null ? Number(e.amt) : (e.amount != null ? Number(e.amount) : undefined),

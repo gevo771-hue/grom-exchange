@@ -634,6 +634,10 @@
   function storyBtns(primary, ghost) {
     return '<div class="gp-sto-btns">' + primary + (ghost || '') + '</div>';
   }
+  /* The card source writes «#NA» when a card has no set number («1997 #NA Rocket's…»); show the name without it. */
+  function cardName(name) {
+    return String(name || '').replace(/(^|\s)#\s*(?:N\/?A|n\/?a|\?|-|—)(?=\s|$)/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  }
   function cleanCard(name) {
     return String(name || '').replace(/^\d{4}\s+#?\S+\s+/, '').replace(/\s+(PSA|CGC|BGS|Beckett)\b.*$/i, '').trim() || String(name || '');
   }
@@ -759,7 +763,7 @@
       var m = p ? mult(w.value, p.price) : '';
       var up = p && w.value >= p.price;
       return '<div class="gp-pull r-' + esc(w.rarity) + '"><img class="gp-pull-img" src="' + esc(w.image) + '" data-raw="' + esc(w.imageRaw || '') + '" alt="" loading="lazy">'
-        + '<div class="gp-pull-t"><div class="gp-pull-n" title="' + esc(w.name) + '">' + esc(w.name) + '</div>'
+        + '<div class="gp-pull-t"><div class="gp-pull-n" title="' + esc(cardName(w.name)) + '">' + esc(cardName(w.name)) + '</div>'
         + '<div class="gp-pull-m"><b class="num">' + esc(usd(w.value)) + '</b>' + (m ? '<span class="gp-x ' + (up ? 'up' : '') + '">' + esc(m) + '</span>' : '') + '<span>' + esc(ago(w.at)) + '</span></div></div></div>';
     }).join('');
     return '<section class="gp-pulls" aria-label="' + esc(t('pulls')) + '"><div class="gp-pulls-h"><span class="gp-live" aria-hidden="true"></span>' + esc(t('pulls')) + '</div><div class="gp-pulls-row">' + row + '</div></section>';
@@ -985,8 +989,8 @@
     }).join('') + '</ol>';
   }
   function cardTile(c, price) {
-    return '<div class="gp-cc r-' + esc(c.rarity) + '" title="' + esc(c.name) + '"><div class="gp-slab gp-tilt r-' + esc(c.rarity) + '"><img src="' + esc(c.image) + '" data-raw="' + esc(c.imageRaw || '') + '" alt="" loading="lazy"><i class="gp-sheen"></i><i class="gp-holo"></i></div>'
-      + '<div class="gp-cc-n">' + esc(c.name) + '</div><div class="gp-cc-m"><b class="num">' + esc(usd(c.value)) + '</b>' + (price ? '<span class="gp-x up">' + esc(mult(c.value, price)) + '</span>' : '') + (c.grade ? '<span>' + esc(c.grade) + '</span>' : (c.at ? '<span>' + esc(ago(c.at)) + '</span>' : '')) + '</div></div>';
+    return '<div class="gp-cc r-' + esc(c.rarity) + '" title="' + esc(cardName(c.name)) + '"><div class="gp-slab gp-tilt r-' + esc(c.rarity) + '"><img src="' + esc(c.image) + '" data-raw="' + esc(c.imageRaw || '') + '" alt="" loading="lazy"><i class="gp-sheen"></i><i class="gp-holo"></i></div>'
+      + '<div class="gp-cc-n">' + esc(cardName(c.name)) + '</div><div class="gp-cc-m"><b class="num">' + esc(usd(c.value)) + '</b>' + (price ? '<span class="gp-x up">' + esc(mult(c.value, price)) + '</span>' : '') + (c.grade ? '<span>' + esc(c.grade) + '</span>' : (c.at ? '<span>' + esc(ago(c.at)) + '</span>' : '')) + '</div></div>';
   }
   function detailHtml(p) {
     var d = S.data[p.code] || {};
@@ -1083,7 +1087,7 @@
     }
     acts += '<button type="button" class="gp-btn ghost" data-act="share">' + esc(t('share')) + '</button>';
     return '<div class="gp-rv-rar">' + esc(t('r_' + c.rarity)) + '</div>'
-      + '<h2>' + esc(c.name) + '</h2>'
+      + '<h2>' + esc(cardName(c.name)) + '</h2>'
       + '<div class="gp-rv-val"><span>' + esc(t('valued')) + '</span><b class="num" data-count="' + Number(c.value || 0) + '">' + esc(usd(c.value)) + '</b>' + (m ? '<span class="gp-x ' + (up ? 'up' : '') + '">' + esc(m) + ' ' + esc(t('mult')) + '</span>' : '') + '</div>'
       + (f.minting ? '<div class="gp-note ok">' + esc(t('minting')) + '</div>' : '')
       + '<div class="gp-rv-acts">' + acts + '</div>'
@@ -1092,7 +1096,7 @@
   function openStageHtml(f) {
     var c = f.card;
     var p = packBy(f.code) || { price: 0, name: '', category: 'other', odds: {}, ranges: {} };
-    var img = c.image ? '<img src="' + esc(c.image) + '" data-raw="' + esc(c.imageRaw || '') + '" alt="' + esc(c.name) + '">' : '';
+    var img = c.image ? '<img src="' + esc(c.image) + '" data-raw="' + esc(c.imageRaw || '') + '" alt="' + esc(cardName(c.name)) + '">' : '';
     return '<div class="gp-op r-' + esc(c.rarity) + '" data-stage="pack" style="--rc:' + RC.common + '">'
       + '<canvas class="gp-op-fx" aria-hidden="true"></canvas>'
       + '<div class="gp-op-bg"></div><div class="gp-op-rays"></div><div class="gp-op-flash"></div>'

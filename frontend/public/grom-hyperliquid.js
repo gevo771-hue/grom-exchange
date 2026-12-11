@@ -3215,6 +3215,21 @@
     return coin;
   }
 
+  /* Auto-update waits while a futures order, deposit, withdrawal or transfer is signed or sent. */
+  let hlWalletBusy = 0;
+  function hlHoldTab(fn) {
+    return async function (...args) {
+      hlWalletBusy++;
+      try { return await fn.apply(this, args); } finally { hlWalletBusy--; }
+    };
+  }
+  placeOrder = hlHoldTab(placeOrder);
+  placeSpotOrder = hlHoldTab(placeSpotOrder);
+  depositArbUsdcToHl = hlHoldTab(depositArbUsdcToHl);
+  withdrawToWallet = hlHoldTab(withdrawToWallet);
+  transferFunds = hlHoldTab(transferFunds);
+  try { window.gwRegisterReloadGuard?.(() => hlWalletBusy > 0); } catch (_) {}
+
   window.gromHL = {
     fetchConfig,
     ensureMeta,

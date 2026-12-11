@@ -678,6 +678,8 @@
   }
   document.addEventListener('grom:wallet-connected', walletChanged);
   document.addEventListener('grom:wallet-disconnected', walletChanged);
+  /* Auto-update waits while an Earn order waits for the wallet. */
+  try { window.gwRegisterReloadGuard?.(() => !!state.busy); } catch (_) {}
   window.gromEarn = { refresh };
   refresh();
 })();

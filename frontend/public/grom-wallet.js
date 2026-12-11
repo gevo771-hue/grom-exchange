@@ -10979,6 +10979,15 @@ try {
   window.gwSwapOpIsActive = gwSwapOpIsActive;
   window.gwInvalidateExecutableQuoteCaches = gwInvalidateExecutableQuoteCaches;
 } catch (_) {}
+/* Auto-update must wait while a swap is being prepared, signed or confirmed. An op older than
+ * 30 minutes no longer holds the tab (its status survives the reload in gw_swap_op). */
+try {
+  window.gwRegisterReloadGuard?.(() => {
+    if (gwDsSubmit._busy || window.__gwGasTopUpInFlight) return true;
+    const op = gwSwapOpGet();
+    return gwSwapOpIsActive() && !(op && op.startedAt && Date.now() - op.startedAt > 30 * 60 * 1000);
+  });
+} catch (_) {}
 
 /** Address for LiFi / aggregator quotes — real wallet preferred, dummy OK for routing. */
 function gwDsResolveQuoteAccount() {

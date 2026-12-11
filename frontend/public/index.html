@@ -163,7 +163,133 @@
     setTimeout(gwReleaseVerGate, 350);
   }
   /* Chrome iOS tab switcher freezes compositor — resume heal/reload lives in gromHeal*.
-   * Safari address-bar visibility still must NOT version-reload (feels like random refresh). */
+   * Safari address-bar visibility still must NOT version-reload (feels like random refresh):
+   * the return-to-tab check below waits for a real absence (GW_UPD_AWAY_MS), not a flicker. */
+
+  /* Auto-update (11.12): an open tab notices a new deploy and reloads at a calm moment only:
+   * when the person moves to another section, or comes back to the tab after a while away.
+   * The visible-tab timer only notices the new version; it never reloads by itself.
+   * Never while the tab is hidden (wallet apps open over it on phones), never during a wallet
+   * connect, swap, order or signing (modules register guards), never while the person types
+   * or has typed text that is not sent yet. At most two tries per version, so no loops. */
+  var GW_UPD_TIMER_MS = 3 * 60 * 1000;
+  var GW_UPD_MIN_GAP_MS = 60 * 1000;
+  var GW_UPD_AWAY_MS = 10 * 1000;
+  var gwUpd = { pending: '', lastFetch: 0, hiddenAt: 0, lastPage: null, guards: [], dirty: [] };
+  function gwUpdIsBuild(v) { return /^[a-f0-9]{6,}$/.test(String(v || '')); }
+  function gwUpdVisible(el) {
+    try { return !!(el && el.isConnected && el.getClientRects().length); } catch (_) { return false; }
+  }
+  function gwUpdSearchField(el) {
+    try {
+      if (el.closest && el.closest('[data-reload-ok]')) return true;
+      var cls = typeof el.className === 'string' ? el.className : '';
+      return /search|filter/i.test((el.id || '') + ' ' + (el.getAttribute('name') || '') + ' ' + cls);
+    } catch (_) { return false; }
+  }
+  /* Text the person writes. Selects and toggles apply at once, so they never block. */
+  function gwUpdTextField(el) {
+    if (!el || !el.tagName) return false;
+    if (el.isContentEditable) return true;
+    if (el.tagName === 'TEXTAREA') return !el.disabled && !el.readOnly;
+    if (el.tagName !== 'INPUT') return false;
+    var type = String(el.type || 'text').toLowerCase();
+    if (/^(button|submit|reset|checkbox|radio|range|color|file|hidden|image|search)$/.test(type)) return false;
+    return !el.disabled && !el.readOnly;
+  }
+  function gwUpdFieldText(el) {
+    try { return el.isContentEditable ? String(el.textContent || '') : String(el.value == null ? '' : el.value); } catch (_) { return ''; }
+  }
+  function gwUpdHasUnsaved() {
+    gwUpd.dirty = gwUpd.dirty.filter(function (el) { return el && el.isConnected; });
+    return gwUpd.dirty.some(function (el) {
+      var val = gwUpdFieldText(el);
+      if (!val.trim()) return false;
+      if (!el.isContentEditable && val === el.defaultValue) return false;
+      /* Longer text keeps the tab even while its section is hidden; a short field (an amount)
+       * only while it is on screen. */
+      if (el.tagName === 'TEXTAREA' || el.isContentEditable) return true;
+      return gwUpdVisible(el);
+    });
+  }
+  function gwUpdBlocked() {
+    try {
+      if (document.visibilityState !== 'visible') return 'hidden';
+      var html = document.documentElement;
+      if (html.classList.contains('gw-wc-flow') || html.classList.contains('gw-trust-flow')) return 'wallet';
+      if (document.querySelector('#connectModal.open')) return 'wallet';
+      var wc = document.getElementById('gwWcModal');
+      if (wc && wc.style && wc.style.display === 'flex') return 'wallet';
+      var a = document.activeElement;
+      if (a && gwUpdTextField(a) && !gwUpdSearchField(a)) return 'typing';
+      for (var i = 0; i < gwUpd.guards.length; i++) {
+        try { if (gwUpd.guards[i]()) return 'flow'; } catch (_) { return 'flow'; }
+      }
+      if (gwUpdHasUnsaved()) return 'unsaved';
+    } catch (_) { return 'error'; }
+    return '';
+  }
+  function gwUpdReload(v) {
+    var tries = 0;
+    try {
+      var t = JSON.parse(sessionStorage.getItem('grom_upd_tries') || 'null');
+      if (t && t.v === v) tries = t.n | 0;
+    } catch (_) {}
+    /* The server still hands out the old page: stop here, the next visit picks it up. */
+    if (tries >= 2) return false;
+    try { sessionStorage.setItem('grom_upd_tries', JSON.stringify({ v: v, n: tries + 1 })); } catch (_) {}
+    try { sessionStorage.setItem('grom_reloaded_for', v); } catch (_) {}
+    location.reload();
+    return true;
+  }
+  function gwUpdApply(reason) {
+    if (reason === 'timer') return false;
+    if (!gwUpd.pending || gwUpd.pending === APP_VER) return false;
+    if (gwUpdBlocked()) return false;
+    return gwUpdReload(gwUpd.pending);
+  }
+  function gwUpdCheck(reason) {
+    if (!gwUpdIsBuild(APP_VER)) return;
+    if (gwUpd.pending) { gwUpdApply(reason); return; }
+    var now = Date.now();
+    if (reason !== 'timer' && now - gwUpd.lastFetch < GW_UPD_MIN_GAP_MS) return;
+    gwUpd.lastFetch = now;
+    fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      var v = j && j.v ? String(j.v) : '';
+      if (!gwUpdIsBuild(v) || v === APP_VER) return;
+      gwUpd.pending = v;
+      gwUpdApply(reason);
+    }).catch(function () {});
+  }
+  try {
+    window.gwRegisterReloadGuard = function (fn) { if (typeof fn === 'function') gwUpd.guards.push(fn); };
+    window.gwUpdateState = function () {
+      return { app: APP_VER, pending: gwUpd.pending, blocked: gwUpdBlocked() };
+    };
+    window.gwCheckForUpdate = gwUpdCheck;
+    document.addEventListener('input', function (e) {
+      var el = e.target;
+      if (!e.isTrusted || !gwUpdTextField(el) || gwUpdSearchField(el)) return;
+      if (gwUpd.dirty.indexOf(el) < 0) gwUpd.dirty.push(el);
+    }, true);
+    window.addEventListener('grom:route-change', function (e) {
+      var page = e && e.detail ? e.detail.page : '';
+      var prev = gwUpd.lastPage;
+      gwUpd.lastPage = page;
+      if (prev === null || prev === page) return;
+      /* Let the router finish writing the new address, then reload onto it. */
+      setTimeout(function () { gwUpdCheck('nav'); }, 0);
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') { gwUpd.hiddenAt = Date.now(); return; }
+      var away = gwUpd.hiddenAt ? Date.now() - gwUpd.hiddenAt : 0;
+      gwUpd.hiddenAt = 0;
+      if (away >= GW_UPD_AWAY_MS) gwUpdCheck('return');
+    });
+    setInterval(function () {
+      if (document.visibilityState === 'visible') gwUpdCheck('timer');
+    }, GW_UPD_TIMER_MS);
+  } catch (_) {}
 })();
 </script>
 <script>

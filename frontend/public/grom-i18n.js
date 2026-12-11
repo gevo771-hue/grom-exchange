@@ -1389,13 +1389,15 @@
     });
   })();
 
-  var SUPPORTED = ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr'];
-  var LANG_BTNS = { langRu: 'ru', langEn: 'en', langEs: 'es', langAr: 'ar', langZh: 'zh', langHi: 'hi', langTr: 'tr' };
+  /* pt, vi, id (owner, 11.12): packs in grom-i18n-more.js. */
+  var SUPPORTED = ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr', 'pt', 'vi', 'id'];
+  var LANG_BTNS = { langRu: 'ru', langEn: 'en', langEs: 'es', langAr: 'ar', langZh: 'zh', langHi: 'hi', langTr: 'tr', langPt: 'pt', langVi: 'vi', langId: 'id' };
 
   /* Default language by visitor country (first visit only; a language the
    * user picked is never overridden). CIS → Russian, Spain & Latin America →
    * Spanish, Arab countries → Arabic, China/Taiwan/HK → Chinese, Turkey →
-   * Turkish, India → English. Other countries: browser language, else English. */
+   * Turkish, India → English, Brazil & Portuguese-speaking countries → Portuguese, Vietnam →
+   * Vietnamese, Indonesia → Indonesian. Other countries: browser language, else English. */
   var GEO_LANG = (function () {
     var m = {};
     'RU BY KZ KG UZ TJ AM AZ MD TM'.split(' ').forEach(function (c) { m[c] = 'ru'; });
@@ -1404,6 +1406,9 @@
     'CN TW HK MO'.split(' ').forEach(function (c) { m[c] = 'zh'; });
     m.TR = 'tr';
     m.IN = 'en';
+    'BR PT AO MZ CV GW ST TL'.split(' ').forEach(function (c) { m[c] = 'pt'; });
+    m.VN = 'vi';
+    m.ID = 'id';
     return m;
   })();
 
@@ -1443,6 +1448,8 @@
       }
     };
     var pageLoc = document.documentElement.getAttribute('data-grom-locale');
+    /* SEO pages /pt-BR/… open the interface in Portuguese. */
+    if (pageLoc === 'pt-BR') pageLoc = 'pt';
     if (pageLoc && pageLoc !== 'en' && SUPPORTED.indexOf(pageLoc) !== -1) {
       try { localStorage.setItem('grom_geo_done', '1'); } catch (_) {}
       apply(pageLoc);

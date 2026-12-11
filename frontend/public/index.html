@@ -1737,6 +1737,8 @@
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
     z-index: 120;
+    max-height: min(72vh, 460px);
+    overflow-y: auto;
   }
   .lang-pop[hidden] { display: none !important; }
   .lang-pop button {
@@ -6879,6 +6881,9 @@
           <button type="button" role="menuitem" id="langZh">中文</button>
           <button type="button" role="menuitem" id="langHi">हिन्दी</button>
           <button type="button" role="menuitem" id="langTr">Türkçe</button>
+          <button type="button" role="menuitem" id="langPt" lang="pt-BR">Português</button>
+          <button type="button" role="menuitem" id="langVi" lang="vi">Tiếng Việt</button>
+          <button type="button" role="menuitem" id="langId" lang="id">Bahasa Indonesia</button>
         </div>
       </div>
     </div>
@@ -8140,6 +8145,7 @@
 <script src="/grom-instruments.js"></script>
 <script src="/grom-i18n.js"></script>
 <script src="/grom-i18n-extra.js"></script>
+<script src="/grom-i18n-more.js"></script>
 <script defer src="/grom-seo-i18n.js"></script>
 <script>
 /* Landing v2 — CSS is linked in <head> (zero-flash). JS deferred. */
@@ -18153,7 +18159,7 @@ var GROM_XSTOCKS = [
     } catch (_) {}
     try {
       var s = localStorage.getItem('grom_lang');
-      var supported = ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr'];
+      var supported = ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr', 'pt', 'vi', 'id'];
       if (s && supported.indexOf(s) !== -1) return s;
       var nav = (navigator.language || '').toLowerCase();
       for (var i = 0; i < supported.length; i++) {
@@ -19202,7 +19208,7 @@ async function saveSettings() {
       var code = b.dataset.lng;
         if (typeof setGromLang === 'function') setGromLang(code);
         lng.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x.dataset.lng === code); });
-      var langNames = { en: 'English', ru: 'Русский', es: 'Español', ar: 'العربية', zh: '中文', hi: 'हिन्दी', tr: 'Türkçe' };
+      var langNames = { en: 'English', ru: 'Русский', es: 'Español', ar: 'العربية', zh: '中文', hi: 'हिन्दी', tr: 'Türkçe', pt: 'Português', vi: 'Tiếng Việt', id: 'Bahasa Indonesia' };
       var msg = (typeof t === 'function' ? t('lang_switched') : 'Language') + ': ' + (langNames[code] || code);
       toast(msg, 'success');
     });

@@ -8,12 +8,15 @@
  *   POST   /ai/knowledge               new entry { question, answer, keywords, status }
  *   PUT    /ai/knowledge/:id           change an entry (status 'live' = approved, reaches the assistant)
  *   DELETE /ai/knowledge/:id           remove an entry
+ *   GET    /ai/drafts                  last runs of the weekly drafts
+ *   POST   /ai/drafts/run              prepare drafts now (runs in the background)
  *
  * Every knowledge change is written to the admin audit log.
  */
 import crypto from 'crypto';
 import { normalizeKnowledgeInput, invalidateKnowledgeCache, KNOWLEDGE_STATUSES } from './knowledge.js';
 import { RETENTION_DAYS } from './chat-log.js';
+import { runDraftJob as defaultRunDraftJob, DRAFT_EVERY_DAYS } from './drafts.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOG_FILTERS = {
@@ -42,13 +45,15 @@ function knowledgeRow(r) {
     keywords: Array.isArray(r.keywords) ? r.keywords : [],
     status: r.status,
     source: r.source,
+    note: r.note || null,
+    askedCount: r.asked_count == null ? null : Number(r.asked_count),
     approvedAt: r.approved_at,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
 }
 
-export function registerAiAdminRoutes(r, { query, logAdminAudit, clientIp }) {
+export function registerAiAdminRoutes(r, { query, logAdminAudit, clientIp, runDraftJob = defaultRunDraftJob }) {
   const audit = (req, action, targetId, metadata) => logAdminAudit({
     actorId: req.user.sub,
     action,
@@ -230,6 +235,53 @@ export function registerAiAdminRoutes(r, { query, logAdminAudit, clientIp }) {
         fields: Object.keys(value),
       });
       res.json({ row: knowledgeRow(rows[0]) });
+    } catch (err) { next(err); }
+  });
+
+  r.get('/ai/drafts', async (req, res, next) => {
+    try {
+      const { rows } = await query(
+        `SELECT id, trigger, status, questions, drafts, model, error, started_at, finished_at
+           FROM ai_draft_runs ORDER BY started_at DESC LIMIT 10`
+      );
+      const lastDone = rows.find((x) => x.status === 'done');
+      res.json({
+        everyDays: DRAFT_EVERY_DAYS,
+        enabled: process.env.GROM_AI_DRAFTS !== '0' && !!process.env.ANTHROPIC_API_KEY,
+        nextAutoAt: lastDone ? new Date(new Date(lastDone.started_at).getTime() + DRAFT_EVERY_DAYS * 86400000) : null,
+        runs: rows.map((x) => ({
+          id: x.id,
+          trigger: x.trigger,
+          status: x.status,
+          questions: int(x.questions),
+          drafts: int(x.drafts),
+          model: x.model,
+          error: x.error,
+          startedAt: x.started_at,
+          finishedAt: x.finished_at,
+        })),
+      });
+    } catch (err) { next(err); }
+  });
+
+  r.post('/ai/drafts/run', async (req, res, next) => {
+    try {
+      if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'ai_unavailable' });
+      const { rows } = await query(
+        `SELECT status, started_at FROM ai_draft_runs ORDER BY started_at DESC LIMIT 1`
+      );
+      const lastAt = rows[0] ? new Date(rows[0].started_at).getTime() : 0;
+      if (rows[0]?.status === 'running' || Date.now() - lastAt < 10 * 60000) {
+        return res.status(429).json({ error: 'too_soon' });
+      }
+      await logAdminAudit({
+        actorId: req.user.sub, action: 'ai_drafts_run', targetId: null, targetType: 'ai_knowledge',
+        ip: clientIp(req), metadata: {},
+      }).catch(() => {});
+      runDraftJob({ query, trigger: 'admin', actorId: req.user.sub })
+        .then(() => invalidateKnowledgeCache())
+        .catch(() => {});
+      res.status(202).json({ started: true });
     } catch (err) { next(err); }
   });
 

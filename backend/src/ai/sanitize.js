@@ -18,6 +18,7 @@ export const ACTION_TYPES = new Set([
 
 export const PAGES = new Set([
   'wallet', 'futures', 'predict', 'xstocks', 'dashboard', 'history', 'settings', 'markets', 'spot', 'help', 'swap',
+  'packs', 'earn', 'referral',
 ]);
 
 export const LIMITS = {

@@ -1,8 +1,9 @@
 /**
- * Capability manifest — four live GROM products (from real integrations).
+ * Capability manifest — live GROM products and every site section.
+ * Facts below were checked against the site code (pages + backend routes).
  * Do not invent products (no grid bot, no guaranteed yield).
  */
-export const AI_PROMPT_VERSION = 'grom-ai-v2.2026-12-11';
+export const AI_PROMPT_VERSION = 'grom-ai-v2.2026-12-11b';
 
 export const CAPABILITIES = {
   version: AI_PROMPT_VERSION,
@@ -49,6 +50,28 @@ export const CAPABILITIES = {
       notes: 'Tokenized exposure ≠ identical legal rights to equity. Check issuer terms.',
     },
   },
+  /**
+   * Every section of the site, with its page id (for the navigate action) and
+   * what it really does. Keep in sync with index.html sections #page-<id>.
+   */
+  sections: {
+    dashboard: { page: 'dashboard', name: 'Dashboard', about: 'Home: swap widget, trending tokens, portfolio value, prediction markets, live markets.' },
+    swap: { page: 'swap', name: 'Swap', about: 'DEX meta-aggregator swap between tokens and networks; best quote across aggregators, user signs in own wallet. GROM fee shown in the quote.' },
+    trade: { page: 'futures', name: 'Trade (PERPS / SPOT)', about: 'Hyperliquid perpetual futures and Hyperliquid spot (toggle PERPS/SPOT). Deposit USDC from Arbitrum to Hyperliquid, move funds between Perp and Spot, cross or isolated margin. Leverage can liquidate.' },
+    markets: { page: 'markets', name: 'Markets', about: 'Live prices and 24h change; filters: Favorites, Gainers, Losers, Crypto, TradFi, HIP-3, Trending, Pre-launch.' },
+    predict: { page: 'predict', name: 'Predictions', about: 'Prediction markets (Yes/No outcomes), paid in USDC on Polygon. Probability is not a guarantee.' },
+    stocks: { page: 'xstocks', name: 'Stocks', about: 'Tokenized stocks (xStocks) bought and sold with crypto; tokenized exposure is not the same legal rights as the share.' },
+    gacha: {
+      page: 'packs', name: 'Gacha (card packs)', aliases: ['gacha', 'гача', 'packs', 'паки', 'карты'],
+      about: 'Open packs of real graded collectible cards (Pokémon, One Piece, sports, watches and more) from Collector Crypt machines; cards are kept in a vault. Pay the pack price in USDC on Base, Arbitrum or Solana, or USDG on Robinhood Chain; other coins on Ethereum, BNB, Polygon, Optimism, Avalanche or Tron go through a GROM swap to USDC on Base first. On EVM it is one signature and the partner pays gas; on Solana one USDC transfer. The card arrives in the wallet as an NFT: keep it or sell it back within 72 hours for the shown share of its value. "My cards" lists your cards; there is a demo opening. 18+, a game of chance: the card can be worth less than the pack. GROM never holds the funds.',
+    },
+    earn: { page: 'earn', name: 'Earn', about: 'Over 300 DeFi yield vaults from LI.FI Earn, filter by asset/network, sort by TVL or APY; deposit and withdraw from your own wallet; "My positions" tab. Yield varies; deposits carry protocol and asset risk.' },
+    referral: { page: 'referral', name: 'Referrals', about: 'After connecting a wallet you get an invite code and link; a new wallet is linked the first time it signs in through the link. Stats: wallets invited, signups and active in 30 days. Rewards and payouts have not launched yet.' },
+    history: { page: 'history', name: 'History', about: 'On-chain activity for swaps, spot, perpetuals, predictions and stocks; 30-day P&L, filters, CSV export.' },
+    portfolio: { page: 'wallet', name: 'Portfolio / Wallet', about: 'Assets across connected networks and total value; swap from wallet; Send to an EVM 0x address on Ethereum, BSC, Arbitrum, Polygon, Base, Optimism or Avalanche.' },
+    settings: { page: 'settings', name: 'Settings', about: 'Display name (kept in this browser) and language: English, Русский, Español, العربية, 中文, हिन्दी, Türkçe.' },
+    help: { page: 'help', name: 'Help', about: 'FAQ and support: email support@grom.exchange or the official Telegram. GROM is non-custodial: funds stay in the user wallet.' },
+  },
   unavailable: {
     gridBot: false,
     custodialAutopilot: false,
@@ -69,6 +92,14 @@ export function capabilitiesForPrompt() {
         available: v.available,
         actions: v.actions,
         notes: v.notes,
+      }])
+    ),
+    sections: Object.fromEntries(
+      Object.entries(CAPABILITIES.sections).map(([k, v]) => [k, {
+        page: v.page,
+        name: v.name,
+        ...(v.aliases ? { aliases: v.aliases } : {}),
+        about: v.about,
       }])
     ),
     unavailable: CAPABILITIES.unavailable,

@@ -3212,6 +3212,8 @@
   #page-backoffice .gadm-ai-form textarea{min-height:96px;resize:vertical;font:inherit;padding:8px}
   #page-backoffice .gadm-ai-form .gadm-ai-check{flex-direction:row;align-items:center;gap:8px;color:var(--silver2)}
   #page-backoffice .gadm-ai-actions{display:flex;gap:8px}
+  #page-backoffice .gadm-ai-drafts{flex:1 1 220px;font-size:12px;color:var(--silver4);line-height:1.5}
+  #page-backoffice .gadm-ai-row .check{margin-top:4px;font-size:12px;color:var(--warn);overflow-wrap:anywhere}
   #page-backoffice #boffUsersList .boff-row,#page-backoffice .gadm-users-head{grid-template-columns:1.3fr 1fr 1fr 1.2fr 1fr}
   @media(max-width:1200px){#page-backoffice .gadm-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
   @media(max-width:900px){#page-backoffice .gadm-charts,#page-backoffice .gadm-cols{grid-template-columns:minmax(0,1fr)}#page-backoffice .gadm-prod{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -7875,6 +7877,7 @@
             </div>
             <div class="gadm-body">
               <div class="gadm-note">Ассистент использует только включённые ответы. Черновики ждут вашей проверки и посетителям не видны.</div>
+              <div class="gadm-ai-bar"><span id="gadmAiDraftsInfo" class="gadm-ai-drafts">Раз в неделю Claude готовит черновики ответов на вопросы, где ассистент не справился.</span><button type="button" class="mini-btn" id="gadmAiDraftsRun">Подготовить черновики сейчас</button></div>
               <form id="gadmAiKbForm" class="gadm-ai-form" hidden>
                 <input type="hidden" name="id">
                 <label>Вопрос<input class="set-input" name="question" maxlength="300" required placeholder="Как работает реферальная программа?"></label>

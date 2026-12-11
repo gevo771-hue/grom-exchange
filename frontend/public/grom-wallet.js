@@ -30082,8 +30082,8 @@ function gwAiGuideCopy() {
   const EN = {
     title: 'What would you like to explore?', subtitle: 'Understand GROM products, fees and your next step. No wallet needed for the guide.',
     label: 'GROM product guide', connect: 'Connect wallet', note: 'Connect for personal data and trade prep. You confirm every trade.', open: 'Open product →',
-    placeholder: 'Ask about swaps, perpetuals, predictions or stocks…',
-    fallback: 'I can explain the four products and fees without a wallet. Choose a topic below. Connect for personal balances and prepared actions.',
+    placeholder: 'Ask about anything on GROM: swaps, futures, predictions, stocks, Gacha, Earn…',
+    fallback: 'I can explain GROM sections and fees without a wallet. Choose a topic below. Connect for personal balances and prepared actions.',
     fees: 'Fees depend on the product and route. Prediction taker fee is typically 0.30% when configured. Review the GROM fee, network costs, slippage and final amount in a fresh quote before signing. This guide is not a live quote.',
     prompts: ['What can GROM do?', 'How does leverage work?', 'How do fees work?'],
     products: [
@@ -30096,8 +30096,8 @@ function gwAiGuideCopy() {
   const RU = {
     title: 'С чего начнём?', subtitle: 'Разберись в продуктах GROM, комиссиях и следующих шагах. Для справки кошелёк не нужен.',
     label: 'Справочник GROM', connect: 'Подключить кошелёк', note: 'Для персональных данных и подготовки сделок подключи кошелёк. Сделки подтверждаешь ты.', open: 'Открыть продукт →',
-    placeholder: 'Спроси о свопах, фьючерсах, прогнозах или акциях…',
-    fallback: 'Без кошелька доступна справка по четырём продуктам и комиссиям. Выбери тему ниже. Для балансов и подготовки действий подключи кошелёк.',
+    placeholder: 'Спроси о чём угодно на GROM: свопы, фьючерсы, прогнозы, акции, Gacha, Earn…',
+    fallback: 'Без кошелька доступна справка по разделам GROM и комиссиям. Выбери тему ниже. Для балансов и подготовки действий подключи кошелёк.',
     fees: 'Комиссия зависит от продукта и маршрута. Для прогнозов taker обычно 0,30% при актуальной конфигурации. Смотри комиссию GROM, сеть, проскальзывание и итог в свежей котировке перед подписью. Это не живая котировка.',
     prompts: ['Что умеет GROM?', 'Как работает плечо?', 'Как устроены комиссии?'],
     products: [
@@ -31214,10 +31214,8 @@ async function gwAiSendMsg(text) {
   const ta = document.getElementById('gwAiText');
   const btn = document.getElementById('gwAiSend');
   if (!log) return;
-  // Product chips / short educational asks without wallet stay on built-in guide.
-  // Free-form chat may use guest coach API (rate-limited); no invented trade actions.
-  const preferGuide = !gwAiCanChat() && /^(what can|что умеет|how do(es)? (fees|leverage)|как (работа|устроен)|explain|объясни)/i.test(text);
-  if (preferGuide) { gwAiShowGuide(text); return; }
+  // Product chips open the built-in guide directly (gwAiShowGuide). Anything typed goes to the
+  // assistant, guests included (rate-limited), so typed questions reach the admin journal (owner, 11.12).
   window.__gwAiBusy = true;
   try { if (gwAiCanChat()) gwAiLearn({ kind: 'ask', q: text }); } catch (_) {}
   const hist = gwAiGetHistory();

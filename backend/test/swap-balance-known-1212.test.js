@@ -80,6 +80,11 @@ test('Tron and Solana: known / failed / no account yet', async () => {
   const bad = []; bad.unavailable = true;
   assert.equal((await make({ tron: 'T1', rows: bad }).gwDsFromBalKnown('TRX', tron)).state, 'failed');
   assert.equal((await make({}).gwDsFromBalKnown('TRX', tron)).state, 'na');
+  const empty = []; empty.unavailable = true; empty.emptyAccount = true;
+  assert.equal((await make({ tron: 'T1', rows: empty }).gwDsFromBalKnown('TRX', tron)).state, 'known', 'never-activated Tron address is a real 0');
+  const tr = W.slice(W.indexOf('async function gwTronReadAllBalances('), W.indexOf('async function gwTronFetchNativeBalance('));
+  assert.match(tr, /if \(answeredEmpty\) out\.emptyAccount = true;/);
+  assert.equal((tr.match(/answeredEmpty = true;/g) || []).length, 2);
   const pk = 'x'.repeat(44);
   assert.equal((await make({ sol: pk }).gwDsFromBalKnown('SOL', sol)).state, 'known');
   assert.equal((await make({ sol: pk }).gwDsFromBalKnown('USDC', sol)).state, 'known');

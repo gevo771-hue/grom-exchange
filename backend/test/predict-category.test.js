@@ -20,3 +20,14 @@ test('canonical tag slugs and event slugs preserve classification across transla
   }
   assert.equal(pmCategory({ title: 'Прогноз', slug: 'fed-decision-in-october' }), 'economy');
 });
+test('NBA and NFL matches tagged "Games" are sport, not esports', () => {
+  const games = { label: 'Games', slug: 'games' };
+  assert.equal(pmCategory({ title: 'Heat vs. Pacers', slug: 'nba-mia-ind-2026-12-07',
+    tags: [{ label: 'Sports', slug: 'sports' }, { label: 'NBA', slug: 'nba' }, games, { label: 'Basketball', slug: 'basketball' }] }), 'sport');
+  assert.equal(pmCategory({ title: 'Seahawks vs. Raiders', slug: 'nfl-sea-lv-2026-11-15',
+    tags: [{ label: 'Sports', slug: 'sports' }, { label: 'NFL (All)', slug: 'nfl' }, games] }), 'sport');
+  assert.equal(pmCategory({ title: 'Хит против Пэйсерс', slug: 'nba-mia-ind-2026-12-07',
+    tags: [{ label: 'Спорт', slug: 'sports' }, { label: 'Игры', slug: 'games' }] }), 'sport');
+  assert.equal(pmCategory({ title: 'Counter-Strike: Marsborne vs Detonate (BO3)', slug: 'cs2-mars-dtn1-2026-12-06',
+    tags: [{ label: 'Esports', slug: 'esports' }, games, { label: 'Sports', slug: 'sports' }] }), 'esports');
+});

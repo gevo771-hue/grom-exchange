@@ -56,3 +56,15 @@ test('Help text names no partner brand', () => {
   const all = JSON.stringify(w.GROM_HELP_HC) + helpHtml;
   for (const b of ['Polymarket', 'Hyperliquid', 'Kalshi', 'Backed', 'xStocks']) assert.ok(!all.includes(b), b);
 });
+
+test('Telegram card on Help calls @Grom_DeFi a news channel and sends questions to support', () => {
+  const src = read('grom-wallet.js');
+  const block = src.slice(src.indexOf('const GW_TG_TR = {'), src.indexOf('function gwTgLang'));
+  const TR = vm.runInNewContext(`(${block.slice(block.indexOf('{'), block.lastIndexOf('}') + 1)})`);
+  const w = boot();
+  for (const l of Object.keys(w.GROM_STR)) {
+    assert.ok(TR[l], `${l} has no Telegram card text`);
+    assert.match(TR[l].sub + TR[l].b3, /support@grom\.exchange/, `${l} card does not point to support email`);
+  }
+  assert.ok(!/Direct line|team support/i.test(TR.en.sub + TR.en.b1 + TR.en.b2 + TR.en.b3));
+});

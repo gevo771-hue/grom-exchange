@@ -5,7 +5,10 @@
  * GET  /api/ai/capabilities
  * GET  /api/ai/fees
  * GET/POST memory (auth)
- * POST /api/ai/feedback (auth)
+ * POST /api/ai/feedback (guest or auth — 👍/👎 on an answer)
+ *
+ * Every coach turn is written to ai_chat_log (chat-log.js, masked, 90 days) and live answers from the
+ * admin knowledge base (knowledge.js) are added to the prompt. Both are read in /api/admin/ai/*.
  */
 import express from 'express';
 import rateLimit from 'express-rate-limit';
@@ -17,6 +20,8 @@ import { CAPABILITIES, AI_PROMPT_VERSION } from './capabilities.js';
 import { buildSystemPrompt } from './prompt.js';
 import { extractCoachPayload, sanitizeAction } from './sanitize.js';
 import { getFeeSnapshot, redactSnapshotForModel } from './tools.js';
+import { logChatTurn, rateChatTurn, gapTopic } from './chat-log.js';
+import { loadLiveKnowledge, selectKnowledge, knowledgeForPrompt } from './knowledge.js';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 
@@ -387,15 +392,21 @@ export function createAiRouter({ requireAuth }) {
     }
   });
 
-  r.post('/feedback', requireAuth, memLimiter, async (req, res, next) => {
+  r.post('/feedback', optionalAuth, memLimiter, async (req, res, next) => {
     try {
-      await ensureAiFeedbackTable();
       const responseId = String(req.body?.responseId || '').slice(0, 80);
       const rating = Number(req.body?.rating);
       const reason = req.body?.reason != null ? String(req.body.reason).slice(0, 40) : null;
       if (!responseId || (rating !== 1 && rating !== -1)) {
         return res.status(400).json({ error: 'invalid_feedback' });
       }
+      if (!req.user?.sub) {
+        // Guests rate only guest answers; the journal row is the only record (no user to attach).
+        if (!responseId.startsWith('guest:')) return res.status(403).json({ error: 'feedback_forbidden' });
+        const saved = await rateChatTurn(query, { responseId, isGuest: true, rating, reason });
+        return res.json({ ok: saved });
+      }
+      await ensureAiFeedbackTable();
       const owned = String(responseId).startsWith(`${req.user.sub}:`);
       if (!owned) {
         return res.status(403).json({ error: 'feedback_forbidden' });
@@ -420,6 +431,7 @@ export function createAiRouter({ requireAuth }) {
           req.body?.taskType != null ? String(req.body.taskType).slice(0, 40) : null,
         ]
       );
+      await rateChatTurn(query, { responseId, isGuest: false, rating, reason });
       res.json({ ok: true });
     } catch (err) {
       next(err);
@@ -472,6 +484,15 @@ export function createAiRouter({ requireAuth }) {
         { role: 'user', content: message },
       ];
 
+      let knowledgeRows = [];
+      try {
+        knowledgeRows = selectKnowledge(
+          await loadLiveKnowledge(query),
+          message,
+          historyArr.filter((m) => m?.role === 'user' && typeof m.content === 'string').map((m) => m.content)
+        );
+      } catch (_) {}
+
       const model = process.env.GROM_AI_MODEL || 'claude-haiku-4-5-20251001';
       const maxTokens = Number(process.env.GROM_AI_MAX_TOKENS || 1200);
       const system = buildSystemPrompt({
@@ -484,7 +505,25 @@ export function createAiRouter({ requireAuth }) {
           product: uiContext.product != null ? String(uiContext.product).slice(0, 24) : undefined,
           chainId: uiContext.chainId != null ? Number(uiContext.chainId) || undefined : undefined,
         } : null,
+        knowledge: knowledgeForPrompt(knowledgeRows),
       });
+
+      const responseId = req.user?.sub
+        ? `${req.user.sub}:${crypto.randomUUID()}`
+        : `guest:${crypto.randomUUID()}`;
+      const journal = {
+        responseId,
+        isGuest: !req.user?.sub,
+        lang: String(lang || '').slice(0, 8),
+        page: uiContext && typeof uiContext === 'object' && uiContext.page != null ? String(uiContext.page) : null,
+        question: message,
+        knowledgeIds: knowledgeRows.map((k) => k.id),
+        model,
+        promptVersion: AI_PROMPT_VERSION,
+      };
+      const logError = (code) => {
+        logChatTurn(query, { ...journal, answer: code, outcome: 'error', latencyMs: Date.now() - started });
+      };
 
       const upstreamAc = new AbortController();
       const upstreamTimer = setTimeout(() => upstreamAc.abort(), 40000);
@@ -503,6 +542,7 @@ export function createAiRouter({ requireAuth }) {
       } catch (e) {
         clearTimeout(upstreamTimer);
         const aborted = e?.name === 'AbortError' || /abort/i.test(String(e?.message || ''));
+        logError(aborted ? 'ai_timeout' : 'ai_upstream');
         return res.status(504).json(publicError(aborted ? 'ai_timeout' : 'ai_upstream', e?.message));
       }
       clearTimeout(upstreamTimer);
@@ -511,6 +551,7 @@ export function createAiRouter({ requireAuth }) {
       let body;
       try { body = JSON.parse(text); } catch (_) { body = { raw: text }; }
       if (!resp.ok) {
+        logError('ai_upstream');
         return res.status(502).json(publicError('ai_upstream', body?.error?.message));
       }
 
@@ -522,9 +563,17 @@ export function createAiRouter({ requireAuth }) {
 
       const parsed = extractCoachPayload(modelText);
       const reply = parsed.reply || modelText || '…';
-      const responseId = req.user?.sub
-        ? `${req.user.sub}:${crypto.randomUUID()}`
-        : `guest:${crypto.randomUUID()}`;
+      const gap = gapTopic(parsed.gap);
+      logChatTurn(query, {
+        ...journal,
+        model: body?.model || model,
+        answer: reply,
+        actionType: parsed.action?.type || null,
+        outcome: gap ? 'no_info' : 'answered',
+        gap,
+        latencyMs: Date.now() - started,
+        usage: body?.usage,
+      });
 
       res.json({
         reply,

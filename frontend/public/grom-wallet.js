@@ -30362,14 +30362,14 @@ function gwAiAppendFeedback(host, meta) {
 }
 async function gwAiSendFeedback({ responseId, rating, reason, promptVersion, model, latencyMs, row }) {
   try {
+    // Guests rate too (answers marked guest:…); the server keeps 👍/👎 in the assistant journal.
     const jwt = localStorage.getItem('grom_jwt') || '';
-    if (!jwt || (typeof gwJwtValid === 'function' && !gwJwtValid())) {
-      if (row) row.replaceChildren(document.createTextNode(gwAiLang().fbThanks || 'Thanks'));
-      return;
-    }
+    const signedIn = !!jwt && !(typeof gwJwtValid === 'function' && !gwJwtValid());
+    const headers = { 'Content-Type': 'application/json' };
+    if (signedIn && !String(responseId).startsWith('guest:')) headers.Authorization = `Bearer ${jwt}`;
     await fetch('/api/ai/feedback', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+      headers,
       body: JSON.stringify({ responseId, rating, reason, promptVersion, model, latencyMs }),
     });
   } catch (_) {}

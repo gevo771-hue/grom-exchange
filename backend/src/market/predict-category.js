@@ -26,9 +26,11 @@ export function pmCategory(ev) {
     return matches(t, n);
   }));
 
-  // Esports BEFORE sport — RU "киберспорт" contains "спорт"
+  // Esports BEFORE sport — RU "киберспорт" contains "спорт".
+  // Not the generic Polymarket tag "Games" (RU «Игры»): it marks every single match, so NBA/NFL games
+  // (Heat vs. Pacers, Seahawks vs. Raiders) landed in «Киберспорт». Real esports also carry the "Esports" tag.
   if (
-    tagHas('esport', 'киберспорт', 'gaming', 'игры', 'games')
+    tagHas('esport', 'киберспорт', 'gaming')
     || has(
       'esport', 'киберспорт', 'league of legends', 'лига легенд', 'lol:', 'dota', 'counter-strike',
       'cs2', 'cs:go', 'valorant', 'valorant:', 'overwatch', 'call of duty', 'mobile legends',

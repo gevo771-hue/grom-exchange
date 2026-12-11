@@ -78,10 +78,10 @@ test('category keyword check is the same as building the word pattern every time
 });
 
 test('categories of real events are unchanged', () => {
-  // recorded with the code before 07.12
-  const expected = [['1515194', 'esports'], ['1472340', 'esports'], ['79041', 'economy'], ['435099', 'finance'],
+  // recorded with the code before 07.12; Heat vs. Pacers (NBA) and Seahawks vs. Raiders (NFL) moved from esports to sport
+  const expected = [['1515194', 'esports'], ['1472340', 'sport'], ['79041', 'economy'], ['435099', 'finance'],
     ['1418268', 'esports'], ['1461526', 'finance'], ['333814', 'crypto'], ['1337182', 'politics'],
-    ['1491957', 'politics'], ['1471363', 'politics'], ['1258848', 'esports']];
+    ['1491957', 'politics'], ['1471363', 'politics'], ['1258848', 'sport']];
   assert.deepEqual(JSON.parse(RAW_TEXT).map((e) => [String(e.id), pmCategory(e)]), expected);
 });
 

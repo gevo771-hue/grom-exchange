@@ -9,6 +9,7 @@ import { cleanPath, refHostOf, countryFromHeader, deviceFromUa } from '../admin/
 import { logSitePageview, markOwnVisitor, normalizeVisitorId } from './views.js';
 import { netHash, visitorIpForStats } from './net-hash.js';
 import { listWalletTokens } from './wallet-tokens.js';
+import { verifyGuestTx } from './guest-tx-verify.js';
 
 const PRODUCTS = ['swap', 'spot', 'futures', 'predict', 'xstocks', 'gacha', 'earn', 'wallet', 'auth', 'markets', 'system', 'other'];
 
@@ -32,6 +33,65 @@ const logLimiter = rateLimit({
   message: { error: 'rate_limited' },
   validate: { trustProxy: false },
 });
+
+/* Guest records (no sign-in): at most 10 a minute per wallet, so nobody can flood one wallet's History (11.12). */
+const guestWalletLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 10,
+  standardHeaders: false,
+  legacyHeaders: false,
+  message: { error: 'rate_limited' },
+  keyGenerator: (req) => 'w:' + String(req.body?.wallet || '').trim().toLowerCase().slice(0, 64),
+  validate: false,
+});
+
+/* Hashes being checked right now (one look per hash) and a cap on how many checks run at once. */
+const guestPending = new Set();
+const GUEST_PENDING_MAX = 200;
+
+/**
+ * Guest record → stored only once the chain shows the transaction is this wallet's (guest-tx-verify.js).
+ * Runs after the reply: the browser never waits for it.
+ */
+export function queueGuestRecord(record, {
+  verify = verifyGuestTx,
+  log = logUserActivity,
+  pending = guestPending,
+  max = GUEST_PENDING_MAX,
+  onDone = null,
+} = {}) {
+  const key = String(record.txHash);
+  if (pending.has(key) || pending.size >= max) return false;
+  pending.add(key);
+  (async () => {
+    let result = null;
+    try {
+      result = await verify({ wallet: record.wallet, txHash: record.txHash, detail: record.detail || {} });
+      if (result && result.ok) {
+        const detail = { ...(record.detail || {}), guest_verified: result.reason };
+        if (result.chainId) detail.verified_chain_id = result.chainId;
+        if (!result.wallet) detail.unverified_wallet = record.wallet;
+        await log({
+          userId: null,
+          wallet: result.wallet,
+          product: record.product,
+          action: record.action,
+          detail,
+          txHash: record.txHash,
+          amount: record.amount,
+          asset: record.asset,
+          status: result.status || record.status,
+        });
+      }
+    } catch (_) {
+      result = { ok: false, reason: 'error' };
+    } finally {
+      pending.delete(key);
+      if (onDone) onDone(result);
+    }
+  })();
+  return true;
+}
 
 const issueSchema = z.object({
   product: z.enum(PRODUCTS),
@@ -95,6 +155,13 @@ export function isOwnerAuth(authed, wallets = config.admin?.wallets || []) {
   return !!addr && wallets.map((w) => String(w).toLowerCase()).includes(addr);
 }
 
+/* The per-wallet limit applies to guest records only; a signed-in wallet keeps the general limit. */
+function guestWalletLimiterIfGuest(req, res, next) {
+  const authed = tryUserFromAuth(req);
+  if (authed?.sub && authed?.addr) return next();
+  return guestWalletLimiter(req, res, next);
+}
+
 export default function createActivityRouter({ requireAuth }) {
   const r = express.Router();
 
@@ -102,12 +169,14 @@ export default function createActivityRouter({ requireAuth }) {
    * Auth preferred. Wallet-only allowed for on-chain swap/spot with tx_hash —
    * Instant Swap often finishes before SIWE, otherwise admin/history stay empty.
    */
-  r.post('/log', logLimiter, async (req, res, next) => {
+  r.post('/log', logLimiter, guestWalletLimiterIfGuest, async (req, res, next) => {
     try {
       const body = logSchema.parse(req.body || {});
       const authed = tryUserFromAuth(req);
       const wallet = (authed?.addr || body.wallet || '').toLowerCase() || null;
-      if (!authed?.sub) {
+      /* A signed-in wallet writes its own History; anyone else (no sign-in, or an account with no wallet)
+       * names a wallet in the body, so the chain has to confirm the transaction is that wallet's. */
+      if (!authed?.sub || !authed?.addr) {
         const okGuest = (body.product === 'swap' || body.product === 'spot' || body.product === 'futures' || body.product === 'xstocks' || body.product === 'earn')
           && !!body.tx_hash
           && !!wallet
@@ -115,6 +184,17 @@ export default function createActivityRouter({ requireAuth }) {
         if (!okGuest) {
           return res.status(401).json({ error: 'unauthorized' });
         }
+        const queued = queueGuestRecord({
+          wallet,
+          product: body.product,
+          action: body.action,
+          detail: body.detail,
+          txHash: body.tx_hash,
+          amount: body.amount,
+          asset: body.asset,
+          status: body.status,
+        });
+        return res.status(202).json({ ok: true, pending: queued });
       }
       await logUserActivity({
         userId: authed?.sub || null,

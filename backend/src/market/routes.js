@@ -1,5 +1,6 @@
 import express from 'express';
 import { registerPredictionEventRoutes } from './predict-event.js';
+import { PM_POSITIONS_URL, normalizeV2Positions } from './pm-positions.js';
 import { createFeaturedPredictionLoader } from './predict-featured.js';
 import rateLimit from 'express-rate-limit';
 import axios from 'axios';
@@ -1446,19 +1447,23 @@ export function createMarketRouter() {
     }
   });
 
-  // Data API proxy (positions).
+  // Data API proxy (positions). v1 was retired (11.12), v2 answers { data, pagination } in snake_case.
   r.get('/pm-data/positions', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
     try {
       const user = String(req.query.user || '');
       if (!/^0x[a-fA-F0-9]{40}$/.test(user)) return res.status(400).json({ error: 'bad user' });
-      const { data } = await axios.get('https://data-api.polymarket.com/positions', {
-        params: { user, sizeThreshold: 0 },
+      const { data } = await axios.get(PM_POSITIONS_URL, {
+        params: { user, sizeThreshold: 0, limit: 100 },
         timeout: 12000,
+        maxRedirects: 0,
         headers: { Accept: 'application/json', 'User-Agent': 'grom-exchange/1.0' },
       });
-      return res.json(Array.isArray(data) ? data : (data?.positions || []));
+      return res.json(normalizeV2Positions(data));
     } catch (e) {
-      return res.status(502).json({ error: String(e?.message || e) });
+      /* 503, not 502: the CDN swaps a 502 for its own page, which hid the reason (11.12). */
+      const upstream = Number(e?.response?.status) || null;
+      return res.status(503).json({ error: 'positions_unavailable', upstream });
     }
   });
 

@@ -1749,7 +1749,16 @@
         var i = current();
         car.querySelectorAll('.l3-car-dots button').forEach(function (b, k) { b.classList.toggle('on', k === i); });
       };
+      /* While a card is being swiped the ticker tape above pauses, so the phone draws one moving thing at a time (owner, 11.12: cards felt laggy). */
+      var page = document.getElementById('page-landing');
+      var swipeOn = function () {
+        if (page && !page.classList.contains('l3-swiping')) page.classList.add('l3-swiping');
+        clearTimeout(track._l3s);
+        track._l3s = setTimeout(function () { if (page) page.classList.remove('l3-swiping'); }, 450);
+      };
+      track.addEventListener('touchstart', swipeOn, { passive: true });
       track.addEventListener('scroll', function () {
+        swipeOn();
         clearTimeout(track._l3t);
         track._l3t = setTimeout(syncDots, 60);
       }, { passive: true });

@@ -1666,6 +1666,7 @@ html.lv2-on #page-landing .l3-tape-track {
   will-change: transform;
 }
 html.lv2-on #page-landing .l3-tape:hover .l3-tape-track { animation-play-state: paused; }
+html.lv2-on #page-landing.l3-swiping .l3-tape-track { animation-play-state: paused; }
 @keyframes l3Tape { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 html.lv2-on #page-landing .l3-tp { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--l3-mute); }
 html.lv2-on #page-landing .l3-tp b { color: var(--l3-tx); font-weight: 700; letter-spacing: 0.01em; }
@@ -1786,10 +1787,10 @@ html.lv2-on #page-landing .l3-tile {
   cursor: pointer;
   font: inherit;
   text-align: center;
-  transition: filter 0.15s;
   font-variant-numeric: tabular-nums;
 }
-html.lv2-on #page-landing .l3-tile:hover { filter: brightness(1.18); }
+@media (hover: hover) { html.lv2-on #page-landing .l3-tile { transition: filter 0.15s; } }
+@media (hover: hover) { html.lv2-on #page-landing .l3-tile:hover { filter: brightness(1.18); } }
 html.lv2-on #page-landing .l3-tile:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
 html.lv2-on #page-landing .l3-tile b { font-weight: 800; letter-spacing: 0.01em; line-height: 1.05; }
 html.lv2-on #page-landing .l3-tile span { font-weight: 600; opacity: 0.92; line-height: 1.1; }
@@ -1822,6 +1823,17 @@ html.lv2-on #page-landing .l3-car-card {
   display: flex; flex-direction: column;
 }
 html.lv2-on #page-landing .l3-car-card .l3-map-box { flex: 0 0 auto; }
+/* Phones: each card is drawn once and kept; no blurred shadow (the track clips it anyway). */
+html.lv2-on #page-landing .l3-car-card { contain: layout paint; }
+html.grom-stable-ui.lv2-on #page-landing .l3-car-card,
+html.grom-safari.lv2-on #page-landing .l3-car-card { box-shadow: none; }
+/* The headline shine animated an unmoving gradient (background-size 100%), so Safari repainted the headline
+   every frame for nothing while cards were swiped. Keep it still everywhere on this landing. */
+html.lv2-on.grom-stable-ui #page-landing .lp-h1.lv2-h1-anim .lv2-accent,
+html.lv2-on.grom-stable-ui #page-landing .lp-h1.lv2-h1-typing .lv2-accent,
+html.lv2-on.grom-safari #page-landing .lp-h1.lv2-h1-anim .lv2-accent,
+html.lv2-on.grom-safari #page-landing .lp-h1.lv2-h1-typing .lv2-accent,
+html.lv2-on #page-landing .lp-h1.lv2-h1-mobile-in .lv2-h1-line.lv2-accent { animation: none !important; }
 html.lv2-on #page-landing .l3-car-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
 html.lv2-on #page-landing .l3-car-dots { display: inline-flex; gap: 6px; align-items: center; }
 html.lv2-on #page-landing .l3-car-dots button {

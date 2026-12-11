@@ -166,6 +166,7 @@
       px_pm_min_stake: 'Минимум $1',
       px_pm_mode_live: 'Live · Polygon',
       px_empty_bets_live: 'Пока нет открытых позиций. Сделай live-ставку выше.',
+      px_pos_unavailable: 'Не удалось загрузить позиции. Попробуй через минуту.',
       px_open: 'Открыть',
       px_connect_wallet: 'Подключи кошелёк для торговли',
       px_swap_fail: 'Сделка не удалась'
@@ -329,6 +330,7 @@
       px_pm_min_stake: 'Minimum $1',
       px_pm_mode_live: 'Live · Polygon',
       px_empty_bets_live: 'No open positions yet. Place a live bet above.',
+      px_pos_unavailable: "Couldn't load your positions right now. Try again in a minute.",
       px_open: 'Open',
       px_connect_wallet: 'Connect wallet to trade',
       px_swap_fail: 'Trade failed'

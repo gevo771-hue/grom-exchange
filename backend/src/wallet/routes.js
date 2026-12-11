@@ -669,6 +669,10 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
     }
   });
 
+  /* Diagnostic probe rows (the same list admin analytics leaves out) are not trades: keep them out of
+     the user's History, where they showed as «Swap · swap_simbolico_poc · ?» (11.12). */
+  const HISTORY_NOT_DIAG = "coalesce(action,'') NOT IN ('probe', 'probe-canary', 'swap_simbolico_poc')";
+
   /**
    * Wallet-first Instant Swap history (no SIWE). Public, rate-limited, address-scoped.
    * GET /api/history/onchain?wallet=0x…&limit=50
@@ -691,6 +695,7 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
              OR action IN ('swap', 'bridge', 'filled', 'completed', 'spot_buy', 'spot_sell', 'order')
            )
            AND NOT (coalesce(status,'') = 'error' AND coalesce(action,'') ILIKE '%fail%')
+           AND ${HISTORY_NOT_DIAG}
          ORDER BY created_at DESC
          LIMIT $2`,
         [wallet, limit]
@@ -717,6 +722,7 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
               ($3::text IS NOT NULL AND lower(wallet_address)=$3)
               OR ($3::text IS NULL AND user_id=$1)
             )
+            AND ${HISTORY_NOT_DIAG}
           ORDER BY created_at DESC
           LIMIT $2`,
         [req.user.sub, limit, wallet]

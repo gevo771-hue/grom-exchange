@@ -30,12 +30,27 @@ TRX: 'tron', DOT: 'polkadot', ATOM: 'cosmos',
 /* Owner 11.12: «≈ $» under «You pay» showed $184 for 0.05 ETH (ETH ≈ $1 440). After a restart CoinGecko did not
  * answer in time and the hard-coded prices below (ETH 3 684, BTC 104 218…) were served and cached as live. A price
  * nobody quoted is never sent: crypto stays empty until a source answers, and the page shows no number instead. */
+const QUOTE_EQUITIES = ['AAPL', 'TSLA', 'MSFT', 'NVDA'];
+
+/** Copies a real share price from the stocks catalogue rows ({ sym, price }) for each ticker in `want`. */
+export function fillEquitiesFromStocks(equities, items, want) {
+  if (!Array.isArray(items) || !want || !want.length) return equities;
+  const need = new Set(want);
+  for (const it of items) {
+    const tk = String(it?.sym || '').toUpperCase();
+    const px = Number(it?.price);
+    if (need.has(tk) && Number.isFinite(px) && px > 0) equities[tk] = px;
+  }
+  return equities;
+}
+
 function fallbackQuotes() {
   return {
     cryptoChange24h: {},
     crypto: {},
-    fx: { EURUSD: 1.0842, GBPJPY: 193.482, USDJPY: 151.12 },
-    equities: { AAPL: 206.8, TSLA: 173.4, MSFT: 417.2, NVDA: 922.4 },
+    /* No price is written in here: fx and equities stay empty until a source answers. */
+    fx: {},
+    equities: {},
   };
 }
 
@@ -1449,8 +1464,8 @@ export function createMarketRouter() {
 
   async function refreshQuotesPayload() {
     const payload = fallbackQuotes();
-    if (_quotesCache.data?.crypto) {
-      Object.assign(payload.crypto, _quotesCache.data.crypto);
+    if (_quotesCache.data) {
+      Object.assign(payload.crypto, _quotesCache.data.crypto || {});
       Object.assign(payload.cryptoChange24h, _quotesCache.data.cryptoChange24h || {});
       Object.assign(payload.fx, _quotesCache.data.fx || {});
       Object.assign(payload.equities, _quotesCache.data.equities || {});
@@ -1458,6 +1473,7 @@ export function createMarketRouter() {
 
     const jobs = [];
     const freshCg = new Set();
+    const freshEq = new Set();
 
     jobs.push((async () => {
       try {
@@ -1502,11 +1518,9 @@ export function createMarketRouter() {
           if (parts.length < 7 || parts[0] === 'Symbol') return;
           const symbol = String(parts[0]).toUpperCase();
           const close = Number(parts[6]);
-          if (!Number.isFinite(close)) return;
-          if (symbol === 'AAPL.US') payload.equities.AAPL = close;
-          else if (symbol === 'TSLA.US') payload.equities.TSLA = close;
-          else if (symbol === 'MSFT.US') payload.equities.MSFT = close;
-          else if (symbol === 'NVDA.US') payload.equities.NVDA = close;
+          if (!Number.isFinite(close) || close <= 0) return;
+          const tk = symbol.replace(/\.US$/, '');
+          if (QUOTE_EQUITIES.includes(tk)) { payload.equities[tk] = close; freshEq.add(tk); }
         });
       } catch (_) {}
     })());
@@ -1523,6 +1537,8 @@ export function createMarketRouter() {
         for (const sym of missing) if (Number(fresh[sym]) > 0) payload.crypto[sym] = fresh[sym];
       } catch (_) {}
     }
+    /* A stock the daily close feed did not price takes the stocks page's own price; else its last real one stays. */
+    fillEquitiesFromStocks(payload.equities, _xstocksCache.data, QUOTE_EQUITIES.filter((tk) => !freshEq.has(tk)));
     _quotesCache = { ts: Date.now(), data: payload };
     return payload;
   }

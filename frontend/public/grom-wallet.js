@@ -21135,7 +21135,6 @@ const GW_GAS_ALL_HUBS = [1, 56, 42161, 137, 10, 8453, 43114, 59144];
 async function gwGasNativeUsdPrice(sym) {
   const s = String(sym || 'ETH').toUpperCase();
   const floors = { ETH: 500, WETH: 500, BNB: 50, AVAX: 5, POL: 0.05, MATIC: 0.05, SOL: 20, TRX: 0.05 };
-  const fallbacks = { ETH: 2400, WETH: 2400, BNB: 600, AVAX: 20, POL: 0.25, MATIC: 0.25, SOL: 140, TRX: 0.25 };
   let px = 0;
   try {
     if (typeof gwDsPriceUsd === 'function') {
@@ -21156,8 +21155,10 @@ async function gwGasNativeUsdPrice(sym) {
     if (!(px > 0) || !Number.isFinite(px)) throw Object.assign(new Error('Gas price unavailable — retry the quote'), { code: 'GAS_PRICE_UNAVAILABLE' });
   }
   const floor = floors[s] || 0;
-  const fb = fallbacks[s] != null ? fallbacks[s] : 2400;
-  if (!(px > 0) || (floor > 0 && px < floor)) px = fb;
+  /* No made-up price: a missing or implausible price stops the gas maths, as for the extra chains above. */
+  if (!(px > 0) || !Number.isFinite(px) || (floor > 0 && px < floor)) {
+    throw Object.assign(new Error(gwGasUiRu() ? 'Нет цены газа — обновите котировку' : 'Gas price unavailable — retry the quote'), { code: 'GAS_PRICE_UNAVAILABLE' });
+  }
   return px;
 }
 

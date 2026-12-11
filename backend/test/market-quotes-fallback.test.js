@@ -84,3 +84,60 @@ test('swap: a book with the old made-up prices is read as «no price»; ETH fall
   assert.equal(await ctx.p('SOL'), 0, 'no home chain: empty line rather than a wrong number');
   assert.equal(await ctx.p('USDC'), 1);
 });
+
+/* Owner 11.12: «У акций остались такие же запасные цены, вписанные вручную (AAPL по $206.8)… Убрать их так же?» — «конечно». */
+test('/quotes: no written-in stock or currency prices; stocks fall back to the stocks page price', async () => {
+  const src = readFileSync(new URL('../src/market/routes.js', import.meta.url), 'utf8');
+  const fb = src.slice(src.indexOf('function fallbackQuotes() {'), src.indexOf('\n}\n', src.indexOf('function fallbackQuotes() {')));
+  assert.doesNotMatch(fb, /\d+\.\d+/, 'fallbackQuotes holds no price');
+  assert.doesNotMatch(src, /206\.8|173\.4|417\.2|922\.4|1\.0842|193\.482/, 'no old made-up stock or fx price left');
+  const { fillEquitiesFromStocks } = await import('../src/market/routes.js');
+  const eq = fillEquitiesFromStocks({ TSLA: 410 }, [
+    { sym: 'AAPL', price: 278.1 }, { sym: 'MSFT', price: 0 }, { sym: 'NVDA', price: 181.5 }, { sym: 'TSLA', price: 999 },
+  ], ['AAPL', 'MSFT', 'NVDA']);
+  assert.deepEqual(eq, { TSLA: 410, AAPL: 278.1, NVDA: 181.5 }, 'only tickers the close feed missed, only real prices');
+});
+
+/* The markets lists read prices from grom-instruments.js: no seeded guesses, no random moves, no random 24h %. */
+test('instruments store: only reported prices and changes; everything else reads «no price»', () => {
+  const src = readFileSync(new URL('../../frontend/public/grom-instruments.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /seedPrice|mockTickNonCrypto|Math\.random/, 'no seeded or random prices');
+  const intervals = [];
+  const win = {
+    location: { protocol: 'file:' }, addEventListener() {}, dispatchEvent() {},
+  };
+  const ctx = { window: win, location: win.location, console: { log() {} }, setInterval: (f) => intervals.push(f), setTimeout, CustomEvent: class {} };
+  vm.runInNewContext(src, ctx);
+  assert.equal(intervals.length, 0, 'no ticking timer that moves prices');
+  assert.equal(win.gromLivePrice('AAPL'), null, 'a stock with no feed has no price');
+  assert.equal(win.gromLivePrice('EURUSD'), null);
+  assert.equal(win.gromLivePrice('BTCUSDT'), null);
+  assert.ok(Number.isNaN(win.gromLiveChange('BTCUSDT')), 'no made-up 24h change');
+  const res = win.__gromApplyQuotesForTest({
+    crypto: { BTC: 46650 }, cryptoChange24h: { BTC: -1.2 }, fx: { EURUSD: 1.17 }, equities: { AAPL: 278.1 },
+  });
+  assert.equal(res.changed, true);
+  assert.equal(res.cryptoChanged, true);
+  assert.equal(win.gromLivePrice('BTCUSDT'), 46650);
+  assert.equal(win.gromLiveChange('BTCUSDT'), -1.2);
+  assert.equal(win.gromLivePrice('EURUSD'), 1.17);
+  assert.equal(win.gromLivePrice('AAPL'), 278.1);
+  assert.ok(Number.isNaN(win.gromLiveChange('AAPL')), 'no change reported for stocks: none shown');
+  assert.equal(win.gromLivePrice('TSLA'), null);
+  const stale = win.__gromApplyQuotesForTest({ crypto: { BTC: 104218.4, ETH: 3684.15 } });
+  assert.equal(stale.changed, false, 'the old made-up book is ignored');
+  assert.equal(win.gromLivePrice('BTCUSDT'), 46650);
+});
+
+test('market page and wallet gas: no written-in start prices or random drift', () => {
+  const html = readFileSync(new URL('../../frontend/public/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /let btcPrice = \d/, 'BTC starts with no price');
+  assert.doesNotMatch(html, /aaplPrice = 206\.8|nvdaPrice = 922\.4|eurPrice = 1\.0842|xauPrice = 2487/);
+  assert.doesNotMatch(html, /(btc|eur|aapl|nvda|xau)Price \+= \(Math\.random\(\)/, 'no random drift on prices');
+  const mp = html.slice(html.indexOf('const marketPairs = ['), html.indexOf('];', html.indexOf('const marketPairs = [')));
+  assert.doesNotMatch(mp, /price: \d|chg: -?\d/, 'market rows carry no written-in price or change');
+  const w = readFileSync(new URL('../../frontend/public/grom-wallet.js', import.meta.url), 'utf8');
+  const gas = w.slice(w.indexOf('async function gwGasNativeUsdPrice(sym) {'), w.indexOf('async function gwGasNativeBal('));
+  assert.doesNotMatch(gas, /fallbacks|2400/, 'gas maths never uses a made-up ETH price');
+  assert.match(gas, /GAS_PRICE_UNAVAILABLE/);
+});

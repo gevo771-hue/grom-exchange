@@ -59,8 +59,17 @@ const RULES = [
     summary: 'Нажал Start без исполняемого маршрута (preview / нет fee-verified quote)',
   },
   {
+    /* A Solana swap from a wallet that has no Solana signer here (Trust via WalletConnect in a phone browser):
+     * the site sends the visitor to Phantom. Not a quote problem — before 11.12 it was counted as one. */
+    cause: 'sol_wallet_missing',
+    re: /Open GROM inside Phantom|Phantom not installed/i,
+    summary: 'Для свопа в Solana нет Solana-кошелька в этом браузере (сайт отправил в Phantom)',
+  },
+  {
     cause: 'quote_fail',
-    re: /no route|no quote|quote failed|aggregator|lifi.*fail|oc-quote/i,
+    // `aggregator(?!":)` ignores the aggregator key of the JSON detail every swap report carries, and
+    // `lifi[^"]*fail` stays inside one value (aggregator "LiFi" + kind "failed" is not a LiFi failure).
+    re: /no route|no quote|quote failed|aggregator(?!":)|lifi[^"]*fail|oc-quote/i,
     summary: 'Не удалось получить котировку свопа (нет маршрута или ошибка агрегатора)',
   },
   {

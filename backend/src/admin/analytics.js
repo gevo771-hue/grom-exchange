@@ -36,6 +36,7 @@ export const SWAP_ERROR_LABELS = {
   user_rejected: 'Отменил подпись в кошельке',
   insufficient_funds: 'Не хватило средств',
   quote_fail: 'Не получили котировку',
+  sol_wallet_missing: 'Нет Solana-кошелька (нужен Phantom)',
   quote_not_ready: 'Котировка не успела',
   fee_unavailable: 'Нет маршрута с комиссией GROM',
   route_rejected: 'LiFi отклонил запрос маршрута',
@@ -253,6 +254,12 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
       WHERE later.product = user_activity.product AND lower(later.wallet_address) = lower(user_activity.wallet_address)
         AND later.created_at >= user_activity.created_at AND later.created_at < user_activity.created_at + INTERVAL '30 minutes'
         AND COALESCE(later.status, '') NOT IN ('${ERROR_STATUSES.join("','")}') AND later.action NOT IN ('${DIAG_ACTIONS.join("','")}'))`;
+  /* Owner 11.12: one swap attempt can send the same failure twice (the 20 s watchdog and the swap's own catch,
+   * same opId, milliseconds apart) — the repeat is not a second attempt. */
+  const dupSql = `(${errSql} AND COALESCE(detail->>'opId', '') <> '' AND EXISTS (SELECT 1 FROM user_activity ua_first
+      WHERE ua_first.product = user_activity.product AND ua_first.action = user_activity.action
+        AND ua_first.detail->>'opId' = user_activity.detail->>'opId' AND ua_first.id < user_activity.id))`;
+  const notDup = `NOT ${dupSql}`;
   const unknownSql = `(${unknownBase} AND NOT ${settledLater})`;
   const realErrSql = `(${errSql} AND NOT ${cancelSql} AND NOT ${unknownBase})`;
   const usdSql = `(CASE WHEN detail->>'usd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'usd')::numeric END)`;
@@ -305,7 +312,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                        COUNT(*) FILTER (WHERE ${cancelSql})::int AS cancelled,
                        COUNT(*) FILTER (WHERE ${unknownSql})::int AS unknown,
                        COALESCE(SUM(${usdSql}) FILTER (WHERE ${okSql}), 0)::float AS usd
-                  FROM user_activity WHERE ${W()} AND ${visA} AND ${notDiag} AND product NOT IN ('auth', 'system')
+                  FROM user_activity WHERE ${W()} AND ${visA} AND ${notDiag} AND ${notDup} AND product NOT IN ('auth', 'system')
                  GROUP BY product`, P), EMPTY),
     soft(query(`SELECT COALESCE(SUM(${usdSql}), 0)::float AS usd, COUNT(${usdSql})::int AS with_usd
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okSql} AND ${notDiag}`, P), EMPTY),
@@ -320,7 +327,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                        COUNT(*) FILTER (WHERE ${okSql})::int AS swaps,
                        COUNT(*) FILTER (WHERE ${realErrSql})::int AS errors,
                        COALESCE(SUM(${usdSql}) FILTER (WHERE ${okSql}), 0)::float AS usd
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} GROUP BY 1`, [lo, hi, zone]), EMPTY),
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} AND ${notDup} GROUP BY 1`, [lo, hi, zone]), EMPTY),
 
     soft(query(`SELECT page, COUNT(DISTINCT visitor_key)::int AS visitors
                   FROM site_pageviews WHERE ${W()} AND page = ANY($3::text[])${own} GROUP BY page`, [lo, hi, FUNNEL_PAGES]), EMPTY),
@@ -354,7 +361,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
     soft(query(`SELECT CASE WHEN ${cancelSql} THEN 'cancelled'
                             WHEN ${unknownBase} THEN (CASE WHEN ${settledLater} THEN 'settled' ELSE 'unknown' END)
                             ELSE COALESCE(status, '') END AS status, COUNT(*)::int AS n
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} GROUP BY 1`, P), EMPTY),
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} AND ${notDup} GROUP BY 1`, P), EMPTY),
     soft(query(`SELECT COUNT(DISTINCT wallet_address)::int AS wallets
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okSql} AND ${notDiag}`, P), EMPTY),
     soft(query(`SELECT UPPER(COALESCE(detail->>'from', asset, '?')) AS f, UPPER(COALESCE(detail->>'to', '?')) AS t,
@@ -365,7 +372,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okSql} AND ${notDiag}
                  GROUP BY 1, 2`, P), EMPTY),
     soft(query(`SELECT COALESCE(NULLIF(detail->>'cause', ''), action) AS cause, COUNT(*)::int AS n
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${realErrSql}
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${realErrSql} AND ${notDup}
                  GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, P), EMPTY),
 
     soft(query(`SELECT to_char((MIN(created_at) AT TIME ZONE $1)::date, 'YYYY-MM-DD') AS day FROM site_pageviews

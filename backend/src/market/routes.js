@@ -27,18 +27,32 @@ TRX: 'tron', DOT: 'polkadot', ATOM: 'cosmos',
   SUN: 'sun-token',
 };
 
+/* Owner 11.12: «≈ $» under «You pay» showed $184 for 0.05 ETH (ETH ≈ $1 440). After a restart CoinGecko did not
+ * answer in time and the hard-coded prices below (ETH 3 684, BTC 104 218…) were served and cached as live. A price
+ * nobody quoted is never sent: crypto stays empty until a source answers, and the page shows no number instead. */
 function fallbackQuotes() {
   return {
     cryptoChange24h: {},
-    crypto: {
-      BTC: 104218.4, ETH: 3684.15, SOL: 182.27, BNB: 612.88, XRP: 2.48, ADA: 0.752, DOGE: 0.1942,
-      AVAX: 38.44, LINK: 17.28, TRX: 0.1462, DOT: 7.11, ATOM: 8.54, NEAR: 6.37, LTC: 96.42,
-      BCH: 522.18, SUI: 1.84, PEPE: 0.0000124, SHIB: 0.0000246, APT: 9.87, UNI: 11.42, ETC: 31.75,
-      ICP: 14.33, ARB: 1.06, OP: 2.91, SUN: 0.0165,
-    },
+    crypto: {},
     fx: { EURUSD: 1.0842, GBPJPY: 193.482, USDJPY: 151.12 },
     equities: { AAPL: 206.8, TSLA: 173.4, MSFT: 417.2, NVDA: 922.4 },
   };
+}
+
+/** Coins of CG_IDS that Hyperliquid's allMids lists under the same name and unit (PEPE/SHIB are per 1 000 there). */
+const HL_MID_SAME_UNIT = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'DOGE', 'AVAX', 'LINK', 'TRX', 'DOT', 'ATOM',
+  'NEAR', 'LTC', 'BCH', 'SUI', 'APT', 'UNI', 'ETC', 'ICP', 'ARB', 'OP'];
+
+/** Second source when CoinGecko does not price a coin: fills only the coins still missing. */
+export function fillCryptoFromMids(crypto, mids) {
+  if (!crypto || !mids || typeof mids !== 'object') return 0;
+  let n = 0;
+  for (const sym of HL_MID_SAME_UNIT) {
+    if (Number(crypto[sym]) > 0) continue;
+    const px = Number(mids[sym]);
+    if (Number.isFinite(px) && px > 0) { crypto[sym] = px; n += 1; }
+  }
+  return n;
 }
 
 /** Quotes used to await CoinGecko + FX + Stooq serially (~5–15s). Cache + parallel. */
@@ -1443,6 +1457,7 @@ export function createMarketRouter() {
     }
 
     const jobs = [];
+    const freshCg = new Set();
 
     jobs.push((async () => {
       try {
@@ -1458,7 +1473,7 @@ export function createMarketRouter() {
         });
         for (const [asset, id] of Object.entries(CG_IDS)) {
           const price = Number(data?.[id]?.usd);
-          if (Number.isFinite(price) && price > 0) payload.crypto[asset] = price;
+          if (Number.isFinite(price) && price > 0) { payload.crypto[asset] = price; freshCg.add(asset); }
           const change24h = Number(data?.[id]?.usd_24h_change);
           if (Number.isFinite(change24h)) payload.cryptoChange24h[asset] = change24h;
         }
@@ -1497,6 +1512,17 @@ export function createMarketRouter() {
     })());
 
     await Promise.all(jobs);
+    /* A coin CoinGecko did not price this round takes the live mid; the last cached price stays only if both fail. */
+    const missing = HL_MID_SAME_UNIT.filter((sym) => !freshCg.has(sym));
+    if (missing.length) {
+      try {
+        const { data } = await axios.post('https://api.hyperliquid.xyz/info', { type: 'allMids' },
+          { timeout: 2500, headers: { 'Content-Type': 'application/json' } });
+        const fresh = {};
+        fillCryptoFromMids(fresh, data);
+        for (const sym of missing) if (Number(fresh[sym]) > 0) payload.crypto[sym] = fresh[sym];
+      } catch (_) {}
+    }
     _quotesCache = { ts: Date.now(), data: payload };
     return payload;
   }

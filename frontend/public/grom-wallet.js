@@ -6846,7 +6846,12 @@ async function gwFetchMarketQuotes(opts) {
     try {
       const r = await fetch('/api/market/quotes', { headers: { accept: 'application/json' }, signal: controller.signal });
       if (!r.ok) return __gwQuotesMem.data || null;
-      const j = await r.json();
+      let j = await r.json();
+      /* Owner 11.12: 0.05 ETH showed «≈ $184» — a server that has not reached its price source yet used to send
+       * made-up prices (ETH 3 684, BTC 104 218). Such a book is read as «no price», never as a live one. */
+      if (j && j.crypto && Number(j.crypto.BTC) === 104218.4 && Number(j.crypto.ETH) === 3684.15) {
+        j = { ...j, crypto: {}, cryptoChange24h: {} };
+      }
       __gwQuotesMem = { at: Date.now(), data: j };
       return j;
     } catch (_) {
@@ -17888,6 +17893,7 @@ function gwDsApplyI18nLabels() {
 const gwDsPriceCache = new Map();  // sym -> { price, at }
 let gwDsQuotesBundle = null;
 let gwDsQuotesAt = 0;
+const GW_DS_NATIVE_HOME = { ETH: 1, BNB: 56, AVAX: 43114, POL: 137, MATIC: 137 };
 async function gwDsPriceUsd(sym) {
   if (sym === 'USDT' || sym === 'USDC' || sym === 'BUSD' || sym === 'DAI') return 1;
   const cached = gwDsPriceCache.get(sym);
@@ -17901,7 +17907,12 @@ async function gwDsPriceUsd(sym) {
       gwDsQuotesBundle = j;
       gwDsQuotesAt = Date.now();
     }
-    const p = Number(gwDsQuotesBundle?.crypto?.[sym] || 0) || 0;
+    let p = Number(gwDsQuotesBundle?.crypto?.[sym] || 0) || 0;
+    /* Market feed has no price yet: a network's own coin is priced by LI.FI on its home chain. */
+    const home = GW_DS_NATIVE_HOME[sym];
+    if (!(p > 0) && home && typeof gwDsContractPriceUsd === 'function') {
+      p = Number(await gwDsContractPriceUsd(home, '0x0000000000000000000000000000000000000000')) || 0;
+    }
     gwDsPriceCache.set(sym, { price: p, at: Date.now() });
     return p;
   } catch (_) { return 0; }

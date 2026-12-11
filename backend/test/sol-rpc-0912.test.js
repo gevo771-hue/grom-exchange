@@ -129,7 +129,8 @@ test('site: Phantom / Trust / OKX / Bitget — Solana of the same wallet, asked 
   const w = fs.readFileSync(new URL('../../frontend/public/grom-wallet.js', import.meta.url), 'utf8');
   assert.match(w, /if \(s\.isPhantom\) return window\.phantom\?\.solana \|\| null;/);
   assert.match(w, /return gwSolProviderOfSigner\(\)\n\s+\|\| window\.trustwallet\?\.solana/);
-  assert.match(w, /await gwFanOutSideChains\(\{ toast: true, interactiveSol: !!gwSolProviderOfSigner\(provider\) \}\);/);
+  // 11.12: userAction marks the explicit connect, so the silent Solana probe may run there (not on page load).
+  assert.match(w, /await gwFanOutSideChains\(\{ toast: true, userAction: true, interactiveSol: !!gwSolProviderOfSigner\(provider\) \}\);/);
   assert.match(w, /if \(!s && opts\.interactiveSol\) s = \(await gwSolInteractiveConnect\(\)\) \|\| '';/);
   // The Phantom row connects Phantom's EVM first (then Solana); Solana-only only without Phantom EVM.
   assert.match(w, /if \(phEth\?\.isPhantom && typeof phEth\.request === 'function'\) \{\n\s+try \{\n\s+return await connectWithProvider\(phEth, 'Phantom'\);/);

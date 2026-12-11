@@ -2570,13 +2570,20 @@ async function gwSolEnsureSigner() {
 }
 
 /** Silent SOL bind — no popup when possible (onlyIfTrusted / already connected). */
-async function gwSolTrySilentConnect() {
+async function gwSolTrySilentConnect(opts) {
   const p = gwSolGetInjected();
   if (!p) return null;
   try {
     const existing = p.publicKey?.toString?.() || p.publicKey;
     if (existing) return String(existing);
     if (typeof p.connect !== 'function') return null;
+    /* 11.12 (owner: «опять фантом открылся»): a locked Phantom answers connect({ onlyIfTrusted }) with its
+     * unlock window, and the wallet restore after every load ran it. Without a click, only the wallet whose
+     * EVM side has just given its account (so it is unlocked) is asked; the saved Solana address stays shown. */
+    if (!opts?.userAction) {
+      const live = window.__gwLiveInjectedProvider;
+      if (!live || gwSolProviderOfSigner(live) !== p) return null;
+    }
     await Promise.race([
       p.connect({ onlyIfTrusted: true }).catch(() => null),
       new Promise((r) => setTimeout(r, 1800)),
@@ -2661,7 +2668,7 @@ async function gwFanOutSideChains(opts) {
     }
     if (!fromWc.solana) {
       try {
-        let s = (await gwSolTrySilentConnect()) || '';
+        let s = (await gwSolTrySilentConnect({ userAction: !!opts.userAction })) || '';
         if (!s && opts.interactiveSol) s = (await gwSolInteractiveConnect()) || '';
         if (s) {
           gwBindSideChainAddress('solana', s);
@@ -2949,6 +2956,7 @@ async function finalizeWcConnection(provider, account) {
         await gwFanOutSideChains({
           session: provider?.session || provider?.signer?.session || null,
           toast: true,
+          userAction: true,
         });
       } catch (e) {
         console.log('[GROM] side-chain fan-out:', e?.message || e);
@@ -3095,7 +3103,7 @@ async function connectWithProvider(provider, label) {
     try {
       /* 09.12: Phantom / Trust / OKX / Bitget are one wallet with EVM + Solana — on this explicit connect the
        * same extension may ask once for Solana too (silent when already approved). */
-      await gwFanOutSideChains({ toast: true, interactiveSol: !!gwSolProviderOfSigner(provider) });
+      await gwFanOutSideChains({ toast: true, userAction: true, interactiveSol: !!gwSolProviderOfSigner(provider) });
     } catch (e) {
       console.log('[GROM] inject side-chain fan-out:', e?.message || e);
     }

@@ -21,6 +21,10 @@ export function pmCategory(ev) {
   const hay = [String(ev.category || ''), String(ev.slug || '').replace(/-/g, ' '), title, series, ...tags].join(' ').toLowerCase();
   const matches = keywordMatches;
   const has = (...ks) => ks.some((k) => k && matches(hay, String(k).toLowerCase()));
+  // Match slugs use 3-letter team codes (sea-lec-int = Serie A, Lecce vs Inter), so the short
+  // LoL league codes are checked without the event slug.
+  const hayNoSlug = [String(ev.category || ''), title, series, ...tags].join(' ').toLowerCase();
+  const hasNoSlug = (...ks) => ks.some((k) => k && matches(hayNoSlug, String(k).toLowerCase()));
   const tagHas = (...ks) => tags.some((t) => ks.some((k) => {
     const n = String(k).toLowerCase();
     return matches(t, n);
@@ -34,8 +38,9 @@ export function pmCategory(ev) {
     || has(
       'esport', 'киберспорт', 'league of legends', 'лига легенд', 'lol:', 'dota', 'counter-strike',
       'cs2', 'cs:go', 'valorant', 'valorant:', 'overwatch', 'call of duty', 'mobile legends',
-      'lck', 'lpl', 'lec', 'lcs', 'worlds', 'asgard', 'epl masters',
+      'worlds', 'asgard', 'epl masters',
     )
+    || hasNoSlug('lck', 'lpl', 'lec', 'lcs')
   ) return 'esports';
 
   if (

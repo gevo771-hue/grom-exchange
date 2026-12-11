@@ -31,3 +31,8 @@ test('NBA and NFL matches tagged "Games" are sport, not esports', () => {
   assert.equal(pmCategory({ title: 'Counter-Strike: Marsborne vs Detonate (BO3)', slug: 'cs2-mars-dtn1-2026-12-06',
     tags: [{ label: 'Esports', slug: 'esports' }, games, { label: 'Sports', slug: 'sports' }] }), 'esports');
 });
+test('a soccer match whose slug has a team code like lec (Lecce) is sport, not esports', () => {
+  assert.equal(pmCategory({ title: 'US Lecce vs. FC Internazionale Milano', slug: 'sea-lec-int-2026-12-18',
+    tags: [{ label: 'Sports', slug: 'sports' }, { label: 'Soccer', slug: 'soccer' }, { label: 'Serie A', slug: 'serie-a' }] }), 'sport');
+  assert.equal(pmCategory({ title: 'LEC winner', slug: 'lec-winner-2026' }), 'esports');
+});

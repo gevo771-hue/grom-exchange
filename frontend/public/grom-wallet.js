@@ -19146,9 +19146,97 @@ async function gwDsCheckFromZero(sym, chainId) {
     const addr = gwDsBalanceAccount();
     if (!addr || typeof gromFetchOnchainBalances !== 'function') return false;
     const b = await gromFetchOnchainBalances(addr, c).catch(() => null);
-    if (!b || b.incomplete !== false || !b.tokens || !Object.prototype.hasOwnProperty.call(b.tokens, s)) return false;
+    if (!b) return false;
+    /* Native coin (ETH on Ethereum, BNB, POL, AVAX…): its own read, not the token list (12.12). */
+    if (gwDsIsNativeOn(s, c)) return typeof b.nativeEth === 'number' && b.nativeEth === 0;
+    /* This token's own read worked (another token failing does not make this 0 unknown). */
+    if (!b.tokens || !Object.prototype.hasOwnProperty.call(b.tokens, s)) return false;
     return Number(b.tokens[s]) === 0;
   } catch (_) { return false; }
+}
+/** Native coin of an EVM network in the swap (ETH / BNB / MATIC·POL / AVAX / extra-network native). */
+function gwDsIsNativeOn(sym, chainId) {
+  const s = String(sym || '').toUpperCase();
+  const c = Number(chainId);
+  const nat = String((GW_OC_CHAIN_META[c] && GW_OC_CHAIN_META[c].native) || (c ? 'ETH' : '')).toUpperCase();
+  return !!s && (s === nat || (c === 137 && (s === 'MATIC' || s === 'POL')));
+}
+/** Was the pay-side balance 0 really read? 'known' (read worked), 'failed' (read did not work),
+ * 'na' (no wallet account for this network yet: the swap itself asks to connect). Read-only (12.12). */
+async function gwDsFromBalKnown(sym, chainId) {
+  const s = String(sym || '').toUpperCase();
+  const c = Number(chainId);
+  if (!s || !c) return 'na';
+  try {
+    if (c === GW_TRON_CHAIN_ID) {
+      let t = '';
+      try { t = (typeof gwTronSavedAddr === 'function' ? gwTronSavedAddr() : '') || window.__gwTronAddr || ''; } catch (_) {}
+      if (!t) return 'na';
+      const rows = await gwTronFetchAllBalances(t).catch(() => null);
+      return rows && !rows.unavailable ? 'known' : 'failed';
+    }
+    if (c === GW_LIFI_SOL_CHAIN) {
+      let pk = '';
+      try { pk = gwSolPubkey() || window.__gwSolPubkey || ''; } catch (_) {}
+      if (!pk || pk.length < 32) return 'na';
+      if (s === 'SOL') {
+        const r = await gwSolRpc('getBalance', [pk, { commitment: 'confirmed' }]);
+        return r != null && Number.isFinite(Number(r?.value ?? r)) ? 'known' : 'failed';
+      }
+      const mint = GW_SOL_TOKENS[s];
+      if (!mint) return 'failed';
+      const res = await gwSolRpc('getTokenAccountsByOwner', [pk, { mint }, { encoding: 'jsonParsed', commitment: 'confirmed' }]);
+      return res && Array.isArray(res.value) ? 'known' : 'failed';
+    }
+    const addr = gwDsBalanceAccount();
+    if (!addr) return 'na';
+    const read = async (method, params) => (/^0x[0-9a-f]+$/i.test(String(await gwRpcTry(c, method, params))) ? 'known' : 'failed');
+    const picked = gwDsPickedFromContract(s, c);
+    if (picked) return await read('eth_call', [{ to: picked.address, data: padAddressData(addr) }, 'latest']);
+    if (GW_EXTRA_EVM_BY_ID[c]) {
+      const token = gwResolveEvmToken(c, s, 'from');
+      if (!token) return 'failed';
+      return token.isNative
+        ? await read('eth_getBalance', [addr, 'latest'])
+        : await read('eth_call', [{ to: token.address, data: padAddressData(addr) }, 'latest']);
+    }
+    const b = await gromFetchOnchainBalances(addr, c).catch(() => null);
+    if (!b) return 'failed';
+    if (gwDsIsNativeOn(s, c)) return typeof b.nativeEth === 'number' && Number.isFinite(b.nativeEth) ? 'known' : 'failed';
+    return b.tokens && Object.prototype.hasOwnProperty.call(b.tokens, s) && Number.isFinite(Number(b.tokens[s])) ? 'known' : 'failed';
+  } catch (_) { return 'failed'; }
+}
+/** «Проверяем баланс…» / «Баланс не загрузился · обновить» — the swap button never offers Swap for an amount it could not check (12.12). */
+function gwUxBalWaitLabel(failed) {
+  const lang = String((typeof window.getGromLang === 'function' && window.getGromLang()) || localStorage.getItem('grom_lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
+  const t = failed ? {
+    ru: 'Баланс не загрузился · обновить', uk: 'Баланс не загрузился · обновить', en: 'Balance not loaded · retry',
+    es: 'Saldo no cargado · reintentar', ar: 'لم يتم تحميل الرصيد · إعادة المحاولة', zh: '余额未加载 · 重试',
+    hi: 'बैलेंस लोड नहीं हुआ · फिर से', tr: 'Bakiye yüklenmedi · yenile', pt: 'Saldo não carregado · tentar de novo',
+    vi: 'Chưa tải được số dư · thử lại', id: 'Saldo belum dimuat · coba lagi',
+  } : {
+    ru: 'Проверяем баланс…', uk: 'Проверяем баланс…', en: 'Checking balance…', es: 'Comprobando saldo…',
+    ar: 'جارٍ التحقق من الرصيد…', zh: '正在检查余额…', hi: 'बैलेंस जाँच रहे हैं…', tr: 'Bakiye kontrol ediliyor…',
+    pt: 'Verificando saldo…', vi: 'Đang kiểm tra số dư…', id: 'Memeriksa saldo…',
+  };
+  return t[lang] || t.en;
+}
+/** Pay-side balance for the current token/network: 'loading' (not read yet), 'failed', or null (known / not applicable). */
+function gwUxBalWait() {
+  try {
+    if (gwDsGetMode() !== 'onchain') return null;
+    const ctx = gwDsFromBalCtx();
+    const st = window.__gwDsFromBalState;
+    if (!st || st.ctx !== ctx) {
+      /* Make sure a read is on its way for this token/network (once per context). */
+      if (window.__gwUxBalKick !== ctx) {
+        window.__gwUxBalKick = ctx;
+        try { gwDsRefreshBalancesDebounced(); } catch (_) {}
+      }
+      return 'loading';
+    }
+    return st.state === 'failed' ? 'failed' : null;
+  } catch (_) { return null; }
 }
 /** Key of the pay-side balance read: token + network + wallet (same as the balance line's own context). */
 function gwDsFromBalCtx(from) {
@@ -19279,6 +19367,13 @@ function gwUxCta() {
   if (zero) {
     const net = (typeof gwChainLabel === 'function') ? gwChainLabel(zero.chainId) : String(zero.chainId);
     cta.textContent = gwUxZeroLabel(net, zero.sym); cta.disabled = true; cta.dataset.uxAction = '';
+    cta.classList.add('not-ready'); cta.title = ''; gwUxProgress(); return true;
+  }
+  /* 12.12: Swap only for an amount checked against the balance — while it loads, or when the read failed, no live Swap. */
+  const wait = m.key === 'swap' && amtNow > 0 ? gwUxBalWait() : null;
+  if (wait) {
+    cta.textContent = gwUxBalWaitLabel(wait === 'failed'); cta.disabled = wait !== 'failed';
+    cta.dataset.uxAction = wait === 'failed' ? 'balance-refresh' : '';
     cta.classList.add('not-ready'); cta.title = ''; gwUxProgress(); return true;
   }
   cta.textContent=op?.purpose==='gas_topup' && op.hash ? gwUxText('Пополняем газ…','Funding gas…') : gwUxText(...labels[m.key]); cta.disabled=!m.enabled; cta.dataset.uxAction=m.action || '';
@@ -20959,6 +21054,7 @@ async function gwDsRefreshBalances() {
     bFrom.dataset.ctx = fromCtx;
     /* New token / network / wallet: no red «not enough» until this balance is read. */
     window.__gwDsFromBal = null;
+    window.__gwDsFromBalState = null;
   }
   if (bTo && bTo.dataset.ctx !== toCtx) { bTo.textContent = ''; bTo.dataset.ctx = toCtx; }
   if (bFrom && from) {
@@ -20977,14 +21073,20 @@ async function gwDsRefreshBalances() {
       delete bFrom.dataset.maxSym;
       delete bFrom.dataset.maxCid;
     }
-    const fromText = v > 0 ? `${gwDsLang().bal}: ${Number(v).toFixed(6).replace(/0+$/, '').replace(/\.$/, '')} ${from}` : '';
-    if (bFrom.textContent !== fromText) bFrom.textContent = fromText;
     /* Known 0 on this network → the button says so before Swap (07.12). */
     const zero = v > 0 ? false : await gwDsCheckFromZero(from, fromCid);
     if (!current()) return;
+    /* 12.12: a 0 that was really read (native ETH on Ethereum too) is a known balance; a failed read is not. */
+    const known = v > 0 || zero ? 'known' : await gwDsFromBalKnown(from, fromCid);
+    if (!current()) return;
+    const fromText = (v > 0 || known === 'known')
+      ? `${gwDsLang().bal}: ${v > 0 ? Number(v).toFixed(6).replace(/0+$/, '').replace(/\.$/, '') : '0'} ${from}` : '';
+    if (bFrom.textContent !== fromText) bFrom.textContent = fromText;
     window.__gwDsFromZero = zero ? { sym: String(from).toUpperCase(), chainId: Number(fromCid), at: Date.now() } : null;
-    /* Known balance (a read 0 counts only when the read was complete) → «Недостаточно X» on the button (11.12). */
-    window.__gwDsFromBal = (v > 0 || zero) ? { ctx: fromCtx, amt: v > 0 ? Number(v) : 0 } : null;
+    /* Known balance → «Недостаточно X» on the button (11.12). */
+    window.__gwDsFromBal = known === 'known' ? { ctx: fromCtx, amt: v > 0 ? Number(v) : 0 } : null;
+    /* known / failed (read did not work) / na (no account for this network yet) — the button waits on a failed read (12.12). */
+    window.__gwDsFromBalState = { ctx: fromCtx, state: known };
     try { gwDsSyncCtaState(); } catch (_) {}
   }
   if (bTo && to) {
@@ -29192,6 +29294,12 @@ function gwInjectDashSwapPanel() {
   if (cta) cta.addEventListener('click', () => {
     if (cta.dataset.uxAction === 'connect') { openConnectModal(); return; }
     if (cta.dataset.uxAction === 'refresh') { gwDsRefreshRate(); return; }
+    if (cta.dataset.uxAction === 'balance-refresh') {
+      window.__gwDsFromBalState = null; window.__gwUxBalKick = gwDsFromBalCtx();
+      try { gwDsSyncCtaState(); } catch (_) {}
+      gwDsRefreshBalances().catch(() => {});
+      return;
+    }
     gwDsSubmit();
   });
   gwUxProgress();

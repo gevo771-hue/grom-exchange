@@ -695,7 +695,10 @@
     try {
       var q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
       if (q && LANGS.indexOf(q) !== -1) {
+        /* A ?lang= link never replaces a language the user picked; without a pick it is saved as automatic (12.12). */
+        if (localStorage.getItem('grom_lang_src') === 'user' && localStorage.getItem('grom_lang')) return null;
         localStorage.setItem('grom_lang', q);
+        localStorage.setItem('grom_lang_src', 'auto');
         document.documentElement.lang = q === 'zh' ? 'zh-Hans' : q;
         return q;
       }
@@ -723,8 +726,8 @@
   function hookSetLang() {
     if (typeof window.setGromLang !== 'function' || window.setGromLang.__gromSeoHook) return;
     var orig = window.setGromLang;
-    window.setGromLang = function (lng) {
-      orig(lng);
+    window.setGromLang = function (lng, auto) {
+      orig(lng, auto);
       refreshLight();
     };
     window.setGromLang.__gromSeoHook = true;

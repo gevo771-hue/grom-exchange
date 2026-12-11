@@ -274,7 +274,16 @@
     try {
       if (provider?.accounts?.[0]) address = String(provider.accounts[0]);
     } catch (_) {}
-    if (!address && provider?.request) {
+    /* 11.12 (owner: «фантом всё равно появляется при открытии»): with Phantom and another EVM wallet
+     * installed, window.ethereum is Phantom's wallet picker, and even eth_accounts opens Phantom's
+     * unlock window. Reads on page load only ask a wallet the site itself connected (live injected or
+     * WalletConnect); otherwise they use the address the site already knows. */
+    const ownProvider = !!provider && (
+      provider === window.__gwLiveInjectedProvider
+      || !!provider.session
+      || !!provider.signer?.session
+    );
+    if (!address && provider?.request && (interactive || ownProvider)) {
       try {
         const acc = await provider.request({ method: 'eth_accounts' });
         address = String(acc?.[0] || '');

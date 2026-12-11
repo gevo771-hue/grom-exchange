@@ -208,11 +208,23 @@
     }
     return op;
   }
+  /** True for a wallet the site itself connected (live injected or WalletConnect); see getStatus. */
+  function siteConnectedProvider(provider) {
+    return !!provider && (
+      provider === window.__gwLiveInjectedProvider
+      || !!provider.session
+      || !!provider.signer?.session
+    );
+  }
   async function getStatus({ force = false } = {}) {
     const provider = eth();
     let address = readDisplayAddress();
+    /* 11.12: with Phantom and another EVM wallet installed, window.ethereum is Phantom's wallet picker and
+     * even eth_accounts opens Phantom's unlock window. A passive status read only asks a wallet the site
+     * itself connected (live injected or WalletConnect); otherwise it keeps the address the site shows. */
+    const ownProvider = siteConnectedProvider(provider);
     try {
-      const accounts = provider?.request ? await bounded(provider.request({ method: 'eth_accounts' }), 1500) : [];
+      const accounts = provider?.request && ownProvider ? await bounded(provider.request({ method: 'eth_accounts' }), 1500) : [];
       if (accounts?.[0]) address = String(accounts[0]);
     } catch (_) {}
     if (!/^0x[0-9a-f]{40}$/i.test(address)) return { connected: false, polyBal: null, needsFund: true };
@@ -429,7 +441,13 @@
   }
   async function listPositions() {
     let address = readDisplayAddress();
-    try { const accounts = await bounded(eth()?.request({ method: 'eth_accounts' }), 1500); if (accounts?.[0]) address = accounts[0]; } catch (_) {}
+    try {
+      const provider = eth();
+      if (siteConnectedProvider(provider)) {
+        const accounts = await bounded(provider.request({ method: 'eth_accounts' }), 1500);
+        if (accounts?.[0]) address = accounts[0];
+      }
+    } catch (_) {}
     if (!/^0x[0-9a-f]{40}$/i.test(address)) return [];
     const data = await json('/api/market/pm-data/positions?user=' + encodeURIComponent(address), { cache: 'no-store' });
     return Array.isArray(data) ? data : [];

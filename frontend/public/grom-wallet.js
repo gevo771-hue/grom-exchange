@@ -3751,6 +3751,25 @@ function gwPickBestInjectedProvider() {
 }
 try { window.gwPickBestInjectedProvider = gwPickBestInjectedProvider; } catch (_) {}
 
+/**
+ * 11.12 (owner: «фантом всё равно появляется при открытии биржи»): reads nobody clicked for must not
+ * ask a wallet that answers with its own window. With Phantom next to another EVM wallet,
+ * window.ethereum is Phantom's wallet picker and even eth_accounts opens Phantom's unlock window;
+ * a locked Phantom does the same. The wallet the site itself connected is always fine to ask.
+ */
+function gwPassiveReadUnsafe(p) {
+  if (!p) return true;
+  try {
+    if (p === window.__gwLiveInjectedProvider) return false;
+    if (p.session || p.signer?.session) return false;
+    if (p.isPhantom) return true;
+    const phEth = window.phantom?.ethereum;
+    if (phEth && p === window.ethereum && p !== phEth) return true;
+  } catch (_) {}
+  return false;
+}
+try { window.gwPassiveReadUnsafe = gwPassiveReadUnsafe; } catch (_) {}
+
 function gwJwtPayload(token) {
   try {
     const jwt = String(token || localStorage.getItem('grom_jwt') || '');
@@ -3994,7 +4013,13 @@ function gwNotifyWalletConnected(addr, opts) {
   else setTimeout(kick, 0);
   setTimeout(kick, 120);
   if (opts?.toast !== false && typeof window.toast === 'function') {
-    try { window.toast('Wallet connected · ' + short, 'success'); } catch (_) {}
+    /* 11.12 (owner screenshot: seven «Wallet connected» toasts at once): every accountsChanged
+     * listener and restore path lands here; show one toast per address per page view. */
+    const toastKey = String(address || '').toLowerCase();
+    if (window.__gwConnToastAddr !== toastKey) {
+      window.__gwConnToastAddr = toastKey;
+      try { window.toast('Wallet connected · ' + short, 'success'); } catch (_) {}
+    }
   }
 }
 window.gwNotifyWalletConnected = gwNotifyWalletConnected;
@@ -4636,6 +4661,7 @@ async function gwRestoreInjectedEthereum() {
         }
       }
     } catch (_) {}
+    if (gwPassiveReadUnsafe(eth)) continue;
     try {
       const accs = await eth.request({ method: 'eth_accounts' });
       const a = Array.isArray(accs) ? accs[0] : null;
@@ -5169,7 +5195,7 @@ window.gwResetConnectBusyFlags = gwResetConnectBusyFlags;
 
 async function disconnect() {
   // Clear UI first — never wait on WC/network before the chip resets (mobile lag).
-  try { window.__gwForceDisconnect = true; } catch (_) {}
+  try { window.__gwForceDisconnect = true; window.__gwConnToastAddr = ''; } catch (_) {}
   try { localStorage.setItem('grom:logged_out', '1'); } catch (_) {}
   const oldWc = wcProvider;
   const oldTronWc = window.__gwTronWc;
@@ -8994,7 +9020,7 @@ async function gwEnsureSignedIn(opts) {
 
   let addr = '';
   try {
-    if (provider?.request) {
+    if (provider?.request && !(opts.silentOnly && gwPassiveReadUnsafe(provider))) {
       const accs = await provider.request({ method: 'eth_accounts' }).catch(() => []);
       addr = String(accs?.[0] || '');
     }

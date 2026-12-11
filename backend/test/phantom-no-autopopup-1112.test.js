@@ -26,6 +26,7 @@ function setup(liveAccounts) {
     authed: false, gwJwtValid: () => ctx.authed, gwActiveSigningProvider: () => provider,
     gwAddrOk: (a) => /^0x[a-fA-F0-9]{40}$/.test(String(a || '')), gwIsRemoteWcSigner: () => false,
     gwDisplayAddress: () => admin, gwReadOnlyAddress: () => '', CustomEvent: class {}, gwToast() {}, console,
+    gwPassiveReadUnsafe: () => false, /* 11.12: an ordinary wallet; Phantom's picker is covered in phantom-evm-picker-load-1112 */
   });
   vm.runInContext(fn('gwEnsureSignedIn'), ctx);
   return { ctx, calls };

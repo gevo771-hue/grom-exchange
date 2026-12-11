@@ -1,6 +1,6 @@
 import axios from 'axios';
 import rateLimit from 'express-rate-limit';
-import { dropPlaceholderRows } from './predict-normalize.js';
+import { isPlaceholderOutcome } from './predict-normalize.js';
 
 const ID = /^[1-9][0-9]{0,19}$/;
 const TOKEN = /^[0-9]{1,80}$/;
@@ -41,8 +41,10 @@ export function normalizePredictionEvent(raw, now = Date.now()) {
     };
   });
   /* «Team A» / bare «A, B, C» outcomes are the source's stand-ins for names not known yet (same rule as the list). */
-  const named = dropPlaceholderRows(rows);
-  if (named.length) rows.splice(0, rows.length, ...named);
+  const titles = raw.markets.map(m => String(m.groupItemTitle || '').trim());
+  const letters = titles.filter(t => /^[A-Z]$/.test(t)).length;
+  const named = rows.filter((r, i) => !titles[i] || !isPlaceholderOutcome(titles[i], letters));
+  if (named.length < rows.length && named.some(r => !/^other$/i.test(String(r.n).trim()))) rows.splice(0, rows.length, ...named);
   return { id: String(raw.id), q: text(raw.title, 500), slug: text(raw.slug, 200), img: https(raw.image || raw.icon),
     description: text(raw.description), resolutionSource: https(raw.resolutionSource), endsAt: date(raw.endDate),
     vol: positive(raw.volume), vol24: positive(raw.volume24hr), closed: !!(raw.closed || raw.archived),

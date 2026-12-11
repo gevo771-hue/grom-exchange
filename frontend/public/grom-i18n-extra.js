@@ -1598,7 +1598,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_qa_contact: 'What to include', hc_qa_contact_d: 'For a fast answer',
     help_faq_title: 'Frequently asked questions',
     hc_search_ph: 'Search: swap, fee, wallet…', hc_cat_all: 'All',
-    hc_empty: 'Nothing found. Try another word, or email support@grom.exchange.',
+    hc_empty: 'Nothing found. Try another word, or email support.grom@gmail.com.',
     hc_g_start: 'Getting started', hc_g_swap: 'Swap', hc_g_trade: 'Futures & spot', hc_g_predict: 'Predictions',
     hc_g_stocks: 'Stocks', hc_g_packs: 'Gacha packs', hc_g_earn: 'Earn', hc_g_account: 'Portfolio & referrals',
     hc_g_safety: 'Security', hc_g_support: 'Support',
@@ -1669,7 +1669,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_q_safe: 'How do I keep my funds safe?',
     hc_a_safe: 'GROM never asks for your seed phrase or private key, and support never messages you first. Before you sign, check that the address bar shows grom.exchange and read what your wallet asks you to confirm. Official links: grom.exchange, X @GromExchange and the Telegram channel @Grom_DeFi.',
     hc_q_scam: 'Someone offers help in a private message. Is it GROM?',
-    hc_a_scam: 'No. GROM support answers only from support@grom.exchange and never asks you to send funds, share a seed phrase or install anything. Report such messages to us.',
+    hc_a_scam: 'No. GROM support answers only from support.grom@gmail.com and never asks you to send funds, share a seed phrase or install anything. Report such messages to us.',
     hc_q_contact: 'How do I reach the team?',
     hc_q_ai: 'Is there an assistant?',
     hc_a_ai: 'Yes. The AI assistant answers questions about GROM in your language. For anything about your own funds or a stuck transaction, email support with the transaction hash.'
@@ -1686,7 +1686,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_qa_contact: 'Что указать в письме', hc_qa_contact_d: 'Чтобы ответили быстрее',
     help_faq_title: 'Частые вопросы',
     hc_search_ph: 'Поиск: своп, комиссия, кошелёк…', hc_cat_all: 'Все',
-    hc_empty: 'Ничего не нашлось. Попробуйте другое слово или напишите на support@grom.exchange.',
+    hc_empty: 'Ничего не нашлось. Попробуйте другое слово или напишите на support.grom@gmail.com.',
     hc_g_start: 'С чего начать', hc_g_swap: 'Своп', hc_g_trade: 'Фьючерсы и спот', hc_g_predict: 'Прогнозы',
     hc_g_stocks: 'Акции', hc_g_packs: 'Паки Gacha', hc_g_earn: 'Earn', hc_g_account: 'Портфель и рефералы',
     hc_g_safety: 'Безопасность', hc_g_support: 'Поддержка',
@@ -1757,7 +1757,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_q_safe: 'Как сохранить средства в безопасности?',
     hc_a_safe: 'GROM никогда не спрашивает сид-фразу или приватный ключ, а поддержка никогда не пишет первой. Перед подписью проверьте, что в адресной строке grom.exchange, и прочитайте, что кошелёк просит подтвердить. Официальные ссылки: grom.exchange, X @GromExchange и Telegram-канал @Grom_DeFi.',
     hc_q_scam: 'Мне пишут в личку и предлагают помощь. Это GROM?',
-    hc_a_scam: 'Нет. Поддержка GROM отвечает только с support@grom.exchange и никогда не просит перевести средства, прислать сид-фразу или что-то установить. Сообщите нам о таких сообщениях.',
+    hc_a_scam: 'Нет. Поддержка GROM отвечает только с support.grom@gmail.com и никогда не просит перевести средства, прислать сид-фразу или что-то установить. Сообщите нам о таких сообщениях.',
     hc_q_contact: 'Как связаться с командой?',
     hc_q_ai: 'Есть ли ассистент?',
     hc_a_ai: 'Да. ИИ-ассистент отвечает на вопросы о GROM на вашем языке. По вопросам о ваших средствах или зависшей транзакции пишите в поддержку с хешем транзакции.'
@@ -1774,7 +1774,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_qa_contact: 'Qué incluir', hc_qa_contact_d: 'Para una respuesta rápida',
     help_faq_title: 'Preguntas frecuentes',
     hc_search_ph: 'Buscar: swap, comisión, wallet…', hc_cat_all: 'Todo',
-    hc_empty: 'No hay resultados. Prueba otra palabra o escribe a support@grom.exchange.',
+    hc_empty: 'No hay resultados. Prueba otra palabra o escribe a support.grom@gmail.com.',
     hc_g_start: 'Primeros pasos', hc_g_swap: 'Swap', hc_g_trade: 'Futuros y spot', hc_g_predict: 'Predicciones',
     hc_g_stocks: 'Acciones', hc_g_packs: 'Packs Gacha', hc_g_earn: 'Earn', hc_g_account: 'Portafolio y referidos',
     hc_g_safety: 'Seguridad', hc_g_support: 'Soporte',
@@ -1845,7 +1845,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_q_safe: '¿Cómo mantengo mis fondos seguros?',
     hc_a_safe: 'GROM nunca pide tu frase semilla ni tu clave privada, y soporte nunca te escribe primero. Antes de firmar, comprueba que la barra de direcciones muestra grom.exchange y lee lo que tu wallet te pide confirmar. Enlaces oficiales: grom.exchange, X @GromExchange y el canal de Telegram @Grom_DeFi.',
     hc_q_scam: 'Alguien me ofrece ayuda por mensaje privado. ¿Es GROM?',
-    hc_a_scam: 'No. El soporte de GROM solo responde desde support@grom.exchange y nunca pide enviar fondos, compartir la frase semilla ni instalar nada. Avísanos de esos mensajes.',
+    hc_a_scam: 'No. El soporte de GROM solo responde desde support.grom@gmail.com y nunca pide enviar fondos, compartir la frase semilla ni instalar nada. Avísanos de esos mensajes.',
     hc_q_contact: '¿Cómo contacto al equipo?',
     hc_q_ai: '¿Hay un asistente?',
     hc_a_ai: 'Sí. El asistente de IA responde preguntas sobre GROM en tu idioma. Para temas de tus fondos o una transacción atascada, escribe a soporte con el hash de la transacción.'
@@ -1862,7 +1862,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_qa_contact: 'Neler eklenmeli', hc_qa_contact_d: 'Hızlı yanıt için',
     help_faq_title: 'Sık sorulan sorular',
     hc_search_ph: 'Ara: swap, ücret, cüzdan…', hc_cat_all: 'Tümü',
-    hc_empty: 'Sonuç bulunamadı. Başka bir kelime dene veya support@grom.exchange adresine yaz.',
+    hc_empty: 'Sonuç bulunamadı. Başka bir kelime dene veya support.grom@gmail.com adresine yaz.',
     hc_g_start: 'Başlarken', hc_g_swap: 'Swap', hc_g_trade: 'Vadeli ve spot', hc_g_predict: 'Tahminler',
     hc_g_stocks: 'Hisseler', hc_g_packs: 'Gacha paketleri', hc_g_earn: 'Earn', hc_g_account: 'Portföy ve davetler',
     hc_g_safety: 'Güvenlik', hc_g_support: 'Destek',
@@ -1933,7 +1933,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_q_safe: 'Fonlarımı nasıl güvende tutarım?',
     hc_a_safe: 'GROM kurtarma ifadeni veya özel anahtarını asla istemez ve destek sana asla ilk yazmaz. İmzalamadan önce adres çubuğunda grom.exchange yazdığını kontrol et ve cüzdanının onaylamanı istediği şeyi oku. Resmi bağlantılar: grom.exchange, X @GromExchange ve Telegram kanalı @Grom_DeFi.',
     hc_q_scam: 'Biri özel mesajla yardım teklif ediyor. Bu GROM mu?',
-    hc_a_scam: 'Hayır. GROM desteği yalnızca support@grom.exchange adresinden yanıt verir ve asla fon göndermeni, kurtarma ifadeni paylaşmanı veya bir şey yüklemeni istemez. Bu tür mesajları bize bildir.',
+    hc_a_scam: 'Hayır. GROM desteği yalnızca support.grom@gmail.com adresinden yanıt verir ve asla fon göndermeni, kurtarma ifadeni paylaşmanı veya bir şey yüklemeni istemez. Bu tür mesajları bize bildir.',
     hc_q_contact: 'Ekibe nasıl ulaşırım?',
     hc_q_ai: 'Bir asistan var mı?',
     hc_a_ai: 'Evet. Yapay zekâ asistanı GROM hakkındaki soruları senin dilinde yanıtlar. Kendi fonların veya takılan bir işlem için işlem hash\'iyle desteğe yaz.'
@@ -1950,7 +1950,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_qa_contact: '需要提供什么', hc_qa_contact_d: '加快回复',
     help_faq_title: '常见问题',
     hc_search_ph: '搜索：兑换、手续费、钱包…', hc_cat_all: '全部',
-    hc_empty: '没有找到结果。换个词试试，或发邮件至 support@grom.exchange。',
+    hc_empty: '没有找到结果。换个词试试，或发邮件至 support.grom@gmail.com。',
     hc_g_start: '入门', hc_g_swap: '兑换', hc_g_trade: '合约与现货', hc_g_predict: '预测',
     hc_g_stocks: '股票', hc_g_packs: 'Gacha 卡包', hc_g_earn: 'Earn', hc_g_account: '资产与邀请',
     hc_g_safety: '安全', hc_g_support: '支持',
@@ -2021,7 +2021,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_q_safe: '如何保障资金安全？',
     hc_a_safe: 'GROM 绝不会索要你的助记词或私钥，客服也绝不会主动私信你。签名前请确认地址栏显示 grom.exchange，并阅读钱包要求你确认的内容。官方链接：grom.exchange、X @GromExchange 和 Telegram 频道 @Grom_DeFi。',
     hc_q_scam: '有人私信说要帮我，是 GROM 吗？',
-    hc_a_scam: '不是。GROM 客服只通过 support@grom.exchange 回复，绝不会让你转账、提供助记词或安装任何东西。遇到此类消息请告诉我们。',
+    hc_a_scam: '不是。GROM 客服只通过 support.grom@gmail.com 回复，绝不会让你转账、提供助记词或安装任何东西。遇到此类消息请告诉我们。',
     hc_q_contact: '如何联系团队？',
     hc_q_ai: '有助手吗？',
     hc_a_ai: '有。AI 助手会用你的语言回答关于 GROM 的问题。涉及你自己的资金或卡住的交易时，请附上交易哈希发邮件给客服。'
@@ -2038,7 +2038,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_qa_contact: 'ماذا تذكر في رسالتك', hc_qa_contact_d: 'لرد أسرع',
     help_faq_title: 'الأسئلة الشائعة',
     hc_search_ph: 'ابحث: مبادلة، رسوم، محفظة…', hc_cat_all: 'الكل',
-    hc_empty: 'لا توجد نتائج. جرّب كلمة أخرى أو راسل support@grom.exchange.',
+    hc_empty: 'لا توجد نتائج. جرّب كلمة أخرى أو راسل support.grom@gmail.com.',
     hc_g_start: 'البداية', hc_g_swap: 'المبادلة', hc_g_trade: 'العقود الآجلة والفوري', hc_g_predict: 'التوقعات',
     hc_g_stocks: 'الأسهم', hc_g_packs: 'حزم Gacha', hc_g_earn: 'Earn', hc_g_account: 'المحفظة والإحالات',
     hc_g_safety: 'الأمان', hc_g_support: 'الدعم',
@@ -2109,7 +2109,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_q_safe: 'كيف أحافظ على أمان أموالي؟',
     hc_a_safe: 'لا يطلب GROM أبدًا عبارة الاسترداد أو المفتاح الخاص، ولا يراسلك الدعم أولًا أبدًا. قبل التوقيع تأكد أن شريط العنوان يعرض grom.exchange واقرأ ما تطلب منك المحفظة تأكيده. الروابط الرسمية: grom.exchange وX ‏@GromExchange وقناة تيليجرام @Grom_DeFi.',
     hc_q_scam: 'شخص يعرض المساعدة في رسالة خاصة. هل هو GROM؟',
-    hc_a_scam: 'لا. دعم GROM يرد فقط من support@grom.exchange ولا يطلب أبدًا إرسال أموال أو مشاركة عبارة الاسترداد أو تثبيت أي شيء. أبلغنا عن مثل هذه الرسائل.',
+    hc_a_scam: 'لا. دعم GROM يرد فقط من support.grom@gmail.com ولا يطلب أبدًا إرسال أموال أو مشاركة عبارة الاسترداد أو تثبيت أي شيء. أبلغنا عن مثل هذه الرسائل.',
     hc_q_contact: 'كيف أتواصل مع الفريق؟',
     hc_q_ai: 'هل يوجد مساعد؟',
     hc_a_ai: 'نعم. يجيب المساعد الذكي عن أسئلة GROM بلغتك. لأي أمر يخص أموالك أو معاملة عالقة، راسل الدعم مع معرّف المعاملة.'
@@ -2126,7 +2126,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_qa_contact: 'संदेश में क्या लिखें', hc_qa_contact_d: 'जल्दी जवाब के लिए',
     help_faq_title: 'अक्सर पूछे जाने वाले सवाल',
     hc_search_ph: 'खोजें: स्वैप, फीस, वॉलेट…', hc_cat_all: 'सभी',
-    hc_empty: 'कुछ नहीं मिला। दूसरा शब्द आज़माएँ या support@grom.exchange पर लिखें।',
+    hc_empty: 'कुछ नहीं मिला। दूसरा शब्द आज़माएँ या support.grom@gmail.com पर लिखें।',
     hc_g_start: 'शुरुआत', hc_g_swap: 'स्वैप', hc_g_trade: 'फ्यूचर्स और स्पॉट', hc_g_predict: 'प्रेडिक्शन',
     hc_g_stocks: 'स्टॉक', hc_g_packs: 'Gacha पैक', hc_g_earn: 'Earn', hc_g_account: 'पोर्टफोलियो और रेफ़रल',
     hc_g_safety: 'सुरक्षा', hc_g_support: 'सपोर्ट',
@@ -2197,7 +2197,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_q_safe: 'अपने फंड सुरक्षित कैसे रखूँ?',
     hc_a_safe: 'GROM कभी आपका सीड फ़्रेज़ या प्राइवेट की नहीं माँगता, और सपोर्ट कभी पहले मैसेज नहीं करता। साइन करने से पहले देखें कि एड्रेस बार में grom.exchange है और पढ़ें कि वॉलेट क्या पुष्टि करने को कह रहा है। आधिकारिक लिंक: grom.exchange, X @GromExchange और Telegram चैनल @Grom_DeFi।',
     hc_q_scam: 'कोई DM में मदद की पेशकश कर रहा है। क्या वह GROM है?',
-    hc_a_scam: 'नहीं। GROM सपोर्ट केवल support@grom.exchange से जवाब देता है और कभी पैसा भेजने, सीड फ़्रेज़ शेयर करने या कुछ इंस्टॉल करने को नहीं कहता। ऐसे मैसेज की हमें रिपोर्ट करें।',
+    hc_a_scam: 'नहीं। GROM सपोर्ट केवल support.grom@gmail.com से जवाब देता है और कभी पैसा भेजने, सीड फ़्रेज़ शेयर करने या कुछ इंस्टॉल करने को नहीं कहता। ऐसे मैसेज की हमें रिपोर्ट करें।',
     hc_q_contact: 'टीम से कैसे संपर्क करें?',
     hc_q_ai: 'क्या कोई असिस्टेंट है?',
     hc_a_ai: 'हाँ। AI असिस्टेंट आपकी भाषा में GROM के सवालों के जवाब देता है। आपके फंड या अटके ट्रांज़ैक्शन से जुड़ी किसी भी बात के लिए ट्रांज़ैक्शन हैश के साथ सपोर्ट को ईमेल करें।'
@@ -2214,7 +2214,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_qa_contact: 'O que incluir', hc_qa_contact_d: 'Para uma resposta rápida',
     help_faq_title: 'Perguntas frequentes',
     hc_search_ph: 'Buscar: swap, taxa, carteira…', hc_cat_all: 'Tudo',
-    hc_empty: 'Nada encontrado. Tente outra palavra ou escreva para support@grom.exchange.',
+    hc_empty: 'Nada encontrado. Tente outra palavra ou escreva para support.grom@gmail.com.',
     hc_g_start: 'Primeiros passos', hc_g_swap: 'Swap', hc_g_trade: 'Futuros e spot', hc_g_predict: 'Previsões',
     hc_g_stocks: 'Ações', hc_g_packs: 'Pacotes Gacha', hc_g_earn: 'Earn', hc_g_account: 'Portfólio e indicações',
     hc_g_safety: 'Segurança', hc_g_support: 'Suporte',
@@ -2285,7 +2285,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_q_safe: 'Como mantenho meus fundos seguros?',
     hc_a_safe: 'A GROM nunca pede sua frase-semente ou chave privada, e o suporte nunca escreve para você primeiro. Antes de assinar, confira se a barra de endereço mostra grom.exchange e leia o que a carteira pede para confirmar. Links oficiais: grom.exchange, X @GromExchange e o canal do Telegram @Grom_DeFi.',
     hc_q_scam: 'Alguém oferece ajuda por mensagem privada. É a GROM?',
-    hc_a_scam: 'Não. O suporte da GROM responde só a partir de support@grom.exchange e nunca pede para você enviar fundos, compartilhar a frase-semente ou instalar algo. Denuncie essas mensagens para nós.',
+    hc_a_scam: 'Não. O suporte da GROM responde só a partir de support.grom@gmail.com e nunca pede para você enviar fundos, compartilhar a frase-semente ou instalar algo. Denuncie essas mensagens para nós.',
     hc_q_contact: 'Como falo com a equipe?',
     hc_q_ai: 'Existe um assistente?',
     hc_a_ai: 'Sim. O assistente de IA responde perguntas sobre a GROM no seu idioma. Para qualquer coisa sobre seus próprios fundos ou uma transação travada, escreva para o suporte com o hash da transação.'
@@ -2302,7 +2302,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_qa_contact: 'Cần gửi những gì', hc_qa_contact_d: 'Để được trả lời nhanh',
     help_faq_title: 'Câu hỏi thường gặp',
     hc_search_ph: 'Tìm: swap, phí, ví…', hc_cat_all: 'Tất cả',
-    hc_empty: 'Không tìm thấy. Hãy thử từ khác hoặc gửi email tới support@grom.exchange.',
+    hc_empty: 'Không tìm thấy. Hãy thử từ khác hoặc gửi email tới support.grom@gmail.com.',
     hc_g_start: 'Bắt đầu', hc_g_swap: 'Swap', hc_g_trade: 'Futures & spot', hc_g_predict: 'Dự đoán',
     hc_g_stocks: 'Cổ phiếu', hc_g_packs: 'Gói Gacha', hc_g_earn: 'Earn', hc_g_account: 'Danh mục & giới thiệu',
     hc_g_safety: 'Bảo mật', hc_g_support: 'Hỗ trợ',
@@ -2373,7 +2373,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_q_safe: 'Làm sao giữ tiền an toàn?',
     hc_a_safe: 'GROM không bao giờ hỏi cụm từ khôi phục hay khóa riêng của bạn, và bộ phận hỗ trợ không bao giờ nhắn tin cho bạn trước. Trước khi ký, hãy kiểm tra thanh địa chỉ hiển thị grom.exchange và đọc kỹ điều ví yêu cầu xác nhận. Liên kết chính thức: grom.exchange, X @GromExchange và kênh Telegram @Grom_DeFi.',
     hc_q_scam: 'Có người đề nghị giúp qua tin nhắn riêng. Đó có phải GROM?',
-    hc_a_scam: 'Không. Hỗ trợ GROM chỉ trả lời từ support@grom.exchange và không bao giờ yêu cầu bạn gửi tiền, chia sẻ cụm từ khôi phục hay cài đặt bất cứ thứ gì. Hãy báo cho chúng tôi về những tin nhắn như vậy.',
+    hc_a_scam: 'Không. Hỗ trợ GROM chỉ trả lời từ support.grom@gmail.com và không bao giờ yêu cầu bạn gửi tiền, chia sẻ cụm từ khôi phục hay cài đặt bất cứ thứ gì. Hãy báo cho chúng tôi về những tin nhắn như vậy.',
     hc_q_contact: 'Làm sao liên hệ đội ngũ?',
     hc_q_ai: 'Có trợ lý không?',
     hc_a_ai: 'Có. Trợ lý AI trả lời câu hỏi về GROM bằng ngôn ngữ của bạn. Với mọi vấn đề về tiền của bạn hoặc giao dịch bị treo, hãy gửi email cho bộ phận hỗ trợ kèm mã hash giao dịch.'
@@ -2390,7 +2390,7 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_qa_contact: 'Apa yang perlu disertakan', hc_qa_contact_d: 'Agar cepat dijawab',
     help_faq_title: 'Pertanyaan umum',
     hc_search_ph: 'Cari: swap, biaya, dompet…', hc_cat_all: 'Semua',
-    hc_empty: 'Tidak ditemukan. Coba kata lain atau kirim email ke support@grom.exchange.',
+    hc_empty: 'Tidak ditemukan. Coba kata lain atau kirim email ke support.grom@gmail.com.',
     hc_g_start: 'Memulai', hc_g_swap: 'Swap', hc_g_trade: 'Futures & spot', hc_g_predict: 'Prediksi',
     hc_g_stocks: 'Saham', hc_g_packs: 'Paket Gacha', hc_g_earn: 'Earn', hc_g_account: 'Portofolio & referral',
     hc_g_safety: 'Keamanan', hc_g_support: 'Dukungan',
@@ -2461,13 +2461,13 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     hc_q_safe: 'Bagaimana menjaga dana tetap aman?',
     hc_a_safe: 'GROM tidak pernah meminta frasa pemulihan atau kunci privat Anda, dan tim dukungan tidak pernah menghubungi Anda lebih dulu. Sebelum menandatangani, pastikan bilah alamat menampilkan grom.exchange dan baca apa yang diminta dompet untuk dikonfirmasi. Tautan resmi: grom.exchange, X @GromExchange, dan kanal Telegram @Grom_DeFi.',
     hc_q_scam: 'Seseorang menawarkan bantuan lewat pesan pribadi. Apakah itu GROM?',
-    hc_a_scam: 'Bukan. Dukungan GROM hanya menjawab dari support@grom.exchange dan tidak pernah meminta Anda mengirim dana, membagikan frasa pemulihan, atau memasang apa pun. Laporkan pesan seperti itu kepada kami.',
+    hc_a_scam: 'Bukan. Dukungan GROM hanya menjawab dari support.grom@gmail.com dan tidak pernah meminta Anda mengirim dana, membagikan frasa pemulihan, atau memasang apa pun. Laporkan pesan seperti itu kepada kami.',
     hc_q_contact: 'Bagaimana menghubungi tim?',
     hc_q_ai: 'Apakah ada asisten?',
     hc_a_ai: 'Ada. Asisten AI menjawab pertanyaan tentang GROM dalam bahasa Anda. Untuk apa pun terkait dana Anda sendiri atau transaksi yang macet, kirim email ke dukungan dengan hash transaksi.'
   };
   (function(){
-    var M='<a href="mailto:support@grom.exchange?subject=GROM%20Support">support@grom.exchange</a>';
+    var M='<a href="mailto:support.grom@gmail.com?subject=GROM%20Support">support.grom@gmail.com</a>';
     var T='<a href="https://t.me/Grom_DeFi" target="_blank" rel="noopener">@Grom_DeFi</a>';
     var X='<a href="https://x.com/GromExchange" target="_blank" rel="noopener">@GromExchange</a>';
     HC.en.hc_a_contact_html='Email '+M+'. Include the product (Swap, Futures, Predictions, Stocks, Packs, Earn), your public wallet address, the network, the time in UTC, the transaction hash and a screenshot. Never send your seed phrase or private key. News and updates: Telegram '+T+' and X '+X+'.';

@@ -30,6 +30,7 @@ export function buildSystemPrompt({ snapshot, lang, memory, fees, uiContext, kno
     `- Do NOT guarantee profit. Refuse guaranteed-earn requests; action:null.`,
     `- Do NOT invent balances, prices, or fees. Use the fee/capability blocks and tools when provided.`,
     `- Current prices, 24h changes, market caps, funding and prediction odds come ONLY from the "Live market data" block. Quote them with their time ("as of HH:MM UTC") and say they move. If a price or market is not in that block (or the block is missing or lists it as unavailable), say you can't see it right now and point to the section where the user can check it (Trade, Stocks, Predictions); never give a price or a probability from memory.`,
+    `- If "predictions" has an empty markets list with a note, the search worked but no open market matched: say that, suggest other words or the Predictions page, and don't call the data unavailable.`,
     `- Live market data is information, not advice: no "buy now", no price targets, no promise a move continues.`,
     `- Do NOT invent trade defaults from memory (size, side, leverage, asset). If amount/network/side missing → ask one concrete question and set action:null.`,
     `- Distinguish USD notional vs margin/collateral; token amount vs USD; spot xStock token vs stock perpetual.`,

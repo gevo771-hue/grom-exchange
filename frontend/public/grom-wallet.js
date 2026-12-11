@@ -19138,12 +19138,12 @@ function gwDsFromBalCtx(from) {
     return [sym, Number(window.__gwDsUserPickedFrom?.chainId) || (typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : 0), gwOcConnectedAddress() || ''].join('|');
   } catch (_) { return ''; }
 }
-/** «Недостаточно USDC» / «Недостаточно ETH для комиссии сети» on the swap button (owner 11.12, as on Uniswap). */
+/** «Недостаточно USDC» / «Недостаточно ETH на комиссию» on the swap button (one line at phone width) (owner 11.12, as on Uniswap). */
 function gwUxShortLabel(sym, fee) {
   const lang = String((typeof window.getGromLang === 'function' && window.getGromLang()) || localStorage.getItem('grom_lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
   const t = fee ? {
-    ru: `Недостаточно ${sym} для комиссии сети`, uk: `Недостаточно ${sym} для комиссии сети`,
-    en: `Not enough ${sym} for network fee`, es: `${sym} insuficiente para la comisión de red`,
+    ru: `Недостаточно ${sym} на комиссию`, uk: `Недостаточно ${sym} на комиссию`,
+    en: `Not enough ${sym} for network fee`, es: `${sym} insuficiente para la comisión`,
     ar: `رصيد ${sym} لا يكفي لرسوم الشبكة`, zh: `${sym} 不足以支付网络费`, hi: `नेटवर्क शुल्क के लिए ${sym} पर्याप्त नहीं`,
     tr: `Ağ ücreti için yetersiz ${sym}`, pt: `${sym} insuficiente para a taxa de rede`,
     vi: `Không đủ ${sym} để trả phí mạng`, id: `${sym} tidak cukup untuk biaya jaringan`,

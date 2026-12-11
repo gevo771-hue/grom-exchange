@@ -1,6 +1,6 @@
 // 11.12: owner sent a Uniswap screenshot — «может тоже сделать так при не хватке средств?». Amount above the
 // balance → red amount and red balance line, grey disabled button «Недостаточно USDC». Native coin with too little
-// left for the network fee → «Недостаточно ETH для комиссии сети». Unknown balance (still loading) → nothing red.
+// left for the network fee → «Недостаточно ETH на комиссию». Unknown balance (still loading) → nothing red.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,7 +18,7 @@ test('button label in every interface language', () => {
     { getGromLang: () => lang }, { getItem: () => null }, { language: lang },
   );
   assert.equal(run('ru', false), 'Недостаточно USDC');
-  assert.equal(run('ru', true), 'Недостаточно USDC для комиссии сети');
+  assert.equal(run('ru', true), 'Недостаточно USDC на комиссию');
   assert.equal(run('en', false), 'Insufficient USDC');
   assert.equal(run('en', true), 'Not enough USDC for network fee');
   for (const l of ['uk', 'es', 'ar', 'zh', 'hi', 'tr', 'pt', 'vi', 'id']) {

@@ -455,6 +455,8 @@
   function resetSession() { _client = null; _clientProvider = null; _clientAddress = ''; _status.clear(); }
   document.addEventListener('grom:wallet-disconnected', resetSession);
   document.addEventListener('grom:wallet-connected', resetSession);
+  /* Auto-update waits while a prediction order is being signed or sent. */
+  try { window.gwRegisterReloadGuard?.(() => _busy); } catch (_) {}
   window.gromPredict = { fetchConfig, getClient, buyMarket, listPositions, ensurePolygon, getStatus, convertCollateral, recoverPending, acknowledgeRejectedRequest,
     POLY_CHAIN, USDCE, PUSD, isLiveReady: async () => !!(await fetchConfig()).enabled };
 })();

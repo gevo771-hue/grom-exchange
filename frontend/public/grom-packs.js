@@ -2197,5 +2197,7 @@
     });
   }
 
+  /* Auto-update waits while a pack is being bought, paid or sold. */
+  try { if (window.gwRegisterReloadGuard) window.gwRegisterReloadGuard(function () { return !!(S.flow && S.flow.busy); }); } catch (_) {}
   window.gromPacks = { mount: mount, open: function (code) { if (packBy(code)) openPack(code); } };
 })();

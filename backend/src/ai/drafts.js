@@ -11,6 +11,7 @@ import crypto from 'crypto';
 import { capabilitiesForPrompt } from './capabilities.js';
 import { getFeeSnapshot } from './tools.js';
 import { wordsOf, KNOWLEDGE_LIMITS } from './knowledge.js';
+import { chatModel, requestExtras, responseText } from './model.js';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 export const DRAFT_EVERY_DAYS = 7;
@@ -20,7 +21,7 @@ const ADMIN_COOLDOWN_MIN = 10;
 const STALE_RUN_MIN = 30;
 
 export function draftModel() {
-  return process.env.GROM_AI_DRAFT_MODEL || process.env.GROM_AI_MODEL || 'claude-haiku-4-5-20251001';
+  return String(process.env.GROM_AI_DRAFT_MODEL || '').trim() || chatModel();
 }
 
 function overlap(a, b) {
@@ -107,7 +108,7 @@ export function parseDrafts(text, items) {
   return out;
 }
 
-export async function callClaude({ system, user, model = draftModel(), maxTokens = 4000, timeoutMs = 90000, fetchImpl = fetch }) {
+export async function callClaude({ system, user, model = draftModel(), maxTokens = 8000, timeoutMs = 120000, fetchImpl = fetch }) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY missing');
   const ac = new AbortController();
@@ -117,11 +118,18 @@ export async function callClaude({ system, user, model = draftModel(), maxTokens
       method: 'POST',
       signal: ac.signal,
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
+      body: JSON.stringify({
+        model,
+        max_tokens: maxTokens,
+        system,
+        messages: [{ role: 'user', content: user }],
+        ...requestExtras(model, process.env.GROM_AI_DRAFT_EFFORT || 'medium'),
+      }),
     });
     const body = await resp.json().catch(() => ({}));
     if (!resp.ok) throw new Error(body?.error?.message || `HTTP ${resp.status}`);
-    const text = (body?.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+    if (body?.stop_reason === 'refusal') throw new Error('model declined the request');
+    const text = responseText(body);
     return { text, usage: body?.usage || {}, model };
   } finally {
     clearTimeout(timer);

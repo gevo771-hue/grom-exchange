@@ -165,15 +165,34 @@ export function pickPredict(markets) {
   })).filter((m) => m.question);
 }
 
-function cache(ttlMs) {
+/** Locales to try for a prediction search: the query's own script first, then the UI locale, then English. */
+export function predictSearchLocales(q, uiLoc = 'en') {
+  const text = String(q || '');
+  const list = [];
+  if (/[а-яё]/i.test(text) || /[іїєґ]/i.test(text)) {
+    if (/[іїєґ]/i.test(text)) list.push('uk');
+    list.push('ru');
+  }
+  list.push(String(uiLoc || 'en').slice(0, 2).toLowerCase() || 'en', 'en');
+  return [...new Set(list)].slice(0, 3);
+}
+
+function cache(ttlMs, { staleMs = 10 * 60_000 } = {}) {
   const store = new Map();
   return async (key, load, now) => {
     const hit = store.get(key);
     if (hit && now - hit.ts < ttlMs) return hit.value;
-    const value = await load();
-    store.set(key, { ts: now, value });
-    if (store.size > 200) store.delete(store.keys().next().value);
-    return value;
+    try {
+      const value = await load();
+      store.set(key, { ts: now, value });
+      if (store.size > 200) store.delete(store.keys().next().value);
+      return value;
+    } catch (err) {
+      // A slow or failed read (e.g. a cold feed right after a restart) falls back to the
+      // last good value for a few minutes rather than telling the user the data is gone.
+      if (hit && now - hit.ts < staleMs) return hit.value;
+      throw err;
+    }
   };
 }
 
@@ -228,7 +247,8 @@ export async function gatherLiveData(message, { history = [], lang = 'en', fetch
   if (intent.wantStocks) {
     jobs.push((async () => {
       try {
-        const data = await stocksCache('stocks', () => fetchJson(`${base}/api/market/stocks`), now());
+        // The stocks universe can take several seconds on a cold start (same budget as instrument pages).
+        const data = await stocksCache('stocks', () => fetchJson(`${base}/api/market/stocks`, { timeoutMs: 6000 }), now());
         const rows = pickStocks(data?.items, intent);
         if (rows.length) out.stocks = rows;
         else if (intent.stockAsk) out.unavailable.push('stocks');
@@ -237,15 +257,24 @@ export async function gatherLiveData(message, { history = [], lang = 'en', fetch
   }
   if (intent.wantPredict) {
     jobs.push((async () => {
-      const loc = String(lang || 'en').slice(0, 2).toLowerCase();
+      const uiLoc = String(lang || 'en').slice(0, 2).toLowerCase();
       const q = intent.predictQuery;
-      const url = `${base}/api/market/predict?limit=5&lang=${encodeURIComponent(loc)}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
-      try {
-        const data = await predictCache(`${loc}|${q}`, () => fetchJson(url, { timeoutMs: 3500 }), now());
-        const rows = pickPredict(data?.markets);
-        if (rows.length) out.predictions = { search: q || null, markets: rows };
-        else out.unavailable.push('predictions');
-      } catch (_) { out.unavailable.push('predictions'); }
+      // Market search matches titles in the requested locale only, so search in the
+      // language the question is written in first, then the site's language.
+      const locales = q ? predictSearchLocales(q, uiLoc) : [uiLoc];
+      let rows = [];
+      let failed = 0;
+      for (const loc of locales) {
+        const url = `${base}/api/market/predict?limit=5&lang=${encodeURIComponent(loc)}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
+        try {
+          const data = await predictCache(`${loc}|${q}`, () => fetchJson(url, { timeoutMs: 5000 }), now());
+          rows = pickPredict(data?.markets);
+        } catch (_) { failed += 1; rows = []; }
+        if (rows.length) break;
+      }
+      if (rows.length) out.predictions = { search: q || null, markets: rows };
+      else if (q && failed < locales.length) out.predictions = { search: q, markets: [], note: 'no open market matched this search' };
+      else out.unavailable.push('predictions');
     })());
   }
   await Promise.all(jobs);

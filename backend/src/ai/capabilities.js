@@ -3,7 +3,7 @@
  * Facts below were checked against the site code (pages + backend routes).
  * Do not invent products (no grid bot, no guaranteed yield).
  */
-export const AI_PROMPT_VERSION = 'grom-ai-v2.2026-12-11c';
+export const AI_PROMPT_VERSION = 'grom-ai-v2.2026-12-11d';
 
 export const CAPABILITIES = {
   version: AI_PROMPT_VERSION,

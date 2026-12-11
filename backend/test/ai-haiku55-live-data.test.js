@@ -6,7 +6,7 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { chatModel, supportsEffort, requestExtras, responseText, DEFAULT_AI_MODEL } from '../src/ai/model.js';
 import { draftModel, callClaude } from '../src/ai/drafts.js';
-import { detectLiveIntent, predictSearchWords, pickCrypto, pickStocks, pickPredict, gatherLiveData } from '../src/ai/live-data.js';
+import { detectLiveIntent, predictSearchWords, predictSearchLocales, pickCrypto, pickStocks, pickPredict, gatherLiveData } from '../src/ai/live-data.js';
 import { buildSystemPrompt } from '../src/ai/prompt.js';
 
 const HL = [
@@ -186,6 +186,57 @@ describe('reading the feeds', () => {
     });
     assert.deepEqual(out.unavailable, ['stocks']);
     assert.equal(out.stocks, undefined);
+  });
+});
+
+describe('after the first prod check (11.12)', () => {
+  it('a Russian question on the English site searches predictions in Russian first', async () => {
+    const calls = [];
+    const fetchJson = async (url) => {
+      calls.push(url);
+      const u = new URL(url);
+      if (!u.pathname.includes('/predict')) throw new Error('not needed here');
+      return { markets: u.searchParams.get('lang') === 'ru' ? PREDICT : [] };
+    };
+    const out = await gatherLiveData('какие шансы в прогнозах на биткоин?', { lang: 'en', fetchJson, base: 'http://p', now: () => 20_000_000 });
+    assert.equal(out.predictions.markets.length, 2);
+    assert.equal(new URL(calls.find((c) => c.includes('/predict'))).searchParams.get('lang'), 'ru');
+    assert.ok(!(out.unavailable || []).includes('predictions'));
+  });
+
+  it('search locales: script first, then the site language, then English', () => {
+    assert.deepEqual(predictSearchLocales('биткоин', 'en'), ['ru', 'en']);
+    assert.deepEqual(predictSearchLocales('вибори в Україні', 'en'), ['uk', 'ru', 'en']);
+    assert.deepEqual(predictSearchLocales('bitcoin', 'ru'), ['ru', 'en']);
+    assert.deepEqual(predictSearchLocales('bitcoin', 'en'), ['en']);
+  });
+
+  it('a search that finds nothing is "no match", not "unavailable"', async () => {
+    const out = await gatherLiveData('шансы на выборы в Атлантиде', { lang: 'en', fetchJson: async () => ({ markets: [] }), base: 'http://q', now: () => 21_000_000 });
+    assert.deepEqual(out.predictions.markets, []);
+    assert.match(out.predictions.note, /no open market/);
+    assert.equal(out.unavailable, undefined);
+  });
+
+  it('stocks: a slow cold feed gets 6 s, and a failed read reuses the last good one', async () => {
+    const seen = [];
+    const ok = async (url, opts = {}) => { seen.push(opts.timeoutMs); return { items: STOCKS }; };
+    const first = await gatherLiveData('цена акций Tesla', { fetchJson: ok, base: 'http://s', now: () => 30_000_000 });
+    assert.ok(first.stocks.length);
+    assert.equal(seen[0], 6000);
+    const later = await gatherLiveData('цена акций Tesla', {
+      fetchJson: async () => { throw new Error('timeout'); }, base: 'http://s', now: () => 30_000_000 + 120_000,
+    });
+    assert.ok(later.stocks.length);
+    assert.equal(later.unavailable, undefined);
+    const muchLater = await gatherLiveData('цена акций Tesla', {
+      fetchJson: async () => { throw new Error('timeout'); }, base: 'http://s', now: () => 30_000_000 + 3_600_000,
+    });
+    assert.deepEqual(muchLater.unavailable, ['stocks']);
+  });
+
+  it('prompt tells the model how to read an empty search', () => {
+    assert.match(buildSystemPrompt({ lang: 'ru' }), /no open market matched: say that/);
   });
 });
 

@@ -96,6 +96,7 @@
     tabs.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     document.querySelectorAll('#page-backoffice .gadm-panel').forEach(function (p) { p.hidden = p.dataset.panel !== tab; });
     try { sessionStorage.setItem('gadm_tab', tab); } catch (_) {}
+    if (tab === 'assistant') ai.load();
   }
 
   function currentRangeKey() {
@@ -113,7 +114,7 @@
     else if (t === today && f === today) which = 'today';
     else if (t === today && f === localDay(-6)) which = '7';
     else if (t === today && f === localDay(-29)) which = '30';
-    document.querySelectorAll('#page-backoffice .gadm-chip').forEach(function (c) {
+    document.querySelectorAll('#page-backoffice .gadm-chip[data-range]').forEach(function (c) {
       c.classList.toggle('on', c.dataset.range === which);
       c.setAttribute('aria-pressed', c.dataset.range === which ? 'true' : 'false');
     });
@@ -140,6 +141,10 @@
     if (app.hidden !== !ok) app.hidden = !ok;
     if (banner && banner.hidden !== ok) banner.hidden = ok;
     if (ok && state.loadedKey !== currentRangeKey()) load();
+    if (ok && !ai.loaded()) {
+      var aiTab = document.querySelector('#page-backoffice .gadm-tab[data-tab="assistant"]');
+      if (aiTab && aiTab.getAttribute('aria-selected') === 'true') ai.load();
+    }
   }
 
   /* ───────── charts ───────── */
@@ -342,6 +347,230 @@
     }), { cls: 'err', empty: 'Ошибок за период нет' });
   }
 
+  /* ───────── tab «Ассистент» (owner, 11.12 «чтобы он сам усовершенствовался») ─────────
+   * What visitors ask the AI assistant, which answers got 👎, what it did not know, and the
+   * knowledge base: answers the owner writes or approves. Only «включён» answers reach the assistant. */
+  var ai = (function () {
+    var st = { days: 7, filter: 'all', offset: 0, loading: false, kb: [] };
+    var OUTCOME = { no_info: ['Не знал', 'warn'], error: ['Ошибка', 'bad'] };
+    var REASON = { wrong: 'неверно', stale: 'устарело', unhelpful: 'не помогло', bad_action: 'не то действие', other: 'другое' };
+    var KB_STATUS = { draft: ['Черновик', 'warn'], live: ['Включён', 'ok'], archived: ['Выключен', ''] };
+
+    function api(path, opts) {
+      if (typeof window.gromApiFetch !== 'function') return Promise.reject(new Error('api'));
+      return window.gromApiFetch('/api/admin/ai' + path, opts);
+    }
+    function when(iso) {
+      try { return dateTimeLabel(new Date(iso)); } catch (_) { return ''; }
+    }
+    function tag(text, cls) { return '<span class="tag' + (cls ? ' ' + cls : '') + '">' + esc(text) + '</span>'; }
+    function status(text) { var el = $('gadmAiStatus'); if (el) el.textContent = text || ''; }
+    function chips(attr, val) {
+      document.querySelectorAll('#page-backoffice [' + attr + ']').forEach(function (c) {
+        c.classList.toggle('on', c.getAttribute(attr) === String(val));
+      });
+    }
+
+    function renderSummary(d) {
+      var t = d.totals || {};
+      var rated = (t.up || 0) + (t.down || 0);
+      kpis($('gadmAiKpis'), [
+        { k: 'Вопросов', v: int(t.questions), s: 'гостей ' + int(t.guests) },
+        { k: 'Ответил', v: int(t.answered), s: pct(t.answered, t.questions) + ' вопросов' },
+        { k: 'Не знал', v: int(t.noInfo), s: 'нет информации', cls: t.noInfo ? 'err' : '' },
+        { k: '👍 / 👎', v: int(t.up) + ' / ' + int(t.down), s: rated ? 'оценено ' + pct(rated, t.questions) : 'пока без оценок' },
+        { k: 'Ошибки', v: int(t.errors), s: 'сбой или таймаут', cls: t.errors ? 'err' : '' },
+        { k: 'Из базы знаний', v: int(t.withKnowledge), s: 'ответов с вашими данными' },
+      ]);
+      barList($('gadmAiTop'), (d.topQuestions || []).map(function (q) {
+        var sub = [];
+        if (q.down) sub.push('👎 ' + q.down);
+        if (q.noInfo) sub.push('не знал ' + q.noInfo);
+        return { label: q.question, value: q.count, sub: sub.join(' · '), title: q.question };
+      }), { share: false, empty: 'За период вопросов не было' });
+      barList($('gadmAiGaps'), (d.gaps || []).map(function (g) {
+        return { label: g.topic, value: g.count, title: g.topic };
+      }), { share: false, cls: 'err', empty: 'Ассистенту хватило информации' });
+      var kb = d.knowledge || {};
+      var cnt = $('gadmAiKbCount');
+      if (cnt) cnt.textContent = 'включено ' + int(kb.live) + ' · черновиков ' + int(kb.draft);
+    }
+
+    function logRow(r) {
+      var meta = [esc(when(r.at)), r.guest ? 'гость' : 'с кошельком'];
+      if (r.lang) meta.push(esc(r.lang));
+      if (r.page) meta.push(esc(r.page));
+      if (OUTCOME[r.outcome]) meta.push(tag(OUTCOME[r.outcome][0], OUTCOME[r.outcome][1]));
+      if (r.rating === -1) meta.push(tag('👎 ' + (REASON[r.reason] || r.reason || ''), 'bad'));
+      if (r.rating === 1) meta.push(tag('👍', 'ok'));
+      if (r.gap) meta.push('не хватило: ' + esc(r.gap));
+      if (r.knowledgeUsed) meta.push('база знаний: ' + int(r.knowledgeUsed));
+      if (r.action) meta.push('действие: ' + esc(r.action));
+      return '<div class="gadm-ai-row" data-q="' + esc(r.question) + '">'
+        + '<div class="meta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</div>'
+        + '<div class="q">' + esc(r.question) + '</div>'
+        + (r.answer ? '<div class="a">' + esc(r.answer) + '</div>' : '')
+        + '<div class="btns"><button type="button" class="mini-btn" data-ai-answer>Написать ответ в базу</button>'
+        + (r.answer ? '<button type="button" class="mini-btn" data-ai-expand>Весь ответ</button>' : '') + '</div></div>';
+    }
+
+    async function loadLog(append) {
+      var host = $('gadmAiLog');
+      var more = $('gadmAiMore');
+      if (!host) return;
+      if (!append) { st.offset = 0; host.innerHTML = '<div class="gadm-empty">Загружаем…</div>'; }
+      try {
+        var d = await api('/log?days=' + st.days + '&filter=' + st.filter + '&limit=30&offset=' + st.offset);
+        var html = (d.rows || []).map(logRow).join('');
+        if (!append) host.innerHTML = html || '<div class="gadm-empty">Ничего не найдено</div>';
+        else host.insertAdjacentHTML('beforeend', html);
+        st.offset += (d.rows || []).length;
+        if (more) more.hidden = !d.hasMore;
+      } catch (e) {
+        if (!append) host.innerHTML = '<div class="gadm-empty">Не удалось загрузить журнал</div>';
+      }
+    }
+
+    function kbRow(k) {
+      var s = KB_STATUS[k.status] || [k.status, ''];
+      var toggle = k.status === 'live'
+        ? '<button type="button" class="mini-btn" data-kb-status="archived">Выключить</button>'
+        : '<button type="button" class="mini-btn" data-kb-status="live">Включить</button>';
+      return '<div class="gadm-ai-row" data-kb-id="' + esc(k.id) + '">'
+        + '<div class="meta"><span>' + tag(s[0], s[1]) + '</span><span>' + (k.source === 'ai_draft' ? 'черновик Claude' : 'добавлено вручную') + '</span>'
+        + '<span>изменено ' + esc(when(k.updatedAt)) + '</span>'
+        + (k.keywords && k.keywords.length ? '<span>слова: ' + esc(k.keywords.join(', ')) + '</span>' : '') + '</div>'
+        + '<div class="q">' + esc(k.question) + '</div><div class="a">' + esc(k.answer) + '</div>'
+        + '<div class="btns">' + toggle
+        + '<button type="button" class="mini-btn" data-kb-edit>Изменить</button>'
+        + '<button type="button" class="mini-btn" data-kb-delete>Удалить</button></div></div>';
+    }
+
+    async function loadKb() {
+      var host = $('gadmAiKb');
+      if (!host) return;
+      try {
+        var d = await api('/knowledge');
+        st.kb = d.rows || [];
+        host.innerHTML = st.kb.map(kbRow).join('')
+          || '<div class="gadm-empty">Пока пусто. Добавьте ответ или нажмите «Написать ответ в базу» у вопроса из журнала.</div>';
+      } catch (e) {
+        host.innerHTML = '<div class="gadm-empty">Не удалось загрузить базу знаний</div>';
+      }
+    }
+
+    async function load() {
+      if (!authed() || st.loading) return;
+      st.loading = true;
+      status('');
+      try {
+        renderSummary(await api('/summary?days=' + st.days));
+        st.loaded = true;
+      } catch (e) {
+        status('Не удалось загрузить данные ассистента. Нажмите «Обновить».');
+      } finally {
+        st.loading = false;
+      }
+      loadLog(false);
+      loadKb();
+    }
+
+    function openForm(entry, question) {
+      var f = $('gadmAiKbForm');
+      if (!f) return;
+      f.hidden = false;
+      f.elements.id.value = entry ? entry.id : '';
+      f.elements.question.value = entry ? entry.question : (question || '');
+      f.elements.answer.value = entry ? entry.answer : '';
+      f.elements.keywords.value = entry ? (entry.keywords || []).join(', ') : '';
+      f.elements.live.checked = entry ? entry.status === 'live' : false;
+      f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      (entry || question ? f.elements.answer : f.elements.question).focus();
+    }
+
+    async function saveForm(ev) {
+      ev.preventDefault();
+      var f = ev.target;
+      var id = f.elements.id.value;
+      var prev = id ? st.kb.filter(function (k) { return k.id === id; })[0] : null;
+      var body = {
+        question: f.elements.question.value,
+        answer: f.elements.answer.value,
+        keywords: f.elements.keywords.value,
+        status: f.elements.live.checked ? 'live' : (prev && prev.status === 'archived' ? 'archived' : 'draft'),
+      };
+      try {
+        await api(id ? '/knowledge/' + encodeURIComponent(id) : '/knowledge', {
+          method: id ? 'PUT' : 'POST',
+          body: JSON.stringify(body),
+        });
+        f.hidden = true;
+        f.reset();
+        load();
+      } catch (e) {
+        status('Не удалось сохранить ответ. Проверьте, что заполнены вопрос и ответ.');
+      }
+    }
+
+    async function kbAction(ev) {
+      var btn = ev.target.closest('button');
+      var row = ev.target.closest('[data-kb-id]');
+      if (!btn || !row) return;
+      var id = row.getAttribute('data-kb-id');
+      var entry = st.kb.filter(function (k) { return k.id === id; })[0];
+      try {
+        if (btn.hasAttribute('data-kb-edit')) { openForm(entry); return; }
+        if (btn.hasAttribute('data-kb-status')) {
+          await api('/knowledge/' + encodeURIComponent(id), {
+            method: 'PUT', body: JSON.stringify({ status: btn.getAttribute('data-kb-status') }),
+          });
+        } else if (btn.hasAttribute('data-kb-delete')) {
+          if (!window.confirm('Удалить этот ответ из базы знаний?')) return;
+          await api('/knowledge/' + encodeURIComponent(id), { method: 'DELETE' });
+        } else return;
+        load();
+      } catch (e) {
+        status('Не удалось изменить ответ. Попробуйте ещё раз.');
+      }
+    }
+
+    function bind(root) {
+      root.querySelectorAll('[data-ai-days]').forEach(function (c) {
+        c.addEventListener('click', function () {
+          st.days = Number(c.getAttribute('data-ai-days')) || 7;
+          chips('data-ai-days', st.days);
+          load();
+        });
+      });
+      root.querySelectorAll('[data-ai-filter]').forEach(function (c) {
+        c.addEventListener('click', function () {
+          st.filter = c.getAttribute('data-ai-filter') || 'all';
+          chips('data-ai-filter', st.filter);
+          loadLog(false);
+        });
+      });
+      var more = $('gadmAiMore');
+      if (more) more.addEventListener('click', function () { loadLog(true); });
+      var log = $('gadmAiLog');
+      if (log) log.addEventListener('click', function (ev) {
+        var row = ev.target.closest('.gadm-ai-row');
+        if (!row) return;
+        if (ev.target.closest('[data-ai-expand]')) row.classList.toggle('open');
+        if (ev.target.closest('[data-ai-answer]')) openForm(null, row.getAttribute('data-q'));
+      });
+      var add = $('gadmAiKbAdd');
+      if (add) add.addEventListener('click', function () { openForm(null); });
+      var cancel = $('gadmAiKbCancel');
+      if (cancel) cancel.addEventListener('click', function () { var f = $('gadmAiKbForm'); if (f) { f.hidden = true; f.reset(); } });
+      var form = $('gadmAiKbForm');
+      if (form) form.addEventListener('submit', saveForm);
+      var kb = $('gadmAiKb');
+      if (kb) kb.addEventListener('click', kbAction);
+    }
+
+    return { load: load, bind: bind, loaded: function () { return st.loaded; } };
+  })();
+
   /* ───────── data ───────── */
 
   async function load() {
@@ -375,14 +604,17 @@
     root.querySelectorAll('.gadm-tab').forEach(function (b) {
       b.addEventListener('click', function () { setTab(b.dataset.tab); });
     });
-    root.querySelectorAll('.gadm-chip').forEach(function (c) {
+    root.querySelectorAll('.gadm-chip[data-range]').forEach(function (c) {
       c.addEventListener('click', function () { setRange(c.dataset.range, true); });
     });
+    ai.bind(root);
     var rf = $('gadmRefresh');
     if (rf) rf.addEventListener('click', function () {
       state.loadedKey = '';
       if (typeof window.boffApplyPeriod === 'function') window.boffApplyPeriod(); else load();
       if (typeof window.loadBoffHealth === 'function') window.loadBoffHealth();
+      var aiTab = document.querySelector('#page-backoffice .gadm-tab[data-tab="assistant"]');
+      if (aiTab && aiTab.getAttribute('aria-selected') === 'true') ai.load();
     });
     var banner = $('boffAuthBanner');
     if (banner && typeof MutationObserver === 'function') {

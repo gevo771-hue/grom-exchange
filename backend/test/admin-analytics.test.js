@@ -107,7 +107,7 @@ test('admin page: every element the panel script draws into exists once, fragmen
   }
   const all = [...section.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(new Set(all).size, all.length, 'duplicate ids in the admin section');
-  for (const tab of ['overview', 'traffic', 'trades', 'wallets', 'health']) {
+  for (const tab of ['overview', 'traffic', 'trades', 'wallets', 'health', 'assistant']) {
     assert.match(section, new RegExp(`data-tab="${tab}"`));
     assert.match(section, new RegExp(`data-panel="${tab}"`));
   }

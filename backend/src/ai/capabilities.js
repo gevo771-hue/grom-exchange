@@ -2,7 +2,7 @@
  * Capability manifest — four live GROM products (from real integrations).
  * Do not invent products (no grid bot, no guaranteed yield).
  */
-export const AI_PROMPT_VERSION = 'grom-ai-v2.2026-09-15';
+export const AI_PROMPT_VERSION = 'grom-ai-v2.2026-12-11';
 
 export const CAPABILITIES = {
   version: AI_PROMPT_VERSION,

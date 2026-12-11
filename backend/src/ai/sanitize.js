@@ -157,6 +157,7 @@ export function extractCoachPayload(text) {
           reply: String(j.reply || '').trim(),
           action,
           sanitizeError: error || null,
+          gap: typeof j.gap === 'string' ? j.gap.trim().slice(0, 120) || null : null,
         };
       }
     } catch (_) {}

@@ -39,3 +39,11 @@ node scripts/build-frontend.mjs
 - Live Anthropic calls / paid evals
 - Real signed on-chain trades
 - Full desktop/mobile browser QA screenshots (run after build on staging)
+
+## Journal and knowledge base (2026-12-11)
+
+The assistant learns only through answers the admin approves. It never edits its own code or prompt.
+
+- **Journal** (`ai_chat_log`, migration 041, `chat-log.js`): every `/api/ai/coach` turn is saved with the question, answer, outcome (`answered` / `no_info` / `error`), the topic the model could not answer (`gap`), tokens and latency. Wallet addresses, hashes, e-mails, long numbers and seed-like phrases are masked before saving; no user id is stored; rows older than 90 days are purged. 👍/👎 from guests and signed-in users lands on the same row.
+- **Knowledge base** (`ai_knowledge`, `knowledge.js`): question/answer pairs written in the admin. Only `live` entries reach the prompt, picked by word overlap with the question, at most 12 entries / 9000 chars, cached for 60 s.
+- **Admin** (`admin-routes.js`, tab «Ассистент»): summary, frequent questions, gaps, journal with filters, and knowledge base editing. Every change is written to the admin audit log.

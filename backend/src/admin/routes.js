@@ -13,6 +13,7 @@ import { enrichTradeFacts, addActivitySearch } from '../activity/trade-facts.js'
 import { userRecordEvidence, visibleWalletSql, seenWalletsCte, walletAppSelectSql, walletAppEvidence } from './user-evidence.js';
 import { adminAnalytics, trafficFeatures, notOwnSql } from './analytics.js';
 import { adminEpoch, clampFrom } from './epoch.js';
+import { registerAiAdminRoutes } from '../ai/admin-routes.js';
 
 const PRODUCT_LABELS = {
   auth: 'Регистрация / вход',
@@ -105,6 +106,9 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
   const r = express.Router();
   const admin = adminGate(requireAuth);
   r.use(admin);
+
+  // ----- AI assistant: journal + knowledge base (tab «Ассистент») -----
+  registerAiAdminRoutes(r, { query, logAdminAudit, clientIp });
 
   // ----- Overview KPIs -----
   r.get('/overview', async (_req, res, next) => {

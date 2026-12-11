@@ -61,6 +61,7 @@
           <button type="button" role="tab" class="gadm-tab" data-tab="trades" aria-selected="false">Сделки</button>
           <button type="button" role="tab" class="gadm-tab" data-tab="wallets" aria-selected="false">Кошельки</button>
           <button type="button" role="tab" class="gadm-tab" data-tab="health" aria-selected="false">Здоровье</button>
+          <button type="button" role="tab" class="gadm-tab" data-tab="assistant" aria-selected="false">Ассистент</button>
         </div>
         <div id="gadmStatus" class="gadm-status" role="status" aria-live="polite"></div>
 
@@ -153,6 +154,58 @@
         </div>
         <div class="card-body" id="boffUserDrawerBody"></div>
       </div>
+        </div>
+
+        <div class="gadm-panel" data-panel="assistant" role="tabpanel" hidden>
+          <div class="gadm-ai-bar">
+            <div class="gadm-periods" role="group" aria-label="Период ассистента">
+              <button type="button" class="gadm-chip" data-ai-days="1">Сутки</button>
+              <button type="button" class="gadm-chip on" data-ai-days="7">7 дней</button>
+              <button type="button" class="gadm-chip" data-ai-days="30">30 дней</button>
+              <button type="button" class="gadm-chip" data-ai-days="90">90 дней</button>
+            </div>
+            <span class="gadm-since">Вопросы хранятся 90 дней, адреса кошельков и почта скрыты</span>
+          </div>
+          <div id="gadmAiStatus" class="gadm-status" role="status" aria-live="polite"></div>
+          <div class="gadm-kpis" id="gadmAiKpis"></div>
+          <div class="gadm-cols">
+            <div class="card gadm-card"><div class="card-head"><h3>Частые вопросы</h3></div><div id="gadmAiTop" class="gadm-body"></div></div>
+            <div class="card gadm-card"><div class="card-head"><h3>Чего ассистент не знал</h3></div><div id="gadmAiGaps" class="gadm-body"></div></div>
+          </div>
+          <div class="card gadm-card">
+            <div class="card-head">
+              <h3>Журнал вопросов</h3>
+              <div class="gadm-periods" role="group" aria-label="Фильтр журнала">
+                <button type="button" class="gadm-chip on" data-ai-filter="all">Все</button>
+                <button type="button" class="gadm-chip" data-ai-filter="down">👎</button>
+                <button type="button" class="gadm-chip" data-ai-filter="no_info">Не знал</button>
+                <button type="button" class="gadm-chip" data-ai-filter="error">Ошибки</button>
+              </div>
+            </div>
+            <div id="gadmAiLog" class="gadm-body"></div>
+            <div class="gadm-body"><button type="button" class="mini-btn" id="gadmAiMore" hidden>Показать ещё</button></div>
+          </div>
+          <div class="card gadm-card">
+            <div class="card-head">
+              <h3>База знаний <span id="gadmAiKbCount" class="mono" style="font-size:12px;color:var(--silver5);font-weight:400"></span></h3>
+              <button type="button" class="mini-btn" id="gadmAiKbAdd">Добавить ответ</button>
+            </div>
+            <div class="gadm-body">
+              <div class="gadm-note">Ассистент использует только включённые ответы. Черновики ждут вашей проверки и посетителям не видны.</div>
+              <form id="gadmAiKbForm" class="gadm-ai-form" hidden>
+                <input type="hidden" name="id">
+                <label>Вопрос<input class="set-input" name="question" maxlength="300" required placeholder="Как работает реферальная программа?"></label>
+                <label>Ответ<textarea class="set-input" name="answer" maxlength="2000" rows="5" required></textarea></label>
+                <label>Ключевые слова через запятую<input class="set-input" name="keywords" maxlength="400" placeholder="рефералка, реферал, referral"></label>
+                <label class="gadm-ai-check"><input type="checkbox" name="live"> Включить сразу (ассистент начнёт отвечать этим текстом)</label>
+                <div class="gadm-ai-actions">
+                  <button type="submit" class="mini-btn">Сохранить</button>
+                  <button type="button" class="mini-btn" id="gadmAiKbCancel">Отмена</button>
+                </div>
+              </form>
+              <div id="gadmAiKb"></div>
+            </div>
+          </div>
         </div>
 
         <div class="gadm-panel" data-panel="health" role="tabpanel" hidden>

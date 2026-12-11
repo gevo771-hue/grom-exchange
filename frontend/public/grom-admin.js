@@ -305,6 +305,10 @@
           ' по зашифрованной метке, сам IP-адрес не сохраняется. За период: ' + int(nw.count) + ' ' + plural(nw.count, 'сеть', 'сети', 'сетей') +
           ' у ' + int(nw.visitors) + ' ' + plural(nw.visitors, 'посетителя', 'посетителей', 'посетителей') + '.');
       }
+      /* Owner 11.12: «Разделы» showed more visitors than the panels above. The panels read the first visit of the
+       * period (where they came from); a tab opened earlier and used today has no such visit but is in «Разделы». */
+      lines.push('Источники, страны, устройства и страницы входа — по первому заходу за период' + (Number(tr.entries || 0) ? ' (' + int(tr.entries) + ' ' + plural(tr.entries, 'посетитель', 'посетителя', 'посетителей') + ')' : '') +
+        '. «Разделы сайта» считают всех, кто открывал раздел, включая тех, у кого вкладка была открыта раньше.');
       note.textContent = lines.join(' ');
     }
     var entries = Number(tr.entries || 0);
@@ -321,7 +325,7 @@
       return { label: r.path, value: r.visitors, href: location.origin + r.path };
     }), { total: entries, empty: 'Пока нет данных о страницах входа' });
     barList($('gadmSections'), (tr.sections || []).map(function (r) {
-      return { label: SECTION_LABELS[r.page] || r.page, value: r.views, valueText: int(r.views), sub: int(r.visitors) + ' посетителей' };
+      return { label: SECTION_LABELS[r.page] || r.page, value: r.views, valueText: int(r.views) + ' ' + plural(r.views, 'просмотр', 'просмотра', 'просмотров'), sub: int(r.visitors) + ' ' + plural(r.visitors, 'посетитель', 'посетителя', 'посетителей') };
     }), { share: false, empty: 'Нет просмотров за период' });
 
     /* trades */
@@ -625,7 +629,9 @@
     setTab(tab);
     var f = $('boffDateFrom');
     var t = $('boffDateTo');
-    if (f && t && !f.value && !t.value) {
+    /* index.html fills the saved period before its first load (boffEnsureDefaultPeriod); only an older
+     * page without it needs the fill-and-reload here. */
+    if (f && t && !f.value && !t.value && !window.__boffPeriodSet) {
       var range = '7';
       try { range = sessionStorage.getItem('gadm_range') || '7'; } catch (_) {}
       setRange(range, false);

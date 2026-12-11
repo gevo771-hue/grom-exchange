@@ -1032,7 +1032,7 @@ describe('cross-chain swap handoff', () => {
 
   it('keeps the source Solana signature and both chains for LI.FI status polling', async () => {
     const c = makeCtx(['gwLifiExecSolana'], {
-      gwSolGetInjected: () => ({}),
+      gwSolEnsureSigner: async () => ({}), // 11.12: the connected wallet's own Solana (Trust over WalletConnect too)
       gwSolSignAndSendBase64: async () => 'solana-signature',
       gwToast() {},
       gwBridgeAssertOwnEvmDest() {}, // payout-address guard: covered in lifi-bridge-dest.test.js

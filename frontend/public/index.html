@@ -11834,7 +11834,9 @@ function _gromTVLoadReal(id, state, pair, intervalSec, key) {
     if (state._realLoading !== key) return;
     var candles = _gromTVParseHlCandles(rows).slice(-300);
     if (candles.length < 2) throw new Error('no candles');
-    var first = state.realKey !== key;
+    /* Fit when this is the first history shown for the key, also after a failed first load
+       (backend restart, timeout): the chart then sat zoomed on one live candle (11.12). */
+    var first = state.realKey !== key || state.realEmpty || !state.candles || state.candles.length < 2;
     state.candles = candles;
     state.realKey = key;
     state.realAt = Date.now();
@@ -11859,6 +11861,25 @@ function _gromTVLoadReal(id, state, pair, intervalSec, key) {
     if (typeof scheduleDeskChartDraw === 'function') scheduleDeskChartDraw(id);
   });
   return true;
+}
+/* Live price for real candles: only the market's own mid/mark (perps or spot), the same source as
+   the candles. Before the market feed is up, the site's other BTC price differs by ~0.1% and merged
+   into the last candle as a fake wick (11.12). No market price → the candle waits for the next one. */
+function _gromTVRealLivePx(pair, spot) {
+  if (!window.__gromHlActive) return NaN;
+  try {
+    var hl = window.gromHL;
+    var coin = (hl && typeof hl.coinFromPair === 'function')
+      ? hl.coinFromPair(pair)
+      : String(pair || '').toUpperCase().split('/')[0].replace(/-PERP$/i, '');
+    var mids = spot ? window.__hlSpotMids : window.__hlMids;
+    var ctx = spot ? window.__hlSpotCtx : window.__hlCtx;
+    var v = Number(mids && mids[coin]);
+    if (Number.isFinite(v) && v > 0) return v;
+    v = Number(ctx && ctx[coin] && ctx[coin].markPx);
+    if (Number.isFinite(v) && v > 0) return v;
+  } catch (_) {}
+  return NaN;
 }
 /* Live mid → last real candle (or a new one when its interval begins). No random wicks or volume. */
 function _gromTVAggregateReal(state, price, ts, intervalSec) {
@@ -12289,8 +12310,11 @@ function gromDrawTVChart(id, opts) {
       _gromTVLoadReal(id, state, pair, intervalSec, realKey);
       return false;
     }
-    if (now - (state.realAt || 0) > _GROM_TV_REAL_REFRESH_MS) _gromTVLoadReal(id, state, pair, intervalSec, realKey);
-    _gromTVAggregateReal(state, px, now, intervalSec);
+    /* No history yet (first load failed): try again every few seconds, not once a minute. */
+    var realRefreshMs = state.realEmpty ? 5000 : _GROM_TV_REAL_REFRESH_MS;
+    if (now - (state.realAt || 0) > realRefreshMs) _gromTVLoadReal(id, state, pair, intervalSec, realKey);
+    var realPx = _gromTVRealLivePx(pair, realKey.indexOf('spot|') === 0);
+    if (Number.isFinite(realPx)) _gromTVAggregateReal(state, realPx, now, intervalSec);
   } else {
     if (!state.candles.length || _gromTVNeedsReseed(state, px)) {
       _gromTVSeedCandles(state, px, now, intervalSec);

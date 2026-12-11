@@ -20,7 +20,7 @@ function sandbox(extra) {
   const ctx = vm.createContext({ window: {}, Date, Math, Number, Object, Array, String, Promise, ...extra });
   const ivMap = html.match(/var _GROM_TV_HL_IV = \{[^}]+\};/)[0];
   vm.runInContext([ivMap, 'var _GROM_TV_REAL_REFRESH_MS = 60000;',
-    ...['_gromTVBucketTime', '_gromTVT', '_gromTVRealKey', '_gromTVResetLens', '_gromTVParseHlCandles', '_gromTVLoadReal', '_gromTVAggregateReal'].map(fnSource),
+    ...['_gromTVBucketTime', '_gromTVT', '_gromTVRealKey', '_gromTVResetLens', '_gromTVParseHlCandles', '_gromTVLoadReal', '_gromTVAggregateReal', '_gromTVRealLivePx'].map(fnSource),
   ].join('\n'), ctx);
   return ctx;
 }
@@ -109,7 +109,58 @@ test('draw uses the real-history path for Trade charts before any synthetic seed
   const real = draw.indexOf('_gromTVRealKey(id, pair, intervalSec)');
   const seed = draw.indexOf('_gromTVSeedCandles(state, px, now, intervalSec)');
   assert.ok(real > 0 && seed > real, 'real candles branch must come first');
-  assert.match(draw, /if \(realKey\) \{[\s\S]*_gromTVAggregateReal\(state, px, now, intervalSec\);[\s\S]*\} else \{/);
+  assert.match(draw, /if \(realKey\) \{[\s\S]*_gromTVAggregateReal\(state, realPx, now, intervalSec\);[\s\S]*\} else \{/);
   assert.match(draw, /var tvCandles = state\.candles\.map\(function \(k\) \{\s*return \{ time: _gromTVT\(k\.time\)/);
   assert.doesNotMatch(draw, /Number\(k\.volume \|\| 100\)/, 'no invented volume bars');
+});
+
+test('history that arrives after a failed first load is fitted, not left zoomed on one candle', async () => {
+  let fail = true;
+  const c = sandbox({ scheduleDeskChartDraw: () => {} });
+  c.window.gromHL = {
+    candleCoinForPair: () => 'BTC',
+    candleSnapshot: async () => {
+      if (fail) throw new Error('signal timed out');
+      return Array.from({ length: 300 }, (_, i) => ({ t: (i + 1) * 900000, o: 1, h: 2, l: 0.5, c: 1.5, v: 3 }));
+    },
+  };
+  const key = 'perp|BTC/USDT|900';
+  const state = { candles: [] };
+  c._gromTVLoadReal('futChart', state, 'BTC/USDT', 900, key);
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(state.realEmpty, true);
+  // The draw fitted the one live candle and cleared the flag.
+  state.candles = [{ time: 900, open: 1, high: 1, low: 1, close: 1, volume: 0 }];
+  state._tvForceFit = false;
+  fail = false;
+  c._gromTVLoadReal('futChart', state, 'BTC/USDT', 900, key);
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(state.candles.length, 300);
+  assert.equal(state.realEmpty, false);
+  assert.equal(state._tvForceFit, true, 'first real history must be fitted');
+  // A routine refresh of the same history keeps the viewer's zoom.
+  state._tvForceFit = false;
+  c._gromTVLoadReal('futChart', state, 'BTC/USDT', 900, key);
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(state._tvForceFit, false);
+});
+
+test('live price for real candles comes only from the market feed', () => {
+  const c = sandbox();
+  c.window.gromHL = { coinFromPair: (p) => String(p).split('/')[0].toUpperCase() };
+  c.window.__hlMids = { BTC: '46641.5' };
+  c.window.__hlSpotMids = { HYPE: '59.4' };
+  assert.ok(Number.isNaN(c._gromTVRealLivePx('BTC/USDT', false)), 'feed not up yet: no live price');
+  c.window.__gromHlActive = true;
+  assert.equal(c._gromTVRealLivePx('BTC/USDT', false), 46641.5);
+  assert.equal(c._gromTVRealLivePx('HYPE/USDC', true), 59.4);
+  c.window.__hlCtx = { ETH: { markPx: '1443.2' } };
+  assert.equal(c._gromTVRealLivePx('ETH/USDT', false), 1443.2);
+  assert.ok(Number.isNaN(c._gromTVRealLivePx('DOGE/USDT', false)));
+  const draw = fnSource('gromDrawTVChart');
+  assert.match(draw, /var realPx = _gromTVRealLivePx\(pair, realKey\.indexOf\('spot\|'\) === 0\);\s*if \(Number\.isFinite\(realPx\)\) _gromTVAggregateReal/);
+  assert.match(draw, /state\.realEmpty \? 5000 : _GROM_TV_REAL_REFRESH_MS/);
 });

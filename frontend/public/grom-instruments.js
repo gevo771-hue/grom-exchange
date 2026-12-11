@@ -13,8 +13,8 @@
  *   fx:     flagcdn.com (двойной флаг по ISO-кодам стран в поле base/quote)
  *   commodity / index / etf: inline SVG (см. SYMBOL_GLYPH ниже)
  *
- * Live цены: подписка на Binance public WS для крипты,
- * детерминированный mock для остальных (см. seedPrice).
+ * Цены: только то, что вернул /api/market/quotes (крипта, FX, акции).
+ * Без цены инструмент показывает «—»; выдуманных цен и движений нет.
  *
  * Экспортирует:
  *   window.GROM_INSTRUMENTS         — массив всех инструментов
@@ -370,66 +370,8 @@ ETFS.forEach(function (e) {
   });
 });
 
-/* ---------- Seed prices (детерминированный псевдо-рандом для не-крипты) ----------
- * Хеш по символу → стартовая цена. Мутация в ±0.5% в gromLivePrice.
- * Для крипты — переписывается реальной ценой из Binance WS. */
-function hashStr(s) {
-  var h = 2166136261 >>> 0;
-  for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-  return h;
-}
-function seedPrice(it) {
-  var h = hashStr(it.symbol);
-  var r = (h % 10000) / 10000;
-  switch (it.type) {
-    case 'crypto':
-      if (it.base === 'BTC') return 60000 + r * 50000;
-      if (it.base === 'ETH') return 2000 + r * 2500;
-      if (it.base === 'BNB') return 400 + r * 400;
-      if (it.base === 'SOL') return 80 + r * 200;
-      if (['USDT','USDC','DAI','BUSD','TUSD','FDUSD','USDD','FRAX'].indexOf(it.base) >= 0) return 1 + (r-0.5) * 0.001;
-      if (['DOGE','SHIB','PEPE','BONK','WIF','FLOKI'].indexOf(it.base) >= 0) return 0.00001 + r * 0.5;
-      return 0.05 + r * 50;
-    case 'fx':
-      if (it.symbol === 'EURUSD') return 1.05 + r * 0.10;
-      if (it.symbol === 'USDJPY') return 140 + r * 25;
-      if (it.symbol === 'GBPUSD') return 1.20 + r * 0.20;
-      if (it.symbol === 'USDCHF') return 0.85 + r * 0.15;
-      if (it.symbol.indexOf('JPY') >= 0) return 100 + r * 80;
-      if (it.symbol.indexOf('TRY') >= 0) return 30 + r * 10;
-      if (it.symbol.indexOf('IDR') >= 0) return 15000 + r * 1000;
-      return 0.5 + r * 1.5;
-    case 'stock':
-      return 20 + r * 600;
-    case 'commodity':
-      if (it.symbol === 'XAUUSD') return 2400 + r * 200;
-      if (it.symbol === 'XAGUSD') return 28 + r * 8;
-      if (it.symbol === 'XPTUSD') return 950 + r * 200;
-      if (it.symbol === 'XPDUSD') return 950 + r * 250;
-      if (it.symbol === 'CL' || it.symbol === 'BZ') return 70 + r * 30;
-      if (it.symbol === 'NG') return 2 + r * 4;
-      return 50 + r * 300;
-    case 'index':
-      if (it.symbol === 'SPX') return 5000 + r * 800;
-      if (it.symbol === 'NDX') return 16000 + r * 4000;
-      if (it.symbol === 'DJI') return 38000 + r * 5000;
-      if (it.symbol === 'DAX') return 17000 + r * 3000;
-      if (it.symbol === 'N225') return 38000 + r * 5000;
-      if (it.symbol === 'HSI') return 17000 + r * 4000;
-      if (it.symbol === 'DXY') return 100 + r * 8;
-      if (it.symbol === 'VIX') return 12 + r * 25;
-      return 1000 + r * 5000;
-    case 'etf':
-      if (it.symbol === 'SPY') return 500 + r * 80;
-      if (it.symbol === 'QQQ') return 400 + r * 100;
-      return 20 + r * 200;
-  }
-  return 100 + r * 100;
-}
-
 /* ---------- Live price store ---------- */
 var PRICES = Object.create(null);
-var SEEDS = Object.create(null);
 var LIVE = Object.create(null);
 var CHANGES = Object.create(null); // 24h % change
 var SUBS = [];
@@ -439,11 +381,47 @@ function isStaleQuoteBook(crypto) {
   return Number(crypto.BTC) === 104218.4 && Number(crypto.ETH) === 3684.15;
 }
 
-REG.forEach(function (it) {
-  SEEDS[it.symbol] = seedPrice(it);
-  PRICES[it.symbol] = SEEDS[it.symbol];
-  CHANGES[it.symbol] = ((hashStr(it.symbol + 'chg') % 2000) / 100) - 10; // -10% .. +10%
-});
+/* No price is made up here: PRICES and CHANGES hold only what /api/market/quotes reported.
+   An instrument with no reported price reads null (the UI shows "—"), never a seeded guess. */
+var REG_SYMS = Object.create(null);
+REG.forEach(function (it) { REG_SYMS[it.symbol] = it; });
+
+function setLive(sym, price) {
+  var p = Number(price);
+  if (!REG_SYMS[sym] || !isFinite(p) || p <= 0) return false;
+  LIVE[sym] = 1;
+  if (PRICES[sym] === p) return false;
+  PRICES[sym] = p;
+  return true;
+}
+
+/** Applies one /api/market/quotes payload to the store: { changed, cryptoChanged }. */
+function applyQuotes(j) {
+  var out = { changed: false, cryptoChanged: false };
+  if (!j) return out;
+  var changed = false;
+  var crypto = j.crypto || {};
+  if (!isStaleQuoteBook(crypto)) {
+    for (var asset in crypto) {
+      if (setLive(asset + 'USDT', crypto[asset])) changed = true;
+    }
+    var chg = j.cryptoChange24h || {};
+    for (var a2 in chg) {
+      var c = Number(chg[a2]);
+      var s2 = a2 + 'USDT';
+      if (!REG_SYMS[s2] || !isFinite(c)) continue;
+      if (CHANGES[s2] !== c) { CHANGES[s2] = c; changed = true; }
+    }
+  }
+  out.cryptoChanged = changed;
+  var fx = j.fx || {};
+  for (var pair in fx) { if (setLive(pair, fx[pair])) changed = true; }
+  var eq = j.equities || {};
+  for (var tk in eq) { if (setLive(tk, eq[tk])) changed = true; }
+  out.changed = changed;
+  return out;
+}
+window.__gromApplyQuotesForTest = applyQuotes;
 
 function notifySubs() {
   var mobileSafari = false;
@@ -483,20 +461,10 @@ function connectBinanceWS() {
         j = await r.json();
       }
       if (!j) return;
-      const crypto = j && j.crypto ? j.crypto : {};
-      if (isStaleQuoteBook(crypto)) return;
-      let changed = false;
-      for (const asset of Object.keys(crypto)) {
-        const sym = asset + 'USDT';
-        const p = Number(crypto[asset]);
-        if (!isFinite(p) || p <= 0) continue;
-        if (PRICES[sym] === undefined) continue;
-        if (p === SEEDS[sym]) continue;
-        if (PRICES[sym] !== p) { PRICES[sym] = p; changed = true; }
-        LIVE[sym] = 1;
-      }
-      if (changed) {
+      const res = applyQuotes(j);
+      if (res.changed) {
         try {
+          if (!res.cryptoChanged) throw 0;
           window.__gromLiveFeedActive = true;
           window.__gromLastLiveTick = Date.now();
           window.dispatchEvent(new CustomEvent('grom-public-feed', { detail: { active: true, source: 'coingecko' } }));
@@ -508,28 +476,6 @@ function connectBinanceWS() {
   poll();
   setInterval(poll, 20000);
 }
-
-/* ---------- Mock движения для не-крипты (раз в секунду) ---------- */
-function mockTickNonCrypto() {
-  for (var i = 0; i < REG.length; i++) {
-    var it = REG[i];
-    if (it.type === 'crypto') continue;
-    var cur = PRICES[it.symbol];
-    if (!isFinite(cur)) continue;
-    // случайный шум ±0.05%
-    var drift = (Math.random() - 0.5) * 0.001;
-    PRICES[it.symbol] = cur * (1 + drift);
-  }
-  notifySubs();
-}
-setInterval(function () {
-  if (window.GROM_SAFARI || window.GROM_MOBILE) return;
-  mockTickNonCrypto();
-}, 1000);
-setInterval(function () {
-  if (!window.GROM_SAFARI && !window.GROM_MOBILE) return;
-  mockTickNonCrypto();
-}, 12000);
 
 /* ---------- Public API ---------- */
 window.GROM_INSTRUMENTS = REG;
@@ -586,15 +532,15 @@ window.gromInstrumentLogo = function (it) {
 window.gromLivePrice = function (sym) {
   var it = window.gromGetInstrument(sym);
   if (!it) return null;
-  if (it.type === 'crypto' && !LIVE[it.symbol]) return null;
+  if (!LIVE[it.symbol]) return null;
   return PRICES[it.symbol];
 };
 
 window.gromLiveChange = function (sym) {
   var it = window.gromGetInstrument(sym);
   if (!it) return 0;
-  if (it.type === 'crypto' && !LIVE[it.symbol]) return NaN;
-  return CHANGES[it.symbol] || 0;
+  var c = CHANGES[it.symbol];
+  return (LIVE[it.symbol] && typeof c === 'number' && isFinite(c)) ? c : NaN;
 };
 
 window.gromOnPriceUpdate = function (cb) {

@@ -84,14 +84,22 @@ export async function ensureReferralCode(userId) {
   return code;
 }
 
+/** Same window the browser keeps a captured invite (grom_ref) before dropping it. */
+export const REFERRAL_ATTACH_WINDOW_DAYS = 30;
+
 /**
- * Attach only an un-attributed account. The atomic UPDATE makes attribution
- * immutable after first successful signup and rejects self-referrals.
+ * Attach only an un-attributed account on its first verified sign-in. The
+ * account row usually exists already: POST /api/wallet/connect creates it the
+ * moment a wallet connects, before SIWE. referral_code is set only after a
+ * verified sign-in (ensureReferralCode), so NULL means "never signed in"; the
+ * age window keeps old connect-only accounts from being claimed later. The
+ * atomic UPDATE makes attribution immutable and rejects self-referrals.
+ * Call this before ensureReferralCode for the same login.
  */
-export async function attachReferralCode(userId, rawReferralCode) {
+export async function attachReferralCode(userId, rawReferralCode, db = query) {
   const referralCode = normalizeReferralCode(rawReferralCode);
   if (!userId || !referralCode) return false;
-  const { rowCount } = await query(
+  const { rowCount } = await db(
     `UPDATE users AS invitee
         SET referred_by=referrer.id, referred_by_wallet=link.wallet_address, referred_at=NOW()
        FROM wallet_referral_links AS link
@@ -99,9 +107,11 @@ export async function attachReferralCode(userId, rawReferralCode) {
       WHERE invitee.id=$1
         AND invitee.referred_by IS NULL
         AND invitee.referred_by_wallet IS NULL
+        AND invitee.referral_code IS NULL
+        AND invitee.created_at >= NOW() - make_interval(days => $3)
         AND (link.code=$2 OR link.legacy_code=$2)
         AND link.wallet_address <> invitee.wallet_address`,
-    [userId, referralCode]
+    [userId, referralCode, REFERRAL_ATTACH_WINDOW_DAYS]
   );
   return rowCount === 1;
 }

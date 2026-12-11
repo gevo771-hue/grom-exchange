@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { generateReferralCode, normalizeReferralCode, ensureReferralCode, attachReferralCode, ensurePublicReferralCode, legacyReferralCode, normalizeReferralWallet } from '../src/referral/invite.js';
+import { generateReferralCode, normalizeReferralCode, ensureReferralCode, attachReferralCode, ensurePublicReferralCode, legacyReferralCode, normalizeReferralWallet, REFERRAL_ATTACH_WINDOW_DAYS } from '../src/referral/invite.js';
 import createReferralRouter from '../src/referral/routes.js';
 import { pool } from '../src/db/pool.js';
 import express from 'express';
@@ -173,4 +173,60 @@ test('migration preserves canonical links and backfills the original six-charact
    await pool.query('DELETE FROM users WHERE wallet_address=$1',[wallet]);
    await pool.query('DELETE FROM wallet_referral_links WHERE wallet_address=$1',[wallet]);
  }
+});
+
+test('attribution query targets only never-signed-in accounts inside the invite window', async () => {
+  const calls = [];
+  const db = async (sql, params) => { calls.push({ sql, params }); return { rowCount: 1 }; };
+  assert.equal(await attachReferralCode('user-id', 'grom-abcdefghjk', db), true);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /invitee\.referral_code IS NULL/);
+  assert.match(calls[0].sql, /invitee\.created_at >= NOW\(\) - make_interval\(days => \$3\)/);
+  assert.deepEqual(calls[0].params, ['user-id', 'ABCDEFGHJK', REFERRAL_ATTACH_WINDOW_DAYS]);
+  assert.equal(await attachReferralCode('user-id', 'not a code', db), false);
+  assert.equal(calls.length, 1, 'invalid codes never reach the database');
+});
+
+test('SIWE attaches the invite before issuing the account code and not only for brand-new rows', () => {
+  // /api/wallet/connect inserts the users row before SIWE, so `isNew` is false
+  // for almost every real sign-in; gating on it silently dropped all invites.
+  const src = readFileSync(new URL('../src/wallet/siwe.js', import.meta.url), 'utf8');
+  const attachAt = src.indexOf('attachReferralCode(user.id, referralCode)');
+  const ensureAt = src.indexOf('ensureReferralCode(user.id)');
+  assert.ok(attachAt > 0 && ensureAt > 0);
+  assert.ok(attachAt < ensureAt, 'attach must run before ensureReferralCode marks the account as signed in');
+  assert.doesNotMatch(src, /isNew\s*&&\s*referralCode/);
+});
+
+test('a wallet that connected before signing in is attributed on its first verified sign-in only', { skip: !pgEnabled }, async () => {
+  const [inviter, invitee, veteran, stale] = Array.from({ length: 4 }, () => `0x${randomBytes(20).toString('hex')}`);
+  const all = [inviter, invitee, veteran, stale];
+  try {
+    const code = await ensurePublicReferralCode(inviter);
+    // Same statement as POST /api/wallet/connect: the row exists before SIWE.
+    const connected = await pool.query(
+      `INSERT INTO users (wallet_address, chain_id, last_seen_at) VALUES ($1,1,NOW())
+       ON CONFLICT (wallet_address) DO UPDATE SET last_seen_at=NOW() RETURNING id`, [invitee]);
+    const inviteeId = connected.rows[0].id;
+    assert.equal(await attachReferralCode(inviteeId, code), true);
+    assert.notEqual(await ensureReferralCode(inviteeId), code, "invitee gets its own code");
+    assert.equal(await attachReferralCode(inviteeId, code), false, 'attribution is immutable');
+
+    // An account that already completed a verified sign-in is never claimed.
+    const v = await pool.query('INSERT INTO users(wallet_address,chain_id) VALUES ($1,1) RETURNING id', [veteran]);
+    await ensureReferralCode(v.rows[0].id);
+    assert.equal(await attachReferralCode(v.rows[0].id, code), false);
+
+    // A connect-only account older than the invite window is not claimed either.
+    const s = await pool.query(
+      `INSERT INTO users(wallet_address,chain_id,created_at) VALUES ($1,1,NOW() - make_interval(days => $2)) RETURNING id`,
+      [stale, REFERRAL_ATTACH_WINDOW_DAYS + 1]);
+    assert.equal(await attachReferralCode(s.rows[0].id, code), false);
+
+    const { rows } = await pool.query('SELECT wallet_address FROM users WHERE referred_by_wallet=$1', [inviter]);
+    assert.deepEqual(rows.map(r => r.wallet_address), [invitee]);
+  } finally {
+    await pool.query('DELETE FROM users WHERE wallet_address = ANY($1::text[])', [all]);
+    await pool.query('DELETE FROM wallet_referral_links WHERE wallet_address = ANY($1::text[])', [all]);
+  }
 });

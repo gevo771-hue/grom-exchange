@@ -109,6 +109,24 @@ function isPmZombieMarket(m, eventEnded) {
   return Number.isFinite(yes) && Number.isFinite(no)
     && Math.abs(yes - 0.5) < 0.0001 && Math.abs(no - 0.5) < 0.0001;
 }
+/* Outcomes the source lists before the real names are known: «Team A», «Player 3», or bare letters «A / B / C»
+   (PGL Major, UEFA league phase, 11.12). They sit at 50% and mean nothing to a user, so they are left out; an event
+   left with only «Other» (or nothing) is not shown. A single bare letter counts only when the event has several. */
+const PM_PLACEHOLDER_WORD = /^(?:team|player|option|candidate|person|company|club|driver|country|nominee|party|outcome|choice|individual|movie|film|song|artist|album|show|book|coach|manager|city|state)\s+(?:[a-z]{1,2}|\d{1,2})$/i;
+export function isPlaceholderOutcome(name, letterCount = 0) {
+  const n = String(name || '').trim();
+  if (!n) return true;
+  if (PM_PLACEHOLDER_WORD.test(n)) return true;
+  return letterCount >= 2 && /^[A-Z]$/.test(n);
+}
+export function dropPlaceholderRows(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const letters = list.filter((r) => /^[A-Z]$/.test(String(r && r.n || '').trim())).length;
+  const kept = list.filter((r) => !isPlaceholderOutcome(r && r.n, letters));
+  if (kept.length === list.length) return list;
+  if (!kept.some((r) => !/^other$/i.test(String(r.n || '').trim()))) return [];
+  return kept;
+}
 export function normalizePolymarket(events, { maxEvents = PREDICT_MAX_EVENTS, maxOutcomes = PREDICT_MAX_OUTCOMES, locale = 'en', seen = new Set() } = {}) {
   const out = [];
   for (const ev of Array.isArray(events) ? events : []) {
@@ -162,6 +180,7 @@ export function normalizePolymarket(events, { maxEvents = PREDICT_MAX_EVENTS, ma
         tradeable: !!(tokenYes && tokenNo),
       });
     }
+    rows = dropPlaceholderRows(rows);
     if (!rows.length) continue;
     // Multi-outcome: drop near-certain / dust prices (useless for staking UI)
     if (rows.length > 1) {

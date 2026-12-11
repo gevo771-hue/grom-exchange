@@ -19166,45 +19166,57 @@ function gwDsIsNativeOn(sym, chainId) {
 async function gwDsFromBalKnown(sym, chainId) {
   const s = String(sym || '').toUpperCase();
   const c = Number(chainId);
-  if (!s || !c) return 'na';
+  const K = (amt) => ({ state: 'known', amt: Number(amt) > 0 ? Number(amt) : 0 });
+  const FAIL = { state: 'failed', amt: 0 }, NA = { state: 'na', amt: 0 };
+  if (!s || !c) return NA;
   try {
     if (c === GW_TRON_CHAIN_ID) {
       let t = '';
       try { t = (typeof gwTronSavedAddr === 'function' ? gwTronSavedAddr() : '') || window.__gwTronAddr || ''; } catch (_) {}
-      if (!t) return 'na';
+      if (!t) return NA;
       const rows = await gwTronFetchAllBalances(t).catch(() => null);
-      return rows && !rows.unavailable ? 'known' : 'failed';
+      return rows && !rows.unavailable ? K(0) : FAIL;
     }
     if (c === GW_LIFI_SOL_CHAIN) {
       let pk = '';
       try { pk = gwSolPubkey() || window.__gwSolPubkey || ''; } catch (_) {}
-      if (!pk || pk.length < 32) return 'na';
+      if (!pk || pk.length < 32) return NA;
       if (s === 'SOL') {
         const r = await gwSolRpc('getBalance', [pk, { commitment: 'confirmed' }]);
-        return r != null && Number.isFinite(Number(r?.value ?? r)) ? 'known' : 'failed';
+        return r != null && Number.isFinite(Number(r?.value ?? r)) ? K(0) : FAIL;
       }
       const mint = GW_SOL_TOKENS[s];
-      if (!mint) return 'failed';
+      if (!mint) return NA;
       const res = await gwSolRpc('getTokenAccountsByOwner', [pk, { mint }, { encoding: 'jsonParsed', commitment: 'confirmed' }]);
-      return res && Array.isArray(res.value) ? 'known' : 'failed';
+      return res && Array.isArray(res.value) ? K(0) : FAIL;
     }
     const addr = gwDsBalanceAccount();
-    if (!addr) return 'na';
-    const read = async (method, params) => (/^0x[0-9a-f]+$/i.test(String(await gwRpcTry(c, method, params))) ? 'known' : 'failed');
+    if (!addr) return NA;
+    /* Direct read: a hex answer is a real balance (its amount too — the list read may not know this token). */
+    const read = async (method, params, decimals) => {
+      const raw = String(await gwRpcTry(c, method, params));
+      if (!/^0x[0-9a-f]+$/i.test(raw)) return FAIL;
+      return K(Number(BigInt(raw)) / (10 ** (Number(decimals) || 18)));
+    };
+    const viaToken = async (token) => (token.isNative
+      ? read('eth_getBalance', [addr, 'latest'], 18)
+      : read('eth_call', [{ to: token.address, data: padAddressData(addr) }, 'latest'], token.decimals));
     const picked = gwDsPickedFromContract(s, c);
-    if (picked) return await read('eth_call', [{ to: picked.address, data: padAddressData(addr) }, 'latest']);
+    if (picked) return await read('eth_call', [{ to: picked.address, data: padAddressData(addr) }, 'latest'], picked.decimals);
     if (GW_EXTRA_EVM_BY_ID[c]) {
       const token = gwResolveEvmToken(c, s, 'from');
-      if (!token) return 'failed';
-      return token.isNative
-        ? await read('eth_getBalance', [addr, 'latest'])
-        : await read('eth_call', [{ to: token.address, data: padAddressData(addr) }, 'latest']);
+      return token ? await viaToken(token) : NA;
     }
     const b = await gromFetchOnchainBalances(addr, c).catch(() => null);
-    if (!b) return 'failed';
-    if (gwDsIsNativeOn(s, c)) return typeof b.nativeEth === 'number' && Number.isFinite(b.nativeEth) ? 'known' : 'failed';
-    return b.tokens && Object.prototype.hasOwnProperty.call(b.tokens, s) && Number.isFinite(Number(b.tokens[s])) ? 'known' : 'failed';
-  } catch (_) { return 'failed'; }
+    if (gwDsIsNativeOn(s, c)) return b && typeof b.nativeEth === 'number' && Number.isFinite(b.nativeEth) ? K(0) : FAIL;
+    if (b && b.tokens && Object.prototype.hasOwnProperty.call(b.tokens, s)) {
+      return Number.isFinite(Number(b.tokens[s])) ? K(0) : FAIL;
+    }
+    /* Not in this network's list (ETH on BSC…): read the contract the swap would use; none → leave the swap flow as is. */
+    const token = gwResolveEvmToken(c, s, 'from');
+    if (!token || (!token.isNative && !/^0x[0-9a-fA-F]{40}$/.test(String(token.address || '')))) return NA;
+    return await viaToken(token);
+  } catch (_) { return { state: 'failed', amt: 0 }; }
 }
 /** «Проверяем баланс…» / «Баланс не загрузился · обновить» — the swap button never offers Swap for an amount it could not check (12.12). */
 function gwUxBalWaitLabel(failed) {
@@ -21061,7 +21073,7 @@ async function gwDsRefreshBalances() {
     const fromCid = Number(window.__gwDsUserPickedFrom?.chainId)
       || (typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : 0)
       || 0;
-    const v = await gwDsAvailableAmount(from, fromCid ? { chainId: fromCid } : undefined);
+    let v = await gwDsAvailableAmount(from, fromCid ? { chainId: fromCid } : undefined);
     if (!current()) return;
     bFrom.classList.toggle('clickable', v > 0);
     if (v > 0) {
@@ -21077,8 +21089,15 @@ async function gwDsRefreshBalances() {
     const zero = v > 0 ? false : await gwDsCheckFromZero(from, fromCid);
     if (!current()) return;
     /* 12.12: a 0 that was really read (native ETH on Ethereum too) is a known balance; a failed read is not. */
-    const known = v > 0 || zero ? 'known' : await gwDsFromBalKnown(from, fromCid);
+    const kr = v > 0 || zero ? { state: 'known', amt: 0 } : await gwDsFromBalKnown(from, fromCid);
     if (!current()) return;
+    const known = kr.state;
+    /* A token the list read does not cover (ETH on BSC…): use its direct read. */
+    if (!(v > 0) && kr.amt > 0) {
+      v = kr.amt;
+      bFrom.classList.add('clickable');
+      bFrom.dataset.max = String(v); bFrom.dataset.maxSym = String(from).toUpperCase(); bFrom.dataset.maxCid = String(fromCid || '');
+    }
     const fromText = (v > 0 || known === 'known')
       ? `${gwDsLang().bal}: ${v > 0 ? Number(v).toFixed(6).replace(/0+$/, '').replace(/\.$/, '') : '0'} ${from}` : '';
     if (bFrom.textContent !== fromText) bFrom.textContent = fromText;

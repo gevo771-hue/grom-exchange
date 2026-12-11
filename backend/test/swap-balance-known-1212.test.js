@@ -27,8 +27,8 @@ const make = (env) => new Function('env', `
   const gwTronFetchAllBalances = async () => env.rows;
   const gwSolPubkey = () => env.sol || '';
   const gwSolRpc = async (m) => { if (env.solFail) throw new Error('rpc'); return m === 'getBalance' ? { value: 0 } : { value: [] }; };
-  const gwRpcTry = async () => { if (env.rpcFail) throw new Error('rpc'); return '0x0'; };
-  const gwResolveEvmToken = (c, s) => ({ isNative: s === 'USDC', address: '0xt', decimals: 18 });
+  const gwRpcTry = async () => { if (env.rpcFail) throw new Error('rpc'); return env.rpcHex || '0x0'; };
+  const gwResolveEvmToken = (c, s) => ({ isNative: c === 5042 && s === 'USDC', address: '0x' + '1'.repeat(40), decimals: 18 });
   const padAddressData = (a) => a;
   ${['gwDsCheckFromZero', 'gwDsIsNativeOn', 'gwDsFromBalKnown'].map((n) => body(W, n)).join('\n')}
   return { gwDsCheckFromZero, gwDsIsNativeOn, gwDsFromBalKnown };`)({ META, ...env });
@@ -36,7 +36,7 @@ const make = (env) => new Function('env', `
 test('native ETH 0 on Ethereum is a known zero (the owner case)', async () => {
   const f = make({ b: { nativeEth: 0, tokens: { USDC: 0.006011 }, incomplete: false } });
   assert.equal(await f.gwDsCheckFromZero('ETH', 1), true);
-  assert.equal(await f.gwDsFromBalKnown('ETH', 1), 'known');
+  assert.equal((await f.gwDsFromBalKnown('ETH', 1)).state, 'known');
 });
 
 test('BNB, MATIC/POL, AVAX natives read the same way', async () => {
@@ -51,33 +51,41 @@ test('BNB, MATIC/POL, AVAX natives read the same way', async () => {
 test('failed native read is not a zero and not known', async () => {
   const f = make({ b: { nativeEth: null, tokens: { USDC: 0 }, incomplete: true } });
   assert.equal(await f.gwDsCheckFromZero('ETH', 1), false);
-  assert.equal(await f.gwDsFromBalKnown('ETH', 1), 'failed');
+  assert.equal((await f.gwDsFromBalKnown('ETH', 1)).state, 'failed');
 });
 
 test('a token read that worked counts even when another token failed', async () => {
   const f = make({ b: { nativeEth: 1, tokens: { USDC: 0 }, incomplete: true } });
   assert.equal(await f.gwDsCheckFromZero('USDC', 1), true);
-  assert.equal(await f.gwDsFromBalKnown('DAI', 1), 'failed');
+  assert.equal((await make({ b: { nativeEth: 1, tokens: { USDC: 0 }, incomplete: true }, rpcFail: true }).gwDsFromBalKnown('DAI', 1)).state, 'failed');
 });
 
 test('extra networks and picked contracts: a working RPC read is known, a failed one is not', async () => {
-  assert.equal(await make({ extra: { 5042: {} } }).gwDsFromBalKnown('USDC', 5042), 'known');
-  assert.equal(await make({ extra: { 5042: {} }, rpcFail: true }).gwDsFromBalKnown('USDC', 5042), 'failed');
-  assert.equal(await make({ picked: { address: '0xp', decimals: 18 } }).gwDsFromBalKnown('PEPE', 1), 'known');
+  assert.equal((await make({ extra: { 5042: {} } }).gwDsFromBalKnown('USDC', 5042)).state, 'known');
+  assert.equal((await make({ extra: { 5042: {} }, rpcFail: true }).gwDsFromBalKnown('USDC', 5042)).state, 'failed');
+  assert.equal((await make({ picked: { address: '0xp', decimals: 18 } }).gwDsFromBalKnown('PEPE', 1)).state, 'known');
+});
+
+test('a token outside the network list (ETH on BSC) is read through the contract the swap uses', async () => {
+  const f = make({ b: { nativeEth: 1, tokens: { USDT: 0 }, incomplete: false }, rpcHex: '0xde0b6b3a7640000' });
+  const r = await f.gwDsFromBalKnown('ETH', 56);
+  assert.equal(r.state, 'known');
+  assert.equal(r.amt, 1);
+  assert.equal((await make({ b: { nativeEth: 1, tokens: {} }, rpcFail: true }).gwDsFromBalKnown('ETH', 56)).state, 'failed');
 });
 
 test('Tron and Solana: known / failed / no account yet', async () => {
   const tron = 728126428, sol = 1151111081099710;
-  assert.equal(await make({ tron: 'T1', rows: [] }).gwDsFromBalKnown('TRX', tron), 'known');
+  assert.equal((await make({ tron: 'T1', rows: [] }).gwDsFromBalKnown('TRX', tron)).state, 'known');
   const bad = []; bad.unavailable = true;
-  assert.equal(await make({ tron: 'T1', rows: bad }).gwDsFromBalKnown('TRX', tron), 'failed');
-  assert.equal(await make({}).gwDsFromBalKnown('TRX', tron), 'na');
+  assert.equal((await make({ tron: 'T1', rows: bad }).gwDsFromBalKnown('TRX', tron)).state, 'failed');
+  assert.equal((await make({}).gwDsFromBalKnown('TRX', tron)).state, 'na');
   const pk = 'x'.repeat(44);
-  assert.equal(await make({ sol: pk }).gwDsFromBalKnown('SOL', sol), 'known');
-  assert.equal(await make({ sol: pk }).gwDsFromBalKnown('USDC', sol), 'known');
-  assert.equal(await make({ sol: pk, solFail: true }).gwDsFromBalKnown('SOL', sol), 'failed');
-  assert.equal(await make({}).gwDsFromBalKnown('SOL', sol), 'na');
-  assert.equal(await make({ addr: '' }).gwDsFromBalKnown('ETH', 1), 'na');
+  assert.equal((await make({ sol: pk }).gwDsFromBalKnown('SOL', sol)).state, 'known');
+  assert.equal((await make({ sol: pk }).gwDsFromBalKnown('USDC', sol)).state, 'known');
+  assert.equal((await make({ sol: pk, solFail: true }).gwDsFromBalKnown('SOL', sol)).state, 'failed');
+  assert.equal((await make({}).gwDsFromBalKnown('SOL', sol)).state, 'na');
+  assert.equal((await make({ addr: '' }).gwDsFromBalKnown('ETH', 1)).state, 'na');
 });
 
 test('swap button: loading / failed balance never leaves a live Swap', () => {
@@ -108,7 +116,8 @@ test('swap button: loading / failed balance never leaves a live Swap', () => {
 
 test('balance line shows a read 0 and the state is stored per token/network/wallet', () => {
   const r = body(W, 'gwDsRefreshBalances');
-  assert.match(r, /const known = v > 0 \|\| zero \? 'known' : await gwDsFromBalKnown\(from, fromCid\);/);
+  assert.match(r, /const kr = v > 0 \|\| zero \? \{ state: 'known', amt: 0 \} : await gwDsFromBalKnown\(from, fromCid\);/);
+  assert.match(r, /if \(!\(v > 0\) && kr\.amt > 0\) \{\s*v = kr\.amt;/);
   assert.match(r, /window\.__gwDsFromBalState = \{ ctx: fromCtx, state: known \};/);
   assert.match(r, /window\.__gwDsFromBalState = null;/);
   assert.match(W, /cta\.dataset\.uxAction === 'balance-refresh'/);

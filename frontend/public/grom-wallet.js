@@ -13497,6 +13497,8 @@ async function gwTronReadAllBalances(addr) {
   } catch (_) {}
   const out = [];
   let validAccount = false;
+  /* A node answered and the address has no account yet (never activated): its balance is a real 0 (12.12). */
+  let answeredEmpty = false;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 7500);
   const parseAcc = (acc) => {
@@ -13543,6 +13545,7 @@ async function gwTronReadAllBalances(addr) {
       if (pr.ok) {
         const pj = await pr.json();
         acc = pj?.data?.[0] || pj?.account || null;
+        if (!acc && Array.isArray(pj?.data) && pj.data.length === 0) answeredEmpty = true;
         // Empty / USDT-only fullnode payload is incomplete — fall through to TronGrid.
         if (acc && trc20Count(acc) < 2) proxySparse = true;
       } else {
@@ -13558,6 +13561,7 @@ async function gwTronReadAllBalances(addr) {
         if (r.ok) {
           const j = await r.json();
           const gridAcc = j?.data?.[0] || null;
+          if (!gridAcc && Array.isArray(j?.data) && j.data.length === 0) answeredEmpty = true;
           if (gridAcc && trc20Count(gridAcc) >= trc20Count(acc)) {
             acc = gridAcc;
           }
@@ -13585,7 +13589,10 @@ async function gwTronReadAllBalances(addr) {
     }
   } catch (_) {}
   if (validAccount) __gwTronBalCache.set(key, { at: Date.now(), rows: out.map(r => ({ ...r })) });
-  else out.unavailable = true;
+  else {
+    out.unavailable = true;
+    if (answeredEmpty) out.emptyAccount = true;
+  }
   return out;
 }
 
@@ -19175,7 +19182,7 @@ async function gwDsFromBalKnown(sym, chainId) {
       try { t = (typeof gwTronSavedAddr === 'function' ? gwTronSavedAddr() : '') || window.__gwTronAddr || ''; } catch (_) {}
       if (!t) return NA;
       const rows = await gwTronFetchAllBalances(t).catch(() => null);
-      return rows && !rows.unavailable ? K(0) : FAIL;
+      return rows && (!rows.unavailable || rows.emptyAccount) ? K(0) : FAIL;
     }
     if (c === GW_LIFI_SOL_CHAIN) {
       let pk = '';

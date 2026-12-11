@@ -6,14 +6,6 @@ const src=readFileSync(new URL('../../frontend/public/index.html',import.meta.ur
 const part=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
 const forbidden=()=>{throw new Error('unexpected remote request or signature');};
 function node(){return {value:'',dataset:{},innerHTML:'',classList:{add(){},remove(){},contains(){return false},toggle(){}},querySelectorAll:()=>[],addEventListener(){}};}
-test('profile is local, can be cleared, and storage failures cannot report success',async()=>{
- const saved=new Map(),toasts=[],name=node();name.value=' Alice ';
- const c=vm.createContext({document:{getElementById:()=>name},localStorage:{setItem:(k,v)=>saved.set(k,v)},toast:(...a)=>toasts.push(a),fetch:forbidden,gput:forbidden,gget:forbidden,window:{gromApiFetch:forbidden}});
- vm.runInContext(part('async function saveSettings() {','(function wireSettings() {'),c);
- await c.saveSettings();assert.equal(saved.get('grom_set_name'),'Alice');assert.equal(toasts.at(-1)[1],'success');
- name.value='';await c.saveSettings();assert.equal(saved.get('grom_set_name'),'');
- c.localStorage.setItem=()=>{throw Error('storage blocked')};await c.saveSettings();assert.equal(toasts.at(-1)[1],'error');
-});
 test('bell opens without auth/API and still shows and marks a current-page notice read',async()=>{
  const nodes=new Map();const el=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)};
  const window={t:k=>k,addEventListener(){},gwEnsureSignedIn:forbidden,gwOpenSignIn:forbidden,gromApiFetch:forbidden};

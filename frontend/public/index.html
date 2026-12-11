@@ -563,8 +563,8 @@
 </script>
 <script>
 (function () {
-  var ALLOW = { landing: 1, dashboard: 1, earn: 1, spot: 1, binary: 1, futures: 1, trade: 1, markets: 1, wallet: 1, referral: 1, history: 1, settings: 1, help: 1, predict: 1, xstocks: 1, packs: 1, backoffice: 1 };
-  var PATH = { '': 'landing', swap: 'dashboard', token: 'dashboard', bridge: 'dashboard', alternatives: 'dashboard', earn: 'earn', futures: 'futures', predict: 'predict', stocks: 'xstocks', markets: 'markets', dashboard: 'dashboard', wallet: 'wallet', referral: 'referral', history: 'history', settings: 'settings', help: 'help' };
+  var ALLOW = { landing: 1, dashboard: 1, earn: 1, spot: 1, binary: 1, futures: 1, trade: 1, markets: 1, wallet: 1, referral: 1, history: 1, help: 1, predict: 1, xstocks: 1, packs: 1, backoffice: 1 };
+  var PATH = { '': 'landing', swap: 'dashboard', token: 'dashboard', bridge: 'dashboard', alternatives: 'dashboard', earn: 'earn', futures: 'futures', predict: 'predict', stocks: 'xstocks', markets: 'markets', dashboard: 'dashboard', wallet: 'wallet', referral: 'referral', history: 'history', help: 'help' };
   var LOCALES = { es: 1, tr: 1, ru: 1, vi: 1, id: 1 };
   var parts = (location.pathname || '/').split('/').filter(Boolean);
   if (parts[0] === 'pt-BR') parts.shift();
@@ -632,7 +632,6 @@
   html:not(.grom-js-ready)[data-grom-route="wallet"] #page-wallet,
   html:not(.grom-js-ready)[data-grom-route="referral"] #page-referral,
   html:not(.grom-js-ready)[data-grom-route="history"] #page-history,
-  html:not(.grom-js-ready)[data-grom-route="settings"] #page-settings,
   html:not(.grom-js-ready)[data-grom-route="help"] #page-help,
   html:not(.grom-js-ready)[data-grom-route="backoffice"] #page-backoffice,
   html:not(.grom-js-ready)[data-grom-route="predict"] #page-predict,
@@ -2468,7 +2467,6 @@
   #page-wallet > .breadcrumb,
   #page-referral > .breadcrumb,
   #page-history > .breadcrumb,
-  #page-settings > .breadcrumb,
   #page-help > .breadcrumb,
   #page-futures > .breadcrumb,
   #page-futures > .breadcrumb { display: none !important; }
@@ -3028,17 +3026,6 @@
   .qa .t { font-size: 12.5px; font-weight: 700; color: var(--silver1); }
   .qa .d { font-size: 11px; color: var(--silver5); line-height: 1.35; }
 
-  /* SETTINGS */
-  .set-row {
-    display: grid;
-    grid-template-columns: minmax(120px, 220px) minmax(0, 1fr);
-    align-items: center;
-    gap: 22px; padding: 18px 24px;
-    border-bottom: 1px solid rgba(200, 212, 232, 0.06);
-  }
-  .set-row:last-child { border-bottom: none; }
-  .set-lbl { font-size: 12.5px; color: var(--silver3); font-weight: 600; }
-  .set-val { font-size: 13px; color: var(--silver1); }
   .set-input {
     width: 100%; max-width: 320px;
     padding: 9px 12px;
@@ -3050,28 +3037,9 @@
     transition: border-color 0.15s, background 0.15s;
   }
   .set-input:focus { border-color: rgba(0, 194, 255, 0.55); background: rgba(31, 42, 56, 0.85); }
-  #page-settings .card { overflow: hidden; margin-bottom: 20px; }
   #page-help .card { margin-bottom: 20px; }
-  #page-settings .card-head,
   #page-help .card-head { padding: 18px 24px; }
-  #page-settings .card-body,
   #page-help .card-body { padding: 6px 24px 22px; }
-  #page-settings .seg { justify-self: end; }
-  .set-actions { padding: 18px 24px 22px; display: flex; gap: 10px; }
-  .set-toggle { position: relative; display: inline-block; width: 40px; height: 22px; cursor: pointer; }
-  .set-toggle input { opacity: 0; width: 0; height: 0; }
-  .set-toggle .tg {
-    position: absolute; inset: 0;
-    background: rgba(200, 212, 232, 0.14); border-radius: 999px;
-    transition: background 0.2s;
-  }
-  .set-toggle .tg::after {
-    content: ''; position: absolute; top: 2px; left: 2px;
-    width: 18px; height: 18px; border-radius: 50%;
-    background: var(--silver1); transition: transform 0.2s;
-  }
-  .set-toggle input:checked + .tg { background: rgba(0, 194, 255, 0.55); }
-  .set-toggle input:checked + .tg::after { transform: translateX(18px); }
   #page-backoffice .page-title{font-size:24px;margin-bottom:6px}
   #page-backoffice .page-subtitle{font-size:12px;margin-bottom:14px}
   #page-backoffice .card{border-radius:12px;box-shadow:none;background:rgba(28,36,49,.36)}
@@ -3259,19 +3227,6 @@
 
     .boff-row { grid-template-columns: repeat(2,minmax(0,1fr)); }
   }
-  .seg {
-    display: inline-flex; gap: 2px;
-    flex-wrap: wrap;
-    background: rgba(37, 45, 58, 0.6); padding: 3px; border-radius: 9px;
-  }
-  #setLangSeg { max-width: 520px; }
-  .seg button {
-    padding: 6px 14px; border-radius: 7px;
-    background: transparent; color: var(--silver4);
-    font-size: 12px; font-weight: 600; border: 0; cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-  }
-  .seg button.active { background: rgba(0, 194, 255, 0.18); color: var(--silver1); }
 
   /* HELP */
   .help-grid {
@@ -5332,7 +5287,7 @@
     border-color: rgba(77,158,255,0.45);
     box-shadow: 0 0 0 2px rgba(77,158,255,0.12);
   }
-  /* Hub pages — wallet, history, referral, settings, help, markets, dashboard */
+  /* Hub pages — wallet, history, referral, help, markets, dashboard */
   #page-wallet .wallet-hero,
   #page-referral .ref-hero,
   #page-history .summary-chip,
@@ -6433,11 +6388,7 @@
     .asset-row { grid-template-columns: 32px 1fr auto !important; gap: 8px; font-size: 12px; }
     .asset-row > div:nth-child(3), .asset-row > div:nth-child(4) { display: none; }
 
-    /* Settings — stacked inputs */
-    .set-row { grid-template-columns: 1fr; align-items: stretch; gap: 10px; padding: 16px 18px; }
     .set-input { width: 100% !important; max-width: none !important; }
-    #page-settings .seg { justify-self: stretch; }
-    #page-settings .seg button { flex: 1; }
 
     /* Modal — more padding for phones */
     .wm { max-width: 94vw; }
@@ -6803,7 +6754,6 @@
     <symbol id="i-packs" viewBox="0 0 24 24"><rect x="3.2" y="6.2" width="10.6" height="14.6" rx="2" transform="rotate(-9 8.5 13.5)" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".75"/><rect x="9.6" y="3.4" width="10.6" height="14.6" rx="2" transform="rotate(8 14.9 10.7)" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.6"/><path d="M15.4 8.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="currentColor"/></symbol>
     <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 7V5a2 2 0 0 1 2-2h11v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="17" cy="13.5" r="1.2" fill="currentColor"/></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 3v5h5M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="2 3"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.35"/><path d="m20 20-4.5-4.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.35"/><path d="M3 12h18M12 3c3.2 4.2 3.2 14.6 0 18M12 3c-3.2 4.2-3.2 14.6 0 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></symbol>
@@ -6917,7 +6867,6 @@
     <div class="nav-item" data-page="history"><span class="ico"><svg width="18" height="18"><use href="#i-history"/></svg></span><span class="nav-label" data-i18n="nav_history">History</span></div>
 
     <h4>General</h4>
-    <div class="nav-item" data-page="settings"><span class="ico"><svg width="18" height="18"><use href="#i-settings"/></svg></span><span class="nav-label" data-i18n="nav_settings">Settings</span></div>
     <div class="nav-item" data-page="help"><span class="ico"><svg width="18" height="18"><use href="#i-help"/></svg></span><span class="nav-label" data-i18n="nav_help">Help</span></div>
     <div class="nav-item" data-page="backoffice" id="navBackoffice" style="display:none"><span class="ico"><svg width="18" height="18"><use href="#i-shield"/></svg></span><span class="nav-label">Админка</span><span class="badge new">ADMIN</span></div>
 
@@ -7947,49 +7896,6 @@
         <span id="boffKpiSwap"></span><span id="boffKpiSwapSub"></span><span id="boffKpiSpot"></span><span id="boffKpiSpotSub"></span>
         <span id="boffKpiFut"></span><span id="boffKpiFutSub"></span><span id="boffKpiPredict"></span><span id="boffKpiPredictSub"></span>
         <span id="boffKpiXstocks"></span><span id="boffKpiXstocksSub"></span>
-      </div>
-    </section>
-
-    <!-- SETTINGS -->
-    <section class="page" id="page-settings">
-      <h1 class="page-title" data-i18n="pg_settings_title">Settings</h1>
-      <p class="page-subtitle" data-i18n="pg_settings_sub">Wallet, slippage, aggregators, and language — DEX hub settings.</p>
-
-      <div class="card">
-        <div class="card-head"><h3 data-i18n="set_profile_title">Profile</h3></div>
-        <div class="card-body">
-          <div class="set-row"><div class="set-lbl" data-i18n="set_display_name">Display name</div><input class="set-input" type="text" id="setName" value="" placeholder="—"/></div>
-          <div class="set-row"><div class="set-lbl" data-i18n="set_wallet">Wallet</div><div class="set-val mono" id="setWalletAddr">—</div></div>
-          <p class="page-subtitle" data-i18n="set_local_note">Display name is saved only in this browser.</p>
-          <div class="set-actions"><button type="button" class="btn-primary" onclick="saveSettings()" data-i18n="set_save">Save changes</button></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h3 data-i18n="set_notif_title">Notifications</h3></div>
-        <div class="card-body">
-          <p class="page-subtitle" id="setNotifUnavailable" data-i18n="set_notif_unavailable">Notification subscriptions are not available.</p>
-          <div class="set-row"><div class="set-lbl" data-i18n="set_notif_fills">Trades and swaps</div><label class="set-toggle"><input type="checkbox" id="setNotifFills" disabled aria-describedby="setNotifUnavailable"><span class="tg"></span></label></div>
-          <div class="set-row"><div class="set-lbl" data-i18n="set_notif_digest">Weekly digest</div><label class="set-toggle"><input type="checkbox" id="setNotifDigest" disabled aria-describedby="setNotifUnavailable"><span class="tg"></span></label></div>
-          <div class="set-row"><div class="set-lbl" data-i18n="set_notif_product">Product updates</div><label class="set-toggle"><input type="checkbox" id="setNotifProduct" disabled aria-describedby="setNotifUnavailable"><span class="tg"></span></label></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h3 data-i18n="set_regional_title">Regional</h3></div>
-        <div class="card-body">
-          <div class="set-row"><div class="set-lbl" data-i18n="set_lang_title">Language</div>
-            <div class="seg" id="setLangSeg">
-              <button type="button" data-lng="en">English</button>
-              <button type="button" data-lng="ru">Русский</button>
-              <button type="button" data-lng="es">Español</button>
-              <button type="button" data-lng="ar">العربية</button>
-              <button type="button" data-lng="zh">中文</button>
-              <button type="button" data-lng="hi">हिन्दी</button>
-              <button type="button" data-lng="tr">Türkçe</button>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -9121,7 +9027,6 @@ window.gromSyncPrettyPath = function gromSyncPrettyPath(page) {
       wallet: 'wallet',
       referral: 'referral',
       history: 'history',
-      settings: 'settings',
       help: 'help',
       /* Keep admin off /stocks — F5 must not resolve path→xstocks over #backoffice. */
       backoffice: 'swap',
@@ -9156,6 +9061,16 @@ window.gromSyncPrettyPath = function gromSyncPrettyPath(page) {
 function show(page) {
   if (!page) return;
   if (page === 'trade') page = 'futures';
+  // Settings page removed (11.12): language is in the header globe, swap slippage in the swap panel.
+  // Old links and remembered routes open the home page instead.
+  if (page === 'settings') {
+    var settingsHome = false;
+    try {
+      settingsHome = !!(localStorage.getItem('grom_jwt') || localStorage.getItem('grom_wallet_label'));
+      if (localStorage.getItem('grom:logged_out') === '1') settingsHome = false;
+    } catch (_) {}
+    return show(settingsHome ? 'dashboard' : 'landing');
+  }
   // Spot/Swap page retired — Instant Swap lives on dashboard only (2026-07-19, re-pinned 2026-07-22)
   if (page === 'spot') {
     try { history.replaceState(null, '', '#dashboard'); } catch (_) {}
@@ -9421,7 +9336,7 @@ document.addEventListener('click', function (e) {
 var _logoHome = document.getElementById('logoHome');
 if (_logoHome) _logoHome.addEventListener('click', function (e) { e.preventDefault(); show('landing'); });
 (function () {
-  var PATH = { '': 'landing', swap: 'dashboard', token: 'dashboard', bridge: 'dashboard', alternatives: 'dashboard', earn: 'earn', futures: 'futures', predict: 'predict', stocks: 'xstocks', markets: 'markets', dashboard: 'dashboard', wallet: 'wallet', referral: 'referral', history: 'history', settings: 'settings', help: 'help' };
+  var PATH = { '': 'landing', swap: 'dashboard', token: 'dashboard', bridge: 'dashboard', alternatives: 'dashboard', earn: 'earn', futures: 'futures', predict: 'predict', stocks: 'xstocks', markets: 'markets', dashboard: 'dashboard', wallet: 'wallet', referral: 'referral', history: 'history', help: 'help' };
   var LOCALES = { es: 1, tr: 1, ru: 1, vi: 1, id: 1 };
   var parts = (location.pathname || '/').split('/').filter(Boolean);
   if (parts[0] === 'pt-BR') parts.shift();
@@ -9435,6 +9350,9 @@ if (_logoHome) _logoHome.addEventListener('click', function (e) { e.preventDefau
   var fromHash = (location.hash || '').replace(/^#/, '').split('?')[0];
   if (fromHash === 'spot') fromHash = 'dashboard';
   if (fromHash === 'trade') fromHash = 'futures';
+  /* Settings page removed (11.12): #settings opens the home page. */
+  if (fromHash === 'settings') fromHash = '';
+  if (pending === 'settings') pending = '';
   var fromBoot = document.documentElement.getAttribute('data-grom-route') || '';
   var walletHome = false;
   try {
@@ -11376,7 +11294,7 @@ function syncTradingDeskPrices() {
 function gromNeedsPriceTick() {
   var el = document.querySelector('.page.active');
   var id = el ? el.id : '';
-  if (!id || id === 'page-landing' || id === 'page-help' || id === 'page-settings'
+  if (!id || id === 'page-landing' || id === 'page-help'
       || id === 'page-referral' || id === 'page-wallet' || id === 'page-history'
       || id === 'page-predict' || id === 'page-xstocks' || id === 'page-dashboard') return false;
   return true;
@@ -19175,40 +19093,6 @@ var GROM_XSTOCKS = [
   else boot();
 })();
 
-/* ========== Settings ========== */
-async function saveSettings() {
-  var name = (document.getElementById('setName')?.value || '').trim();
-  try {
-    localStorage.setItem('grom_set_name', name);
-    toast(typeof t === 'function' ? t('set_saved_local') : 'Saved in this browser', 'success');
-  } catch (_) {
-    toast(typeof t === 'function' ? t('set_save_failed') : 'Could not save in this browser', 'error');
-  }
-}
-(function wireSettings() {
-  // Display name is a browser preference, separate from admin risk settings.
-  try {
-    var n = localStorage.getItem('grom_set_name');
-    var en = document.getElementById('setName');
-    if (en && n != null) en.value = n;
-  } catch (_) {}
-  // Language seg → hooks into existing i18n
-  var lng = document.getElementById('setLangSeg');
-  if (lng) {
-    var curLng = (typeof getGromLang === 'function') ? getGromLang() : 'en';
-    lng.querySelectorAll('button[data-lng]').forEach(function (x) { x.classList.toggle('active', x.dataset.lng === curLng); });
-    lng.addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-lng]'); if (!b) return;
-      var code = b.dataset.lng;
-        if (typeof setGromLang === 'function') setGromLang(code);
-        lng.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x.dataset.lng === code); });
-      var langNames = { en: 'English', ru: 'Русский', es: 'Español', ar: 'العربية', zh: '中文', hi: 'हिन्दी', tr: 'Türkçe' };
-      var msg = (typeof t === 'function' ? t('lang_switched') : 'Language') + ': ' + (langNames[code] || code);
-      toast(msg, 'success');
-    });
-  }
-})();
-
 /* ========== Order-book click-to-fill ========== */
 (function wireOrderBookFill() {
   function bindList(id, side) {
@@ -19476,7 +19360,7 @@ var __logoHomeLive = document.getElementById('logoHome');
 if (__logoHomeLive) __logoHomeLive.onclick = function (e) { e.preventDefault(); show(GROM_CONN.connected ? 'dashboard' : 'landing'); };
 var __baseShowLive = show;
 // Fully DEX: wallet page is on-chain — never JWT-gated. Avoid refresh → Connect modal race.
-var GW_GATED_PAGES = ['referral', 'history', 'settings'];
+var GW_GATED_PAGES = ['referral', 'history'];
 function gromIsAuthed() {
   try { if (localStorage.getItem('grom_jwt')) return true; } catch (_) {}
   try { if (typeof window.gwIsWalletUiConnected === 'function' && window.gwIsWalletUiConnected()) return true; } catch (_) {}

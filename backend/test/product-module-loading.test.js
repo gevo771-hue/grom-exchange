@@ -30,7 +30,7 @@ function fixture() {
 }
 test('landing and unrelated pages do not download trading, prediction or chart modules', async () => {
   const { context: c, scripts } = fixture();
-  for (const page of ['landing', 'settings', 'referral', 'help', 'backoffice']) {
+  for (const page of ['landing', 'referral', 'help', 'backoffice']) {
     await c.gromLoadPageModules(page);
   }
   assert.equal(scripts.length, 0);

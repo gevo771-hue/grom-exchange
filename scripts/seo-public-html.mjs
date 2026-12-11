@@ -17,7 +17,6 @@ export const ALL_PAGE_IDS = [
   'page-binary',
   'page-referral',
   'page-backoffice',
-  'page-settings',
   'page-help',
 ];
 

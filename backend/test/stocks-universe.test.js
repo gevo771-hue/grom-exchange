@@ -227,3 +227,46 @@ test('stock token tags: short chain:address keys, ETFs apart from stocks', async
     server.close();
   }
 });
+
+test('stock token tags: a stale list is served at once while it rebuilds (11.12 speed check)', async (t) => {
+  const items = [{ sym: 'TSLA', k: 'stock', variants: [{ c: 1, a: A(1) }] }];
+  let calls = 0;
+  let release;
+  const universe = {
+    get: async () => {
+      calls += 1;
+      if (calls === 1) return items;
+      await new Promise((r) => { release = r; });
+      return [...items, { sym: 'NVDA', k: 'stock', variants: [{ c: 1, a: A(2) }] }];
+    },
+    find: async () => null,
+  };
+  const liquidity = createStockLiquidity({ fetchPairs: async () => [] });
+  const app = express();
+  const r = express.Router();
+  registerStocksRoutes(r, { universe, liquidity });
+  app.use('/api/market', r);
+  const server = app.listen(0);
+  const realNow = Date.now;
+  try {
+    const base = `http://127.0.0.1:${server.address().port}/api/market`;
+    const first = await (await fetch(`${base}/stocks/tokens`)).json();
+    assert.deepEqual(Object.keys(first.tick), ['TSLA']);
+    Date.now = () => realNow() + 11 * 60_000;
+    const started = realNow();
+    const stale = await (await fetch(`${base}/stocks/tokens`)).json();
+    assert.ok(realNow() - started < 1000, 'no wait for the rebuild');
+    assert.deepEqual(Object.keys(stale.tick), ['TSLA']);
+    assert.equal(calls, 2, 'one rebuild started');
+    await (await fetch(`${base}/stocks/tokens`)).json();
+    assert.equal(calls, 2, 'no second rebuild while one runs');
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+    const fresh = await (await fetch(`${base}/stocks/tokens`)).json();
+    assert.deepEqual(Object.keys(fresh.tick).sort(), ['NVDA', 'TSLA']);
+  } finally {
+    Date.now = realNow;
+    if (release) release();
+    server.close();
+  }
+});

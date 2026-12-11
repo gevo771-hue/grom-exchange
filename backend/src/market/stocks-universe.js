@@ -719,28 +719,37 @@ export function registerStocksRoutes(router, {
   /* Which token contracts are tokenized stocks / ETFs — lets the swap token list tag them.
    * Short keys: "<chainId>:<first 12 hex of the address>" (Solana: "sol:<first 12 chars>"). */
   let tokenTags = { ts: 0, body: null };
+  let tokenTagsPending = null;
+  /* Built in the background once there is a list: a visitor never waits for a rebuild of the old one
+     (11.12 speed check: 15.6 s for the first visitor after the list went stale). Only the very first build waits. */
+  const buildTokenTags = async () => {
+    const etf = [];
+    const stock = [];
+    /* v2: which ticker each contract is — the swap list shows the company logo
+       (Robinhood Chain tokens otherwise all showed the chain's feather, HyperEVM ones initials; 17.11). */
+    const tick = {};
+    for (const it of await universe.get()) {
+      const out = it.k === 'etf' ? etf : stock;
+      const keys = [];
+      for (const v of it.variants) {
+        const a = String(v.a || '');
+        if (v.c === 'solana') { if (a) keys.push('sol:' + a.slice(0, 12)); continue; }
+        if (EVM_ADDR.test(a)) keys.push(Number(v.c) + ':' + a.slice(2, 14).toLowerCase());
+      }
+      out.push(...keys);
+      const t = String(it.sym || '').toUpperCase();
+      if (keys.length && TICKER.test(t)) tick[t] = [...new Set([...(tick[t] || []), ...keys])];
+    }
+    tokenTags = { ts: Date.now(), body: { v: 2, etf: [...new Set(etf)], stock: [...new Set(stock)], tick } };
+  };
+  const refreshTokenTags = () => {
+    if (!tokenTagsPending) tokenTagsPending = buildTokenTags().finally(() => { tokenTagsPending = null; });
+    return tokenTagsPending;
+  };
   router.get('/stocks/tokens', limiter(30), async (_req, res) => {
     try {
-      if (!tokenTags.body || Date.now() - tokenTags.ts > 10 * 60_000) {
-        const etf = [];
-        const stock = [];
-        /* v2: which ticker each contract is — the swap list shows the company logo
-           (Robinhood Chain tokens otherwise all showed the chain's feather, HyperEVM ones initials; 17.11). */
-        const tick = {};
-        for (const it of await universe.get()) {
-          const out = it.k === 'etf' ? etf : stock;
-          const keys = [];
-          for (const v of it.variants) {
-            const a = String(v.a || '');
-            if (v.c === 'solana') { if (a) keys.push('sol:' + a.slice(0, 12)); continue; }
-            if (EVM_ADDR.test(a)) keys.push(Number(v.c) + ':' + a.slice(2, 14).toLowerCase());
-          }
-          out.push(...keys);
-          const t = String(it.sym || '').toUpperCase();
-          if (keys.length && TICKER.test(t)) tick[t] = [...new Set([...(tick[t] || []), ...keys])];
-        }
-        tokenTags = { ts: Date.now(), body: { v: 2, etf: [...new Set(etf)], stock: [...new Set(stock)], tick } };
-      }
+      if (!tokenTags.body) await refreshTokenTags();
+      else if (Date.now() - tokenTags.ts > 10 * 60_000) refreshTokenTags().catch(() => {});
       return res.set('Cache-Control', 'public, max-age=21600, stale-while-revalidate=86400').json(tokenTags.body);
     } catch (_) {
       return res.status(502).json({ v: 1, etf: [], stock: [] });

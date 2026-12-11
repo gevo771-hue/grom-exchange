@@ -393,7 +393,9 @@
     setTab(tab);
     var f = $('boffDateFrom');
     var t = $('boffDateTo');
-    if (f && t && !f.value && !t.value) {
+    /* index.html fills the saved period before its first load (boffEnsureDefaultPeriod); only an older
+     * page without it needs the fill-and-reload here. */
+    if (f && t && !f.value && !t.value && !window.__boffPeriodSet) {
       var range = '7';
       try { range = sessionStorage.getItem('gadm_range') || '7'; } catch (_) {}
       setRange(range, false);

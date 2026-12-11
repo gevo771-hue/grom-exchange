@@ -427,7 +427,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
         sql += ` WHERE action ILIKE $1`;
       }
       sql += ` ORDER BY ts DESC LIMIT $${params.length}`;
-      const { rows } = await query(sql, action ? [action, limit] : [limit]);
+      const { rows } = await query(sql, params);
       const entries = rows.map(auditRowToEntry);
       res.json({ entries, events: entries });
     } catch (err) { next(err); }

@@ -312,6 +312,13 @@ export function compactStockRow(item) {
   };
 }
 
+/** True while the 24h change is missing for almost every stock (cold start after a restart). */
+export function stocksWarming(rows) {
+  if (!Array.isArray(rows) || !rows.length) return true;
+  const withChg = rows.filter((r) => r && r.c != null).length;
+  return withChg / rows.length < 0.2;
+}
+
 /** Public detail payload (addresses included, no internal fields). */
 export function detailStockPayload(item) {
   return {
@@ -584,8 +591,13 @@ export function registerStocksRoutes(router, {
       const items = await universe.get();
       if (!items.length) return res.status(503).json({ items: [], error: 'stocks_unavailable' });
       const networks = Object.fromEntries(Object.entries(STOCK_CHAINS).map(([id, c]) => [c.key, { id: id === 'solana' ? 'solana' : Number(id), name: c.name }]));
-      return res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120')
-        .json({ items: items.map(compactStockRow), networks, count: items.length, ts: Date.now() });
+      const rows = items.map(compactStockRow);
+      /* Right after a restart the 24h change / market cap are not loaded yet. Such a list must not be kept by
+         Cloudflare or the browser: it showed «—» everywhere and empty «Тренды»/«Market map» for minutes after
+         the 11.12 deploy. Say it is warming so the page asks again soon. */
+      const warming = stocksWarming(rows);
+      return res.set('Cache-Control', warming ? 'no-store' : 'public, max-age=60, stale-while-revalidate=120')
+        .json({ items: rows, networks, count: items.length, ts: Date.now(), ...(warming ? { warming: true } : {}) });
     } catch (_) {
       return res.status(502).json({ items: [], error: 'stocks_unavailable' });
     }
@@ -597,12 +609,13 @@ export function registerStocksRoutes(router, {
       const n = Math.max(1, Math.min(24, Number.parseInt(req.query?.n, 10) || 12));
       const items = await universe.get();
       if (!items.length) return res.status(503).json({ items: [], error: 'stocks_unavailable' });
-      const top = items.map(compactStockRow)
+      const rows = items.map(compactStockRow);
+      const top = rows
         .filter((r) => r.mc > 0 && r.p > 0 && Number.isFinite(r.c))
         .sort((a, b) => b.mc - a.mc)
         .slice(0, n)
         .map((r) => ({ s: r.s, n: r.n, p: r.p, c: r.c, mc: r.mc }));
-      return res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120')
+      return res.set('Cache-Control', stocksWarming(rows) ? 'no-store' : 'public, max-age=60, stale-while-revalidate=120')
         .json({ items: top, count: items.length, ts: Date.now() });
     } catch (_) {
       return res.status(502).json({ items: [], error: 'stocks_unavailable' });

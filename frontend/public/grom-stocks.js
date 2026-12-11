@@ -607,6 +607,8 @@
       S.rows = rows; S.bySym = {};
       rows.forEach(function (r) { S.bySym[r.s] = r; });
       S.err = false;
+      /* Server just restarted: 24h change / market cap not loaded yet — ask again soon, not in 60 s (11.12). */
+      if (j && j.warming) scheduleWarmRefresh();
       return rows;
     }).catch(function () {
       S.err = !S.rows;
@@ -1944,13 +1946,24 @@
         var s = root && root.querySelector('.gs-strip');
         if (s) s.outerHTML = stripHtml();
       });
-      if (!S.detailSym) loadList(true).then(function () {
-        if (S.detailSym || !isActive() || !root) return;
-        /* First prices can arrive after the cold start — rebuild the whole list once they do. */
-        if (!root.querySelector('.gs-trend') || !root.querySelector('.gs-tile')) { viewList(); return; }
-        paintTrends(); paintTable(); paintHeat();
-      });
+      if (!S.detailSym) loadList(true).then(repaintList);
     }, 60000);
+  }
+  function repaintList() {
+    if (S.detailSym || !isActive() || !root || !S.rows) return;
+    /* First prices can arrive after the cold start — rebuild the whole list once they do. */
+    if (!root.querySelector('.gs-trend') || !root.querySelector('.gs-tile')) { viewList(); return; }
+    paintTrends(); paintTable(); paintHeat();
+  }
+  var warmT = 0, warmTries = 0;
+  function scheduleWarmRefresh() {
+    if (warmT || warmTries >= 30) return;
+    warmTries++;
+    warmT = setTimeout(function () {
+      warmT = 0;
+      if (S.detailSym || document.visibilityState === 'hidden') return;
+      loadList(true).then(repaintList);
+    }, 8000);
   }
   function mount(sec) {
     if (!sec) return;

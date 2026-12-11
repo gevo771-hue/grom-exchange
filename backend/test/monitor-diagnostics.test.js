@@ -85,3 +85,34 @@ test('actual health probes label caches, force fresh checks, and never turn HTTP
  status=200;
  }
 });
+test('iPhone "Load failed" is a network warning, not a wrong-network error, despite chainId in detail', () => {
+ const detail = { chainId: 1, walletLabel: 'Trust Wallet', mobile: true };
+ for (const message of ['Load failed', 'TypeError: Load failed', 'Failed to fetch', 'NetworkError when attempting to fetch resource.']) {
+  const c = classifyIssue({ product: 'wallet', action: 'connect_fail', message, detail });
+  assert.equal(c.cause, 'network', message); assert.equal(c.severity, 'warn', message);
+ }
+ const crash = classifyIssue({ product: 'swap', action: 'unhandled_rejection', message: 'TypeError: Load failed', detail });
+ assert.equal(crash.cause, 'network'); assert.equal(crash.severity, 'warn');
+ assert.equal(issueDiagnostics(row('quote_error', { ...detail, message: 'Load failed' })).severity, 'warn');
+});
+test('real wrong-network messages still classify as wrong_network', () => {
+ for (const message of ['Switch your wallet to Arbitrum', 'chainId mismatch', 'wrong network']) {
+  assert.equal(classifyIssue({ product: 'swap', action: 'swap_fail', message, detail: { chainId: 1 } }).cause, 'wrong_network', message);
+ }
+});
+test('one-off server unavailability for a visitor is «Внимание» (warn), not a red error', () => {
+ const detail = { chainId: 42161, walletLabel: 'MetaMask' };
+ for (const [action, message] of [['siwe_fail', 'Сервер временно недоступен — попробуйте через минуту'], ['quote_error', 'HTTP 503 Service Unavailable'], ['swap_fail', '502 Bad Gateway']]) {
+  const c = classifyIssue({ product: 'wallet', action, message, detail });
+  assert.equal(c.cause, 'server_unavailable', message); assert.equal(c.severity, 'warn', message);
+ }
+ const html = readFileSync(new URL('../../frontend/public/index.html', import.meta.url), 'utf8');
+ const ctx = vm.createContext({ boffFmtTime: x => x, boffShortAddr: x => x });
+ vm.runInContext(['boffMonitorEsc', 'boffTradeHtml', 'boffEventDetailsHtml', 'boffIssueRowHtml'].map(n => fn(html, n)).join('\n'), ctx);
+ const out = ctx.boffIssueRowHtml({ at: 'now', product: 'wallet', severity: 'warn', ai_summary: 'x' });
+ assert.match(out, /Внимание/); assert.doesNotMatch(out, /Ошибка/);
+});
+test('server health probes keep their own cause and severity', () => {
+ const c = classifyIssue({ product: 'system', action: 'health_db', message: 'PostgreSQL недоступен: Failed to fetch' });
+ assert.equal(c.cause, 'health_db'); assert.equal(c.severity, 'error');
+});

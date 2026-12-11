@@ -45,6 +45,7 @@ export const SWAP_ERROR_LABELS = {
   wallet_request_timeout: 'Кошелёк не ответил',
   wallet_relay_region_blocked: 'WalletConnect недоступен в регионе',
   network: 'Сеть / интернет',
+  server_unavailable: 'Сервер не ответил',
   rate_limit: 'Лимит запросов',
   runtime_error: 'Ошибка на странице',
   swap_other: 'Другая ошибка свопа',

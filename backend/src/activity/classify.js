@@ -70,7 +70,8 @@ const RULES = [
   },
   {
     cause: 'wrong_network',
-    re: /wrong network|chain mismatch|switch.?network|unsupported chain|chainId|Switch your wallet to/i,
+    // `chainId(?!":)` ignores the chainId key of the JSON detail every report carries.
+    re: /wrong network|chain mismatch|switch.?network|unsupported chain|chainId(?!":)|Switch your wallet to/i,
     summary: 'Неверная сеть в кошельке / нужен switch network',
   },
   {
@@ -114,8 +115,13 @@ const RULES = [
     summary: 'Каталог Markets/HL пустой или HIP-3/TradFi не загрузился',
   },
   {
+    cause: 'server_unavailable',
+    re: /временно недоступен|сервер\S* недоступ|service unavailable|bad gateway|gateway time-?out|HTTP 50[234]\b/i,
+    summary: 'Сервер не ответил этому посетителю (разовый сбой) — постоянную недоступность показывают проверки сервера',
+  },
+  {
     cause: 'network',
-    re: /failed to fetch|networkerror|ECONN|ETIMEDOUT|offline|502|503|504/i,
+    re: /failed to fetch|load failed|networkerror|network request failed|network connection was lost|ECONN|ETIMEDOUT|offline|502|503|504/i,
     summary: 'Сетевая ошибка / недоступность API',
   },
   {
@@ -149,6 +155,10 @@ const RULES = [
     summary: 'Высокое потребление памяти — нужен мониторинг / scale-out',
   },
 ];
+
+/* Browser fetch failures: Safari / iPhone says "Load failed", Chrome "Failed to fetch", Firefox "NetworkError". */
+const NETWORK_MSG_RE = /\bload failed\b|failed to fetch|networkerror|network request failed|network connection was lost/i;
+const SERVER_DOWN_MSG_RE = /временно недоступен|сервер\S* недоступ|service unavailable|bad gateway|gateway time-?out|HTTP 50[234]\b/i;
 
 const PRODUCT_HINT = {
   wallet: 'Кошелёк / вход',
@@ -256,6 +266,13 @@ export function classifyIssue(input = {}) {
   if (code === '4001' || detail.kind === 'cancelled') {
     hit = RULES.find((r) => r.cause === 'user_rejected');
   }
+  // Connection drops and one-off server outages are judged by the message text before the action,
+  // so a JS crash wrapper or a SIWE action name does not turn them into a red error.
+  const forced = ACTION_FORCE[action];
+  if (!hit && (!forced || forced === 'runtime_error') && !/^health_/.test(action)) {
+    if (SERVER_DOWN_MSG_RE.test(msg)) hit = RULES.find((r) => r.cause === 'server_unavailable');
+    else if (NETWORK_MSG_RE.test(msg)) hit = RULES.find((r) => r.cause === 'network');
+  }
   if (!hit && ACTION_FORCE[action]) {
     const cause = ACTION_FORCE[action];
     hit = RULES.find((r) => r.cause === cause) || { cause, summary: cause };
@@ -314,7 +331,7 @@ export function classifyIssue(input = {}) {
 
   let severity = hit.cause === 'diagnostic_probe' || hit.cause === 'user_rejected' || hit.cause === 'i18n_drift' || hit.cause === 'wallet_no_confirm'
     ? 'info'
-    : (hit.cause === 'wallet_relay_region_blocked' || hit.cause === 'rate_limit' || hit.cause === 'network' || hit.cause === 'ui_lag' || hit.cause === 'quote_not_ready'
+    : (hit.cause === 'wallet_relay_region_blocked' || hit.cause === 'rate_limit' || hit.cause === 'network' || hit.cause === 'server_unavailable' || hit.cause === 'ui_lag' || hit.cause === 'quote_not_ready'
       ? 'warn' : 'error');
   if (hit.cause === 'ui_lag') {
     const ms = Number(detail.ms);

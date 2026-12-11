@@ -129,12 +129,16 @@ async function completeSiweLogin({ message, signature, referralCode, req, method
   if (user.risk_level === 'blocked') return { error: 'account blocked', status: 403 };
 
   await ensureUserSettingsRow(user.id);
-  try {
-    await ensureReferralCode(user.id);
-    if (isNew && referralCode) await attachReferralCode(user.id, referralCode);
-  } catch (err) {
-    // Referral tracking must never block wallet authentication.
-    logger.warn({ err: err.message, userId: user.id }, 'referral attribution failed');
+  // Referral tracking must never block wallet authentication. Attach first:
+  // the row is usually not new here (/api/wallet/connect created it before
+  // SIWE), and ensureReferralCode marks the account as signed in.
+  if (referralCode) {
+    try { await attachReferralCode(user.id, referralCode); } catch (err) {
+      logger.warn({ err: err.message, userId: user.id }, 'referral attribution failed');
+    }
+  }
+  try { await ensureReferralCode(user.id); } catch (err) {
+    logger.warn({ err: err.message, userId: user.id }, 'referral code issue failed');
   }
 
   await logUserActivity({

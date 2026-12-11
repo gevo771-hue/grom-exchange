@@ -1369,10 +1369,11 @@
     return tail;
   }
 
+  /* Stock logo: one more try on our route before the letter (a phone can lose a request, 11.12). */
   function l3Logo(sym, cls) {
     var letter = esc(String(sym || '?').slice(0, 1));
     return '<span class="l3-logo ' + (cls || '') + '" data-letter="' + letter + '"><img src="/api/market/stocks/logo/' + encodeURIComponent(sym) + '.png" alt="" loading="lazy" decoding="async" ' +
-      'onerror="this.parentNode.classList.add(\'is-fb\');this.remove();"/></span>';
+      'onerror="if(!this.dataset.r){var i=this;i.dataset.r=1;setTimeout(function(){i.src=i.src.split(\'?\')[0]+\'?r=1\';},1200);return;}this.parentNode.classList.add(\'is-fb\');this.remove();"/></span>';
   }
   function l3CoinLogo(coin) {
     var letter = esc(String(coin || '?').slice(0, 1));

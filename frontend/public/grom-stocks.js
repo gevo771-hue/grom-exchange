@@ -447,18 +447,35 @@
   }
   function tokc(tok, sz) { return '<span class="gs-tk">' + ti(tok.sym, sz, tok.logo) + badge(tok.netKey, sz) + '</span>'; }
   function stockc(sym, key, sz) { return '<span class="gs-tk">' + logo(sym, sz) + (key ? badge(key, sz) : '') + '</span>'; }
+  var LOGO_ROUTE = '/api/market/stocks/logo/';
   function onImgError(e) {
     var img = e.target;
     if (!img || img.tagName !== 'IMG') return;
     var fb = img.getAttribute('data-fb');
     if (fb) { img.removeAttribute('data-fb'); img.removeAttribute('crossorigin'); img.src = fb; return; }
     var src0 = img.getAttribute('src') || '';
-    if (src0.indexOf('/api/market/stocks/logo/') === 0 && !img.getAttribute('data-direct')) {
-      /* Our logo route failed (server hiccup): try the logo host directly once. */
-      var sym0 = decodeURIComponent(src0.split('/').pop().replace(/\.png$/i, ''));
-      img.setAttribute('data-direct', '1');
-      img.setAttribute('crossorigin', 'anonymous');
-      img.src = 'https://financialmodelingprep.com/image-stock/' + encodeURIComponent(sym0.replace(/\./g, '-')) + '.png';
+    if (src0.indexOf(LOGO_ROUTE) === 0) {
+      var path0 = src0.split('?')[0];
+      /* A phone on a weak network can lose one request: ask our route once more before giving up on it (11.12). */
+      if (!img.getAttribute('data-retry')) {
+        img.setAttribute('data-retry', '1');
+        setTimeout(function () { img.src = path0 + '?r=1'; }, 1200);
+        return;
+      }
+      if (!img.getAttribute('data-direct')) {
+        /* Our logo route failed twice (server hiccup): try the logo host directly. */
+        var sym0 = decodeURIComponent(path0.split('/').pop().replace(/\.png$/i, ''));
+        img.setAttribute('data-direct', '1');
+        img.setAttribute('crossorigin', 'anonymous');
+        img.src = 'https://financialmodelingprep.com/image-stock/' + encodeURIComponent(sym0.replace(/\./g, '-')) + '.png';
+        return;
+      }
+    }
+    /* The logo host may refuse a CORS request: show its picture anyway, without the tone check. */
+    if (img.getAttribute('data-direct') === '1' && img.hasAttribute('crossorigin')) {
+      img.setAttribute('data-direct', '2');
+      img.removeAttribute('crossorigin');
+      img.src = img.getAttribute('src');
       return;
     }
     logoInitials(img.parentNode, img);
@@ -490,23 +507,54 @@
       return (op / (n * n) < 0.92 && lum / op > 212) ? 'dark' : 'light';
     } catch (_) { return 'light'; }
   }
+  /* Sample a decoded copy: createImageBitmap decodes the picture itself, so the canvas never sees
+     a not-yet-decoded <img>. Falls back to decode() + the plain sample. */
+  function logoToneDecoded(img) {
+    if (typeof createImageBitmap === 'function') {
+      return createImageBitmap(img).then(function (bmp) {
+        var tone = logoTone(bmp);
+        try { bmp.close(); } catch (_) {}
+        return tone;
+      }, function () { return logoTone(img); });
+    }
+    var p = typeof img.decode === 'function' ? img.decode() : Promise.resolve();
+    return p.then(function () { return logoTone(img); }, function () { return logoTone(img); });
+  }
+  /* Blank-sample re-checks: right away on a decoded copy, after a paint, then a moment later. */
+  var TONE_RETRY_MS = [0, 300, 1500];
   function onImgLoad(e) {
     var img = e.target;
     if (!img || img.tagName !== 'IMG') return;
     var box = img.parentNode;
     if (!box || !box.classList || !box.classList.contains('gs-lg')) return;
     var key = img.currentSrc || img.src;
-    var tone = LOGO_TONE[key] || logoTone(img);
-    /* iPhone can fire «load» before the picture is decoded: the sample comes out blank and the logo
-       turned into initials — and stayed so, as the verdict was cached (owner, 15.11). Decode and look again;
-       never remember «empty». */
-    if (tone === 'empty' && !img.__toneRetry && typeof img.decode === 'function') {
-      img.__toneRetry = 1;
-      img.decode().then(function () { onImgLoad({ target: img }); }, function () { onImgLoad({ target: img }); });
+    if (img.__toneKey !== key) { img.__toneKey = key; img.__toneTry = 0; }
+    applyTone(img, box, key, LOGO_TONE[key] || logoTone(img));
+  }
+  function applyTone(img, box, key, tone) {
+    /* iPhone Safari fires «load» for a freshly downloaded picture before it is decoded, and one decode()
+       was not enough: the canvas sample came out blank and the logo turned into initials until the next
+       visit, when the picture comes from the cache (owner 15.11, again 11.12 — «Тренды за 24 ч» on the
+       first visit). A picture that loaded is not given up on one blank sample: look again on a decoded
+       copy, after a paint and a moment later; the logo stays shown meanwhile. Never remember «empty». */
+    var n = img.__toneTry || 0;
+    if (tone === 'empty' && img.naturalWidth > 0 && n < TONE_RETRY_MS.length) {
+      img.__toneTry = n + 1;
+      setTimeout(function () {
+        var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (f) { f(); };
+        raf(function () {
+          if (img.__toneKey !== key || !img.isConnected) return;
+          logoToneDecoded(img).then(function (t2) {
+            if (img.__toneKey !== key || !img.isConnected) return;
+            applyTone(img, box, key, t2);
+          });
+        });
+      }, TONE_RETRY_MS[n]);
       return;
     }
     if (tone !== 'empty') LOGO_TONE[key] = tone;
-    if (tone === 'empty') { if (img.getAttribute('data-fb')) { onImgError(e); } else logoInitials(box, img); return; }
+    if (tone === 'empty') { if (img.getAttribute('data-fb')) { onImgError({ target: img }); } else logoInitials(box, img); return; }
+    box.classList.remove('ini');
     box.classList.toggle('dk', tone === 'dark');
     box.classList.add('ok');
   }

@@ -2308,6 +2308,267 @@ function gwSolGetInjected() {
   } catch (_) { return null; }
 }
 
+/* 11.12 (owner: «подключен кошелёк Trust, но при выборе Solana перекидывает на кошелёк Phantom»):
+ * Trust connected through WalletConnect in a phone browser shares its Solana account in the same session
+ * (the wallet menu shows it), but the page has no injected window.solana there, so every Solana step fell
+ * through to the Phantom deep link. A WalletConnect session with a solana namespace now signs Solana itself:
+ * the same wallet, the same session, no second app. */
+const GW_SOL_WC_CHAIN = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+const GW_B58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+function gwB58Decode(s) {
+  const str = String(s || '');
+  const bytes = [];
+  for (const ch of str) {
+    const v = GW_B58_ALPHABET.indexOf(ch);
+    if (v < 0) throw new Error('bad base58');
+    let carry = v;
+    for (let i = 0; i < bytes.length; i++) {
+      carry += bytes[i] * 58;
+      bytes[i] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry) { bytes.push(carry & 0xff); carry >>= 8; }
+  }
+  for (const ch of str) { if (ch === '1') bytes.push(0); else break; }
+  return Uint8Array.from(bytes.reverse());
+}
+
+function gwB58Encode(bytes) {
+  const digits = [];
+  for (const b of bytes) {
+    let carry = b;
+    for (let i = 0; i < digits.length; i++) {
+      carry += digits[i] << 8;
+      digits[i] = carry % 58;
+      carry = (carry / 58) | 0;
+    }
+    while (carry) { digits.push(carry % 58); carry = (carry / 58) | 0; }
+  }
+  let out = '';
+  for (const b of bytes) { if (b === 0) out += '1'; else break; }
+  for (let i = digits.length - 1; i >= 0; i--) out += GW_B58_ALPHABET[digits[i]];
+  return out;
+}
+
+function gwBytesToB64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + 0x8000)));
+  }
+  return btoa(bin);
+}
+
+function gwB64ToBytes(b64) {
+  return Uint8Array.from(atob(String(b64 || '')), (c) => c.charCodeAt(0));
+}
+
+function gwSolShortVec(bytes, at) {
+  let len = 0;
+  let size = 0;
+  for (;;) {
+    const v = bytes[at + size];
+    if (v === undefined || size > 2) throw new Error('bad Solana transaction');
+    len |= (v & 0x7f) << (7 * size);
+    size += 1;
+    if (!(v & 0x80)) break;
+  }
+  return [len, size];
+}
+
+/** Put the wallet's signature into its own slot of a serialized (legacy or v0) transaction. */
+function gwSolTxWithSignature(txBytes, sigBytes, signerB58) {
+  const tx = Uint8Array.from(txBytes);
+  if (!sigBytes || sigBytes.length !== 64) throw new Error('Wallet returned a bad Solana signature');
+  const [nSigs, n] = gwSolShortVec(tx, 0);
+  if (!nSigs) throw new Error('Solana transaction has no signer');
+  let slot = 0;
+  try {
+    let m = n + nSigs * 64;
+    if (tx[m] & 0x80) m += 1; // v0 prefix byte
+    const required = tx[m];
+    m += 3;
+    const [nKeys, k] = gwSolShortVec(tx, m);
+    m += k;
+    const me = gwB58Decode(signerB58);
+    for (let i = 0; i < Math.min(required, nKeys, nSigs); i++) {
+      const key = tx.subarray(m + i * 32, m + i * 32 + 32);
+      if (me.length === 32 && key.every((b, j) => b === me[j])) { slot = i; break; }
+    }
+  } catch (_) { slot = 0; }
+  tx.set(sigBytes, n + slot * 64);
+  return tx;
+}
+
+function gwSolPayloadBytes(payload) {
+  let p = payload;
+  if (p && !(p instanceof Uint8Array) && p.transaction && typeof p.serialize !== 'function') p = p.transaction;
+  if (p instanceof Uint8Array) return p;
+  if (typeof p === 'string') return gwB64ToBytes(p);
+  if (p && typeof p.serialize === 'function') {
+    try { return Uint8Array.from(p.serialize({ requireAllSignatures: false, verifySignatures: false })); } catch (_) {}
+    return Uint8Array.from(p.serialize());
+  }
+  throw new Error('invalid transaction for Solana signing');
+}
+
+/** The live WalletConnect session that carries a Solana account, or null. */
+function gwSolWcSession() {
+  try {
+    if (gwLoggedOutNow()) return null;
+    const list = [
+      (typeof wcProvider !== 'undefined' && wcProvider) ? (wcProvider.session || wcProvider.signer?.session) : null,
+      window.__gwWcSession,
+    ];
+    for (const s of list) {
+      if (s?.topic && gwWcSessionSideAccounts(s).solana) return s;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function gwSolSendUnknown(cause, empty) {
+  const e = new Error(empty
+    ? 'Solana send returned empty signature — check your wallet activity before retrying'
+    : 'Solana send result unknown — check your wallet activity before retrying');
+  e.code = empty ? 'SOLANA_EMPTY_SIGNATURE' : 'SOLANA_SEND_UNKNOWN';
+  e.cause = cause;
+  return e;
+}
+
+function gwSolWcIsReject(e) {
+  try { if (window.GromSwapCore?.isWalletUserRejection?.(e)) return true; } catch (_) {}
+  const code = e?.code ?? e?.error?.code;
+  if (code === 4001 || code === 5000 || code === '4001' || code === 'ACTION_REJECTED') return true;
+  return /user rejected|user denied|rejected the request|declined|cancel/i.test(String(e?.message || e?.error?.message || e || ''));
+}
+
+function gwSolWcWrap(client, session) {
+  const addr = gwWcSessionSideAccounts(session).solana;
+  const methods = (session?.namespaces?.solana?.methods || []).map(String);
+  const chainId = (() => {
+    const acc = (session?.namespaces?.solana?.accounts || []).find((a) => String(a).endsWith(':' + addr));
+    const parts = String(acc || '').split(':');
+    return parts.length >= 3 ? parts[0] + ':' + parts[1] : GW_SOL_WC_CHAIN;
+  })();
+  const ask = (method, params) => {
+    const req = client.request({ chainId, topic: session.topic, request: { method, params } });
+    try {
+      setTimeout(() => {
+        try { gwWakeWalletForSigning({ action: 'tx', chainLabel: 'Solana', gasSymbol: 'SOL' }); } catch (_) {}
+      }, 220);
+    } catch (_) {}
+    return req;
+  };
+  return {
+    isGromWcSolana: true,
+    isConnected: true,
+    publicKey: { toString: () => addr, toBase58: () => addr },
+    address: addr,
+    session,
+    client,
+    methods,
+    async connect() { return { publicKey: this.publicKey }; },
+    async disconnect() {},
+    /** Returns the signed transaction bytes. */
+    async signTransaction(payload) {
+      const b64 = gwBytesToB64(gwSolPayloadBytes(payload));
+      const res = await ask('solana_signTransaction', { transaction: b64 });
+      const r = res?.result && typeof res.result === 'object' ? res.result : res;
+      if (r?.transaction) return gwB64ToBytes(r.transaction);
+      const sig = typeof r === 'string' ? r : r?.signature;
+      if (!sig) throw new Error('Wallet returned no Solana signature');
+      return gwSolTxWithSignature(gwB64ToBytes(b64), gwB58Decode(sig), addr);
+    },
+    /* Returns { signature }. After the wallet signed, an unclear send carries code SOLANA_SEND_UNKNOWN (the swap
+     * keeps its lock, no second send); a node that refused the signed transaction is a plain failure. */
+    async signAndSendTransaction(payload) {
+      if (methods.includes('solana_signAndSendTransaction')) {
+        const b64 = gwBytesToB64(gwSolPayloadBytes(payload));
+        let res;
+        try {
+          res = await ask('solana_signAndSendTransaction', { transaction: b64, sendOptions: { preflightCommitment: 'confirmed' } });
+        } catch (e) {
+          if (gwSolWcIsReject(e)) throw e;
+          throw gwSolSendUnknown(e, false);
+        }
+        const sig = typeof res === 'string' ? res : (res?.signature || res?.result?.signature);
+        if (!sig) throw gwSolSendUnknown(null, true);
+        return { signature: String(sig) };
+      }
+      const signed = await this.signTransaction(payload);
+      const [, n] = gwSolShortVec(signed, 0);
+      const ownSig = gwB58Encode(signed.subarray(n, n + 64));
+      let j;
+      try {
+        j = await gwSolRpcRaw('sendTransaction', [gwBytesToB64(signed), { encoding: 'base64', preflightCommitment: 'confirmed', maxRetries: 3 }]);
+      } catch (e) {
+        throw gwSolSendUnknown(e, false);
+      }
+      if (j?.error) {
+        const c = Number(j.error.code);
+        if (c === 429 || c >= 500) throw gwSolSendUnknown(j.error, false);
+        throw new Error('Solana refused the swap: ' + String(j.error.message || j.error.code || 'error').slice(0, 160));
+      }
+      return { signature: String(j?.result || ownSig) };
+    },
+  };
+}
+
+/** Solana signer from the connected WalletConnect wallet (Trust…), or null. */
+function gwSolWcSigner() {
+  try {
+    const session = gwSolWcSession();
+    if (!session) return null;
+    const client = gwTronWcClientCandidate();
+    if (!client || typeof client.request !== 'function') return null;
+    const cached = window.__gwSolWc;
+    if (cached?.session?.topic === session.topic && cached.client === client) return cached;
+    const w = gwSolWcWrap(client, session);
+    window.__gwSolWc = w;
+    return w;
+  } catch (_) { return null; }
+}
+
+/** Same as gwSolWcSigner, waiting briefly for the SignClient after a reload. */
+async function gwSolEnsureWcSigner() {
+  const now = gwSolWcSigner();
+  if (now || !gwSolWcSession()) return now;
+  for (let i = 0; i < 3; i++) {
+    try {
+      if (typeof gwWcClient === 'function') {
+        await Promise.race([gwWcClient(), new Promise((r) => setTimeout(r, 1500))]);
+      } else {
+        await new Promise((r) => setTimeout(r, 350));
+      }
+    } catch (_) {}
+    const w = gwSolWcSigner();
+    if (w) return w;
+  }
+  return null;
+}
+
+/**
+ * The Solana signer for a swap: the Solana of the wallet that is connected now.
+ * 1) the injected extension / in-app browser that signs EVM (Phantom → Phantom, Trust → Trust);
+ * 2) the WalletConnect wallet when that session shared a Solana account (Trust in a phone browser);
+ * 3) any injected Solana wallet, as before.
+ */
+function gwSolSigner() {
+  try {
+    if (gwLoggedOutNow()) return null;
+    const live = window.__gwLiveInjectedProvider;
+    const own = live ? gwSolProviderOfSigner(live) : null;
+    if (own) return own;
+    return gwSolWcSigner() || gwSolGetInjected();
+  } catch (_) { return null; }
+}
+try { window.gwSolSigner = gwSolSigner; } catch (_) {}
+
+async function gwSolEnsureSigner() {
+  return gwSolSigner() || (await gwSolEnsureWcSigner()) || gwSolGetInjected();
+}
+
 /** Silent SOL bind — no popup when possible (onlyIfTrusted / already connected). */
 async function gwSolTrySilentConnect() {
   const p = gwSolGetInjected();
@@ -4910,6 +5171,7 @@ async function disconnect() {
     if (oldSol?.isConnected && typeof oldSol.disconnect === 'function') Promise.resolve(oldSol.disconnect()).catch(() => {});
   } catch (_) {}
   wcProvider = null;
+  try { window.__gwSolWc = null; } catch (_) {}
   try { currentAccount = null; currentChainId = null; } catch (_) {}
   try { window.__gwDsUserPickedFrom = null; } catch (_) {}
   try {
@@ -14961,10 +15223,15 @@ async function gwSolAvailableAmount(sym, account) {
 try { window.gwSolAvailableAmount = gwSolAvailableAmount; } catch (_) {}
 
 async function gwSolConnect() {
-  const p = typeof gwSolGetInjected === 'function'
-    ? gwSolGetInjected()
-    : (window.solana || window.phantom?.solana);
+  /* 11.12: the Solana of the connected wallet first (Trust over WalletConnect included) — never Phantom instead. */
+  const p = await gwSolEnsureSigner();
   if (!p) {
+    /* A WalletConnect wallet is connected but did not share Solana: say so, do not send the user to Phantom. */
+    let wcConnected = false;
+    try { wcConnected = !gwLoggedOutNow() && !!(wcProvider?.session || wcProvider?.signer?.session || window.__gwWcSession?.topic); } catch (_) {}
+    if (wcConnected) {
+      throw new Error('Your connected wallet did not share a Solana account — reconnect it and allow Solana');
+    }
     if (typeof isMobileUA === 'function' && isMobileUA()) {
       const target = encodeURIComponent(location.href.split('#')[0] + '#dashboard');
       const ref = encodeURIComponent(walletAppOrigin());
@@ -15046,14 +15313,11 @@ async function gwSolExec({ fromSym, toSym, amtHuman, skipGasCheck }) {
   const amountBaseUnits = (typeof gwAmtToBaseUnits === 'function'
     ? gwAmtToBaseUnits(amtHuman, inDec)
     : gwParseAmountToUnits(amtHuman, inDec, { truncate: true })).toString();
-  let p = typeof gwSolGetInjected === 'function'
-    ? gwSolGetInjected()
-    : (window.solana || window.phantom?.solana);
+  /* 11.12: the connected wallet's own Solana (Trust over WalletConnect too), not whichever is injected. */
+  let p = await gwSolEnsureSigner();
   if (!p) {
     await gwSolConnect();
-    p = typeof gwSolGetInjected === 'function'
-      ? gwSolGetInjected()
-      : (window.solana || window.phantom?.solana);
+    p = await gwSolEnsureSigner();
   }
   if (!p) throw new Error('Connect Phantom, Trust or Solflare to swap on Solana');
   if (!p.isConnected && typeof p.connect === 'function') {
@@ -15123,6 +15387,15 @@ async function gwSolSignAndSendBase64(provider, txB64) {
     // Deserialization failed — fall back to raw bytes; do not treat as user reject
     console.warn('[GROM] solana deserialize', e?.message || e);
     payload = bin;
+  }
+
+  /* 11.12: WalletConnect Solana (Trust…) — one request, no format retry; its own errors say whether anything was
+   * sent (SOLANA_SEND_UNKNOWN keeps the lock; a refusal before sending is a plain failure). */
+  if (p && p.isGromWcSolana) {
+    const method = p.methods?.includes('solana_signAndSendTransaction') ? 'solana_signAndSendTransaction' : 'solana_signTransaction';
+    try { gwMarkSwapWalletRequestDispatched({ method, action: 'swap' }); } catch (_) {}
+    const res = await p.signAndSendTransaction(bin);
+    return res?.signature || res;
   }
 
   try {
@@ -15321,12 +15594,12 @@ function gwDsChainChipsWire(wrap) {
             }
           } catch (_) {}
           const pk = await gwSolConnect();
-          gwToast(`Phantom connected: ${pk.slice(0, 4)}…${pk.slice(-4)} — fetching Jupiter route…`, 'success');
+          gwToast(`Solana connected: ${pk.slice(0, 4)}…${pk.slice(-4)} — fetching Jupiter route…`, 'success');
           window.__gwSolPubkey = pk;
           window.__gwSolAddr = pk;
           try { gwDsRefreshRate(); } catch (_) {}
         } catch (e) {
-          gwToast(`Phantom: ${e?.message || 'not installed'}`, 'warn');
+          gwToast(`Solana: ${e?.message || 'wallet not connected'}`, 'warn');
           try { gwDsSetQuoteExecReady(false, 'Solana wallet not connected'); } catch (_) {}
         }
       }
@@ -21927,9 +22200,9 @@ async function gwXstocksExecSolanaBuy({ quote, amtNum }) {
     return gwSolQuote({ inMint, outMint, amountBaseUnits });
   })();
   if (!q) throw new Error('No Jupiter route for this xStock on Solana');
-  const p = window.solana || window.phantom?.solana;
-  if (!p) throw new Error('Phantom not connected');
-  gwToast('Jupiter · confirm in Phantom', 'info');
+  const p = await gwSolEnsureSigner();
+  if (!p) throw new Error('Solana wallet not connected');
+  gwToast('Jupiter · confirm in wallet', 'info');
   const txB64 = await gwSolSwap({ quoteResponse: q, userPubkey: solPk });
   if (quote?._payment?.account && quote._payment.account !== gwXstocksSolPayAccount()) throw new Error('Solana wallet changed. Review the payment account.');
   const signature = await gwSolSignAndSendBase64(p, txB64);
@@ -22121,7 +22394,8 @@ async function gwXstocksQuoteEvmBest({ fromSym, toSym, amtNum, chainId, address,
 
 function gwXstocksSolPayAccount() {
   try {
-    const key = (window.solana || window.phantom?.solana)?.publicKey?.toString?.() || '';
+    const p = typeof gwSolSigner === 'function' ? gwSolSigner() : (window.solana || window.phantom?.solana);
+    const key = p?.publicKey?.toString?.() || '';
     return key;
   } catch (_) { return ''; }
 }
@@ -22275,8 +22549,9 @@ window.gwXstocksSell = async function ({ tokenSym, tokenAmount, chainId, address
     if (solPk) window.__gwSolAddr = solPk;
     if (!solPk) throw new Error('Connect Phantom to sell xStocks on Solana');
     const jq = q._solQuote;
-    const p = window.solana || window.phantom?.solana;
-    gwToast('Jupiter sell · confirm in Phantom', 'info');
+    const p = await gwSolEnsureSigner();
+    if (!p) throw new Error('Solana wallet not connected');
+    gwToast('Jupiter sell · confirm in wallet', 'info');
     const txB64 = await gwSolSwap({ quoteResponse: jq, userPubkey: solPk });
     return await gwSolSignAndSendBase64(p, txB64);
   }
@@ -22870,9 +23145,9 @@ window.gwStocksExecute = async function (quote, opts) {
   const onStep = opts && typeof opts.onStep === 'function' ? opts.onStep : null;
   if (!quote || quote.impactBlocked) throw new Error('This quote is blocked by price protection — refresh it');
   if (quote.aggregator === 'Jupiter') {
-    const p = window.solana || window.phantom?.solana;
+    const p = await gwSolEnsureSigner();
     const pk = gwXstocksSolPayAccount();
-    if (!p || !pk) throw new Error('Connect Phantom to trade on Solana');
+    if (!p || !pk) throw new Error('Connect a Solana wallet to trade on Solana');
     const from = quote._from;
     const to = quote._to;
     const fresh = await gwSolQuote({
@@ -22883,7 +23158,7 @@ window.gwStocksExecute = async function (quote, opts) {
     if (!fresh?.outAmount) throw new Error('Route expired — refresh the quote');
     const re = gwStocksGuard({ ...quote, toAmount: BigInt(fresh.outAmount), _solQuote: fresh, raw: null }, opts);
     if (re.impactBlocked) throw new Error('Price moved — the trade is blocked by price protection. Refresh the quote.');
-    gwToast('Confirm in Phantom', 'info');
+    gwToast('Confirm in wallet', 'info');
     const txB64 = await gwSolSwap({ quoteResponse: fresh, userPubkey: pk });
     if (pk !== gwXstocksSolPayAccount()) throw new Error('Solana wallet changed — review the trade');
     try { if (onStep) onStep('swap'); } catch (_) {}
@@ -26751,14 +27026,11 @@ try {
 
 /** Sign+send LiFi Solana bridge tx (transactionRequest.data = base64). */
 async function gwLifiExecSolana({ quote, fromSym, toSym, amtNum }) {
-  let p = typeof gwSolGetInjected === 'function'
-    ? gwSolGetInjected()
-    : (window.solana || window.phantom?.solana);
+  /* 11.12: the connected wallet's own Solana (Trust over WalletConnect too), not whichever is injected. */
+  let p = await gwSolEnsureSigner();
   if (!p) {
     await gwSolConnect();
-    p = typeof gwSolGetInjected === 'function'
-      ? gwSolGetInjected()
-      : (window.solana || window.phantom?.solana);
+    p = await gwSolEnsureSigner();
   }
   if (!p) throw new Error('Connect Phantom / Solana wallet to bridge');
   let tx = quote?.transactionRequest || quote?.raw?.transactionRequest || null;

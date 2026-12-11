@@ -6,7 +6,9 @@
  * the RPC from the server.
  *
  * Only three read methods, with checked parameters: getBalance, getTokenAccountsByOwner (one mint or the token
- * program), getSignatureStatuses (≤ 20 signatures). Nothing that sends or signs. Upstreams in order: SOLANA_RPC_URL
+ * program), getSignatureStatuses (≤ 20 signatures). 11.12: plus sendTransaction for a transaction the user's own
+ * wallet already signed (Trust over WalletConnect signs but does not send): one base64 transaction ≤ 1232 bytes,
+ * server-fixed options (preflight on), never cached. Nothing here signs. Upstreams in order: SOLANA_RPC_URL
  * (config.solanaRpcUrl) if set, the public mainnet node, PublicNode; the next one is tried on a network error,
  * a timeout, 403/429/5xx or a JSON-RPC error that says the node is busy. Balances are kept 10 s, statuses 1.5 s;
  * equal requests in flight are shared.
@@ -22,6 +24,18 @@ export const TOKEN_PROGRAMS = new Set([
   'TokenzQdBNbLqP5VQaH5HNXsxx7ws9StzXFFTqh6BVMb3', // Token-2022
 ]);
 const COMMITMENTS = new Set(['processed', 'confirmed', 'finalized']);
+const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const MAX_TX_BYTES = 1232; // Solana packet limit
+
+/** A signed wire transaction in base64: at least one non-empty signature, within the packet limit. */
+function isSignedTxB64(s) {
+  if (typeof s !== 'string' || s.length < 140 || s.length > 1644 || s.length % 4 !== 0 || !B64.test(s)) return false;
+  const buf = Buffer.from(s, 'base64');
+  if (buf.length < 100 || buf.length > MAX_TX_BYTES) return false;
+  const nSigs = buf[0];
+  if (!nSigs || nSigs & 0x80 || buf.length < 1 + nSigs * 64 + 4) return false;
+  return buf.subarray(1, 65).some((b) => b !== 0);
+}
 
 export const PUBLIC_UPSTREAMS = ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com'];
 
@@ -65,10 +79,20 @@ export function normalizeSolRpcRequest(body) {
     if (!Array.isArray(sigs) || !sigs.length || sigs.length > 20 || !sigs.every(isSig)) throw new BadRequest('bad signatures');
     return { method, params: [sigs, { searchTransactionHistory: !!p[1]?.searchTransactionHistory }], ttlMs: 1500 };
   }
+  if (method === 'sendTransaction') {
+    if (!isSignedTxB64(p[0])) throw new BadRequest('bad transaction');
+    return {
+      method,
+      params: [p[0], { encoding: 'base64', skipPreflight: false, preflightCommitment: 'confirmed', maxRetries: 3 }],
+      ttlMs: 0,
+    };
+  }
   throw new BadRequest('method not allowed');
 }
 
 const RETRY_STATUS = (s) => s === 403 || s === 429 || s >= 500;
+/* A send's own error text (e.g. «compute units limit») is the node's answer, not a busy node: codes only. */
+const BUSY_CODE = (e) => e && (e.code === 429 || e.code === 403 || e.code === -32005);
 const BUSY_RPC = (e) => e && (e.code === 429 || e.code === 403 || e.code === -32005 || /rate|limit|forbidden|busy/i.test(String(e.message || '')));
 
 /** Ask the upstreams in order; returns the JSON-RPC answer of the first one that is usable. */
@@ -84,7 +108,7 @@ export async function solRpcCall(method, params, { upstreams = solRpcUpstreams()
       });
       if (RETRY_STATUS(r.status)) { lastErr = new Error(`rpc ${r.status}`); continue; }
       const j = await r.json();
-      if (j?.error && BUSY_RPC(j.error)) { lastErr = new Error(`rpc ${j.error.code}`); continue; }
+      if (j?.error && (method === 'sendTransaction' ? BUSY_CODE(j.error) : BUSY_RPC(j.error))) { lastErr = new Error(`rpc ${j.error.code}`); continue; }
       if (!j || (j.result === undefined && !j.error)) { lastErr = new Error('rpc empty'); continue; }
       return j.error ? { error: { code: j.error.code, message: String(j.error.message || '').slice(0, 300) } } : { result: j.result };
     } catch (e) {
@@ -113,7 +137,7 @@ export async function handleSolRpc(body, opts = {}) {
   let p = inflight.get(key);
   if (!p) {
     p = solRpcCall(method, params, opts).then((value) => {
-      if (!value.error) {
+      if (!value.error && ttlMs > 0) {
         if (cache.size >= MAX_CACHE) {
           for (const [k, v] of cache) if (Date.now() - v.at >= v.ttl) cache.delete(k);
           if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);

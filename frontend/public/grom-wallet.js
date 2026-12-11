@@ -11554,6 +11554,7 @@ function gwInjectDashSwapCss() {
     }
     .gw-ds-amt input::placeholder { color: #4a5a75; }
     .gw-ds-usd { text-align: right; font-size: 11px; color: #6b7a92; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .gw-ds-usd.gw-ds-usd-odd { color: #f5a524; text-decoration: line-through; }
 
     /* Percentage chips row */
     .gw-ds-chips { display: flex; gap: 6px; margin-top: 8px; }
@@ -17927,9 +17928,9 @@ function gwDsApplyI18nLabels() {
 const gwDsPriceCache = new Map();  // sym -> { price, at }
 let gwDsQuotesBundle = null;
 let gwDsQuotesAt = 0;
-const GW_DS_NATIVE_HOME = { ETH: 1, BNB: 56, AVAX: 43114, POL: 137, MATIC: 137 };
+const GW_DS_NATIVE_HOME = { ETH: 1, BNB: 56, AVAX: 43114, POL: 137, MATIC: 137, HYPE: 999, MON: 143, OKB: 196, XPL: 9745 };
 async function gwDsPriceUsd(sym) {
-  if (sym === 'USDT' || sym === 'USDC' || sym === 'BUSD' || sym === 'DAI') return 1;
+  if (sym === 'USDT' || sym === 'USDC' || sym === 'BUSD' || sym === 'DAI' || sym === 'USDT0') return 1;
   const cached = gwDsPriceCache.get(sym);
   if (cached && Date.now() - cached.at < 20000) return cached.price;
   try {
@@ -18531,6 +18532,17 @@ async function gwDsContractPriceUsd(chainId, address) {
   return price;
 }
 
+/** USD price of «You pay», the same sources as the «≈ $» under the amount (contract price, else symbol). */
+async function gwDsSendPriceUsd(fromSym) {
+  const from = String(fromSym || '').toUpperCase();
+  if (from === 'USDT' || from === 'USDC' || from === 'BUSD' || from === 'DAI' || from === 'USD1' || from === 'USDC.E' || from === 'USDT0') return 1;
+  let chainId = 0;
+  try { chainId = Number(typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : 0) || 0; } catch (_) {}
+  const address = gwDsFromContractOnChain(from, chainId);
+  if (address) return Number(await gwDsContractPriceUsd(chainId, address)) || 0;
+  return Number(await gwDsPriceUsd(from)) || 0;
+}
+
 function gwDsPaintAmtUsd(amt, fromSym) {
   const el = document.getElementById('gwDsAmtUsd');
   if (!el) return;
@@ -18550,7 +18562,7 @@ function gwDsPaintAmtUsd(amt, fromSym) {
     if (!el.isConnected || el.dataset.k !== key) return;
     el.textContent = p > 0 ? '≈ $' + (n * p).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '';
   };
-  if (from === 'USDT' || from === 'USDC' || from === 'BUSD' || from === 'DAI' || from === 'USD1' || from === 'USDC.E') {
+  if (from === 'USDT' || from === 'USDC' || from === 'BUSD' || from === 'DAI' || from === 'USD1' || from === 'USDC.E' || from === 'USDT0') {
     apply(1);
     return;
   }
@@ -19766,6 +19778,7 @@ async function gwDsRefreshRate() {
 
   try { window.__gwLastAggQuotes = null; } catch (_) {}
   try { gwDsLossGuardPaint(); } catch (_) {}
+  try { document.getElementById('gwDsValueWarn')?.remove(); } catch (_) {}
   const t = gwDsLang();
   const routeEl = document.getElementById('gwDsRoute');
   const outEl   = document.getElementById('gwDsOut');
@@ -20077,9 +20090,13 @@ async function gwDsRefreshRate() {
       finishPreview();
     }
     if (outUsd) {
-      gwDsPriceUsd(quoteTo).then((p) => {
+      Promise.all([
+        gwDsPriceUsd(quoteTo).catch(() => 0),
+        gwDsSendPriceUsd(quoteFrom).catch(() => 0),
+      ]).then(([p, inPx]) => {
         if (!stillMine() || !uiStillMatches()) return;
         outUsd.textContent = p ? '≈ $' + (outNum * p).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '';
+        try { gwDsValueGuardPaint({ inUsd: amt * (Number(inPx) || 0), outUsd: outNum * (Number(p) || 0), from: quoteFrom, to: quoteTo }); } catch (_) {}
       });
     }
     return true;
@@ -21754,9 +21771,9 @@ async function gwTronFeeContext(user, tw) {
 }
 
 /** TRX the wallet will burn for `energy` units over `txs` transactions (+ memo fees), after free resources. */
-function gwTronFeeTrx(ctx, { energy = 0, txs = 1, memos = 0 } = {}) {
+function gwTronFeeTrx(ctx, { energy = 0, txs = 1, memos = 0, margin = GW_TRON_ENERGY_MARGIN } = {}) {
   const c = ctx || {};
-  const needEnergy = Math.ceil(Math.max(0, energy) * GW_TRON_ENERGY_MARGIN - 1e-6);
+  const needEnergy = Math.ceil(Math.max(0, energy) * (Number(margin) > 0 ? Number(margin) : 1) - 1e-6);
   const burnEnergy = Math.max(0, needEnergy - (Number(c.energyLeft) || 0)) * (Number(c.energyFeeSun) || 100);
   const needBytes = Math.max(0, txs) * GW_TRON_TX_BYTES;
   const burnBytes = Math.max(0, needBytes - (Number(c.bandwidthLeft) || 0)) * (Number(c.bytesFeeSun) || 1000);
@@ -27523,7 +27540,8 @@ async function gwTronSunFeeWarn({ from, to, amt, outAmt }) {
   let gromSun = 0;
   try { gromSun = await gwTronGromFeeSun({ fromSym: f, toSym: t, amtHuman: amount, expectedOut: outAmt }); } catch (_) {}
   // Same budget as the pre-sign check: swap (+ approve) + GROM's fee transfer + the fee itself.
-  const feeTrx = gwTronFeeTrx(ctx, { energy: GW_TRON_ENERGY.swap + (approve ? GW_TRON_ENERGY.approve : 0), txs: (approve ? 2 : 1) + 1 })
+  // Expected burn, without the 10 % margin the pre-sign balance check keeps (11.12: 17.8 TRX shown, ≈ 16 burned).
+  const feeTrx = gwTronFeeTrx(ctx, { energy: GW_TRON_ENERGY.swap + (approve ? GW_TRON_ENERGY.approve : 0), txs: (approve ? 2 : 1) + 1, margin: 1 })
     + gromSun / 1e6;
   let trxPx = 0;
   let inPx = 0;
@@ -27567,9 +27585,8 @@ async function gwTronSunFeeWarn({ from, to, amt, outAmt }) {
     } else if (bscMin > 0) {
       alts.push(gwTx('swap_tron_alt_bsc_min', { to: t, min: gwBridgeMinFmt(bscMin), fee: thorFee },
         `${t} in BSC via THORChain — from ≈ ${gwBridgeMinFmt(bscMin)} TRX, network fee ≈ ${thorFee} TRX`));
-    } else {
-      alts.push(gwTx('swap_tron_alt_bsc', { to: t, fee: thorFee }, `${t} in BSC via THORChain — network fee ≈ ${thorFee} TRX`));
     }
+    // No quote and no minimum (THORChain paused, no pool, error): nothing to offer.
   }
   let html = `<span class="k full gw-tron-warn">⚠ ${esc(gwTx('swap_tron_fee_warn', { fee: feeStr, amt: amtStr },
     `Tron network fee ≈ ${feeStr} — more than the swap (${amtStr}).`))}</span>`;
@@ -28035,6 +28052,7 @@ function gwDsLossGuardPaint() {
     el.setAttribute('role', 'alert');
     cta.parentNode.insertBefore(el, cta);
   }
+  try { const v = document.getElementById('gwDsValueWarn'); if (v && !/выше рынка|above the market/.test(v.textContent || '')) v.remove(); } catch (_) {}
   el.className = 'gw-ds-loss ' + (L.loss >= GW_DS_LOSS_RED ? 'bad' : 'warn');
   const usd = (n) => '$' + (n >= 100 ? n.toFixed(0) : n.toFixed(2));
   el.textContent = gwUxText(
@@ -28043,6 +28061,56 @@ function gwDsLossGuardPaint() {
   ).replace('{pct}', String(L.pct)).replace('{in}', usd(L.inUsd)).replace('{out}', usd(L.outUsd));
 }
 try { window.gwDsQuoteLoss = gwDsQuoteLoss; window.gwDsLossGuardPaint = gwDsLossGuardPaint; } catch (_) {}
+
+/* Swap value guard (11.12): TRX → USDC in Tron showed ≈ $4.08 given and ≈ $6.93 received. The SunSwap pool for
+   USDC in Tron is nearly empty and its rate sits ≈ 64 % above the market, so the received coin is worth less than
+   its $1 label. No real route returns more than it takes, so a received value over +5 % is an off-market pool, and
+   a loss from 10 % (the loss guard above sees only aggregator quotes; this one sees every route: SunSwap, Jupiter,
+   THORChain). Warning only, like the loss guard: the user decides. */
+const GW_DS_GAIN_WARN = 0.05;
+function gwDsValueGuardPaint({ inUsd, outUsd, from, to }) {
+  const cta = document.getElementById('gwDsCta');
+  let el = document.getElementById('gwDsValueWarn');
+  const outEl = document.getElementById('gwDsOutUsd');
+  const inV = Number(inUsd) || 0;
+  const outV = Number(outUsd) || 0;
+  const clear = () => { if (el) el.remove(); if (outEl) outEl.classList.remove('gw-ds-usd-odd'); };
+  if (!cta || !cta.parentNode || !(inV >= 0.5) || !(outV > 0)) { clear(); return null; }
+  const ratio = outV / inV;
+  const gain = ratio > 1 + GW_DS_GAIN_WARN;
+  const loss = ratio < 1 - GW_DS_LOSS_WARN && !document.getElementById('gwDsLossWarn');
+  if (!gain && !loss) { clear(); return null; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'gwDsValueWarn';
+    el.setAttribute('role', 'alert');
+    cta.parentNode.insertBefore(el, cta);
+  }
+  const usd = (n) => '$' + (n >= 100 ? n.toFixed(0) : n.toFixed(2));
+  let net = '';
+  try { net = typeof gwChainLabel === 'function' ? String(gwChainLabel(gwGetActiveUiChainId()) || '') : ''; } catch (_) {}
+  const T = String(to || '').toUpperCase();
+  if (gain) {
+    const pct = Math.round((ratio - 1) * 100);
+    el.className = 'gw-ds-loss bad';
+    el.textContent = gwUxText(
+      'Курс этого пула на {pct}% выше рынка: отдаёшь ≈ {in}, а {to} по рыночной цене стоил бы ≈ {out}. У {to}{net} в пуле почти нет ликвидности, и реальная цена этого токена ниже — продать его по рынку, скорее всего, не получится.',
+      'This pool pays {pct}% above the market: you give ≈ {in}, and {to} at the market price would be ≈ {out}. {to}{net} has almost no liquidity in this pool and this token is worth less — you most likely cannot sell it at the market price.',
+    ).replace('{pct}', String(pct)).replace('{in}', usd(inV)).replace('{out}', usd(outV)).split('{to}').join(T)
+      .replace('{net}', net ? gwUxText(' в сети ' + net, ' on ' + net) : '');
+    if (outEl) outEl.classList.add('gw-ds-usd-odd');
+    return { kind: 'gain', pct };
+  }
+  const pct = Math.round((1 - ratio) * 100);
+  el.className = 'gw-ds-loss ' + (1 - ratio >= GW_DS_LOSS_RED ? 'bad' : 'warn');
+  el.textContent = gwUxText(
+    'Потеря на обмене ≈ {pct}%: отдаёшь ≈ {in}, получишь ≈ {out}. По этой паре мало ликвидности — попробуй сумму меньше.',
+    'Loss on this swap ≈ {pct}%: you give ≈ {in} and get ≈ {out}. There is little liquidity for this pair — try a smaller amount.',
+  ).replace('{pct}', String(pct)).replace('{in}', usd(inV)).replace('{out}', usd(outV));
+  if (outEl) outEl.classList.remove('gw-ds-usd-odd');
+  return { kind: 'loss', pct };
+}
+try { window.gwDsValueGuardPaint = gwDsValueGuardPaint; } catch (_) {}
 
 /** Wallet-side generic failure that WalletConnect wallets (Trust) return when the session is stale. */
 function gwWcStaleReject(reason) {

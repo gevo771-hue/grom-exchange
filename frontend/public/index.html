@@ -12049,6 +12049,28 @@ function _gromTVSeedCandles(state, px, now, intervalSec) {
     state.lastBucket = last.time;
   }
 }
+/* Liquidation lines on the Trade chart: the open position's own liquidation price on the shown pair
+   (long → line below, short → line above). No position → no lines. */
+function _gromRealLiqLines(pair) {
+  var out = { top: null, bottom: null };
+  try {
+    if (typeof isTradeSpot === 'function' && isTradeSpot()) return out;
+    var st = window.__gromFuturesState;
+    var list = (st && st.positions) || [];
+    var want = String(pair || '').toUpperCase();
+    var coin = '';
+    try { if (window.gromHL && typeof gromHL.candleCoinForPair === 'function') coin = String(gromHL.candleCoinForPair(pair, false) || '').toUpperCase(); } catch (_) {}
+    list.forEach(function (p) {
+      if (!p || p.status !== 'open') return;
+      var liq = Number(p.liq_price);
+      if (!(liq > 0)) return;
+      var same = String(p.contract || '').toUpperCase() === want || (coin && String(p.coin || '').toUpperCase() === coin);
+      if (!same) return;
+      if (p.side === 'short') out.top = liq; else out.bottom = liq;
+    });
+  } catch (_) {}
+  return out;
+}
 function gromDrawTVChart(id, opts) {
   opts = opts || {};
   var c = document.getElementById(id);
@@ -12281,12 +12303,11 @@ function gromDrawTVChart(id, opts) {
   if (pushMode === 'full' && state._tvForceFit) _gromTVFitChart(state);
   var liqTop = null;
   var liqBottom = null;
-  if (id === 'futChart' && typeof futState !== 'undefined') {
-    if (typeof priceBandIsStale === 'function' && priceBandIsStale(futState.liqBottom, futState.liqTop, px, 0.15)) {
-      if (typeof resetFuturesPriceBands === 'function') resetFuturesPriceBands(px);
-    }
-    liqTop = futState.liqTop;
-    liqBottom = futState.liqBottom;
+  if (id === 'futChart') {
+    /* Only the liquidation price of the user's own open position on this pair; never invented levels (11.12). */
+    var realLiq = _gromRealLiqLines(pair);
+    liqTop = realLiq.top;
+    liqBottom = realLiq.bottom;
   }
   var vwapPx = null;
   if (id === 'spotChart') {
@@ -12673,8 +12694,9 @@ function _origDrawChart(id) {
     });
     ctx.stroke();
 
-    var liqTop = futState.liqTop;
-    var liqBottom = futState.liqBottom;
+    var liqReal = _gromRealLiqLines(window.futDeskState && futDeskState.pair);
+    var liqTop = liqReal.top;
+    var liqBottom = liqReal.bottom;
     if (liqTop >= min && liqTop <= max) {
       var yTop = y(liqTop);
       ctx.fillStyle = 'rgba(232, 87, 107, 0.08)';

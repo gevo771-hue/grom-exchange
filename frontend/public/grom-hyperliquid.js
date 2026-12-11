@@ -2888,6 +2888,16 @@
       if (cur < 1) cur = 1;
       range.value = String(cur);
       if (window.futDeskState) window.futDeskState.leverage = cur;
+      /* Marks under the slider follow this market's own limit (they read «50× 100×» on a 40× market; 11.12). */
+      const marks = range.parentElement && range.parentElement.querySelector('.lev-marks');
+      if (marks) {
+        const m = Math.max(1, Math.round(max));
+        const vals = m <= 5
+          ? Array.from({ length: m }, (_, i) => i + 1)
+          : [0, 1, 2, 3, 4].map((i) => Math.round(1 + (m - 1) * i / 4));
+        const html = vals.map((v) => '<span>' + v + '×</span>').join('');
+        if (marks.innerHTML !== html) marks.innerHTML = html;
+      }
     }
     if (typeof window.paintLeverageUi === 'function') {
       try { window.paintLeverageUi(); } catch (_) {}

@@ -442,9 +442,11 @@
         : '<button type="button" class="mini-btn" data-kb-status="live">Включить</button>';
       return '<div class="gadm-ai-row" data-kb-id="' + esc(k.id) + '">'
         + '<div class="meta"><span>' + tag(s[0], s[1]) + '</span><span>' + (k.source === 'ai_draft' ? 'черновик Claude' : 'добавлено вручную') + '</span>'
+        + (k.askedCount ? '<span>спрашивали ' + esc(String(k.askedCount)) + ' раз</span>' : '')
         + '<span>изменено ' + esc(when(k.updatedAt)) + '</span>'
         + (k.keywords && k.keywords.length ? '<span>слова: ' + esc(k.keywords.join(', ')) + '</span>' : '') + '</div>'
         + '<div class="q">' + esc(k.question) + '</div><div class="a">' + esc(k.answer) + '</div>'
+        + (k.status === 'draft' && k.note ? '<div class="check">Проверить: ' + esc(k.note) + '</div>' : '')
         + '<div class="btns">' + toggle
         + '<button type="button" class="mini-btn" data-kb-edit>Изменить</button>'
         + '<button type="button" class="mini-btn" data-kb-delete>Удалить</button></div></div>';
@@ -463,6 +465,43 @@
       }
     }
 
+    var DRAFT_STATUS = { running: 'идёт', done: 'готово', error: 'ошибка' };
+    async function loadDrafts() {
+      var info = $('gadmAiDraftsInfo');
+      var btn = $('gadmAiDraftsRun');
+      if (!info) return;
+      try {
+        var d = await api('/drafts');
+        var last = (d.runs || [])[0];
+        var text = d.enabled
+          ? 'Раз в неделю Claude готовит черновики ответов на вопросы, где ассистент не справился.'
+          : 'Еженедельные черновики выключены на сервере.';
+        if (last) {
+          text += ' Последний запуск ' + when(last.startedAt) + ': ' + (DRAFT_STATUS[last.status] || last.status)
+            + (last.status === 'done' ? ', вопросов ' + last.questions + ', черновиков ' + last.drafts : '')
+            + (last.status === 'error' && last.error ? ' (' + last.error + ')' : '') + '.';
+        }
+        if (d.nextAutoAt) text += ' Следующий: ' + when(d.nextAutoAt) + '.';
+        info.textContent = text;
+        if (btn) btn.disabled = !d.enabled || (last && last.status === 'running');
+        if (last && last.status === 'running') setTimeout(function () { loadDrafts(); loadKb(); }, 8000);
+      } catch (e) {
+        info.textContent = 'Не удалось загрузить черновики.';
+      }
+    }
+
+    async function runDrafts() {
+      var btn = $('gadmAiDraftsRun');
+      if (btn) btn.disabled = true;
+      try {
+        await api('/drafts/run', { method: 'POST', body: '{}' });
+        status('Claude готовит черновики. Они появятся в базе знаний через минуту.');
+      } catch (e) {
+        status(e && e.status === 429 ? 'Черновики уже готовились недавно. Попробуйте через 10 минут.' : 'Не удалось запустить черновики.');
+      }
+      setTimeout(loadDrafts, 1500);
+    }
+
     async function load() {
       if (!authed() || st.loading) return;
       st.loading = true;
@@ -477,6 +516,7 @@
       }
       loadLog(false);
       loadKb();
+      loadDrafts();
     }
 
     function openForm(entry, question) {
@@ -564,6 +604,8 @@
       });
       var add = $('gadmAiKbAdd');
       if (add) add.addEventListener('click', function () { openForm(null); });
+      var drafts = $('gadmAiDraftsRun');
+      if (drafts) drafts.addEventListener('click', runDrafts);
       var cancel = $('gadmAiKbCancel');
       if (cancel) cancel.addEventListener('click', function () { var f = $('gadmAiKbForm'); if (f) { f.hidden = true; f.reset(); } });
       var form = $('gadmAiKbForm');

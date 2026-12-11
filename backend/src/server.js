@@ -287,6 +287,12 @@ async function main() {
         .then(({ startSwapStatusSync }) => { stopSwapStatus = startSwapStatusSync(); })
         .catch((err) => logger.warn({ err: err.message }, 'swap status sync not started'));
     }
+    /* Weekly knowledge-base drafts from questions the assistant could not answer (owner, 11.12).
+       Drafts wait for the admin in «Ассистент»; GROM_AI_DRAFTS=0 turns this off. */
+    import('./ai/drafts.js')
+      .then(({ startWeeklyDrafts }) => import('./db/pool.js')
+        .then(({ queryNoJit }) => startWeeklyDrafts({ query: queryNoJit, logger })))
+      .catch((err) => logger.warn({ err: err.message }, 'ai drafts not started'));
   }
   app.post('/api/swap/quote', requireAuth, async (req, res, next) => {
     try {

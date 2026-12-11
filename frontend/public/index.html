@@ -21237,13 +21237,43 @@ async function boffEnsureAdminSession(force) {
   else boffSetNeedAuthUi(true);
   return checkAdminAccessFromJwt();
 }
+/* The date pickers hold days on the admin's own clock. The analytics tab counts them in that time zone,
+ * so the feed, AI monitor, wallets and online counter get the same local-midnight bounds as exact times
+ * (11.12: «Сегодня» showed 1 wallet in the list and 2 in «Обзор» — the lists counted UTC days). */
+function boffLocalDayIso(day, nextDay) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day || ''));
+  if (!m) return '';
+  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + (nextDay ? 1 : 0));
+  return isNaN(d.getTime()) ? '' : d.toISOString();
+}
 function boffPeriodQs() {
-  var from = document.getElementById('boffDateFrom')?.value || '';
-  var to = document.getElementById('boffDateTo')?.value || '';
+  var from = boffLocalDayIso(document.getElementById('boffDateFrom')?.value, false);
+  var to = boffLocalDayIso(document.getElementById('boffDateTo')?.value, true);
   var qs = '';
   if (from) qs += '&from=' + encodeURIComponent(from);
   if (to) qs += '&to=' + encodeURIComponent(to);
   return qs;
+}
+/* Fill the saved quick period (default 7 days) before the first load, so the lists are not loaded once
+ * for all time and then again for the period (every admin request went out twice on open, 11.12). */
+function boffEnsureDefaultPeriod() {
+  if (window.__boffPeriodSet) return;
+  var f = document.getElementById('boffDateFrom');
+  var t = document.getElementById('boffDateTo');
+  if (!f || !t) return;
+  window.__boffPeriodSet = true;
+  if (f.value || t.value) return;
+  var range = '7';
+  try { range = sessionStorage.getItem('gadm_range') || '7'; } catch (_) {}
+  if (range === 'all') return;
+  var days = range === 'today' ? 1 : Number(range);
+  if (!(days > 0)) days = 7;
+  function day(offset) {
+    var d = new Date(); d.setDate(d.getDate() + offset);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  f.value = day(-(days - 1));
+  t.value = day(0);
 }
 function boffUpdatePeriodHint() {
   var el = document.getElementById('boffPeriodHint');
@@ -21659,7 +21689,7 @@ async function loadBoffUsers(reset) {
       cntEl.textContent = total ? ('(' + total + ')') : '';
     }
     if (!data) {
-      if (myOffset === 0) host.innerHTML = '<div class="boff-row" style="opacity:.6"><div class="mono">Ошибка API</div><div></div><div></div><div></div></div>';
+      if (myOffset === 0) host.innerHTML = '<div class="boff-row" style="opacity:.6"><div class="mono">Не удалось загрузить. Нажмите «Обновить».</div><div></div><div></div><div></div></div>';
       boffSetUsersMore(false);
       return;
     }
@@ -21674,7 +21704,7 @@ async function loadBoffUsers(reset) {
     boffSetUsersMore(data.hasMore != null ? !!data.hasMore : rows.length >= __boffUsersPageSize);
   } catch (_) {
     if (reqId !== __boffUsersReq) return;
-    if (myOffset === 0) host.innerHTML = '<div class="boff-row" style="opacity:.6"><div class="mono">Ошибка</div><div></div><div></div><div></div></div>';
+    if (myOffset === 0) host.innerHTML = '<div class="boff-row" style="opacity:.6"><div class="mono">Не удалось загрузить. Нажмите «Обновить».</div><div></div><div></div><div></div></div>';
     boffSetUsersMore(false);
   }
 }
@@ -21690,6 +21720,7 @@ function gromLoadAdminUi() {
 }
 window.gromLoadAdminUi = gromLoadAdminUi;
 async function boffRefreshAll() {
+  boffEnsureDefaultPeriod();
   gromLoadAdminUi();
   if (checkAdminAccessFromJwt()) {
     boffSetNeedAuthUi(false);

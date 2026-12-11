@@ -1465,6 +1465,8 @@
 
   function setLang(lng, auto) {
     if (SUPPORTED.indexOf(lng) === -1) return;
+    /* The user's own pick always wins: automatic language (country, locale pages) never replaces it (12.12). */
+    if (auto === true && langSrc() === 'user' && localStorage.getItem('grom_lang')) return;
     localStorage.setItem('grom_lang', lng);
     try { localStorage.setItem('grom_lang_src', auto === true ? 'auto' : 'user'); } catch (_) {}
     document.documentElement.lang = document.documentElement.getAttribute('data-grom-locale') || lng;

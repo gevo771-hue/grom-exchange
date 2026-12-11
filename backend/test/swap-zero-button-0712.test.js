@@ -27,11 +27,11 @@ test('label in 7 languages, short', () => {
   assert.equal(run('de'), '0 USDC on Ethereum');
 });
 
-test('only a complete EVM read of a list token counts as zero', () => {
+test('only a read that worked counts as zero (EVM list token or native coin, 12.12)', () => {
   const z = body('gwDsCheckFromZero');
   assert.match(z, /c === GW_LIFI_SOL_CHAIN \|\| c === GW_TRON_CHAIN_ID/);
   assert.match(z, /if \(gwDsPickedFromContract\(s, c\)\) return false;/);
-  assert.match(z, /b\.incomplete !== false/);
+  assert.match(z, /if \(gwDsIsNativeOn\(s, c\)\) return typeof b\.nativeEth === 'number' && b\.nativeEth === 0;/);
   assert.match(z, /hasOwnProperty\.call\(b\.tokens, s\)/);
   assert.match(z, /return Number\(b\.tokens\[s\]\) === 0;/);
 });

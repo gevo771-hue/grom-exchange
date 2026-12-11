@@ -130,7 +130,7 @@ test('button wiring: grey, disabled, red form, connect state kept, plans button 
   assert.ok(!/'connect'/.test(cta.match(/const fundsKey = [^;]+;/)[0]), 'no wallet → connect button stays');
   const bal = body('gwDsRefreshBalances');
   assert.match(bal, /window\.__gwDsFromBal = null;/, 'cleared while a new balance loads');
-  assert.match(bal, /window\.__gwDsFromBal = \(v > 0 \|\| zero\) \?/);
+  assert.match(bal, /window\.__gwDsFromBal = known === 'known' \?/);
   assert.match(W, /#gwDsCard\.gw-ux-nofunds #gwDsAmt/);
   assert.match(W, /\.gw-ds-cta\.gw-ux-nofunds-cta/);
 });

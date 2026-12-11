@@ -6666,6 +6666,9 @@ const GW_TG_TR = {
   zh: { h: 'GROM 官方 Telegram 频道', sub: '产品更新、团队支持与社区。Swap · Perps · Predict · Stocks。', b1: '与团队的直接沟通', b2: '第一手产品新闻', b3: '钱包与交易帮助', cta: '打开频道 →', foot: '唯一官方渠道' },
   hi: { h: 'GROM का आधिकारिक Telegram चैनल', sub: 'प्रोडक्ट अपडेट, टीम सपोर्ट और कम्युनिटी। Swap · Perps · Predict · Stocks.', b1: 'टीम से सीधा संपर्क', b2: 'सबसे पहले खबरें', b3: 'वॉलेट और ट्रेडिंग सहायता', cta: 'चैनल खोलें →', foot: 'एकमात्र आधिकारिक चैनल' },
   tr: { h: 'GROM resmi Telegram kanalı', sub: 'Ürün güncellemeleri, ekip desteği ve topluluk. Swap · Perps · Predict · Stocks.', b1: 'Ekiple doğrudan iletişim', b2: 'Ürün haberleri ilk elden', b3: 'Cüzdan ve işlem desteği', cta: 'Kanalı aç →', foot: 'Tek resmi kanal' },
+  pt: { h: "Canal oficial da GROM no Telegram", sub: "Novidades do produto, suporte da equipe e comunidade. Swap · Perps · Predict · Stocks.", b1: "Contato direto com a equipe", b2: "Novidades do produto em primeira mão", b3: "Ajuda com carteira e swap", cta: "Abrir canal →", foot: "Único canal oficial — cuidado com impostores" },
+  vi: { h: "Kênh Telegram chính thức của GROM", sub: "Cập nhật sản phẩm, hỗ trợ từ đội ngũ và cộng đồng. Swap · Perps · Predict · Stocks.", b1: "Liên hệ trực tiếp với đội ngũ", b2: "Tin sản phẩm sớm nhất", b3: "Hỗ trợ ví & Swap", cta: "Mở kênh →", foot: "Kênh chính thức duy nhất — cẩn thận kẻ mạo danh" },
+  id: { h: "Kanal Telegram resmi GROM", sub: "Pembaruan produk, dukungan tim, dan komunitas. Swap · Perps · Predict · Stocks.", b1: "Jalur langsung ke tim", b2: "Berita produk lebih dulu", b3: "Bantuan dompet & swap", cta: "Buka kanal →", foot: "Satu-satunya kanal resmi — waspadai penipu" },
 };
 function gwTgLang() { let l='en'; try { const s=localStorage.getItem('grom_lang'); if (s&&GW_TG_TR[s]) l=s; } catch (_) {} return GW_TG_TR[l]||GW_TG_TR.en; }
 const GW_TG_URL = 'https://t.me/Grom_DeFi';
@@ -7189,6 +7192,45 @@ const GW_OC_TR = {
     noBal: 'Desteklenen ağlarda (EVM + TRON) bakiye yok. Burada görmek için cüzdanı fonla.',
     err: 'On-chain bakiyeler yüklenemedi. Bir dakika sonra tekrar dene.',
     netsEvm: '7 EVM ağı',
+  },
+  pt: {
+    title: "Sua carteira · on-chain",
+    empty: "Conecte uma carteira para ver seus saldos on-chain (ETH, BNB, MATIC, AVAX, TRX, USDT, USDC em EVM + TRON).",
+    refresh: "↻ Atualizar",
+    loading: "Carregando saldos nas redes…",
+    noBal: "Sem saldo nas redes suportadas (EVM + TRON). Abasteça sua carteira para vê-lo aqui.",
+    err: "Não foi possível carregar os saldos on-chain. Tente novamente em um minuto.",
+    netsEvm: "7 redes EVM",
+    small: "pequenos",
+    hideSmall: "Ocultar pequenos",
+    showSmall: "Mostrar pequenos",
+    allSmall: "Todos os saldos estão abaixo de $1 — toque em “Mostrar pequenos” para vê-los."
+  },
+  vi: {
+    title: "Ví của bạn · on-chain",
+    empty: "Kết nối ví để xem số dư on-chain (ETH, BNB, MATIC, AVAX, TRX, USDT, USDC trên EVM + TRON).",
+    refresh: "↻ Làm mới",
+    loading: "Đang tải số dư trên các mạng…",
+    noBal: "Không có số dư trên các mạng được hỗ trợ (EVM + TRON). Nạp tiền vào ví để xem tại đây.",
+    err: "Không thể tải số dư on-chain. Hãy thử lại sau một phút.",
+    netsEvm: "7 mạng EVM",
+    small: "nhỏ",
+    hideSmall: "Ẩn số dư nhỏ",
+    showSmall: "Hiện số dư nhỏ",
+    allSmall: "Mọi số dư đều dưới $1 — nhấn “Hiện số dư nhỏ” để xem."
+  },
+  id: {
+    title: "Dompet Anda · on-chain",
+    empty: "Hubungkan dompet untuk melihat saldo on-chain Anda (ETH, BNB, MATIC, AVAX, TRX, USDT, USDC di EVM + TRON).",
+    refresh: "↻ Perbarui",
+    loading: "Memuat saldo di semua jaringan…",
+    noBal: "Tidak ada saldo di jaringan yang didukung (EVM + TRON). Isi dompet Anda untuk melihatnya di sini.",
+    err: "Gagal memuat saldo on-chain. Coba lagi dalam semenit.",
+    netsEvm: "7 jaringan EVM",
+    small: "kecil",
+    hideSmall: "Sembunyikan kecil",
+    showSmall: "Tampilkan kecil",
+    allSmall: "Semua saldo di bawah $1 — ketuk “Tampilkan kecil” untuk melihatnya."
   },
 };
 function gwOcLang() {
@@ -9908,6 +9950,9 @@ const GW_DS_TR = {
   zh: { h: '极速兑换',       sub: '最佳价格 · 链上结算 · 你签名', from: '你支付', to: '你得到', est: '输入金额以查看实时汇率。', cta: '立即兑换', ctaOc: '通过钱包兑换', ctaLogin: '连接钱包', getting: '获取报价…', bal: '余额', modeT: '钱包', modeO: '链上钱包', slip: '滑点', route: '路径', priceImpact: '价格影响', fee: 'GROM 手续费', recent: '最近兑换', success: '兑换完成', flip: '交换', pct25: '25%', pct50: '50%', pct75: '75%', pctMax: '最大' },
   hi: { h: 'इंस्टेंट स्वैप',    sub: 'बेस्ट रेट · ऑन-चेन · आप साइन करें', from: 'आप देते हैं', to: 'आप पाते हैं', est: 'दर देखने के लिए राशि दर्ज करें।', cta: 'अभी स्वैप', ctaOc: 'वॉलेट से स्वैप', ctaLogin: 'वॉलेट कनेक्ट करें', getting: 'दर ली जा रही है…', bal: 'बैलेंस', modeT: 'वॉलेट', modeO: 'ऑन-चेन वॉलेट', slip: 'स्लिपेज', route: 'रूट', priceImpact: 'मूल्य प्रभाव', fee: 'GROM फ़ी', recent: 'हाल के स्वैप', success: 'स्वैप पूरा', flip: 'फ्लिप', pct25: '25%', pct50: '50%', pct75: '75%', pctMax: 'मैक्स' },
   tr: { h: 'Anlık swap',      sub: 'En iyi kur · zincir üstü · sen imzalarsın', from: 'VERDİĞİN', to: 'ALDIĞIN', est: 'Canlı kuru görmek için tutar gir.', cta: 'Swap yap', ctaOc: 'Cüzdanla swap', ctaLogin: 'Cüzdan bağla', getting: 'Kur çekiliyor…', bal: 'Bakiye', modeT: 'Cüzdan', modeO: 'Zincir üzeri cüzdan', slip: 'Slippage', route: 'Rota', priceImpact: 'Fiyat etkisi', fee: 'GROM ücreti', recent: 'Son swaplar', success: 'Swap tamamlandı', flip: 'Ters çevir', pct25: '25%', pct50: '50%', pct75: '75%', pctMax: 'MAKS' },
+  pt: { h: "Swap instantâneo", sub: "Melhor taxa entre as fontes disponíveis · on-chain", from: "VOCÊ PAGA", to: "VOCÊ RECEBE", est: "Informe um valor para ver a cotação ao vivo.", cta: "Fazer swap", ctaOc: "Swap pela carteira", ctaReconnect: "Iniciar", ctaLogin: "Conecte a carteira para fazer swap", getting: "Buscando cotação…", bal: "Saldo", modeT: "Carteira", modeO: "Carteira on-chain", slip: "Slippage", route: "Rota", priceImpact: "Impacto no preço", fee: "Taxa GROM", feeHint: "quando a rota suporta · 0,2%", feeNone: "não nesta rota", nonCust: "Sem custódia", sources: "fontes", recent: "Swaps recentes", success: "Swap concluído", flip: "Inverter", pct25: "25%", pct50: "50%", pct75: "75%", pctMax: "MÁX", rateFail: "Cotação indisponível", rateFailBridge: "Nenhuma rota de bridge para este par. Tente USDC→ETH ou outro token.", rateFailNet: "Rede incompatível — a interface mostra {net}, a carteira está em {wallet}. Toque no chip da rede correta." },
+  vi: { h: "Swap tức thì", sub: "Tỷ giá tốt nhất từ các nguồn khả dụng · on-chain", from: "BẠN TRẢ", to: "BẠN NHẬN", est: "Nhập số lượng để xem tỷ giá trực tiếp.", cta: "Swap ngay", ctaOc: "Swap qua ví", ctaReconnect: "Bắt đầu", ctaLogin: "Kết nối ví để Swap", getting: "Đang lấy tỷ giá…", bal: "Số dư", modeT: "Ví", modeO: "Ví on-chain", slip: "Trượt giá", route: "Tuyến", priceImpact: "Tác động giá", fee: "Phí GROM", feeHint: "khi tuyến hỗ trợ · 0.2%", feeNone: "không có trên tuyến này", nonCust: "Phi lưu ký", sources: "nguồn", recent: "Swap gần đây", success: "Swap hoàn tất", flip: "Đảo chiều", pct25: "25%", pct50: "50%", pct75: "75%", pctMax: "MAX", rateFail: "Không có tỷ giá", rateFailBridge: "Không có tuyến Bridge cho cặp này. Hãy thử USDC→ETH hoặc token khác.", rateFailNet: "Sai mạng — giao diện hiển thị {net}, ví đang ở {wallet}. Nhấn chọn đúng chuỗi." },
+  id: { h: "Swap instan", sub: "Kurs terbaik dari sumber yang tersedia · on-chain", from: "ANDA BAYAR", to: "ANDA TERIMA", est: "Masukkan jumlah untuk melihat kurs langsung.", cta: "Swap sekarang", ctaOc: "Swap via dompet", ctaReconnect: "Mulai", ctaLogin: "Hubungkan dompet untuk swap", getting: "Mengambil kurs…", bal: "Saldo", modeT: "Dompet", modeO: "Dompet on-chain", slip: "Slippage", route: "Rute", priceImpact: "Dampak harga", fee: "Biaya GROM", feeHint: "jika rute mendukung · 0.2%", feeNone: "tidak ada di rute ini", nonCust: "Non-kustodial", sources: "sumber", recent: "Swap terbaru", success: "Swap selesai", flip: "Balik", pct25: "25%", pct50: "50%", pct75: "75%", pctMax: "MAX", rateFail: "Kurs tidak tersedia", rateFailBridge: "Tidak ada rute bridge untuk pasangan ini. Coba USDC→ETH atau token lain.", rateFailNet: "Jaringan tidak cocok — UI menampilkan {net}, dompet di {wallet}. Ketuk chip chain yang benar." },
 };
 
 function gwDsLang() {
@@ -11665,6 +11710,7 @@ function gwInjectDashSwapCss() {
     }
     .gw-ds-amt input::placeholder { color: #4a5a75; }
     .gw-ds-usd { text-align: right; font-size: 11px; color: #6b7a92; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .gw-ds-usd.gw-ds-usd-odd { color: #f5a524; text-decoration: line-through; }
 
     /* Percentage chips row */
     .gw-ds-chips { display: flex; gap: 6px; margin-top: 8px; }
@@ -14241,6 +14287,9 @@ const GW_BTC_DIR_TR = {
   zh: { h: 'Bitcoin 兑换 · 选择方向', a: '我持有 EVM · 想要 BTC', aSub: '输入 BTC 地址，一次 EVM 签名', b: '我持有 BTC · 想要 USDT/ETH', bSub: '获得 THORchain vault 地址，从钱包发送 BTC', cancel: '取消' },
   hi: { h: 'Bitcoin स्वैप — दिशा चुनें', a: 'मेरे पास EVM · BTC चाहिए', aSub: 'BTC पता दें, एक EVM हस्ताक्षर', b: 'मेरे पास BTC · EVM पर USDT/ETH', bSub: 'THORchain vault पता मिलेगा', cancel: 'रद्द' },
   tr: { h: 'Bitcoin swap — yönü seç', a: 'EVM\'im var · BTC istiyorum', aSub: 'BTC adresini gir, tek EVM imzası', b: 'BTC\'m var · EVM\'de USDT/ETH', bSub: 'THORchain vault adresi al', cancel: 'Vazgeç' },
+  pt: { h: "Swap de Bitcoin — escolha a direção", a: "Tenho EVM · quero BTC", aSub: "Informe seu endereço BTC e faça o swap com uma assinatura EVM", b: "Tenho BTC · quero USDT/ETH em EVM", bSub: "Receba um endereço de vault da THORchain e envie BTC da sua carteira", cancel: "Cancelar" },
+  vi: { h: "Swap Bitcoin — chọn hướng", a: "Tôi có EVM · nhận BTC", aSub: "Nhập địa chỉ BTC của bạn, Swap chỉ với một chữ ký EVM", b: "Tôi có BTC · nhận USDT/ETH trên EVM", bSub: "Lấy địa chỉ vault THORchain, gửi BTC từ ví của bạn", cancel: "Hủy" },
+  id: { h: "Swap Bitcoin — pilih arah", a: "Saya punya EVM · dapatkan BTC", aSub: "Masukkan alamat BTC Anda, swap dengan satu tanda tangan EVM", b: "Saya punya BTC · dapatkan USDT/ETH di EVM", bSub: "Dapatkan alamat vault THORchain, kirim BTC dari dompet Anda", cancel: "Batal" },
 };
 function gwBtcDirLang() { let l='en'; try { const s=localStorage.getItem('grom_lang'); if (s&&GW_BTC_DIR_TR[s]) l=s; } catch (_) {} return GW_BTC_DIR_TR[l]||GW_BTC_DIR_TR.en; }
 
@@ -18042,9 +18091,9 @@ function gwDsApplyI18nLabels() {
 const gwDsPriceCache = new Map();  // sym -> { price, at }
 let gwDsQuotesBundle = null;
 let gwDsQuotesAt = 0;
-const GW_DS_NATIVE_HOME = { ETH: 1, BNB: 56, AVAX: 43114, POL: 137, MATIC: 137 };
+const GW_DS_NATIVE_HOME = { ETH: 1, BNB: 56, AVAX: 43114, POL: 137, MATIC: 137, HYPE: 999, MON: 143, OKB: 196, XPL: 9745 };
 async function gwDsPriceUsd(sym) {
-  if (sym === 'USDT' || sym === 'USDC' || sym === 'BUSD' || sym === 'DAI') return 1;
+  if (sym === 'USDT' || sym === 'USDC' || sym === 'BUSD' || sym === 'DAI' || sym === 'USDT0') return 1;
   const cached = gwDsPriceCache.get(sym);
   if (cached && Date.now() - cached.at < 20000) return cached.price;
   try {
@@ -18646,6 +18695,17 @@ async function gwDsContractPriceUsd(chainId, address) {
   return price;
 }
 
+/** USD price of «You pay», the same sources as the «≈ $» under the amount (contract price, else symbol). */
+async function gwDsSendPriceUsd(fromSym) {
+  const from = String(fromSym || '').toUpperCase();
+  if (from === 'USDT' || from === 'USDC' || from === 'BUSD' || from === 'DAI' || from === 'USD1' || from === 'USDC.E' || from === 'USDT0') return 1;
+  let chainId = 0;
+  try { chainId = Number(typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : 0) || 0; } catch (_) {}
+  const address = gwDsFromContractOnChain(from, chainId);
+  if (address) return Number(await gwDsContractPriceUsd(chainId, address)) || 0;
+  return Number(await gwDsPriceUsd(from)) || 0;
+}
+
 function gwDsPaintAmtUsd(amt, fromSym) {
   const el = document.getElementById('gwDsAmtUsd');
   if (!el) return;
@@ -18665,7 +18725,7 @@ function gwDsPaintAmtUsd(amt, fromSym) {
     if (!el.isConnected || el.dataset.k !== key) return;
     el.textContent = p > 0 ? '≈ $' + (n * p).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '';
   };
-  if (from === 'USDT' || from === 'USDC' || from === 'BUSD' || from === 'DAI' || from === 'USD1' || from === 'USDC.E') {
+  if (from === 'USDT' || from === 'USDC' || from === 'BUSD' || from === 'DAI' || from === 'USD1' || from === 'USDC.E' || from === 'USDT0') {
     apply(1);
     return;
   }
@@ -18974,7 +19034,7 @@ try { window.gwDsReconnectThenRequote = gwDsReconnectThenRequote; } catch (_) {}
 function gwUxText(ru, en) {
   const lang = (typeof window.getGromLang === 'function' && window.getGromLang()) || localStorage.getItem('grom_lang') || navigator.language || 'en';
   if (/^(ru|uk)/i.test(lang)) return ru;
-  /* es / ar / zh / hi / tr: grom-i18n-extra.js maps the English text. */
+  /* es / ar / zh / hi / tr (grom-i18n-extra.js) and pt / vi / id (grom-i18n-more.js) map the English text. */
   try {
     const l = String(lang).slice(0, 2).toLowerCase();
     const hit = window.GROM_UX_TR && window.GROM_UX_TR[l] && window.GROM_UX_TR[l][en];
@@ -19043,6 +19103,7 @@ function gwUxZeroLabel(net, sym) {
   const t = {
     ru: `В ${net} 0 ${sym}`, uk: `В ${net} 0 ${sym}`, en: `0 ${sym} on ${net}`, es: `0 ${sym} en ${net}`,
     ar: `0 ${sym} على ${net}`, zh: `${net} 上 ${sym} 为 0`, hi: `${net} पर 0 ${sym}`, tr: `${net} ağında 0 ${sym}`,
+    pt: `0 ${sym} na rede ${net}`, vi: `0 ${sym} trên ${net}`, id: `0 ${sym} di ${net}`,
   };
   return t[lang] || t.en;
 }
@@ -19881,6 +19942,7 @@ async function gwDsRefreshRate() {
 
   try { window.__gwLastAggQuotes = null; } catch (_) {}
   try { gwDsLossGuardPaint(); } catch (_) {}
+  try { document.getElementById('gwDsValueWarn')?.remove(); } catch (_) {}
   const t = gwDsLang();
   const routeEl = document.getElementById('gwDsRoute');
   const outEl   = document.getElementById('gwDsOut');
@@ -20192,9 +20254,13 @@ async function gwDsRefreshRate() {
       finishPreview();
     }
     if (outUsd) {
-      gwDsPriceUsd(quoteTo).then((p) => {
+      Promise.all([
+        gwDsPriceUsd(quoteTo).catch(() => 0),
+        gwDsSendPriceUsd(quoteFrom).catch(() => 0),
+      ]).then(([p, inPx]) => {
         if (!stillMine() || !uiStillMatches()) return;
         outUsd.textContent = p ? '≈ $' + (outNum * p).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '';
+        try { gwDsValueGuardPaint({ inUsd: amt * (Number(inPx) || 0), outUsd: outNum * (Number(p) || 0), from: quoteFrom, to: quoteTo }); } catch (_) {}
       });
     }
     return true;
@@ -21869,9 +21935,9 @@ async function gwTronFeeContext(user, tw) {
 }
 
 /** TRX the wallet will burn for `energy` units over `txs` transactions (+ memo fees), after free resources. */
-function gwTronFeeTrx(ctx, { energy = 0, txs = 1, memos = 0 } = {}) {
+function gwTronFeeTrx(ctx, { energy = 0, txs = 1, memos = 0, margin = GW_TRON_ENERGY_MARGIN } = {}) {
   const c = ctx || {};
-  const needEnergy = Math.ceil(Math.max(0, energy) * GW_TRON_ENERGY_MARGIN - 1e-6);
+  const needEnergy = Math.ceil(Math.max(0, energy) * (Number(margin) > 0 ? Number(margin) : 1) - 1e-6);
   const burnEnergy = Math.max(0, needEnergy - (Number(c.energyLeft) || 0)) * (Number(c.energyFeeSun) || 100);
   const needBytes = Math.max(0, txs) * GW_TRON_TX_BYTES;
   const burnBytes = Math.max(0, needBytes - (Number(c.bandwidthLeft) || 0)) * (Number(c.bytesFeeSun) || 1000);
@@ -27638,7 +27704,8 @@ async function gwTronSunFeeWarn({ from, to, amt, outAmt }) {
   let gromSun = 0;
   try { gromSun = await gwTronGromFeeSun({ fromSym: f, toSym: t, amtHuman: amount, expectedOut: outAmt }); } catch (_) {}
   // Same budget as the pre-sign check: swap (+ approve) + GROM's fee transfer + the fee itself.
-  const feeTrx = gwTronFeeTrx(ctx, { energy: GW_TRON_ENERGY.swap + (approve ? GW_TRON_ENERGY.approve : 0), txs: (approve ? 2 : 1) + 1 })
+  // Expected burn, without the 10 % margin the pre-sign balance check keeps (11.12: 17.8 TRX shown, ≈ 16 burned).
+  const feeTrx = gwTronFeeTrx(ctx, { energy: GW_TRON_ENERGY.swap + (approve ? GW_TRON_ENERGY.approve : 0), txs: (approve ? 2 : 1) + 1, margin: 1 })
     + gromSun / 1e6;
   let trxPx = 0;
   let inPx = 0;
@@ -27682,9 +27749,8 @@ async function gwTronSunFeeWarn({ from, to, amt, outAmt }) {
     } else if (bscMin > 0) {
       alts.push(gwTx('swap_tron_alt_bsc_min', { to: t, min: gwBridgeMinFmt(bscMin), fee: thorFee },
         `${t} in BSC via THORChain — from ≈ ${gwBridgeMinFmt(bscMin)} TRX, network fee ≈ ${thorFee} TRX`));
-    } else {
-      alts.push(gwTx('swap_tron_alt_bsc', { to: t, fee: thorFee }, `${t} in BSC via THORChain — network fee ≈ ${thorFee} TRX`));
     }
+    // No quote and no minimum (THORChain paused, no pool, error): nothing to offer.
   }
   let html = `<span class="k full gw-tron-warn">⚠ ${esc(gwTx('swap_tron_fee_warn', { fee: feeStr, amt: amtStr },
     `Tron network fee ≈ ${feeStr} — more than the swap (${amtStr}).`))}</span>`;
@@ -28150,6 +28216,7 @@ function gwDsLossGuardPaint() {
     el.setAttribute('role', 'alert');
     cta.parentNode.insertBefore(el, cta);
   }
+  try { const v = document.getElementById('gwDsValueWarn'); if (v && !/выше рынка|above the market/.test(v.textContent || '')) v.remove(); } catch (_) {}
   el.className = 'gw-ds-loss ' + (L.loss >= GW_DS_LOSS_RED ? 'bad' : 'warn');
   const usd = (n) => '$' + (n >= 100 ? n.toFixed(0) : n.toFixed(2));
   el.textContent = gwUxText(
@@ -28158,6 +28225,56 @@ function gwDsLossGuardPaint() {
   ).replace('{pct}', String(L.pct)).replace('{in}', usd(L.inUsd)).replace('{out}', usd(L.outUsd));
 }
 try { window.gwDsQuoteLoss = gwDsQuoteLoss; window.gwDsLossGuardPaint = gwDsLossGuardPaint; } catch (_) {}
+
+/* Swap value guard (11.12): TRX → USDC in Tron showed ≈ $4.08 given and ≈ $6.93 received. The SunSwap pool for
+   USDC in Tron is nearly empty and its rate sits ≈ 64 % above the market, so the received coin is worth less than
+   its $1 label. No real route returns more than it takes, so a received value over +5 % is an off-market pool, and
+   a loss from 10 % (the loss guard above sees only aggregator quotes; this one sees every route: SunSwap, Jupiter,
+   THORChain). Warning only, like the loss guard: the user decides. */
+const GW_DS_GAIN_WARN = 0.05;
+function gwDsValueGuardPaint({ inUsd, outUsd, from, to }) {
+  const cta = document.getElementById('gwDsCta');
+  let el = document.getElementById('gwDsValueWarn');
+  const outEl = document.getElementById('gwDsOutUsd');
+  const inV = Number(inUsd) || 0;
+  const outV = Number(outUsd) || 0;
+  const clear = () => { if (el) el.remove(); if (outEl) outEl.classList.remove('gw-ds-usd-odd'); };
+  if (!cta || !cta.parentNode || !(inV >= 0.5) || !(outV > 0)) { clear(); return null; }
+  const ratio = outV / inV;
+  const gain = ratio > 1 + GW_DS_GAIN_WARN;
+  const loss = ratio < 1 - GW_DS_LOSS_WARN && !document.getElementById('gwDsLossWarn');
+  if (!gain && !loss) { clear(); return null; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'gwDsValueWarn';
+    el.setAttribute('role', 'alert');
+    cta.parentNode.insertBefore(el, cta);
+  }
+  const usd = (n) => '$' + (n >= 100 ? n.toFixed(0) : n.toFixed(2));
+  let net = '';
+  try { net = typeof gwChainLabel === 'function' ? String(gwChainLabel(gwGetActiveUiChainId()) || '') : ''; } catch (_) {}
+  const T = String(to || '').toUpperCase();
+  if (gain) {
+    const pct = Math.round((ratio - 1) * 100);
+    el.className = 'gw-ds-loss bad';
+    el.textContent = gwUxText(
+      'Курс этого пула на {pct}% выше рынка: отдаёшь ≈ {in}, а {to} по рыночной цене стоил бы ≈ {out}. У {to}{net} в пуле почти нет ликвидности, и реальная цена этого токена ниже — продать его по рынку, скорее всего, не получится.',
+      'This pool pays {pct}% above the market: you give ≈ {in}, and {to} at the market price would be ≈ {out}. {to}{net} has almost no liquidity in this pool and this token is worth less — you most likely cannot sell it at the market price.',
+    ).replace('{pct}', String(pct)).replace('{in}', usd(inV)).replace('{out}', usd(outV)).split('{to}').join(T)
+      .replace('{net}', net ? gwUxText(' в сети ' + net, ' on ' + net) : '');
+    if (outEl) outEl.classList.add('gw-ds-usd-odd');
+    return { kind: 'gain', pct };
+  }
+  const pct = Math.round((1 - ratio) * 100);
+  el.className = 'gw-ds-loss ' + (1 - ratio >= GW_DS_LOSS_RED ? 'bad' : 'warn');
+  el.textContent = gwUxText(
+    'Потеря на обмене ≈ {pct}%: отдаёшь ≈ {in}, получишь ≈ {out}. По этой паре мало ликвидности — попробуй сумму меньше.',
+    'Loss on this swap ≈ {pct}%: you give ≈ {in} and get ≈ {out}. There is little liquidity for this pair — try a smaller amount.',
+  ).replace('{pct}', String(pct)).replace('{in}', usd(inV)).replace('{out}', usd(outV));
+  if (outEl) outEl.classList.remove('gw-ds-usd-odd');
+  return { kind: 'loss', pct };
+}
+try { window.gwDsValueGuardPaint = gwDsValueGuardPaint; } catch (_) {}
 
 /** Wallet-side generic failure that WalletConnect wallets (Trust) return when the session is stale. */
 function gwWcStaleReject(reason) {
@@ -30042,6 +30159,123 @@ const GW_AI_TR = {
     actBridge: 'Polygon USDC köprüsü…', actSearch: 'Tahminler açıldı',
     actBot: 'Trade planı', guideTag: 'Rehber', aiTag: 'AI', fbThanks: 'Teşekkürler', fbWrong: 'Yanlış', fbStale: 'Eski', fbUnhelpful: 'Yararsız', fbBadAct: 'Kötü aksiyon', fbOther: 'Diğer', newChat: 'Yeni sohbet', memoryBtn: 'Bellek',
   },
+  pt: {
+    fab: "Assistente de IA",
+    h: "Assistente de IA da GROM",
+    ph: "Pergunte sobre swaps, perps, previsões ou ações…",
+    send: "Enviar",
+    s1: "O que a GROM faz?",
+    s2: "Como funciona a alavancagem?",
+    s3: "Como funcionam as taxas?",
+    s4: "O que são ações tokenizadas?",
+    loginH: "Conecte uma carteira",
+    loginP: "Conecte para dados pessoais e preparação de operações (você sempre assina).",
+    loginBtn: "Conectar",
+    hello: "Olá! Sou seu assistente GROM para DEX, Perps, Previsões e Ações Tokenizadas.\n\nExplico a interface e os erros, uso dados verificados e preparo ações para sua assinatura — sem inventar ordens.",
+    thinking: "Pensando…",
+    signing: "Assine na sua carteira…",
+    timeout: "Sem resposta — toque em Enviar novamente.",
+    error: "Erro. Tente novamente em um minuto.",
+    actTitle: "Tarefa",
+    actConfirm: "Executar",
+    actCancel: "Cancelar",
+    actDone: "Pronto — verifique a carteira / tela",
+    actWorking: "Executando…",
+    actOpenPage: "Tela aberta",
+    actRisk: "Risco",
+    actNeedWallet: "Conecte uma carteira primeiro",
+    actBridge: "É preciso USDC na Polygon — fazendo bridge…",
+    actSearch: "Abri previsões + busca",
+    actBot: "Plano de trade",
+    guideTag: "Guia",
+    aiTag: "IA",
+    fbThanks: "Obrigado pela avaliação",
+    fbWrong: "Errado",
+    fbStale: "Desatualizado",
+    fbUnhelpful: "Não ajudou",
+    fbBadAct: "Ação incorreta",
+    fbOther: "Outro",
+    newChat: "Novo chat",
+    memoryBtn: "Memória"
+  },
+  vi: {
+    fab: "Trợ lý AI",
+    h: "Trợ lý AI GROM",
+    ph: "Hỏi về Swap, Perps, dự đoán hoặc cổ phiếu…",
+    send: "Gửi",
+    s1: "GROM có thể làm gì?",
+    s2: "Đòn bẩy hoạt động thế nào?",
+    s3: "Phí được tính thế nào?",
+    s4: "Cổ phiếu token hóa là gì?",
+    loginH: "Kết nối ví",
+    loginP: "Kết nối để xem dữ liệu cá nhân và chuẩn bị giao dịch (bạn luôn là người ký).",
+    loginBtn: "Kết nối",
+    hello: "Xin chào! Tôi là trợ lý GROM cho DEX, Perps, Dự đoán và Cổ phiếu token hóa.\n\nTôi giải thích giao diện và lỗi, dùng dữ liệu đã xác minh và chuẩn bị thao tác để bạn ký — không tự bịa lệnh.",
+    thinking: "Đang suy nghĩ…",
+    signing: "Ký trong ví của bạn…",
+    timeout: "Không có phản hồi — nhấn Gửi lần nữa.",
+    error: "Lỗi. Hãy thử lại sau một phút.",
+    actTitle: "Tác vụ",
+    actConfirm: "Thực hiện",
+    actCancel: "Hủy",
+    actDone: "Xong — kiểm tra ví / màn hình",
+    actWorking: "Đang xử lý…",
+    actOpenPage: "Đã mở màn hình",
+    actRisk: "Rủi ro",
+    actNeedWallet: "Hãy kết nối ví trước",
+    actBridge: "Cần USDC trên Polygon — đang Bridge…",
+    actSearch: "Đã mở dự đoán + tìm kiếm",
+    actBot: "Kế hoạch giao dịch",
+    guideTag: "Hướng dẫn",
+    aiTag: "AI",
+    fbThanks: "Cảm ơn bạn đã đánh giá",
+    fbWrong: "Sai",
+    fbStale: "Lỗi thời",
+    fbUnhelpful: "Không hữu ích",
+    fbBadAct: "Thao tác sai",
+    fbOther: "Khác",
+    newChat: "Chat mới",
+    memoryBtn: "Bộ nhớ"
+  },
+  id: {
+    fab: "Asisten AI",
+    h: "Asisten AI GROM",
+    ph: "Tanyakan tentang swap, perps, prediksi, atau saham…",
+    send: "Kirim",
+    s1: "Apa saja yang bisa dilakukan GROM?",
+    s2: "Bagaimana cara kerja leverage?",
+    s3: "Bagaimana cara kerja biaya?",
+    s4: "Apa itu saham tokenisasi?",
+    loginH: "Hubungkan dompet",
+    loginP: "Hubungkan untuk data pribadi dan persiapan trade (Anda selalu menandatangani).",
+    loginBtn: "Hubungkan",
+    hello: "Hai! Saya asisten GROM Anda untuk DEX, Perps, Prediksi, dan Saham Tokenisasi.\n\nSaya menjelaskan UI dan kesalahan, memakai data terverifikasi, dan menyiapkan aksi untuk tanda tangan Anda — tanpa mengarang order.",
+    thinking: "Berpikir…",
+    signing: "Tanda tangani di dompet Anda…",
+    timeout: "Tidak ada balasan — ketuk Kirim lagi.",
+    error: "Kesalahan. Coba lagi dalam semenit.",
+    actTitle: "Tugas",
+    actConfirm: "Lakukan",
+    actCancel: "Batal",
+    actDone: "Selesai — periksa dompet / layar",
+    actWorking: "Memproses…",
+    actOpenPage: "Layar dibuka",
+    actRisk: "Risiko",
+    actNeedWallet: "Hubungkan dompet terlebih dahulu",
+    actBridge: "Perlu USDC di Polygon — melakukan bridge…",
+    actSearch: "Prediksi + pencarian dibuka",
+    actBot: "Rencana trade",
+    guideTag: "Panduan",
+    aiTag: "AI",
+    fbThanks: "Terima kasih atas penilaiannya",
+    fbWrong: "Salah",
+    fbStale: "Usang",
+    fbUnhelpful: "Tidak membantu",
+    fbBadAct: "Aksi buruk",
+    fbOther: "Lainnya",
+    newChat: "Chat baru",
+    memoryBtn: "Memori"
+  },
 };
 function gwAiLang() { let l = 'en'; try { const s = localStorage.getItem('grom_lang'); if (s && GW_AI_TR[s]) l = s; else { const n = (navigator.language || '').toLowerCase(); for (const c of Object.keys(GW_AI_TR)) if (n.indexOf(c) === 0) { l = c; break; } } } catch (_) {} return GW_AI_TR[l] || GW_AI_TR.en; }
 function gwAiLangCode() {
@@ -31537,6 +31771,9 @@ const GW_YL_TR = {
   zh: { h: '💰 智能收益', sub: '为你的稳定币寻找最佳 APY', badge: '实时 APY', all: '全部', chains: { ETH: 'Ethereum', ARB: 'Arbitrum', BASE: 'Base', OP: 'Optimism', POLY: 'Polygon', BSC: 'BSC' }, tvlLbl: 'TVL', cta: '充值 →' },
   hi: { h: '💰 स्मार्ट यील्ड', sub: 'सर्वोत्तम APY', badge: 'लाइव', all: 'सभी', chains: { ETH: 'Ethereum', ARB: 'Arbitrum', BASE: 'Base', OP: 'Optimism', POLY: 'Polygon', BSC: 'BSC' }, tvlLbl: 'TVL', cta: 'जमा →' },
   tr: { h: '💰 Akıllı verim', sub: 'Stablecoinlerin için en iyi APY', badge: 'CANLI', all: 'Hepsi', chains: { ETH: 'Ethereum', ARB: 'Arbitrum', BASE: 'Base', OP: 'Optimism', POLY: 'Polygon', BSC: 'BSC' }, tvlLbl: 'TVL', cta: 'Yatır →' },
+  pt: { h: "💰 Rendimento inteligente", sub: "O melhor APY para suas stablecoins, em tempo real", badge: "APY AO VIVO", all: "Todos", chains: { ETH: "Ethereum", ARB: "Arbitrum", BASE: "Base", OP: "Optimism", POLY: "Polygon", BSC: "BSC" }, tvlLbl: "TVL", cta: "Depositar →" },
+  vi: { h: "💰 Lợi suất thông minh", sub: "APY tốt nhất cho stablecoin của bạn, theo thời gian thực", badge: "APY TRỰC TIẾP", all: "Tất cả", chains: { ETH: "Ethereum", ARB: "Arbitrum", BASE: "Base", OP: "Optimism", POLY: "Polygon", BSC: "BSC" }, tvlLbl: "TVL", cta: "Gửi vào →" },
+  id: { h: "💰 Imbal hasil cerdas", sub: "APY terbaik untuk stablecoin Anda, real-time", badge: "APY LIVE", all: "Semua", chains: { ETH: "Ethereum", ARB: "Arbitrum", BASE: "Base", OP: "Optimism", POLY: "Polygon", BSC: "BSC" }, tvlLbl: "TVL", cta: "Deposit →" },
 };
 function gwYlLang() { let l = 'en'; try { const s = localStorage.getItem('grom_lang'); if (s && GW_YL_TR[s]) l = s; else { const n = (navigator.language || '').toLowerCase(); for (const c of Object.keys(GW_YL_TR)) if (n.indexOf(c) === 0) { l = c; break; } } } catch (_) {} return GW_YL_TR[l] || GW_YL_TR.en; }
 async function gwYlFetch() {
@@ -31626,6 +31863,9 @@ const GW_TR_TR = {
   zh: { h: 'DEX 热门', sub: '热门 top-20 · 选择网络', empty: '加载中…', cta: '兑换 →', all: '全部' },
   hi: { h: 'DEX पर ट्रेंडिंग', sub: 'टॉप-20 · नेटवर्क चुनें', empty: 'लोड हो रहा…', cta: 'स्वैप →', all: 'सभी' },
   tr: { h: 'DEX\'te trend', sub: 'En sıcak 20 · ağ seç', empty: 'Yükleniyor…', cta: 'Swap →', all: 'Tümü' },
+  pt: { h: "Em alta nas DEXs", sub: "Variação de preço em 24h", young: "Pool <24h", empty: "Buscando dados atualizados…", cta: "Swap →", all: "Todas" },
+  vi: { h: "Xu hướng trên DEX", sub: "Biến động giá 24h", young: "Pool <24h", empty: "Đang lấy dữ liệu mới…", cta: "Swap →", all: "Tất cả" },
+  id: { h: "Trending di DEX", sub: "Perubahan harga 24j", young: "Pool <24j", empty: "Mengambil data terbaru…", cta: "Swap →", all: "Semua" },
 };
 function gwTrLang() { let l='en'; try { const s=localStorage.getItem('grom_lang'); if (s&&GW_TR_TR[s]) l=s; } catch (_) {} return GW_TR_TR[l]||GW_TR_TR.en; }
 
@@ -32640,6 +32880,81 @@ const GW_RB_TR = {
     noEngine: 'Swap motoru yok.',
     stopped: 'Durdu. Düzeltip tekrar Compute’a bas.',
   },
+  pt: {
+    h: "Rebalanceamento de portfólio",
+    sub: "Defina o % alvo por moeda — calculamos os swaps da carteira e executamos via DEX. Você pode adicionar mais ativos.",
+    connect: "Conecte uma carteira (canto superior direito) para ver a alocação atual das moedas selecionadas.",
+    loading: "Carregando saldos…",
+    empty: "Carteira <b style=\"color:#cfdfee\">{addr}</b> — sem saldos relevantes nas moedas selecionadas ({list}).",
+    now: "Agora",
+    target: "Alocação alvo · {n} ativos",
+    add: "+ Adicionar moeda",
+    go: "Calcular plano de swap →",
+    exec: "Executar plano →",
+    sumNeed: "A soma deve ser 100% (agora {n}%).",
+    needWallet: "Conecte uma carteira para calcular um plano real.",
+    needFunds: "Saldo insuficiente nas moedas selecionadas ({list}).",
+    close: "✓ Já está perto do alvo — nenhum swap relevante necessário (limite ~{usd}).",
+    plan: "Plano · {n} swap{s} · portfólio {usd}",
+    signHint: "Cada etapa precisa de uma assinatura na carteira (approve + swap). Recuse uma tx para parar.",
+    computing: "Calculando o plano com os saldos da carteira…",
+    executing: "Executando…",
+    done: "Pronto. Atualizando saldos…",
+    complete: "Rebalanceamento concluído",
+    maxAssets: "Máximo de 12 ativos no rebalanceamento",
+    noEngine: "Motor de swap indisponível.",
+    stopped: "Interrompido. Corrija e toque em Calcular novamente."
+  },
+  vi: {
+    h: "Cân bằng danh mục",
+    sub: "Đặt % mục tiêu cho mỗi coin — chúng tôi tính toán các lệnh Swap trong ví và thực hiện qua DEX. Bạn có thể thêm tài sản.",
+    connect: "Kết nối ví (góc trên bên phải) để xem phân bổ hiện tại của các coin đã chọn.",
+    loading: "Đang tải số dư…",
+    empty: "Ví <b style=\"color:#cfdfee\">{addr}</b> — không có số dư đáng kể ở các coin đã chọn ({list}).",
+    now: "Hiện tại",
+    target: "Phân bổ mục tiêu · {n} tài sản",
+    add: "+ Thêm coin",
+    go: "Tính kế hoạch Swap →",
+    exec: "Thực hiện kế hoạch →",
+    sumNeed: "Tổng phải bằng 100% (hiện tại {n}%).",
+    needWallet: "Kết nối ví để tính kế hoạch thực tế.",
+    needFunds: "Không đủ số dư ở các coin đã chọn ({list}).",
+    close: "✓ Đã gần mục tiêu — không cần Swap đáng kể (ngưỡng ~{usd}).",
+    plan: "Kế hoạch · {n} Swap{s} · danh mục {usd}",
+    signHint: "Mỗi bước cần một chữ ký ví (phê duyệt + Swap). Từ chối một giao dịch để dừng.",
+    computing: "Đang tính kế hoạch từ số dư ví…",
+    executing: "Đang thực hiện…",
+    done: "Xong. Đang làm mới số dư…",
+    complete: "Cân bằng hoàn tất",
+    maxAssets: "Tối đa 12 tài sản khi cân bằng",
+    noEngine: "Công cụ Swap không khả dụng.",
+    stopped: "Đã dừng. Hãy sửa và nhấn Tính lại."
+  },
+  id: {
+    h: "Rebalance Portofolio",
+    sub: "Atur target % per koin — kami menghitung swap dompet dan mengeksekusinya via DEX. Anda bisa menambah aset lain.",
+    connect: "Hubungkan dompet (kanan atas) untuk melihat alokasi koin terpilih saat ini.",
+    loading: "Memuat saldo…",
+    empty: "Dompet <b style=\"color:#cfdfee\">{addr}</b> — tidak ada saldo berarti di koin terpilih ({list}).",
+    now: "Sekarang",
+    target: "Alokasi target · {n} aset",
+    add: "+ Tambah koin",
+    go: "Hitung rencana swap →",
+    exec: "Eksekusi rencana →",
+    sumNeed: "Total harus 100% (sekarang {n}%).",
+    needWallet: "Hubungkan dompet untuk menghitung rencana nyata.",
+    needFunds: "Saldo di koin terpilih tidak cukup ({list}).",
+    close: "✓ Sudah mendekati target — tidak perlu swap berarti (ambang ~{usd}).",
+    plan: "Rencana · {n} swap{s} · portofolio {usd}",
+    signHint: "Setiap langkah perlu tanda tangan dompet (approve + swap). Tolak tx untuk berhenti.",
+    computing: "Menghitung rencana dari saldo dompet…",
+    executing: "Mengeksekusi…",
+    done: "Selesai. Memperbarui saldo…",
+    complete: "Rebalance selesai",
+    maxAssets: "Maks 12 aset dalam rebalance",
+    noEngine: "Mesin swap tidak tersedia.",
+    stopped: "Dihentikan. Perbaiki lalu tekan Hitung lagi."
+  },
 };
 function gwRbLang() {
   let l = 'en';
@@ -33585,6 +33900,9 @@ const GW_AD_TR = {
   zh: { h: '🎁 空投农场', sub: '活跃活动', badge: 'HOT', mark: '标记', done: '✓ 完成' },
   hi: { h: '🎁 एयरड्रॉप फार्मिंग', sub: 'सक्रिय अभियान', badge: 'HOT', mark: 'चिह्नित', done: '✓ पूर्ण' },
   tr: { h: '🎁 Airdrop çiftçiliği', sub: 'Aktif kampanyalar', badge: 'HOT', mark: 'İşaretle', done: '✓ Tamam' },
+  pt: { h: "🎁 Airdrop farming", sub: "Campanhas ativas — um clique até o dApp certo", badge: "HOT", mark: "Marcar como feito", done: "✓ Feito" },
+  vi: { h: "🎁 Săn airdrop", sub: "Chiến dịch đang diễn ra — một chạm đến đúng dApp", badge: "HOT", mark: "Đánh dấu xong", done: "✓ Xong" },
+  id: { h: "🎁 Farming airdrop", sub: "Kampanye aktif — satu klik ke dApp yang tepat", badge: "HOT", mark: "Tandai selesai", done: "✓ Selesai" },
 };
 function gwAdLang() { let l = 'en'; try { const s = localStorage.getItem('grom_lang'); if (s && GW_AD_TR[s]) l = s; } catch (_) {} return GW_AD_TR[l] || GW_AD_TR.en; }
 function gwAdDone() { try { return JSON.parse(localStorage.getItem('gw_ad_done') || '[]'); } catch (_) { return []; } }
@@ -33667,6 +33985,9 @@ const GW_CM_TR = {
   zh: { eyebrow: 'Q4 · 测试', h: '统一交叉保证金 — 资本效率 ×3–5', sub: '将 Spot BTC + 代币化 AAPL + 预测市场 + 收益仓位作为<b>单一抵押池</b>用于永续合约。独一无二。Q4 面向 GROM Pro 上线。', c1: 'Spot BTC', c2: 'xStocks AAPL', c3: '预测市场', c4: '收益仓位', std: '标准', reg: '受监管抵押', pay: '收益锁定', stab: '稳定币支持', a1: '加入候补', a2: '了解更多', toast: '已加入 cross-margin 测试候补名单。上线时会通过 Telegram 通知。' },
   hi: { eyebrow: 'Q4 · बीटा', h: 'एकीकृत क्रॉस-मार्जिन — पूँजी दक्षता ×3–5', sub: 'Spot BTC + xStocks AAPL + Predict + Yield को एकल संपार्श्विक के रूप में उपयोग करें।', c1: 'Spot BTC', c2: 'xStocks AAPL', c3: 'Predict', c4: 'Yield', std: 'मानक', reg: 'विनियमित', pay: 'लॉक', stab: 'स्थिर', a1: 'शामिल हों', a2: 'और जानें', toast: 'आप सूची में हैं।' },
   tr: { eyebrow: 'Q4 · BETA', h: 'Birleşik cross-margin — sermaye verimliliği ×3–5', sub: 'Spot BTC + xStocks AAPL + Predict + Yield tek teminat havuzu.', c1: 'Spot BTC', c2: 'xStocks AAPL', c3: 'Predict', c4: 'Yield', std: 'Standart', reg: 'Regüle teminat', pay: 'Sabit ödeme', stab: 'Stabil destekli', a1: 'Listeye katıl', a2: 'Daha fazla', toast: 'Listedesin.' },
+  pt: { eyebrow: "Q4 · BETA", h: "Cross-margin unificado — eficiência de capital ×3–5", sub: "Use seu BTC Spot + AAPL tokenizada + ganhos de Prediction Market + posições de rendimento on-chain como um <b>único pool de colateral</b> para futuros perpétuos. Ninguém mais faz isso. Disponível no lançamento do Q4 para o plano GROM Pro.", c1: "BTC Spot", c2: "xStocks AAPL", c3: "Mercado de previsão", c4: "Posição de rendimento", std: "Padrão", reg: "Colateral regulado", pay: "Pagamento travado", stab: "Lastreado em stablecoin", a1: "Entrar na lista de espera", a2: "Saiba mais", toast: "Você está na lista de espera do beta de cross-margin. Avisaremos você por DM no Telegram no lançamento." },
+  vi: { eyebrow: "Q4 · BETA", h: "Cross-margin hợp nhất — hiệu quả vốn ×3–5", sub: "Dùng BTC Spot + AAPL token hóa + tiền thắng Prediction Market + vị thế lợi suất on-chain làm <b>một pool tài sản thế chấp duy nhất</b> cho hợp đồng vĩnh cửu. Chưa ai làm điều này. Ra mắt vào Q4 cho gói GROM Pro.", c1: "BTC Spot", c2: "xStocks AAPL", c3: "Predict", c4: "Vị thế lợi suất", std: "Tiêu chuẩn", reg: "Tài sản thế chấp được quản lý", pay: "Tiền thắng đã khóa", stab: "Được bảo chứng bằng stablecoin", a1: "Đăng ký danh sách chờ", a2: "Tìm hiểu thêm", toast: "Bạn đã vào danh sách chờ beta cross-margin. Chúng tôi sẽ nhắn bạn qua Telegram khi ra mắt." },
+  id: { eyebrow: "Q4 · BETA", h: "Cross-margin terpadu — efisiensi modal ×3–5", sub: "Gunakan BTC Spot + AAPL tokenisasi + pembayaran Prediction Market + posisi imbal hasil on-chain Anda sebagai <b>satu pool jaminan</b> untuk perpetual futures. Tidak ada yang lain melakukan ini. Tersedia saat peluncuran Q4 untuk tier GROM Pro.", c1: "BTC Spot", c2: "xStocks AAPL", c3: "Pasar Predict", c4: "Posisi imbal hasil", std: "Standar", reg: "Jaminan teregulasi", pay: "Pembayaran terkunci", stab: "Didukung stablecoin", a1: "Gabung daftar tunggu", a2: "Pelajari lebih lanjut", toast: "Anda masuk daftar tunggu beta cross-margin. Kami akan mengirim DM di Telegram saat peluncuran." },
 };
 function gwCmLang() { let l='en'; try { const s=localStorage.getItem('grom_lang'); if (s&&GW_CM_TR[s]) l=s; } catch (_) {} return GW_CM_TR[l]||GW_CM_TR.en; }
 

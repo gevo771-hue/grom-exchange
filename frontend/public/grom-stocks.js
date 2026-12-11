@@ -284,6 +284,75 @@
         xe_reconnect: 'Cüzdanı yeniden bağla',
         xe_raw: 'Cüzdan yanıtı',
       },
+      pt: {
+        tp_nobal: "{sym} insuficiente",
+        tp_nobal_buy: "Você tem {bal} {sym} na {net} — não é suficiente para este valor. Reduza o valor ou escolha um token que você tenha.",
+        tp_nobal_sell: "Você tem {bal} {sym} na {net}. Reduza o valor.",
+        x_wait: "Aguardando sua carteira…",
+        x_s1: "Etapa 1 de 2 · Permissão para {sym}",
+        x_s1_sub: "Sua carteira vai pedir para permitir {sym} exatamente neste valor. Isso ainda não é a operação.",
+        x_s1_ok: "Permissão confirmada",
+        x_s2: "Etapa 2 de 2 · A operação",
+        x_s2_sub: "Após a permissão, sua carteira vai pedir para confirmar a operação.",
+        xe_rejected: "Você recusou a solicitação na sua carteira. Nada foi enviado.",
+        xe_funds: "Fundos insuficientes para o valor ou para a taxa de rede na {net}.",
+        xe_price: "O preço mudou e a proteção de preço interrompeu a operação. Confira a nova cotação e tente novamente.",
+        xe_route: "A rota expirou. A cotação foi atualizada — confira e tente novamente.",
+        xe_wchanged: "A carteira ou a conta mudou. Confira os dados e tente novamente.",
+        xe_connect: "A carteira não está conectada. Conecte-a e tente novamente.",
+        xe_timeout: "Sua carteira não respondeu a tempo. Verifique a atividade da carteira: se a transação estiver lá, ela foi concluída; se não, tente novamente.",
+        xe_timeout_approve: "A permissão está demorando mais que o normal. Se sua carteira mostrar que foi enviada, toque no botão novamente — a carteira só vai pedir a operação.",
+        xe_wallet_approve: "Sua carteira recusou a solicitação de permissão sem exibi-la. Seus fundos não foram movimentados. Tente novamente; se repetir, reconecte a carteira: remova as conexões antigas de grom.exchange na seção WalletConnect da sua carteira e conecte de novo.",
+        xe_wallet: "Sua carteira recusou a solicitação. Verifique a atividade da carteira e tente novamente. Se repetir, reconecte a carteira: remova as conexões antigas de grom.exchange na seção WalletConnect da sua carteira e conecte de novo.",
+        xe_reconnect: "Reconectar carteira",
+        xe_raw: "Resposta da carteira"
+      },
+      vi: {
+        tp_nobal: "Không đủ {sym}",
+        tp_nobal_buy: "Bạn có {bal} {sym} trên {net} — không đủ cho số lượng này. Hãy giảm số lượng hoặc chọn token bạn đang có.",
+        tp_nobal_sell: "Bạn có {bal} {sym} trên {net}. Hãy giảm số lượng.",
+        x_wait: "Đang chờ ví của bạn…",
+        x_s1: "Bước 1/2 · Cấp quyền cho {sym}",
+        x_s1_sub: "Ví của bạn yêu cầu cho phép {sym} với đúng số lượng này. Đây chưa phải là giao dịch.",
+        x_s1_ok: "Đã xác nhận cấp quyền",
+        x_s2: "Bước 2/2 · Giao dịch",
+        x_s2_sub: "Sau khi cấp quyền, ví sẽ yêu cầu bạn xác nhận giao dịch.",
+        xe_rejected: "Bạn đã từ chối yêu cầu trong ví. Không có gì được gửi.",
+        xe_funds: "Không đủ tiền cho số lượng hoặc phí mạng trên {net}.",
+        xe_price: "Giá đã thay đổi và cơ chế bảo vệ giá đã dừng giao dịch. Hãy xem báo giá mới và thử lại.",
+        xe_route: "Tuyến đã hết hạn. Báo giá đã được làm mới — hãy kiểm tra và thử lại.",
+        xe_wchanged: "Ví hoặc tài khoản đã thay đổi. Hãy kiểm tra thông tin và thử lại.",
+        xe_connect: "Ví chưa được kết nối. Hãy kết nối và thử lại.",
+        xe_timeout: "Ví của bạn không phản hồi kịp. Kiểm tra hoạt động trong ví: nếu có giao dịch, nó đã được thực hiện; nếu không, hãy thử lại.",
+        xe_timeout_approve: "Việc cấp quyền mất nhiều thời gian hơn bình thường. Nếu ví hiển thị đã gửi, hãy nhấn nút lần nữa — ví sẽ chỉ yêu cầu xác nhận giao dịch.",
+        xe_wallet_approve: "Ví của bạn đã từ chối yêu cầu cấp quyền mà không hiển thị. Tiền của bạn không bị di chuyển. Hãy thử lại; nếu vẫn lặp lại, hãy kết nối lại ví: xóa các kết nối grom.exchange cũ trong mục WalletConnect của ví và kết nối lại.",
+        xe_wallet: "Ví của bạn đã từ chối yêu cầu. Kiểm tra hoạt động trong ví và thử lại. Nếu vẫn lặp lại, hãy kết nối lại ví: xóa các kết nối grom.exchange cũ trong mục WalletConnect của ví và kết nối lại.",
+        xe_reconnect: "Kết nối lại ví",
+        xe_raw: "Phản hồi của ví"
+      },
+      id: {
+        tp_nobal: "{sym} tidak cukup",
+        tp_nobal_buy: "Anda punya {bal} {sym} di {net} — tidak cukup untuk jumlah ini. Kurangi jumlah atau pilih token yang Anda miliki.",
+        tp_nobal_sell: "Anda punya {bal} {sym} di {net}. Kurangi jumlahnya.",
+        x_wait: "Menunggu dompet Anda…",
+        x_s1: "Langkah 1 dari 2 · Izin untuk {sym}",
+        x_s1_sub: "Dompet Anda meminta izin {sym} untuk jumlah ini saja. Ini belum trade-nya.",
+        x_s1_ok: "Izin dikonfirmasi",
+        x_s2: "Langkah 2 dari 2 · Trade",
+        x_s2_sub: "Setelah izin, dompet Anda akan meminta konfirmasi trade.",
+        xe_rejected: "Anda menolak permintaan di dompet. Tidak ada yang dikirim.",
+        xe_funds: "Dana tidak cukup untuk jumlah ini atau untuk biaya jaringan di {net}.",
+        xe_price: "Harga bergerak dan perlindungan harga menghentikan trade. Periksa kuotasi baru dan coba lagi.",
+        xe_route: "Rute kedaluwarsa. Kuotasi sudah diperbarui — periksa dan coba lagi.",
+        xe_wchanged: "Dompet atau akun berubah. Periksa detailnya dan coba lagi.",
+        xe_connect: "Dompet tidak terhubung. Hubungkan lalu coba lagi.",
+        xe_timeout: "Dompet Anda tidak merespons tepat waktu. Periksa aktivitas di dompet Anda: jika transaksinya ada, berarti sudah berhasil; jika tidak, coba lagi.",
+        xe_timeout_approve: "Izin memakan waktu lebih lama dari biasanya. Jika dompet Anda menunjukkan sudah terkirim, tekan tombol lagi — dompet hanya akan meminta konfirmasi trade.",
+        xe_wallet_approve: "Dompet Anda menolak permintaan izin tanpa menampilkannya. Dana Anda tidak berpindah. Coba lagi; jika terulang, hubungkan ulang dompet: hapus koneksi grom.exchange lama di bagian WalletConnect dompet Anda lalu hubungkan lagi.",
+        xe_wallet: "Dompet Anda menolak permintaan. Periksa aktivitas di dompet Anda dan coba lagi. Jika terulang, hubungkan ulang dompet: hapus koneksi grom.exchange lama di bagian WalletConnect dompet Anda lalu hubungkan lagi.",
+        xe_reconnect: "Hubungkan ulang dompet",
+        xe_raw: "Balasan dompet"
+      },
       zh: {
         tp_nobal: '{sym} 余额不足',
         tp_nobal_buy: '你在 {net} 上有 {bal} {sym}，不足以支付该金额。请降低金额或选择你持有的代币。',
@@ -383,7 +452,7 @@
 
   /* ---------- helpers ---------- */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function loc() { var l = lang(); return l === 'ru' ? 'ru-RU' : l === 'es' ? 'es-ES' : l === 'tr' ? 'tr-TR' : 'en-US'; }
+  function loc() { var l = lang(); return l === 'ru' ? 'ru-RU' : l === 'es' ? 'es-ES' : l === 'tr' ? 'tr-TR' : l === 'pt' ? 'pt-BR' : l === 'vi' ? 'vi-VN' : l === 'id' ? 'id-ID' : 'en-US'; }
   function nf(n, d) { return Number(n).toLocaleString(loc(), { minimumFractionDigits: d, maximumFractionDigits: d }); }
   function usdS(n) {
     if (n == null || !isFinite(n) || n <= 0) return '—';

@@ -10695,19 +10695,22 @@ function gwDsSlipSave(raw) {
   if (typeof gwDpPrefSave === 'function') gwDpPrefSave({ ...prefs, slippage: v });
   return v;
 }
-function gwDsSlipRender() {
+function gwDsSlipRender(root) {
+  // root: the swap panel while it is still detached (gwDsBuildPanel); else the page.
+  const scope = (root && typeof root.querySelector === 'function') ? root : document;
+  const $ = (id) => scope.querySelector('#' + id) || (scope !== document ? document.getElementById(id) : null);
   const t = gwDsSlipT();
   const pct = gwDsSlipPct();
   const label = pct + '%';
-  const btn = document.getElementById('gwDsSlipBtn');
+  const btn = $('gwDsSlipBtn');
   if (btn) {
     btn.innerHTML = '<span class="ic" aria-hidden="true">⚙</span><span class="v">' + label + '</span>';
     btn.setAttribute('aria-label', t.lbl + ': ' + label);
     btn.title = t.lbl + ': ' + label;
   }
-  const sim = document.getElementById('gwDsSimSlip');
+  const sim = $('gwDsSimSlip');
   if (sim) sim.textContent = label;
-  const panel = document.getElementById('gwDsSlipPanel');
+  const panel = $('gwDsSlipPanel');
   if (panel && !panel.hidden) {
     const isPreset = GW_DS_SLIP_PRESETS.includes(pct);
     panel.innerHTML = '<div class="gw-ds-slip-head">' + t.lbl + '</div>'
@@ -10719,9 +10722,9 @@ function gwDsSlipRender() {
       + (pct > 3 ? '<p class="gw-ds-slip-warn" role="note">' + t.high + '</p>' : '');
   }
 }
-function gwDsSlipApply(raw) {
+function gwDsSlipApply(raw, root) {
   const v = gwDsSlipSave(raw);
-  gwDsSlipRender();
+  gwDsSlipRender(root);
   if (v == null) return;
   try { gwToast(gwDsSlipT().saved + ': ' + v + '%', 'success'); } catch (_) {}
   try { window.dispatchEvent(new CustomEvent('grom:slippage-change', { detail: { pct: v } })); } catch (_) {}
@@ -10735,21 +10738,21 @@ function gwDsSlipWire(root) {
   root.addEventListener('click', (e) => {
     const btn = e.target.closest('#gwDsSlipBtn');
     if (btn) {
-      const panel = document.getElementById('gwDsSlipPanel');
+      const panel = root.querySelector('#gwDsSlipPanel');
       if (!panel) return;
       panel.hidden = !panel.hidden;
       btn.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
-      gwDsSlipRender();
+      gwDsSlipRender(root);
       return;
     }
     const opt = e.target.closest('#gwDsSlipPanel [data-slip]');
-    if (opt) gwDsSlipApply(opt.dataset.slip);
+    if (opt) gwDsSlipApply(opt.dataset.slip, root);
   });
-  root.addEventListener('change', (e) => { if (e.target && e.target.id === 'gwDsSlipInp') gwDsSlipApply(e.target.value); });
+  root.addEventListener('change', (e) => { if (e.target && e.target.id === 'gwDsSlipInp') gwDsSlipApply(e.target.value, root); });
   root.addEventListener('keydown', (e) => {
     if (e.target && e.target.id === 'gwDsSlipInp' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
   });
-  gwDsSlipRender();
+  gwDsSlipRender(root);
 }
 try {
   window.addEventListener('grom:lang-change', () => { try { gwDsSlipRender(); } catch (_) {} });

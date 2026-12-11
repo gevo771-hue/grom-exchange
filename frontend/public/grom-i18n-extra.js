@@ -354,8 +354,6 @@
       fut_ladder_title: 'Escalera rápida', fut_btn_long: 'Long rápido', fut_btn_short: 'Short rápido',
       pg_referral_bc: 'Programa de referidos', pg_referral_title: 'Programa de referidos inactivo', pg_referral_sub: 'Publicaremos las condiciones antes de activar el seguimiento y los pagos.',
       ref_link_title: 'Tu enlace', ref_copy: 'Copiar', ref_stat_inv: 'Invitados', ref_stat_vol: 'Su volumen (30d)', ref_stat_earn: 'Tus rebates',
-      pg_settings_bc: 'Ajustes', pg_settings_title: 'Preferencias', pg_settings_sub: 'Idioma, notificaciones y valores de trading se guardan en este navegador hasta que inicies sesión con billetera.',
-      set_lang_title: 'Idioma', set_notif_title: 'Notificaciones', set_notif_desc: 'Push del navegador desactivado en este build — usa la campana para alertas in-app.',
       pg_help_bc: 'Ayuda', pg_help_title: 'Ayuda y soporte', pg_help_sub: 'Cómo usar el hub DEX: swap, perps, predicciones, acciones — y contacto con el equipo.',
       help_card_wallet_t: 'Billetera = cuenta', help_card_wallet_d: 'GROM no es custodial: sin depósitos en exchange ni colas de retiro. Los fondos quedan en tu billetera; las operaciones se liquidan on-chain.', help_card_wallet_f: 'Self-custody · on-chain',
       help_card_markets_t: 'Cuatro mercados, una billetera', help_card_markets_d: "Swap, Spot y perpetuos, predicciones y acciones tokenizadas — desde una billetera conectada.",
@@ -442,8 +440,6 @@
       fut_ladder_title: 'سلم سريع', fut_btn_long: 'Long سريع', fut_btn_short: 'Short سريع',
       pg_referral_bc: 'برنامج الإحالة', pg_referral_title: 'برنامج الإحالة غير نشط', pg_referral_sub: 'سنعلن الشروط قبل تفعيل التتبع والمدفوعات.',
       ref_link_title: 'رابطك', ref_copy: 'نسخ', ref_stat_inv: 'مدعوون', ref_stat_vol: 'حجمهم (30ي)', ref_stat_earn: 'rebates الخاصة بك',
-      pg_settings_bc: 'الإعدادات', pg_settings_title: 'التفضيلات', pg_settings_sub: 'اللغة والإشعارات وإعدادات التداول تُحفظ في هذا المتصفح حتى تسجيل الدخول بالمحفظة.',
-      set_lang_title: 'اللغة', set_notif_title: 'الإشعارات', set_notif_desc: 'إشعارات المتصفح معطّلة في هذا الإصدار — استخدم الجرس للتنبيهات داخل التطبيق.',
       pg_help_bc: 'المساعدة', pg_help_title: 'المساعدة والدعم', pg_help_sub: 'كيفية استخدام مركز DEX: المبادلة والعقود والتنبؤات والأسهم — والتواصل مع الفريق.',
       help_card_wallet_t: 'المحفظة = الحساب', help_card_wallet_d: 'GROM غير وصائية: لا ودائع في المنصة ولا طوابير سحب. الأموال في محفظتك والصفقات على السلسلة.', help_card_wallet_f: 'Self-custody · on-chain',
       help_card_markets_t: 'أربعة أسواق، محفظة واحدة', help_card_markets_d: "مبادلة وتداول فوري وعقود دائمة وتنبؤات وأسهم مرمّزة — من محفظة متصلة واحدة.",
@@ -530,8 +526,6 @@
       fut_ladder_title: '快速阶梯', fut_btn_long: '快速做多', fut_btn_short: '快速做空',
       pg_referral_bc: '推荐计划', pg_referral_title: '推荐计划暂未启用', pg_referral_sub: '启用推荐跟踪和付款前，我们会公布相关条款。',
       ref_link_title: '你的链接', ref_copy: '复制', ref_stat_inv: '已邀请', ref_stat_vol: '他们的成交量(30天)', ref_stat_earn: '你的返佣',
-      pg_settings_bc: '设置', pg_settings_title: '偏好', pg_settings_sub: '语言、通知与交易默认值保存在本浏览器，直至你用钱包登录。',
-      set_lang_title: '语言', set_notif_title: '通知', set_notif_desc: '本版本未启用浏览器推送 — 请使用铃铛查看应用内提醒。',
       pg_help_bc: '帮助', pg_help_title: '帮助与支持', pg_help_sub: '如何使用 DEX 中心：兑换、永续、预测、股票 — 以及联系团队。',
       help_card_wallet_t: '钱包 = 账户', help_card_wallet_d: 'GROM 非托管：无交易所充值、无提现队列。资金在你的钱包，交易链上结算。', help_card_wallet_f: 'Self-custody · on-chain',
       help_card_markets_t: '四个市场，一个钱包', help_card_markets_d: "兑换、现货与永续合约、预测及代币化股票 — 一个已连接的钱包即可使用。",
@@ -618,8 +612,6 @@
       fut_ladder_title: 'क्विक लैडर', fut_btn_long: 'क्विक long', fut_btn_short: 'क्विक short',
       pg_referral_bc: 'रेफ़रल प्रोग्राम', pg_referral_title: 'रेफ़रल प्रोग्राम अभी सक्रिय नहीं है', pg_referral_sub: 'ट्रैकिंग और भुगतान शुरू होने से पहले शर्तें प्रकाशित की जाएँगी।',
       ref_link_title: 'आपका लिंक', ref_copy: 'कॉपी', ref_stat_inv: 'आमंत्रित', ref_stat_vol: 'उनका वॉल्यूम (30d)', ref_stat_earn: 'आपके rebates',
-      pg_settings_bc: 'सेटिंग्स', pg_settings_title: 'प्राथमिकताएँ', pg_settings_sub: 'भाषा, नोटिफिकेशन और ट्रेडिंग डिफ़ॉल्ट इस ब्राउज़र में सेव होते हैं जब तक वॉलेट से साइन इन न करें।',
-      set_lang_title: 'भाषा', set_notif_title: 'नोटिफिकेशन', set_notif_desc: 'इस बिल्ड में ब्राउज़र push बंद है — इन-ऐप अलर्ट के लिए घंटी का उपयोग करें।',
       pg_help_bc: 'सहायता', pg_help_title: 'सहायता और सपोर्ट', pg_help_sub: 'DEX हब कैसे इस्तेमाल करें: स्वैप, फ्यूचर्स, प्रेडिक्शन्स, स्टॉक्स — और टीम से संपर्क।',
       help_card_wallet_t: 'वॉलेट = अकाउंट', help_card_wallet_d: 'GROM नॉन-कस्टोडियल है: एक्सचेंज डिपॉज़िट नहीं। फंड आपके वॉलेट में रहते हैं।', help_card_wallet_f: 'Self-custody · on-chain',
       help_card_markets_t: 'चार मार्केट, एक वॉलेट', help_card_markets_d: "स्वैप, स्पॉट और परपेचुअल, प्रेडिक्शन और टोकनाइज़्ड स्टॉक्स — एक जुड़े हुए वॉलेट से।",
@@ -706,8 +698,6 @@
       fut_ladder_title: 'Hızlı merdiven', fut_btn_long: 'Hızlı long', fut_btn_short: 'Hızlı short',
       pg_referral_bc: 'Referans programı', pg_referral_title: 'Referans programı henüz etkin değil', pg_referral_sub: 'Takip ve ödeme koşulları program başlamadan önce duyurulacak.',
       ref_link_title: 'Linkiniz', ref_copy: 'Kopyala', ref_stat_inv: 'Davetliler', ref_stat_vol: 'Hacimleri (30g)', ref_stat_earn: 'Rebate\'leriniz',
-      pg_settings_bc: 'Ayarlar', pg_settings_title: 'Tercihler', pg_settings_sub: 'Dil, bildirimler ve işlem varsayılanları cüzdanla giriş yapana kadar bu tarayıcıda saklanır.',
-      set_lang_title: 'Dil', set_notif_title: 'Bildirimler', set_notif_desc: 'Bu sürümde tarayıcı push kapalı — uygulama içi uyarılar için zili kullanın.',
       pg_help_bc: 'Yardım', pg_help_title: 'Yardım ve destek', pg_help_sub: 'DEX hub nasıl kullanılır: swap, vadeli, tahminler, hisseler — ve ekibe ulaşım.',
       help_card_wallet_t: 'Cüzdan = hesap', help_card_wallet_d: 'GROM saklama yapmaz: borsaya yatırma yok. Fonlar cüzdanınızda, işlemler zincirde.', help_card_wallet_f: 'Self-custody · on-chain',
       help_card_markets_t: 'Dört piyasa, bir cüzdan', help_card_markets_d: "Swap, spot ve sürekli vadeli, tahminler ve tokenleştirilmiş hisseler — tek bağlı cüzdandan.",
@@ -792,79 +782,30 @@
     ru: {
       mkt_intro: "Котировки и изменение цен за 24 часа.", mkt_search: "Поиск тикера или названия…", mkt_favorites: "Избранное", mkt_gainers: "Растут", mkt_losers: "Падают",
       auth_login: 'Connect Wallet', lang_switched: 'Язык', mkt_trade: 'Торговать',
-      set_regional_title: 'Регион', set_theme_title: 'Тема', set_theme_dark: 'Тёмная', set_theme_system: 'Системная',
-      set_notif_fills: 'Исполнения и выигрыши', set_notif_transfers: 'Депозиты и выводы', set_notif_digest: 'Еженедельный дайджест', set_notif_product: 'Обновления продукта',
-      set_protect_title: 'Торговая защита', set_protect_sub: 'Ответственная торговля',
-      set_loss_cap_t: 'Дневной лимит убытка', set_loss_cap_m: 'Напоминания о риске для торговли из кошелька — GROM не хранит балансы',
-      set_cooldown_t: 'Пауза после серии', set_cooldown_m: 'Авто-пауза после частых убытков',
-      set_withdraw_t: 'Подтверждение переводов', set_withdraw_m: 'Крупные on-chain переводы требуют повторной проверки устройства в кошельке',
-      set_enabled: 'Включено', set_strict: 'Строго', set_edit: 'Изменить', set_policy: 'Политика', set_review: 'Проверить'
     },
     en: {
       mkt_intro: "Live prices and 24-hour market moves.", mkt_search: "Search ticker or name…", mkt_favorites: "Favorites", mkt_gainers: "Gainers", mkt_losers: "Losers",
       auth_login: 'Connect Wallet', lang_switched: 'Language', mkt_trade: 'Trade',
-      set_regional_title: 'Regional', set_theme_title: 'Theme', set_theme_dark: 'Dark', set_theme_system: 'System',
-      set_notif_fills: 'Order fills & wins', set_notif_transfers: 'Deposits & withdrawals', set_notif_digest: 'Weekly digest', set_notif_product: 'Product updates',
-      set_protect_title: 'Trading protections', set_protect_sub: 'Responsible trading',
-      set_loss_cap_t: 'Daily loss cap', set_loss_cap_m: 'Optional risk reminders for your own wallet trading — GROM never holds balances',
-      set_cooldown_t: 'Cooldown after streak', set_cooldown_m: 'Auto cool-off after repeated high-frequency losses',
-      set_withdraw_t: 'Transfer confirmations', set_withdraw_m: 'Large on-chain transfers require a wallet device re-check — no email approval',
-      set_enabled: 'Enabled', set_strict: 'Strict', set_edit: 'Edit', set_policy: 'Policy', set_review: 'Review'
     },
     es: {
       mkt_intro: "Cotizaciones y cambios de precio en 24 horas.", mkt_search: "Buscar símbolo o nombre…", mkt_favorites: "Favoritos", mkt_gainers: "Al alza", mkt_losers: "A la baja",
       auth_login: 'Connect Wallet', lang_switched: 'Idioma', mkt_trade: 'Operar',
-      set_regional_title: 'Regional', set_theme_title: 'Tema', set_theme_dark: 'Oscuro', set_theme_system: 'Sistema',
-      set_notif_fills: 'Ejecuciones y ganancias', set_notif_transfers: 'Depósitos y retiros', set_notif_digest: 'Resumen semanal', set_notif_product: 'Actualizaciones',
-      set_protect_title: 'Protecciones de trading', set_protect_sub: 'Trading responsable',
-      set_loss_cap_t: 'Límite diario de pérdida', set_loss_cap_m: 'Recordatorios de riesgo para trading con tu billetera — GROM no custodia saldos',
-      set_cooldown_t: 'Pausa tras racha', set_cooldown_m: 'Pausa automática tras pérdidas frecuentes',
-      set_withdraw_t: 'Confirmación de transferencias', set_withdraw_m: 'Transferencias on-chain grandes requieren re-verificación del dispositivo en el monedero',
-      set_enabled: 'Activo', set_strict: 'Estricto', set_edit: 'Editar', set_policy: 'Política', set_review: 'Revisar'
     },
     ar: {
       mkt_intro: "أسعار مباشرة وتغيرات السوق خلال 24 ساعة.", mkt_search: "ابحث بالرمز أو الاسم…", mkt_favorites: "المفضلة", mkt_gainers: "الرابحون", mkt_losers: "الخاسرون",
       auth_login: 'Connect Wallet', lang_switched: 'اللغة', mkt_trade: 'تداول',
-      set_regional_title: 'الإعدادات الإقليمية', set_theme_title: 'المظهر', set_theme_dark: 'داكن', set_theme_system: 'النظام',
-      set_notif_fills: 'تنفيذات وانتصارات', set_notif_transfers: 'إيداعات وسحوبات', set_notif_digest: 'ملخص أسبوعي', set_notif_product: 'تحديثات المنتج',
-      set_protect_title: 'حماية التداول', set_protect_sub: 'تداول مسؤول',
-      set_loss_cap_t: 'حد الخسارة اليومي', set_loss_cap_m: 'تذكيرات مخاطر لتداول محفظتك — GROM لا يحتفظ بأرصدة',
-      set_cooldown_t: 'توقف بعد سلسلة', set_cooldown_m: 'توقف تلقائي بعد خسائر متكررة',
-      set_withdraw_t: 'تأكيد التحويلات', set_withdraw_m: 'التحويلات الكبيرة على السلسلة تتطلب إعادة التحقق من الجهاز في المحفظة',
-      set_enabled: 'مفعّل', set_strict: 'صارم', set_edit: 'تعديل', set_policy: 'السياسة', set_review: 'مراجعة'
     },
     zh: {
       mkt_intro: "实时价格与 24 小时市场涨跌。", mkt_search: "搜索代码或名称…", mkt_favorites: "自选", mkt_gainers: "涨幅", mkt_losers: "跌幅",
       auth_login: 'Connect Wallet', lang_switched: '语言', mkt_trade: '交易',
-      set_regional_title: '区域', set_theme_title: '主题', set_theme_dark: '深色', set_theme_system: '跟随系统',
-      set_notif_fills: '成交与盈利', set_notif_transfers: '充值与提现', set_notif_digest: '每周摘要', set_notif_product: '产品更新',
-      set_protect_title: '交易保护', set_protect_sub: '负责任交易',
-      set_loss_cap_t: '每日亏损上限', set_loss_cap_m: '自托管交易的风险提示 — GROM 不托管余额',
-      set_cooldown_t: '连亏冷却', set_cooldown_m: '高频连亏后自动冷却',
-      set_withdraw_t: '转账确认', set_withdraw_m: '大额链上转账需在钱包中重新验证设备 — 无需邮箱审批',
-      set_enabled: '已启用', set_strict: '严格', set_edit: '编辑', set_policy: '政策', set_review: '审核'
     },
     hi: {
       mkt_intro: "लाइव कीमतें और 24 घंटे का बदलाव।", mkt_search: "टिकर या नाम खोजें…", mkt_favorites: "पसंदीदा", mkt_gainers: "बढ़ने वाले", mkt_losers: "गिरने वाले",
       auth_login: 'Connect Wallet', lang_switched: 'भाषा', mkt_trade: 'ट्रेड',
-      set_regional_title: 'क्षेत्र', set_theme_title: 'थीम', set_theme_dark: 'डार्क', set_theme_system: 'सिस्टम',
-      set_notif_fills: 'ऑर्डर फिल और जीत', set_notif_transfers: 'जमा और निकासी', set_notif_digest: 'साप्ताहिक सार', set_notif_product: 'उत्पाद अपडेट',
-      set_protect_title: 'ट्रेडिंग सुरक्षा', set_protect_sub: 'जिम्मेदार ट्रेडिंग',
-      set_loss_cap_t: 'दैनिक हानि सीमा', set_loss_cap_m: 'वॉलेट ट्रेडिंग के लिए जोखिम अनुस्मारक — GROM बैलेंस नहीं रखता',
-      set_cooldown_t: 'स्ट्रीक के बाद विराम', set_cooldown_m: 'बार-बार हानि के बाद ऑटो विराम',
-      set_withdraw_t: 'ट्रांसफ़र पुष्टि', set_withdraw_m: 'बड़े ऑन-चेन ट्रांसफ़र के लिए वॉलेट में डिवाइस पुनः जाँच — कोई ईमेल अनुमोदन नहीं',
-      set_enabled: 'सक्रिय', set_strict: 'सख्त', set_edit: 'संपादित', set_policy: 'नीति', set_review: 'समीक्षा'
     },
     tr: {
       mkt_intro: "Canlı fiyatlar ve 24 saatlik değişimler.", mkt_search: "Sembol veya ad ara…", mkt_favorites: "Favoriler", mkt_gainers: "Yükselenler", mkt_losers: "Düşenler",
       auth_login: 'Connect Wallet', lang_switched: 'Dil', mkt_trade: 'İşlem',
-      set_regional_title: 'Bölgesel', set_theme_title: 'Tema', set_theme_dark: 'Koyu', set_theme_system: 'Sistem',
-      set_notif_fills: 'Emir gerçekleşmeleri ve kazançlar', set_notif_transfers: 'Yatırma ve çekme', set_notif_digest: 'Haftalık özet', set_notif_product: 'Ürün güncellemeleri',
-      set_protect_title: 'İşlem korumaları', set_protect_sub: 'Sorumlu işlem',
-      set_loss_cap_t: 'Günlük zarar limiti', set_loss_cap_m: 'Cüzdan ticaretiniz için risk hatırlatıcıları — GROM bakiye tutmaz',
-      set_cooldown_t: 'Seri sonrası bekleme', set_cooldown_m: 'Tekrarlayan kayıplardan sonra otomatik ara',
-      set_withdraw_t: 'Transfer onayları', set_withdraw_m: 'Büyük on-chain transferler cüzdanda cihaz yeniden doğrulaması gerektirir — e-posta onayı yok',
-      set_enabled: 'Açık', set_strict: 'Sıkı', set_edit: 'Düzenle', set_policy: 'Politika', set_review: 'İncele'
     }
     };
   ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr'].forEach(function (lng) {
@@ -885,8 +826,6 @@
         qa_spot_t: 'Мгновенный своп', qa_spot_d: 'Лучший маршрут on-chain',
       qa_dep_t: 'Пополнить кошелёк', qa_dep_d: 'Пополните кошелёк · ваш кошелёк', qa_mkt_t: 'Обзор рынков', qa_mkt_d: '10 000+ токенов',
       qa_hist_t: 'История', qa_hist_d: 'Все сделки и переводы', qa_tour_t: 'Помощь', qa_tour_d: 'Справка и поддержка',
-      set_profile_title: 'Профиль', set_display_name: 'Отображаемое имя', set_contact_label: '', set_wallet: 'Кошелёк', set_save: 'Сохранить',
-      set_security_title: 'Безопасность',    set_review_sessions: 'Активные сессии'
     },
     en: {
       dash_banner_spot_eyebrow: 'INSTANT SWAP', dash_banner_spot_h: "Swap across networks", dash_banner_spot_p: "Compare available routes. Sign in your wallet and settle on-chain.", dash_banner_spot_cta: 'Swap now →',
@@ -900,8 +839,6 @@
         qa_spot_t: 'Instant Swap', qa_spot_d: 'Best on-chain route',
       qa_dep_t: 'Fund wallet', qa_dep_d: 'Fund in your wallet app · your wallet', qa_mkt_t: 'Browse markets', qa_mkt_d: '10 000+ tokens',
       qa_hist_t: 'View history', qa_hist_d: 'All trades & transfers', qa_tour_t: 'Help', qa_tour_d: 'Docs & support',
-      set_profile_title: 'Profile', set_display_name: 'Display name', set_contact_label: '', set_wallet: 'Wallet', set_save: 'Save changes',
-      set_security_title: 'Security',    set_review_sessions: 'Review active sessions'
     },
     es: {
       dash_banner_spot_eyebrow: 'INSTANT SWAP', dash_banner_spot_h: "Swap entre redes", dash_banner_spot_p: "Comparamos las rutas disponibles. Firma en tu billetera y liquida en la cadena.", dash_banner_spot_cta: 'Swap ahora →',
@@ -915,8 +852,6 @@
         qa_spot_t: 'Instant Swap', qa_spot_d: 'Mejor ruta on-chain',
       qa_dep_t: 'Fondear wallet', qa_dep_d: 'Fondea en tu wallet · tu wallet', qa_mkt_t: 'Explorar mercados', qa_mkt_d: '10 000+ tokens',
       qa_hist_t: 'Ver historial', qa_hist_d: 'Todas las operaciones', qa_tour_t: 'Ayuda', qa_tour_d: 'Docs y soporte',
-      set_profile_title: 'Perfil', set_display_name: 'Nombre visible', set_contact_label: '', set_wallet: 'Billetera', set_save: 'Guardar cambios',
-      set_security_title: 'Seguridad',    set_review_sessions: 'Revisar sesiones activas'
     },
     ar: {
       dash_banner_spot_eyebrow: 'INSTANT SWAP', dash_banner_spot_h: "مبادلة عبر الشبكات", dash_banner_spot_p: "نقارن المسارات المتاحة. وقّع في محفظتك لتتم التسوية على السلسلة.", dash_banner_spot_cta: 'بدّل الآن →',
@@ -930,8 +865,6 @@
         qa_spot_t: 'Instant Swap', qa_spot_d: 'أفضل مسار on-chain',
       qa_dep_t: 'تمويل المحفظة', qa_dep_d: 'موّل محفظتك · محفظتك', qa_mkt_t: 'تصفح الأسواق', qa_mkt_d: 'أكثر من 10 000 توكن',
       qa_hist_t: 'عرض السجل', qa_hist_d: 'كل الصفقات والتحويلات', qa_tour_t: 'مساعدة', qa_tour_d: 'الدعم والوثائق',
-      set_profile_title: 'الملف الشخصي', set_display_name: 'الاسم المعروض', set_contact_label: '', set_wallet: 'المحفظة', set_save: 'حفظ التغييرات',
-      set_security_title: 'الأمان',    set_review_sessions: 'مراجعة الجلسات النشطة'
     },
     zh: {
       dash_banner_spot_eyebrow: 'INSTANT SWAP', dash_banner_spot_h: "跨网络兑换", dash_banner_spot_p: "比较可用路径。在钱包中签名，链上结算。", dash_banner_spot_cta: '立即兑换 →',
@@ -945,8 +878,6 @@
         qa_spot_t: 'Instant Swap', qa_spot_d: '最优链上路由',
       qa_dep_t: '充值钱包', qa_dep_d: "在钱包应用中充值", qa_mkt_t: '浏览市场', qa_mkt_d: '10 000+ 代币',
       qa_hist_t: '查看历史', qa_hist_d: '全部成交与划转', qa_tour_t: '帮助', qa_tour_d: '文档与支持',
-      set_profile_title: '个人资料', set_display_name: '显示名称', set_contact_label: '', set_wallet: '钱包', set_save: '保存更改',
-      set_security_title: '安全',    set_review_sessions: '查看活跃会话'
     },
     hi: {
       dash_banner_spot_eyebrow: 'INSTANT SWAP', dash_banner_spot_h: "नेटवर्क के बीच स्वैप", dash_banner_spot_p: "उपलब्ध रूट की तुलना करें। वॉलेट में साइन करें और ऑन-चेन सेटल करें।", dash_banner_spot_cta: 'अभी स्वैप →',
@@ -960,8 +891,6 @@
         qa_spot_t: 'Instant Swap', qa_spot_d: 'बेस्ट on-chain रूट',
       qa_dep_t: 'वॉलेट फंड', qa_dep_d: 'वॉलेट ऐप से फंड · आपका वॉलेट', qa_mkt_t: 'मार्केट देखें', qa_mkt_d: '10 000+ टोकन',
       qa_hist_t: 'इतिहास', qa_hist_d: 'सभी ट्रेड और ट्रांसफर', qa_tour_t: 'मदद', qa_tour_d: 'डॉक्स और सपोर्ट',
-      set_profile_title: 'प्रोफ़ाइल', set_display_name: 'प्रदर्शित नाम', set_contact_label: '', set_wallet: 'वॉलेट', set_save: 'सहेजें',
-      set_security_title: 'सुरक्षा',    set_review_sessions: 'सक्रिय सत्र देखें'
     },
     tr: {
       dash_banner_spot_eyebrow: 'INSTANT SWAP', dash_banner_spot_h: "Ağlar arası swap", dash_banner_spot_p: "Mevcut rotaları karşılaştırın. Cüzdanınızda imzalayın, zincir üzerinde sonuçlandırın.", dash_banner_spot_cta: 'Şimdi swap →',
@@ -975,8 +904,6 @@
         qa_spot_t: 'Instant Swap', qa_spot_d: 'En iyi on-chain rota',
       qa_dep_t: 'Cüzdan fonla', qa_dep_d: 'Cüzdan uygulamasından fonla · senin cüzdanın', qa_mkt_t: 'Piyasalara göz at', qa_mkt_d: '10 000+ token',
       qa_hist_t: 'Geçmişi gör', qa_hist_d: 'Tüm işlemler ve transferler', qa_tour_t: 'Yardım', qa_tour_d: 'Doküman ve destek',
-      set_profile_title: 'Profil', set_display_name: 'Görünen ad', set_contact_label: '', set_wallet: 'Cüzdan', set_save: 'Değişiklikleri kaydet',
-      set_security_title: 'Güvenlik',    set_review_sessions: 'Aktif oturumları incele'
     }
     };
   ['ru', 'en', 'es', 'ar', 'zh', 'hi', 'tr'].forEach(function (lng) {
@@ -1162,77 +1089,29 @@
 
   var LOCAL_SETTINGS_COPY = {
   "en": {
-    "set_saved_local": "Saved in this browser",
-    "set_save_failed": "Could not save in this browser",
-    "set_local_note": "Display name is saved only in this browser.",
-    "set_notif_unavailable": "Notification subscriptions are not available.",
     "notif_local_body": "Only notices received while this page is open appear here. See History for your transactions.",
-    "pg_settings_sub": "Language and trading preferences are stored in this browser."
   },
   "ru": {
-    "set_saved_local": "Сохранено в этом браузере",
-    "set_save_failed": "Не удалось сохранить в этом браузере",
-    "set_local_note": "Отображаемое имя сохраняется только в этом браузере.",
-    "set_notif_unavailable": "Подписки на уведомления пока недоступны.",
     "notif_local_body": "Здесь видны уведомления, полученные при открытой странице. Операции смотрите в Истории.",
-    "pg_settings_sub": "Язык и торговые настройки хранятся в этом браузере."
   },
   "es": {
-    "set_saved_local": "Guardado en este navegador",
-    "set_save_failed": "No se pudo guardar en este navegador",
-    "set_local_note": "El nombre se guarda solo en este navegador.",
-    "set_notif_unavailable": "Las suscripciones a notificaciones no están disponibles.",
     "notif_local_body": "Aquí solo aparecen avisos recibidos con esta página abierta. Consulta tus operaciones en Historial.",
-    "pg_settings_sub": "El idioma y las preferencias de trading se guardan en este navegador."
   },
   "tr": {
-    "set_saved_local": "Bu tarayıcıda kaydedildi",
-    "set_save_failed": "Bu tarayıcıda kaydedilemedi",
-    "set_local_note": "Görünen ad yalnızca bu tarayıcıda saklanır.",
-    "set_notif_unavailable": "Bildirim abonelikleri henüz kullanılamıyor.",
     "notif_local_body": "Burada yalnızca bu sayfa açıkken alınan bildirimler görünür. İşlemler için Geçmiş bölümüne bakın.",
-    "pg_settings_sub": "Dil ve işlem tercihleri bu tarayıcıda saklanır."
   },
   "ar": {
-    "set_saved_local": "تم الحفظ في هذا المتصفح",
-    "set_save_failed": "تعذّر الحفظ في هذا المتصفح",
-    "set_local_note": "يُحفظ اسم العرض في هذا المتصفح فقط.",
-    "set_notif_unavailable": "اشتراكات الإشعارات غير متاحة حالياً.",
     "notif_local_body": "تظهر هنا الإشعارات المستلمة أثناء فتح هذه الصفحة فقط. راجع السجل للاطلاع على معاملاتك.",
-    "pg_settings_sub": "تُحفظ اللغة وتفضيلات التداول في هذا المتصفح."
   },
   "zh": {
-    "set_saved_local": "已保存在此浏览器中",
-    "set_save_failed": "无法保存在此浏览器中",
-    "set_local_note": "显示名称仅保存在此浏览器中。",
-    "set_notif_unavailable": "通知订阅暂不可用。",
     "notif_local_body": "这里只显示此页面打开时收到的通知。请在历史记录中查看交易。",
-    "pg_settings_sub": "语言和交易偏好保存在此浏览器中。"
   },
   "hi": {
-    "set_saved_local": "इस ब्राउज़र में सेव किया गया",
-    "set_save_failed": "इस ब्राउज़र में सेव नहीं हो सका",
-    "set_local_note": "डिस्प्ले नाम केवल इस ब्राउज़र में सेव होता है।",
-    "set_notif_unavailable": "सूचना सदस्यताएँ अभी उपलब्ध नहीं हैं।",
     "notif_local_body": "यहाँ केवल इस पेज के खुले रहने पर मिली सूचनाएँ दिखती हैं। लेनदेन के लिए इतिहास देखें।",
-    "pg_settings_sub": "भाषा और ट्रेडिंग प्राथमिकताएँ इस ब्राउज़र में सेव होती हैं।"
   }
 };
   Object.keys(LOCAL_SETTINGS_COPY).forEach(function (lng) { Object.assign(EXTRA[lng], LOCAL_SETTINGS_COPY[lng]); });
 
-  function syncSettingsLangSeg(lng) {
-    var seg = document.getElementById('setLangSeg');
-    if (!seg) return;
-    seg.querySelectorAll('button[data-lng]').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.lng === lng);
-      if (b.dataset.lng === 'ru') b.textContent = 'Русский';
-      if (b.dataset.lng === 'en') b.textContent = 'English';
-    });
-    var ru = document.getElementById('langRu');
-    if (ru) ru.textContent = 'Русский';
-    var en = document.getElementById('langEn');
-    if (en) en.textContent = 'English';
-  }
   function refreshAuthLoginLabel() {
     try { if (localStorage.getItem('grom_jwt')) return; } catch (_) {}
     var el = document.getElementById('walletLabel');
@@ -1695,10 +1574,8 @@ window.GROM_UI_TR = {"exact": {"No open positions yet — place a futures order 
     if (EXTRA[lng]) Object.assign(window.GROM_STR[lng], EXTRA[lng]);
   });
 
-  window.syncSettingsLangSeg = syncSettingsLangSeg;
   window.refreshAuthLoginLabel = refreshAuthLoginLabel;
 
-  syncSettingsLangSeg(typeof window.getGromLang === 'function' ? window.getGromLang() : 'en');
   refreshAuthLoginLabel();
   if (typeof window.applyI18n === 'function') window.applyI18n();
 })();

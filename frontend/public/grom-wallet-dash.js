@@ -483,7 +483,7 @@ function gwSetupMegaCards() {
  * ========================================================================== */
 
 /* ==========================================================================
- * DEX overlay for Referral / Wallet / Settings — 2026-07-10
+ * DEX overlay for Referral / Wallet — 2026-07-10
  * Adds DEX-native cards + hides stubborn CEX cards that survived
  * gwInjectDexPagesCss. Idempotent, i18n-friendly.
  * ========================================================================== */
@@ -491,16 +491,10 @@ const GW_DP_TR = {
   ru: {
     walletH: '⚡ DEX Quick Actions', walletSub: 'Всё что нужно — свап, мост, обзор on-chain',
     walletA1: 'Мгновенный своп', walletA1s: 'несколько сетей', walletA2: 'Bridge между сетями', walletA2s: 'LiFi + Squid', walletA3: 'Открыть в explorer', walletA3s: 'Etherscan/BscScan', walletA4: 'Свап через wallet', walletA4s: 'Non-custodial',
-    setH: '⚙ DEX Preferences', setSub: 'Допустимое проскальзывание при обмене',
-    setSlip: 'Slippage по умолчанию', setSlipS: 'Максимальное проскальзывание для свапов',
-    saved: 'Сохранено',
   },
   en: {
     walletH: '⚡ DEX Quick Actions', walletSub: 'Everything you need — swap, bridge, on-chain review',
     walletA1: 'Instant Swap', walletA1s: 'multiple chains', walletA2: 'Cross-chain Bridge', walletA2s: 'LiFi + Squid', walletA3: 'View on explorer', walletA3s: 'Etherscan/BscScan', walletA4: 'Swap via wallet', walletA4s: 'Non-custodial',
-    setH: '⚙ DEX Preferences', setSub: 'Slippage tolerance for swaps',
-    setSlip: 'Default slippage', setSlipS: 'Maximum slippage tolerated on swaps',
-    saved: 'Saved',
   },
 };
 function gwDpLang() { let l='en'; try { const s=localStorage.getItem('grom_lang'); if (s&&GW_DP_TR[s]) l=s; } catch (_) {} return GW_DP_TR[l]||GW_DP_TR.en; }
@@ -537,41 +531,6 @@ function gwRenderDexWalletActions() {
     a.addEventListener('click', () => {
       setTimeout(() => { const el = document.querySelector('.' + a.dataset.scroll); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250);
     });
-  });
-}
-
-function gwRenderDexSettings() {
-  const page = document.getElementById('page-settings'); if (!page) return;
-  gwInjectDexPagesCss();
-  let wrap = document.getElementById('gwDpSettingsCard');
-  if (!wrap) {
-    wrap = document.createElement('div'); wrap.id = 'gwDpSettingsCard'; wrap.className = 'gw-dp-wrap';
-    const title = page.querySelector('.page-title, h1.page-title') || page.querySelector('h1');
-    const subtitle = title?.nextElementSibling?.classList.contains('page-subtitle') ? title.nextElementSibling : null;
-    (subtitle || title || page).after ? (subtitle || title || page).after(wrap) : page.prepend(wrap);
-  }
-  const t = gwDpLang();
-  const prefs = gwDpPrefLoad();
-  const savedSlip = Number(prefs.slippage);
-  const slip = Number.isFinite(savedSlip) && savedSlip > 0 ? Math.max(0.05, Math.min(10, savedSlip)) : 0.5;
-  wrap.innerHTML = `<div class="gw-dp-card">
-    <div class="gw-dp-head"><div>
-      <h3 class="gw-dp-h">${t.setH}</h3>
-      <p class="gw-dp-sub">${t.setSub}</p>
-    </div><span class="gw-dp-badge">DEX</span></div>
-    <div class="gw-dp-row">
-      <div class="k">${t.setSlip}<small>${t.setSlipS}</small></div>
-      <div><input type="number" step="0.1" min="0.05" max="10" class="gw-dp-inp" id="gwDpSlippage" value="${slip}" style="width:80px" /> %</div>
-    </div>
-  </div>`;
-  const input = document.getElementById('gwDpSlippage');
-  if (input) input.addEventListener('change', () => {
-    let pct = Number(String(input.value).replace(',', '.'));
-    if (!Number.isFinite(pct) || pct <= 0) pct = 0.5;
-    pct = Math.max(0.05, Math.min(10, pct));
-    input.value = String(pct);
-    gwDpPrefSave({ ...gwDpPrefLoad(), slippage: pct });
-    try { gwToast(t.saved, 'success'); } catch (_) {}
   });
 }
 
@@ -634,16 +593,15 @@ function gwFixReferralQR() {
 function gwSetupDexPages() {
   const run = gwDebounce(() => {
     try { if (document.getElementById('page-wallet'))   gwRenderDexWalletActions();   } catch (_) {}
-    try { if (document.getElementById('page-settings')) gwRenderDexSettings();        } catch (_) {}
     try { if (document.getElementById('page-referral')) {
       gwFixReferralQR();
     } } catch (_) {}
   }, 250);
   run();
-  let n = 0; const id = setInterval(() => { n++; const anyMounted = document.getElementById('gwDpWalletCard') || document.getElementById('gwDpSettingsCard'); if (anyMounted || n >= 20) clearInterval(id); else run(); }, 500);
+  let n = 0; const id = setInterval(() => { n++; const anyMounted = document.getElementById('gwDpWalletCard'); if (anyMounted || n >= 20) clearInterval(id); else run(); }, 500);
   gwOnRoute(run);
   window.addEventListener('grom:lang-change', () => {
-    ['gwDpWalletCard', 'gwDpSettingsCard'].forEach(id => document.getElementById(id)?.remove());
+    document.getElementById('gwDpWalletCard')?.remove();
     run();
   });
 }

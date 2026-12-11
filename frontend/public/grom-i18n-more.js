@@ -3052,6 +3052,8 @@
     var p = PACKS[l];
     if (S) {
       S[l] = Object.assign({}, p.str, S[l] || {});
+      /* Help center answers (grom-i18n-extra.js) replace the older Help strings of the pack. */
+      if (window.GROM_HELP_HC && window.GROM_HELP_HC[l]) Object.assign(S[l], window.GROM_HELP_HC[l]);
       if (S.en) {
         /* The legal RWA answer stays in English; empty English strings stay empty. */
         S[l].help_legal_rwa_q = S.en.help_legal_rwa_q; S[l].help_legal_rwa_a = S.en.help_legal_rwa_a;

@@ -68,8 +68,8 @@ export const CAPABILITIES = {
     earn: { page: 'earn', name: 'Earn', about: 'Over 300 DeFi yield vaults from LI.FI Earn, filter by asset/network, sort by TVL or APY; deposit and withdraw from your own wallet; "My positions" tab. Yield varies; deposits carry protocol and asset risk.' },
     referral: { page: 'referral', name: 'Referrals', about: 'After connecting a wallet you get an invite code and link; a new wallet is linked the first time it signs in through the link. Stats: wallets invited, signups and active in 30 days. Rewards and payouts have not launched yet.' },
     history: { page: 'history', name: 'History', about: 'On-chain activity for swaps, spot, perpetuals, predictions and stocks; 30-day P&L, filters, CSV export.' },
-    portfolio: { page: 'wallet', name: 'Portfolio / Wallet', about: 'Assets across connected networks and total value; swap from wallet; Send to an EVM 0x address on Ethereum, BSC, Arbitrum, Polygon, Base, Optimism or Avalanche.' },
-    help: { page: 'help', name: 'Help', about: 'Language is switched from the globe menu in the header. FAQ and support: email support@grom.exchange or the official Telegram. GROM is non-custodial: funds stay in the user wallet.' },
+    portfolio: { page: 'wallet', name: 'Portfolio / Wallet', about: 'Assets across connected networks and total value; swap from wallet. There is no Send/Receive screen: to receive, copy your address from the wallet menu in the header; to send, use your wallet app.' },
+    help: { page: 'help', name: 'Help', about: 'Language is switched from the globe menu in the header. Searchable FAQ grouped by topic, and support: email support@grom.exchange with the product, public wallet address, network, time (UTC) and transaction hash. The Telegram channel @Grom_DeFi and X @GromExchange are for news; users cannot message the channel. GROM is non-custodial: funds stay in the user wallet.' },
   },
   unavailable: {
     gridBot: false,

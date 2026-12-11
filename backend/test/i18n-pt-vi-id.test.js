@@ -84,3 +84,28 @@ test('language menu, SEO pages and geo pick the new languages', () => {
   assert.match(core, /m\.ID = 'id'/);
   assert.match(core, /'BR PT AO MZ/);
 });
+
+// Dicts built as `X.es = {…};` in page modules: the home hero, the prediction event page and stocks.
+test('page-module dicts (home hero, prediction event, stocks) have pt, vi and id for every key', () => {
+  const marks = (s) => (String(s).match(/\{[a-z_0-9]+\}|<\/?[a-z]+/gi) || []).sort().join(' ');
+  const dict = (src, name, l) => {
+    const m = src.match(new RegExp(`^\\s*${name}\\.${l} = (\\{.*\\});\\s*$`, 'm'));
+    assert.ok(m, `${name}.${l}`);
+    return JSON.parse(m[1]);
+  };
+  for (const [file, name] of [['grom-home-hero.js', 'I18N'], ['grom-predict-event.js', 'words'], ['grom-stocks.js', 'I18N']]) {
+    const src = read(file);
+    const es = dict(src, name, 'es');
+    for (const l of NEW) {
+      const d = dict(src, name, l);
+      for (const k of Object.keys(es)) {
+        assert.equal(typeof d[k], 'string', `${file} ${l}.${k}`);
+        assert.equal(marks(d[k]), marks(es[k]), `${file} ${l}.${k} placeholders`);
+        assert.doesNotMatch(d[k], /Polymarket|Hyperliquid|Kalshi|xStocks/, `${file} ${l}.${k}`);
+      }
+    }
+  }
+  const wallet = read('grom-wallet.js');
+  const mp = wallet.slice(wallet.indexOf('function gwMpDexLang'), wallet.indexOf('function gwMpDexFmt'));
+  for (const l of ['es', 'ar', 'zh', 'hi', 'tr', ...NEW]) assert.match(mp, new RegExp(`\\n\\s+${l}: \\{ eye:`), `meta portfolio ${l}`);
+});

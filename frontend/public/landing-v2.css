@@ -2206,3 +2206,27 @@ html.lv2-on #page-landing .l3-packs-host[aria-busy="true"] { border-radius: 16px
   html.lv2-on #page-landing .l3-packs-host { min-height: 206px; }
   html.lv2-on #page-landing .l3-packs .gps-row { padding-left: 16px; padding-right: 16px; scroll-padding-left: 16px; }
 }
+
+/* Landing FAQ block (12.12): fills #gwLandingFaqHost */
+html.lv2-on #page-landing .gw-lp-faq-card {
+  background: linear-gradient(180deg, var(--lv2-panel) 0%, var(--lv2-panel-2) 100%);
+  border: 1px solid rgba(216, 222, 233, 0.12);
+  border-radius: 20px;
+  padding: 24px 24px 8px;
+}
+html.lv2-on #page-landing .gw-lp-faq-h { margin: 0 0 8px; }
+html.lv2-on #page-landing .gw-lp-faq-item { border-top: 1px solid rgba(216, 222, 233, 0.08); }
+html.lv2-on #page-landing .gw-lp-faq-item:first-child { border-top: 0; }
+html.lv2-on #page-landing .gw-lp-faq-q {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 16px 0; cursor: pointer; font-weight: 600; color: var(--lv2-text);
+}
+html.lv2-on #page-landing .gw-lp-faq-q .caret { flex: 0 0 auto; color: var(--lv2-accent); font-size: 18px; transition: transform .2s; }
+html.lv2-on #page-landing .gw-lp-faq-item.open .gw-lp-faq-q .caret { transform: rotate(45deg); }
+html.lv2-on #page-landing .gw-lp-faq-a {
+  display: none; padding: 0 0 16px; color: var(--lv2-text-dim); line-height: 1.55; font-size: 14px;
+}
+html.lv2-on #page-landing .gw-lp-faq-item.open .gw-lp-faq-a { display: block; }
+@media (max-width: 640px) {
+  html.lv2-on #page-landing .gw-lp-faq-card { padding: 18px 16px 4px; border-radius: 16px; }
+}

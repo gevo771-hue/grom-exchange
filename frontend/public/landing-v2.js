@@ -1178,7 +1178,119 @@
     });
   }
 
+  /* Landing FAQ block (plan 14–20 Dec, owner approved 12.12): the #gwLandingFaqHost slot stayed empty, so
+     visitors saw no questions at all. Facts mirror /llms.txt. «How does GROM DEX work?» goes first via injectFaq. */
+  var LP_FAQ = {
+    en: { h: 'Questions about GROM', items: [
+      ['What is GROM Exchange?', 'A non-custodial DeFi terminal. From one wallet you can swap tokens across 15+ networks, trade perpetual futures and spot, trade prediction markets and buy tokenized stocks 24/7.'],
+      ['Which networks and wallets are supported?', 'Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin, Tron and newer networks. Wallets: MetaMask, Trust Wallet, OKX, Coinbase, Phantom, TronLink and others through WalletConnect.'],
+      ['Who holds my funds and keys?', 'Only you. GROM never holds funds or keys: every trade is a transaction you sign in your own wallet, and tokens arrive at your own address. GROM never asks for a seed phrase.'],
+      ['What are the fees?', '0.2% GROM fee on most swap routes plus network gas; bridges may add their own fee. Futures and spot: 0.05% on top of the venue fee. Every fee is shown before you sign.'],
+      ['Do I need to sign up or pass KYC?', 'No. Your wallet is your account: no email, no ID, no deposit to GROM. Tokenized stocks are not shares, and their availability depends on your country.']
+    ] },
+    ru: { h: 'Вопросы о GROM', items: [
+      ['Что такое GROM Exchange?', 'Некастодиальный DeFi-терминал. Из одного кошелька можно делать своп токенов в 15+ сетях, торговать фьючерсами и спотом, прогнозами и покупать токенизированные акции 24/7.'],
+      ['Какие сети и кошельки поддерживаются?', 'Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin, Tron и новые сети. Кошельки: MetaMask, Trust Wallet, OKX, Coinbase, Phantom, TronLink и другие через WalletConnect.'],
+      ['Кто хранит мои средства и ключи?', 'Только ты. GROM никогда не хранит средства и ключи: каждая сделка — это транзакция, которую ты подписываешь в своём кошельке, а токены приходят на твой адрес. GROM никогда не просит сид-фразу.'],
+      ['Какие комиссии?', 'Комиссия GROM 0,2% на большинстве маршрутов свопа плюс газ сети; мосты могут брать свою комиссию. Фьючерсы и спот: 0,05% сверх комиссии площадки. Все комиссии видны до подписи.'],
+      ['Нужна регистрация или KYC?', 'Нет. Твой кошелёк и есть аккаунт: без почты, документов и депозитов на GROM. Токенизированные акции — не сами акции, и их доступность зависит от твоей страны.']
+    ] },
+    ua: { h: 'Питання про GROM', items: [
+      ['Що таке GROM Exchange?', 'Некастодіальний DeFi-термінал. З одного гаманця можна робити своп токенів у 15+ мережах, торгувати ф’ючерсами та спотом, прогнозами й купувати токенізовані акції 24/7.'],
+      ['Які мережі та гаманці підтримуються?', 'Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin, Tron і нові мережі. Гаманці: MetaMask, Trust Wallet, OKX, Coinbase, Phantom, TronLink та інші через WalletConnect.'],
+      ['Хто зберігає мої кошти й ключі?', 'Тільки ти. GROM ніколи не зберігає кошти та ключі: кожна угода — це транзакція, яку ти підписуєш у своєму гаманці, а токени надходять на твою адресу. GROM ніколи не просить сід-фразу.'],
+      ['Які комісії?', 'Комісія GROM 0,2% на більшості маршрутів свопу плюс газ мережі; мости можуть брати власну комісію. Ф’ючерси та спот: 0,05% понад комісію майданчика. Усі комісії видно до підпису.'],
+      ['Потрібна реєстрація чи KYC?', 'Ні. Твій гаманець і є акаунт: без пошти, документів і депозитів на GROM. Токенізовані акції — не самі акції, і їх доступність залежить від твоєї країни.']
+    ] },
+    es: { h: 'Preguntas sobre GROM', items: [
+      ['¿Qué es GROM Exchange?', 'Una terminal DeFi sin custodia. Desde un solo monedero puedes intercambiar tokens en más de 15 redes, operar futuros perpetuos y spot, mercados de predicción y comprar acciones tokenizadas 24/7.'],
+      ['¿Qué redes y monederos admite?', 'Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin, Tron y redes nuevas. Monederos: MetaMask, Trust Wallet, OKX, Coinbase, Phantom, TronLink y otros mediante WalletConnect.'],
+      ['¿Quién guarda mis fondos y claves?', 'Solo tú. GROM nunca guarda fondos ni claves: cada operación es una transacción que firmas en tu propio monedero y los tokens llegan a tu dirección. GROM nunca pide tu frase semilla.'],
+      ['¿Qué comisiones hay?', 'Comisión de GROM del 0,2% en la mayoría de rutas de swap más el gas de la red; los puentes pueden cobrar su propia comisión. Futuros y spot: 0,05% además de la comisión de la plataforma. Todas las comisiones se muestran antes de firmar.'],
+      ['¿Necesito registrarme o pasar KYC?', 'No. Tu monedero es tu cuenta: sin correo, sin documentos y sin depósitos en GROM. Las acciones tokenizadas no son acciones reales y su disponibilidad depende de tu país.']
+    ] },
+    pt: { h: 'Perguntas sobre a GROM', items: [
+      ['O que é a GROM Exchange?', 'Um terminal DeFi sem custódia. Com uma só carteira você troca tokens em mais de 15 redes, opera futuros perpétuos e spot, mercados de previsão e compra ações tokenizadas 24/7.'],
+      ['Quais redes e carteiras são suportadas?', 'Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin, Tron e redes novas. Carteiras: MetaMask, Trust Wallet, OKX, Coinbase, Phantom, TronLink e outras via WalletConnect.'],
+      ['Quem guarda meus fundos e chaves?', 'Só você. A GROM nunca guarda fundos nem chaves: cada operação é uma transação que você assina na sua própria carteira, e os tokens chegam ao seu endereço. A GROM nunca pede sua frase-semente.'],
+      ['Quais são as taxas?', 'Taxa GROM de 0,2% na maioria das rotas de swap, mais o gás da rede; pontes podem cobrar taxa própria. Futuros e spot: 0,05% além da taxa da plataforma. Todas as taxas aparecem antes de assinar.'],
+      ['Preciso me cadastrar ou fazer KYC?', 'Não. Sua carteira é sua conta: sem e-mail, sem documentos e sem depósito na GROM. Ações tokenizadas não são ações de verdade, e a disponibilidade depende do seu país.']
+    ] },
+    vi: { h: 'Câu hỏi về GROM', items: [
+      ['GROM Exchange là gì?', 'Một nền tảng DeFi phi lưu ký. Chỉ với một ví, bạn có thể hoán đổi token trên hơn 15 mạng, giao dịch hợp đồng vĩnh cửu và spot, thị trường dự đoán và mua cổ phiếu token hóa 24/7.'],
+      ['Hỗ trợ những mạng và ví nào?', 'Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin, Tron và các mạng mới. Ví: MetaMask, Trust Wallet, OKX, Coinbase, Phantom, TronLink và các ví khác qua WalletConnect.'],
+      ['Ai giữ tiền và khóa của tôi?', 'Chỉ bạn. GROM không bao giờ giữ tiền hay khóa: mỗi giao dịch là một giao dịch bạn tự ký trong ví của mình, và token về thẳng địa chỉ của bạn. GROM không bao giờ hỏi cụm từ khôi phục.'],
+      ['Phí là bao nhiêu?', 'Phí GROM 0,2% trên hầu hết các tuyến hoán đổi, cộng phí gas của mạng; cầu nối có thể thu phí riêng. Hợp đồng vĩnh cửu và spot: 0,05% cộng thêm phí của sàn. Mọi khoản phí đều hiển thị trước khi bạn ký.'],
+      ['Có cần đăng ký hoặc KYC không?', 'Không. Ví của bạn chính là tài khoản: không email, không giấy tờ, không nạp tiền vào GROM. Cổ phiếu token hóa không phải cổ phiếu thật, và việc có sẵn tùy thuộc vào quốc gia của bạn.']
+    ] },
+    id: { h: 'Pertanyaan tentang GROM', items: [
+      ['Apa itu GROM Exchange?', 'Terminal DeFi non-kustodian. Dari satu dompet Anda bisa swap token di 15+ jaringan, trading futures perpetual dan spot, pasar prediksi, serta membeli saham tokenisasi 24/7.'],
+      ['Jaringan dan dompet apa yang didukung?', 'Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin, Tron, dan jaringan baru. Dompet: MetaMask, Trust Wallet, OKX, Coinbase, Phantom, TronLink, dan lainnya lewat WalletConnect.'],
+      ['Siapa yang menyimpan dana dan kunci saya?', 'Hanya Anda. GROM tidak pernah menyimpan dana atau kunci: setiap trade adalah transaksi yang Anda tanda tangani di dompet sendiri, dan token masuk ke alamat Anda. GROM tidak pernah meminta frasa pemulihan.'],
+      ['Berapa biayanya?', 'Biaya GROM 0,2% pada sebagian besar rute swap ditambah gas jaringan; bridge bisa menambahkan biaya sendiri. Futures dan spot: 0,05% di atas biaya platform. Semua biaya ditampilkan sebelum Anda menandatangani.'],
+      ['Apakah perlu daftar atau KYC?', 'Tidak. Dompet Anda adalah akun Anda: tanpa email, tanpa dokumen, tanpa deposit ke GROM. Saham tokenisasi bukan saham asli, dan ketersediaannya tergantung negara Anda.']
+    ] },
+    tr: { h: 'GROM hakkında sorular', items: [
+      ['GROM Exchange nedir?', 'Gözetimsiz bir DeFi terminali. Tek cüzdanla 15\'ten fazla ağda token takası yapabilir, vadeli işlem ve spot, tahmin piyasalarında işlem yapabilir ve tokenize hisseleri 7/24 alabilirsiniz.'],
+      ['Hangi ağlar ve cüzdanlar destekleniyor?', 'Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin, Tron ve yeni ağlar. Cüzdanlar: MetaMask, Trust Wallet, OKX, Coinbase, Phantom, TronLink ve WalletConnect üzerinden diğerleri.'],
+      ['Fonlarımı ve anahtarlarımı kim tutuyor?', 'Sadece siz. GROM asla fon veya anahtar tutmaz: her işlem kendi cüzdanınızda imzaladığınız bir işlemdir ve tokenler kendi adresinize gelir. GROM asla kurtarma ifadenizi istemez.'],
+      ['Ücretler nedir?', 'Çoğu takas rotasında %0,2 GROM ücreti artı ağ gas ücreti; köprüler kendi ücretlerini ekleyebilir. Vadeli işlem ve spot: platform ücretinin üzerine %0,05. Tüm ücretler imzalamadan önce gösterilir.'],
+      ['Kayıt veya KYC gerekiyor mu?', 'Hayır. Cüzdanınız hesabınızdır: e-posta, kimlik veya GROM\'a para yatırma yok. Tokenize hisseler gerçek hisse değildir ve kullanılabilirlik ülkenize bağlıdır.']
+    ] },
+    zh: { h: '关于 GROM 的常见问题', items: [
+      ['GROM Exchange 是什么？', '一个非托管 DeFi 终端。用一个钱包即可在 15 个以上网络间兑换代币、交易永续合约和现货、参与预测市场，并 24/7 购买代币化股票。'],
+      ['支持哪些网络和钱包？', 'Ethereum、BNB Chain、Arbitrum、Base、Optimism、Polygon、Avalanche、Linea、Solana、Bitcoin、Tron 以及更多新网络。钱包：MetaMask、Trust Wallet、OKX、Coinbase、Phantom、TronLink，以及通过 WalletConnect 连接的其他钱包。'],
+      ['谁保管我的资金和私钥？', '只有你自己。GROM 从不保管资金或私钥：每笔交易都由你在自己的钱包中签名，代币直接到达你的地址。GROM 从不索要助记词。'],
+      ['费用是多少？', '大多数兑换路线收取 0.2% 的 GROM 费用，另加网络 Gas；跨链桥可能收取自身费用。永续合约和现货：在平台费用之外加收 0.05%。所有费用在签名前都会显示。'],
+      ['需要注册或 KYC 吗？', '不需要。你的钱包就是账户：无需邮箱、证件，也无需向 GROM 存款。代币化股票不是真正的股票，是否可用取决于你所在的国家。']
+    ] },
+    hi: { h: 'GROM के बारे में सवाल', items: [
+      ['GROM Exchange क्या है?', 'एक नॉन-कस्टोडियल DeFi टर्मिनल। एक ही वॉलेट से आप 15+ नेटवर्क पर टोकन स्वैप कर सकते हैं, पर्पेचुअल फ्यूचर्स, स्पॉट और प्रेडिक्शन मार्केट में ट्रेड कर सकते हैं और 24/7 टोकनाइज़्ड स्टॉक खरीद सकते हैं।'],
+      ['कौन से नेटवर्क और वॉलेट समर्थित हैं?', 'Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin, Tron और नए नेटवर्क। वॉलेट: MetaMask, Trust Wallet, OKX, Coinbase, Phantom, TronLink और WalletConnect के ज़रिए अन्य।'],
+      ['मेरे फंड और कीज़ कौन रखता है?', 'सिर्फ़ आप। GROM कभी फंड या कीज़ नहीं रखता: हर ट्रेड एक ट्रांज़ैक्शन है जिसे आप अपने वॉलेट में साइन करते हैं, और टोकन सीधे आपके पते पर आते हैं। GROM कभी सीड फ्रेज़ नहीं मांगता।'],
+      ['फीस कितनी है?', 'ज़्यादातर स्वैप रूट पर 0.2% GROM फीस और नेटवर्क गैस; ब्रिज अपनी फीस जोड़ सकते हैं। फ्यूचर्स और स्पॉट: प्लेटफ़ॉर्म फीस के ऊपर 0.05%। साइन करने से पहले हर फीस दिखाई जाती है।'],
+      ['क्या साइन-अप या KYC ज़रूरी है?', 'नहीं। आपका वॉलेट ही आपका अकाउंट है: न ईमेल, न दस्तावेज़, न GROM में जमा। टोकनाइज़्ड स्टॉक असली शेयर नहीं हैं, और उनकी उपलब्धता आपके देश पर निर्भर है।']
+    ] },
+    ar: { h: 'أسئلة حول GROM', items: [
+      ['ما هي GROM Exchange؟', 'منصة DeFi غير احتجازية. من محفظة واحدة يمكنك مبادلة الرموز عبر أكثر من 15 شبكة، وتداول العقود الدائمة والفوري وأسواق التنبؤ، وشراء الأسهم المرمّزة على مدار الساعة.'],
+      ['ما الشبكات والمحافظ المدعومة؟', 'Ethereum وBNB Chain وArbitrum وBase وOptimism وPolygon وAvalanche وLinea وSolana وBitcoin وTron وشبكات أحدث. المحافظ: MetaMask وTrust Wallet وOKX وCoinbase وPhantom وTronLink وغيرها عبر WalletConnect.'],
+      ['من يحتفظ بأموالي ومفاتيحي؟', 'أنت فقط. لا تحتفظ GROM أبداً بالأموال أو المفاتيح: كل صفقة معاملة توقّعها في محفظتك، وتصل الرموز إلى عنوانك مباشرة. لا تطلب GROM عبارة الاسترداد أبداً.'],
+      ['ما هي الرسوم؟', 'رسوم GROM بنسبة 0.2% على معظم مسارات المبادلة إضافة إلى رسوم الغاز؛ وقد تضيف الجسور رسومها الخاصة. العقود الدائمة والفوري: 0.05% فوق رسوم المنصة. تظهر جميع الرسوم قبل التوقيع.'],
+      ['هل أحتاج إلى تسجيل أو KYC؟', 'لا. محفظتك هي حسابك: بلا بريد إلكتروني أو وثائق أو إيداع لدى GROM. الأسهم المرمّزة ليست أسهماً حقيقية، ويعتمد توفرها على بلدك.']
+    ] }
+  };
+
+  function renderFaqBlock() {
+    var host = document.getElementById('gwLandingFaqHost');
+    if (!host) return;
+    var l = lang();
+    var pack = LP_FAQ[l] || LP_FAQ.en;
+    if (host.getAttribute('data-lp-faq-lang') === l && host.querySelector('.gw-lp-faq-list')) return;
+    var html = '<div class="gw-lp-faq-card">' +
+      '<h2 class="lp-h2 gw-lp-faq-h">' + esc(pack.h) + '</h2>' +
+      '<div class="gw-lp-faq-list">' +
+      '<div class="gw-lp-faq-item" data-lv2-faq="1"><div class="gw-lp-faq-q">' + esc(t('faq_q')) +
+      '<span class="caret">+</span></div><div class="gw-lp-faq-a">' + esc(t('faq_a')) + '</div></div>';
+    for (var i = 0; i < pack.items.length; i++) {
+      html += '<div class="gw-lp-faq-item"><div class="gw-lp-faq-q">' + esc(pack.items[i][0]) +
+        '<span class="caret">+</span></div><div class="gw-lp-faq-a">' + esc(pack.items[i][1]) + '</div></div>';
+    }
+    html += '</div></div>';
+    host.innerHTML = html;
+    host.setAttribute('data-lp-faq-lang', l);
+    if (!host._lpFaqBound) {
+      host._lpFaqBound = true;
+      host.addEventListener('click', function (e) {
+        var q = e.target.closest && e.target.closest('.gw-lp-faq-q');
+        if (!q || !host.contains(q)) return;
+        var item = q.parentNode;
+        if (item) item.classList.toggle('open');
+      });
+    }
+  }
+
   function injectFaq() {
+    renderFaqBlock();
     var list = document.querySelector('#page-landing .gw-lp-faq-list');
     if (!list) return;
     var qWant = t('faq_q');

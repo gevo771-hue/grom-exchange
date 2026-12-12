@@ -124,6 +124,8 @@ test('every slippage button in the details shows the saved value; the panel open
   }
   assert.equal(els['.gw-ds-slip-panel'][0].hidden, true);
   assert.match(c.gwDsSlipDetailsHtml(), /<details class="gw-ux-details gw-ds-slip-details"><summary>Детали обмена<\/summary><div class="gw-ux-grid"><span class="gw-ds-slip-k">/);
+  // The row arrives with its value: quote details are redrawn as HTML with no render pass.
+  assert.match(c.gwDsSlipRowHtml(), /<button type="button" class="gw-ds-slip-btn"[^>]*aria-label="Slippage: 1%"[^>]*><span class="v">1%<\/span>/);
   vm.runInContext('gwDsSlipOpen = true;', c);
   c.gwDsSlipRender(root);
   const panel = els['.gw-ds-slip-panel'][0];

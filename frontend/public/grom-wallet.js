@@ -10756,10 +10756,16 @@ function gwDsSlipSave(raw) {
  * block is redrawn on every quote, so its open state and the panel's are kept here. */
 let gwDsSlipOpen = false;
 let gwDsDetailsOpen = false;
+function gwDsSlipBtnInner(label) {
+  return '<span class="v">' + label + '</span><span class="ic" aria-hidden="true">⚙</span>';
+}
 function gwDsSlipRowHtml() {
+  // Drawn with its value: the details block is redrawn as HTML on every quote.
   const t = gwDsSlipT();
+  const label = gwDsSlipPct() + '%';
   return '<span class="gw-ds-slip-k">' + t.lbl + '</span><span class="gw-ds-slip-v">'
-    + '<button type="button" class="gw-ds-slip-btn" aria-expanded="' + (gwDsSlipOpen ? 'true' : 'false') + '"></button></span>';
+    + '<button type="button" class="gw-ds-slip-btn" aria-expanded="' + (gwDsSlipOpen ? 'true' : 'false') + '" aria-label="'
+    + t.lbl + ': ' + label + '" title="' + t.lbl + ': ' + label + '">' + gwDsSlipBtnInner(label) + '</button></span>';
 }
 function gwDsSlipPanelHtml() {
   return '<div class="gw-ds-slip-panel"' + (gwDsSlipOpen ? '' : ' hidden') + '></div>';
@@ -10784,7 +10790,7 @@ function gwDsSlipRender(root) {
   const pct = gwDsSlipPct();
   const label = pct + '%';
   all('.gw-ds-slip-btn').forEach((btn) => {
-    btn.innerHTML = '<span class="v">' + label + '</span><span class="ic" aria-hidden="true">⚙</span>';
+    btn.innerHTML = gwDsSlipBtnInner(label);
     btn.setAttribute('aria-label', t.lbl + ': ' + label);
     btn.setAttribute('aria-expanded', gwDsSlipOpen ? 'true' : 'false');
     btn.title = t.lbl + ': ' + label;
@@ -10819,7 +10825,12 @@ function gwDsSlipEnsureInRoute(routeEl) {
   if (!routeEl) return;
   // Only a shown route (its label + rate line), not "Fetching rate…" or an error.
   if (!routeEl.querySelector('.v') || !routeEl.querySelector('#gwDsRateLine')) return;
-  if (routeEl.querySelector('.gw-ds-slip-btn')) return;
+  if (routeEl.querySelector('.gw-ds-slip-btn')) {
+    // Drawn by gwUxDetails: fill an open panel's presets (its HTML comes empty).
+    const panel = routeEl.querySelector('.gw-ds-slip-panel');
+    if (gwDsSlipOpen && panel && !panel.innerHTML) gwDsSlipRender(routeEl);
+    return;
+  }
   const details = routeEl.querySelector('.gw-ux-details');
   if (details) {
     const grid = details.querySelector('.gw-ux-grid');

@@ -259,7 +259,10 @@
 
   function install(os, fromNav) {
     if (standalone()) { showDone(); return; }
-    if (os === 'android' && deferred && !isIOS) {
+    // The browser's own prompt installs on THIS device: use it from the Android badge only
+    // on an Android phone, and from the generic "Install app" item anywhere it is offered.
+    // On a computer the Android badge shows the phone steps and the QR code instead.
+    if (deferred && !isIOS && (fromNav || (os === 'android' && isAndroid))) {
       var ev = deferred;
       deferred = null;
       try {

@@ -10750,32 +10750,59 @@ function gwDsSlipSave(raw) {
   if (typeof gwDpPrefSave === 'function') gwDpPrefSave({ ...prefs, slippage: v });
   return v;
 }
+/* 12.12: the control lives inside «Детали обмена» (swap quote details and the Limit / DCA
+ * panels), not in the swap header. Several copies can exist at once (the swap details stay in
+ * the page while a Limit tab is shown), so everything works by class, not id. The details
+ * block is redrawn on every quote, so its open state and the panel's are kept here. */
+let gwDsSlipOpen = false;
+let gwDsDetailsOpen = false;
+function gwDsSlipRowHtml() {
+  const t = gwDsSlipT();
+  return '<span class="gw-ds-slip-k">' + t.lbl + '</span><span class="gw-ds-slip-v">'
+    + '<button type="button" class="gw-ds-slip-btn" aria-expanded="' + (gwDsSlipOpen ? 'true' : 'false') + '"></button></span>';
+}
+function gwDsSlipPanelHtml() {
+  return '<div class="gw-ds-slip-panel"' + (gwDsSlipOpen ? '' : ' hidden') + '></div>';
+}
+/** A «Детали обмена» block holding only the slippage row (routes without their own details, Limit / DCA). */
+function gwDsSlipDetailsHtml() {
+  return '<details class="gw-ux-details gw-ds-slip-details"' + (gwDsDetailsOpen ? ' open' : '') + '><summary>'
+    + gwUxText('Детали обмена', 'Swap details') + '</summary><div class="gw-ux-grid">' + gwDsSlipRowHtml() + '</div>'
+    + gwDsSlipPanelHtml() + '</details>';
+}
 function gwDsSlipRender(root) {
   // root: the swap panel while it is still detached (gwDsBuildPanel); else the page.
-  const scope = (root && typeof root.querySelector === 'function') ? root : document;
-  const $ = (id) => scope.querySelector('#' + id) || (scope !== document ? document.getElementById(id) : null);
+  const scope = (root && typeof root.querySelectorAll === 'function') ? root : document;
+  const all = (sel) => {
+    const out = Array.from(scope.querySelectorAll(sel));
+    if (scope !== document && document.querySelectorAll) {
+      Array.from(document.querySelectorAll(sel)).forEach((el) => { if (!out.includes(el)) out.push(el); });
+    }
+    return out;
+  };
   const t = gwDsSlipT();
   const pct = gwDsSlipPct();
   const label = pct + '%';
-  const btn = $('gwDsSlipBtn');
-  if (btn) {
-    btn.innerHTML = '<span class="ic" aria-hidden="true">⚙</span><span class="v">' + label + '</span>';
+  all('.gw-ds-slip-btn').forEach((btn) => {
+    btn.innerHTML = '<span class="v">' + label + '</span><span class="ic" aria-hidden="true">⚙</span>';
     btn.setAttribute('aria-label', t.lbl + ': ' + label);
+    btn.setAttribute('aria-expanded', gwDsSlipOpen ? 'true' : 'false');
     btn.title = t.lbl + ': ' + label;
-  }
-  const sim = $('gwDsSimSlip');
+  });
+  all('.gw-ds-slip-k').forEach((k) => { k.textContent = t.lbl; });
+  const sim = scope.querySelector('#gwDsSimSlip') || (scope !== document ? document.getElementById('gwDsSimSlip') : null);
   if (sim) sim.textContent = label;
-  const panel = $('gwDsSlipPanel');
-  if (panel && !panel.hidden) {
-    const isPreset = GW_DS_SLIP_PRESETS.includes(pct);
-    panel.innerHTML = '<div class="gw-ds-slip-head">' + t.lbl + '</div>'
-      + '<div class="gw-ds-slip-opts" role="group" aria-label="' + t.lbl + '">'
+  const isPreset = GW_DS_SLIP_PRESETS.includes(pct);
+  all('.gw-ds-slip-panel').forEach((panel) => {
+    panel.hidden = !gwDsSlipOpen;
+    if (!gwDsSlipOpen) { panel.innerHTML = ''; return; }
+    panel.innerHTML = '<div class="gw-ds-slip-opts" role="group" aria-label="' + t.lbl + '">'
       + GW_DS_SLIP_PRESETS.map((v) => '<button type="button" data-slip="' + v + '" aria-pressed="' + (v === pct) + '" class="' + (v === pct ? 'on' : '') + '">' + v + '%</button>').join('')
-      + '<label class="gw-ds-slip-custom' + (isPreset ? '' : ' on') + '"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="gwDsSlipInp" aria-label="' + t.lbl + ' (' + t.custom + ')" placeholder="' + t.custom + '" value="' + (isPreset ? '' : pct) + '"/>%</label>'
+      + '<label class="gw-ds-slip-custom' + (isPreset ? '' : ' on') + '"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" class="gw-ds-slip-inp" aria-label="' + t.lbl + ' (' + t.custom + ')" placeholder="' + t.custom + '" value="' + (isPreset ? '' : pct) + '"/>%</label>'
       + '</div>'
       + '<p class="gw-ds-slip-hint">' + t.hint + '</p>'
       + (pct > 3 ? '<p class="gw-ds-slip-warn" role="note">' + t.high + '</p>' : '');
-  }
+  });
 }
 function gwDsSlipApply(raw, root) {
   const v = gwDsSlipSave(raw);
@@ -10787,26 +10814,47 @@ function gwDsSlipApply(raw, root) {
     if (typeof gwDsReadSwapAmtStr === 'function' && gwDsReadSwapAmtStr() && typeof gwDsRefreshRate === 'function') gwDsRefreshRate();
   } catch (_) {}
 }
+/** Every quote route gets «Детали обмена» with the slippage row (some routes draw no details of their own). */
+function gwDsSlipEnsureInRoute(routeEl) {
+  if (!routeEl) return;
+  // Only a shown route (its label + rate line), not "Fetching rate…" or an error.
+  if (!routeEl.querySelector('.v') || !routeEl.querySelector('#gwDsRateLine')) return;
+  if (routeEl.querySelector('.gw-ds-slip-btn')) return;
+  const details = routeEl.querySelector('.gw-ux-details');
+  if (details) {
+    const grid = details.querySelector('.gw-ux-grid');
+    if (grid) { grid.insertAdjacentHTML('afterbegin', gwDsSlipRowHtml()); grid.insertAdjacentHTML('afterend', gwDsSlipPanelHtml()); }
+  } else {
+    const rate = routeEl.querySelector('#gwDsRateLine');
+    rate.insertAdjacentHTML('afterend', gwDsSlipDetailsHtml());
+  }
+  gwDsSlipRender(routeEl);
+}
 function gwDsSlipWire(root) {
   if (!root || root.__gwSlipWired) return;
   root.__gwSlipWired = true;
   root.addEventListener('click', (e) => {
-    const btn = e.target.closest('#gwDsSlipBtn');
+    const btn = e.target.closest('.gw-ds-slip-btn');
     if (btn) {
-      const panel = root.querySelector('#gwDsSlipPanel');
-      if (!panel) return;
-      panel.hidden = !panel.hidden;
-      btn.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+      gwDsSlipOpen = !gwDsSlipOpen;
       gwDsSlipRender(root);
       return;
     }
-    const opt = e.target.closest('#gwDsSlipPanel [data-slip]');
+    const opt = e.target.closest('.gw-ds-slip-panel [data-slip]');
     if (opt) gwDsSlipApply(opt.dataset.slip, root);
   });
-  root.addEventListener('change', (e) => { if (e.target && e.target.id === 'gwDsSlipInp') gwDsSlipApply(e.target.value, root); });
+  root.addEventListener('change', (e) => { if (e.target && e.target.classList && e.target.classList.contains('gw-ds-slip-inp')) gwDsSlipApply(e.target.value, root); });
   root.addEventListener('keydown', (e) => {
-    if (e.target && e.target.id === 'gwDsSlipInp' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+    if (e.target && e.target.classList && e.target.classList.contains('gw-ds-slip-inp') && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
   });
+  // «Детали обмена» is redrawn on each quote; remember whether the person opened it.
+  root.addEventListener('toggle', (e) => {
+    if (e.target && e.target.classList && e.target.classList.contains('gw-ux-details')) gwDsDetailsOpen = !!e.target.open;
+  }, true);
+  const routeEl = root.querySelector('#gwDsRoute');
+  if (routeEl && typeof MutationObserver === 'function') {
+    try { new MutationObserver(() => gwDsSlipEnsureInRoute(routeEl)).observe(routeEl, { childList: true }); } catch (_) {}
+  }
   gwDsSlipRender(root);
 }
 try {
@@ -11678,7 +11726,11 @@ function gwInjectDashSwapCss() {
     .gw-ds-slip-btn .ic { font-size: 13px; line-height: 1; }
     .gw-ds-slip-panel { margin: 6px 0 4px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.10); }
     .gw-ds-slip-panel[hidden] { display: none !important; }
-    .gw-ds-slip-head { font-size: 12px; font-weight: 700; color: #c7d8ec; margin-bottom: 8px; }
+    .gw-ux-grid .gw-ds-slip-k { align-self: center; }
+    .gw-ux-grid .gw-ds-slip-v { text-align: right; }
+    .gw-ux-grid .gw-ds-slip-btn { padding: 3px 9px; font-size: 12px; }
+    .gw-ux-details .gw-ds-slip-panel { margin: 2px 0 8px; }
+    .gw-order-mode-panel .gw-ds-slip-details { margin-top: 8px; }
     .gw-ds-slip-opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .gw-ds-slip-opts button { background: rgba(255,255,255,0.05); color: #c7d8ec; border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
     .gw-ds-slip-opts button.on, .gw-ds-slip-custom.on { background: rgba(0,194,255,0.14); border-color: rgba(0,194,255,0.55); color: #fff; }
@@ -17991,10 +18043,8 @@ function gwDsBuildPanel() {
       <div class="gw-ds-head">
         <div class="gw-ds-head-top">
           <h3 class="gw-ds-title">${t.h}</h3>
-          <button type="button" class="gw-ds-slip-btn" id="gwDsSlipBtn" aria-expanded="false" aria-controls="gwDsSlipPanel"></button>
           <span class="gw-ds-badge">LIVE</span>
         </div>
-        <div class="gw-ds-slip-panel" id="gwDsSlipPanel" hidden></div>
         <div class="gw-ds-head-actions"></div>
       </div>
       ${gwDsChainChipsHtml(null)}
@@ -19406,7 +19456,7 @@ function gwUxDetails(q, dec, gasUsd, extra = '') {
   const minLabel = Number.isFinite(n) ? n.toLocaleString(undefined,{maximumFractionDigits:Math.min(dec,10)})+' '+token : gwUxText('Уточняется маршрутом','Provided by route');
   const seconds=Number(raw.estimate?.executionDuration || raw.estimate?.estimatedRouteDuration || q.estimatedSeconds);
   const time=seconds>0 ? '~'+Math.ceil(seconds/60)+' '+gwUxText('мин','min') : gwUxText('Зависит от сети','Depends on network');
-  return `<details class="gw-ux-details"><summary>${gwUxText('Детали обмена','Swap details')}</summary><div class="gw-ux-grid"><span>${gwUxText('Минимум получите','Minimum received')}</span><span>${gwUxEsc(minLabel)}</span><span>${gwUxText('Расходы сети / маршрута','Network / route costs')}</span><span>${gwUxEsc(gasUsd === null ? gwUxText('Уточняются','Pending') : '≈ $'+gasUsd)}</span><span>${gwUxText('Ориентировочное время','Estimated time')}</span><span>${gwUxEsc(time)}</span></div>${extra}</details>`;
+  return `<details class="gw-ux-details"${gwDsDetailsOpen ? ' open' : ''}><summary>${gwUxText('Детали обмена','Swap details')}</summary><div class="gw-ux-grid">${gwDsSlipRowHtml()}<span>${gwUxText('Минимум получите','Minimum received')}</span><span>${gwUxEsc(minLabel)}</span><span>${gwUxText('Расходы сети / маршрута','Network / route costs')}</span><span>${gwUxEsc(gasUsd === null ? gwUxText('Уточняются','Pending') : '≈ $'+gasUsd)}</span><span>${gwUxText('Ориентировочное время','Estimated time')}</span><span>${gwUxEsc(time)}</span></div>${gwDsSlipPanelHtml()}${extra}</details>`;
 }
 function gwUxCanDismissWalletRequest(op) {
   return !!(op && op.restoredFromStorage && op.stage==='unknown' && !op.hash && !op.signature && !op.boc && !op.approvalHash && !op.approvalPending);
@@ -27267,6 +27317,8 @@ function gwRenderAdvancedPanel() {
       gwOrdSave([...gwOrdLoad(),o]);gwRenderAdvancedPanel();
     }catch(e){gwToast(e.message,'warn');}
   };
+  // Slippage for the plan's swaps sits in «Детали обмена» here too (the swap details are hidden on this tab).
+  try{panel.insertAdjacentHTML('beforeend',gwDsSlipDetailsHtml());gwDsSlipRender(panel);}catch(_){}
   panel.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>gwOrdDelete(b.dataset.del));
   try{gwDsSyncCtaState();}catch(_){}
   panel.querySelectorAll('[data-review]').forEach(b=>b.onclick=async()=>{const o=gwOrdLoad().find(o=>o.id===b.dataset.review);try{await gwOrdTryAutoExec(o);}catch(e){gwToast(e.message,'warn');}});

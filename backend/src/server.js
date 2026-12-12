@@ -35,7 +35,7 @@ import {
   jupFeeBpsFromConfig,
 } from './wallet/jup-fee.js';
 import { createEarnRouter } from './earn/routes.js';
-import { createOdosRouter } from './liquidity/odos-routes.js';
+import { createOdosRouter, odosFeeConfig } from './liquidity/odos-routes.js';
 import { walletConnectProjectIdForClient } from './wallet/public-config.js';
 
 import CoinGeckoSource from './liquidity/coingecko.js';
@@ -338,8 +338,7 @@ async function main() {
     const squidFeeBps = Number(liq.squidFeeBps);
     const squidFeeOk = squidFeeBps === 20;
     const squidOk = !!(squidIntegratorId && squidIntegratorId !== 'test-sdk' && squidIntegratorId.length >= 4 && squidFeeOk);
-    const odosReferralCode = Number(liq.odosReferralCode) || 0;
-    const odosOk = odosReferralCode > 0 && Number.isFinite(odosReferralCode);
+    const odosOk = !!odosFeeConfig(config);
     const jupCfg = { liquidity: liq };
     const jupMode = jupFeeModeFromConfig(jupCfg);
     const jupOk = jupiterEnabled(jupCfg);
@@ -352,7 +351,6 @@ async function main() {
       feeReceiver: recvOk ? feeReceiver : null,
       squidIntegratorId: squidOk ? squidIntegratorId : null,
       squidFeeBps: squidOk ? squidFeeBps : null,
-      odosReferralCode: odosOk ? Math.floor(odosReferralCode) : null,
       /* Never publish fee account / mint map — backend selects per mint. */
       jupiterFeeAccountsConfigured: jupAccountsOk,
       jupiterFeeMode: jupMode,

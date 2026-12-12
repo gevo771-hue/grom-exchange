@@ -90,9 +90,6 @@ export const config = {
     oneinchKey: env('GROM_1INCH_API_KEY'),
     /** Secret LI.FI key; empty disables only LI.FI routes fail-closed. */
     lifiApiKey: env('LIFI_API_KEY', ''),
-    /** Odos API v3 (v2 retired 30.01.2026). Secret key from the Odos API portal; empty keeps Odos off. */
-    odosUrl: env('GROM_ODOS_API_URL', 'https://enterprise-api.odos.xyz'),
-    odosApiKey: env('GROM_ODOS_API_KEY', ''),
     /** Public (non-secret) aggregator fee identifiers published to the browser. */
     squidIntegratorId: env('GROM_SQUID_INTEGRATOR_ID', ''),
     /** Squid collectFees is expressed in basis points. GROM charges 20 bps on Squid routes like everywhere

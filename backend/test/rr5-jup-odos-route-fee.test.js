@@ -47,7 +47,7 @@ function capturedUpstream(prevFetch, { feeOwner = FEE_OWNER, accountByFee = null
       return prevFetch(url, init);
     }
     const body = init.body ? String(init.body) : '';
-    calls.push({ url: u, method: (init.method || 'GET').toUpperCase(), body });
+    calls.push({ url: u, method: (init.method || 'GET').toUpperCase(), body, headers: init.headers || {} });
 
     if (u === RPC || u.includes('8899-mock-solana-rpc')) {
       const req = JSON.parse(body || '{}');
@@ -74,11 +74,12 @@ function capturedUpstream(prevFetch, { feeOwner = FEE_OWNER, accountByFee = null
 
     if (u.includes('odos.xyz') || u.includes('/sor/quote')) {
       const parsed = JSON.parse(body || '{}');
+      const echo = parsed._noFeeEcho ? { pathId: 'p1' } : { pathId: 'p1', partnerFeePercent: parsed.partnerFeePercent };
       return {
         ok: true,
         status: 200,
-        json: async () => ({ pathId: 'p1', referralCode: parsed.referralCode }),
-        text: async () => JSON.stringify({ pathId: 'p1', referralCode: parsed.referralCode }),
+        json: async () => echo,
+        text: async () => JSON.stringify(echo),
       };
     }
     if (u.includes('jup.ag') && u.includes('/quote')) {
@@ -124,7 +125,7 @@ describe('RR6 Jupiter/Odos real route fee enforcement', () => {
       GROM_JUP_FEE_ACCOUNTS_JSON: process.env.GROM_JUP_FEE_ACCOUNTS_JSON,
       GROM_JUP_FEE_OWNER: process.env.GROM_JUP_FEE_OWNER,
       GROM_FEE_BPS: process.env.GROM_FEE_BPS,
-      GROM_ODOS_REFERRAL_CODE: process.env.GROM_ODOS_REFERRAL_CODE,
+      GROM_ODOS_API_KEY: process.env.GROM_ODOS_API_KEY,
       SOLANA_RPC_URL: process.env.SOLANA_RPC_URL,
       GROM_SOLANA_RPC: process.env.GROM_SOLANA_RPC,
     };
@@ -132,7 +133,7 @@ describe('RR6 Jupiter/Odos real route fee enforcement', () => {
     process.env.GROM_JUP_FEE_ACCOUNTS_JSON = JSON.stringify({ [USDC]: FEE_USDC, [SOL]: FEE_SOL });
     process.env.GROM_JUP_FEE_OWNER = FEE_OWNER;
     process.env.GROM_FEE_BPS = '20';
-    process.env.GROM_ODOS_REFERRAL_CODE = '4242';
+    process.env.GROM_ODOS_API_KEY = 'test-odos-key';
     process.env.SOLANA_RPC_URL = RPC;
     delete process.env.GROM_SOLANA_RPC;
 
@@ -145,8 +146,9 @@ describe('RR6 Jupiter/Odos real route fee enforcement', () => {
     config.liquidity.jupiterFeeOwner = FEE_OWNER;
     config.liquidity.solanaRpcUrl = RPC;
     config.liquidity.feeBps = 20;
-    config.liquidity.odosReferralCode = 4242;
-    config.liquidity.odosUrl = 'https://api.odos.xyz';
+    config.liquidity.odosApiKey = 'test-odos-key';
+    config.liquidity.odosUrl = 'https://enterprise-api.odos.xyz';
+    config.liquidity.feeReceiver = '0xcfef272536d6e91a4945063d40ac7cba7eb657b5';
 
     prevFetch = globalThis.fetch;
     upstream = capturedUpstream(prevFetch);
@@ -288,32 +290,58 @@ describe('RR6 Jupiter/Odos real route fee enforcement', () => {
     assert.equal(body.swapTransaction, undefined);
   });
 
-  it('Odos production router overwrites client referralCode', async () => {
+  it('Odos v3 router sets the GROM fee, recipient and API key itself', async () => {
     upstream.calls.length = 0;
     const res = await fetch(`${baseUrl}/api/swap/odos/quote`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chainId: 1, referralCode: 0, inputTokens: [] }),
+      body: JSON.stringify({
+        chainId: 1, referralCode: 0, partnerFeePercent: 0, inputTokens: [],
+        feeRecipient: '0x000000000000000000000000000000000000dEaD',
+      }),
     });
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.equal(body.referralCode, 4242);
+    assert.equal(body.partnerFeePercent, 0.002);
     const odosCall = upstream.calls.find((c) => c.url.includes('odos'));
     assert.ok(odosCall);
-    assert.equal(JSON.parse(odosCall.body).referralCode, 4242);
+    assert.ok(odosCall.url.endsWith('/sor/quote/v3'));
+    assert.equal(odosCall.headers['x-api-key'], 'test-odos-key');
+    const sent = JSON.parse(odosCall.body);
+    assert.equal(sent.partnerFeePercent, 0.002);
+    assert.equal(sent.feeRecipient, '0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5');
+    assert.equal(sent.referralCode, undefined);
+  });
+
+  it('Odos quote without the GROM fee echo → 503 (fail closed)', async () => {
+    const res = await fetch(`${baseUrl}/api/swap/odos/quote`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chainId: 1, _noFeeEcho: true }),
+    });
+    assert.equal(res.status, 503);
+    const body = await res.json();
+    assert.equal(body.error, 'odos_fee_unverified');
+    assert.equal(body.pathId, undefined);
   });
 
   it('Odos missing server config → 503 (production handler)', async () => {
     const config = (await import('../src/config/index.js')).default;
-    const prev = config.liquidity.odosReferralCode;
-    config.liquidity.odosReferralCode = 0;
+    const prev = config.liquidity.odosApiKey;
+    config.liquidity.odosApiKey = '';
     const res = await fetch(`${baseUrl}/api/swap/odos/quote`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ chainId: 1, referralCode: 99 }),
     });
-    config.liquidity.odosReferralCode = prev;
+    const asm = await fetch(`${baseUrl}/api/swap/odos/assemble`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pathId: 'p1', userAddr: '0x0000000000000000000000000000000000000001' }),
+    });
+    config.liquidity.odosApiKey = prev;
     assert.equal(res.status, 503);
+    assert.equal(asm.status, 503);
     const body = await res.json();
     assert.equal(body.error, 'odos_fee_unconfigured');
     assert.equal(body.transaction, undefined);

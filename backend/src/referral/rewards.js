@@ -17,7 +17,8 @@ export const REWARDS_SETTING_KEY = 'referral_rewards';
 /** EVM addresses compare case-insensitively; Solana / Tron addresses are case-sensitive. */
 export const walletKeySql = (col) => `(CASE WHEN ${col} ILIKE '0x%' THEN lower(${col}) ELSE ${col} END)`;
 
-const round2 = (n) => Math.floor((Number(n) || 0) * 100) / 100;
+// Round down to cents; the small epsilon absorbs float noise such as 8.2 * 0.5 = 4.0999999.
+const round2 = (n) => Math.floor((Number(n) || 0) * 100 + 1e-6) / 100;
 
 /** Normalize the stored setting. Rewards are off unless the owner switched them on in admin. */
 export function rewardsConfig(value) {

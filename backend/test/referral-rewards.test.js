@@ -70,7 +70,7 @@ test('earnings count only confirmed fills of invited wallets after the invite an
     await db(`UPDATE users SET referred_by_wallet=$1, referred_at=NOW() - interval '4 days' WHERE id=$2`, [inviter, ids[walletFriend]]);
     const fill = (key, w, ago, fee, status = 'confirmed') => db(
       `INSERT INTO dimension_fills (dedupe_key, product, chain_id, chain_key, tx_hash, executed_at, volume_usd, fee_usd, status, wallet_address)
-       VALUES ($1, 'swap', 8453, 'base', $1, NOW() - $2::interval, $3 * 500, $3, $4, $5)`, [key, ago, fee, status, w]);
+       VALUES ($1, 'swap', 8453, 'base', $1, NOW() - $2::interval, $3::numeric * 500, $3::numeric, $4, $5)`, [key, ago, fee, status, w]);
     const k = () => `test-${randomBytes(8).toString('hex')}`;
     await fill(k(), friend.toUpperCase().replace('0X', '0x'), '2 days', 2);     // counts (EVM case-insensitive)
     await fill(k(), friend, '6 days', 2);                                       // before the invite

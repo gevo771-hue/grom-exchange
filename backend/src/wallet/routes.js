@@ -1,4 +1,5 @@
 import express from 'express';
+import { clientIp, takeIpSlot, NEW_WALLETS_PER_IP } from './ip-gate.js';
 import rateLimit from 'express-rate-limit';
 import config from '../config/index.js';
 import { query } from '../db/pool.js';
@@ -108,6 +109,9 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
       const due = connectLogDue(address);
       const prev = await query('SELECT id FROM users WHERE wallet_address=$1', [address]);
       const isNew = prev.rowCount === 0;
+      if (isNew && !takeIpSlot('wallet', clientIp(req), { max: NEW_WALLETS_PER_IP })) {
+        return res.status(429).json({ error: 'too_many_new_wallets' });
+      }
       const { rows } = await query(
         `INSERT INTO users (wallet_address, chain_id, last_seen_at)
          VALUES ($1, $2, NOW())

@@ -22,6 +22,7 @@ import logger from '../utils/logger.js';
 import { attachReferralCode, ensureReferralCode } from '../referral/invite.js';
 import { logUserActivity } from '../activity/log.js';
 import { cleanWalletApp } from '../activity/wallet-app.js';
+import { clientIp, takeIpSlot, NEW_WALLETS_PER_IP, INVITES_PER_IP } from './ip-gate.js';
 
 const NONCE_TTL_MS = 5 * 60 * 1000;
 
@@ -111,6 +112,10 @@ async function completeSiweLogin({ message, signature, referralCode, req, method
     return { error: 'chain not supported', status: 400, extra: { supported } };
   }
 
+  const known = await query('SELECT 1 FROM users WHERE wallet_address=$1', [addr]);
+  if (known.rowCount === 0 && !takeIpSlot('wallet', clientIp(req), { max: NEW_WALLETS_PER_IP })) {
+    return { error: 'too_many_new_wallets', status: 429 };
+  }
   const inserted = await query(
     `INSERT INTO users (wallet_address, chain_id)
      VALUES ($1,$2)
@@ -133,7 +138,10 @@ async function completeSiweLogin({ message, signature, referralCode, req, method
   // Referral tracking must never block wallet authentication. Attach first:
   // the row is usually not new here (/api/wallet/connect created it before
   // SIWE), and ensureReferralCode marks the account as signed in.
-  if (referralCode) {
+  /* One IP can attach invite links to at most a few wallets a day (owner 12.12: reward farming). */
+  if (referralCode && !takeIpSlot('invite', clientIp(req), { max: INVITES_PER_IP })) {
+    logger.warn({ userId: user.id }, 'referral attribution skipped: too many invites from one IP');
+  } else if (referralCode) {
     try { await attachReferralCode(user.id, referralCode); } catch (err) {
       logger.warn({ err: err.message, userId: user.id }, 'referral attribution failed');
     }

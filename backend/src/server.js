@@ -295,6 +295,7 @@ async function main() {
             db: q,
             loadCfg: () => loadRewardsConfig(q),
             feeReceiver: config.liquidity?.feeReceiver,
+            builder: config.hyperliquid?.builderAddress || process.env.GROM_HL_BUILDER_ADDRESS || '',
             logger,
           });
         })

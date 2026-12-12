@@ -156,3 +156,15 @@ test('admin numbers on a real database: only confirmed swaps are successful swap
   assert.equal(a.overview.swapUnverified, 2);
   assert.equal(a.overview.swapUsd, 35);
 });
+
+test('one IP: at most a few new wallets and invite links a day', async () => {
+  const { takeIpSlot, clientIp } = await import('../src/wallet/ip-gate.js');
+  const store = new Map();
+  const now = Date.UTC(2026, 11, 12);
+  for (let i = 0; i < 3; i++) assert.equal(takeIpSlot('invite', '1.2.3.4', { max: 3, now, store }), true);
+  assert.equal(takeIpSlot('invite', '1.2.3.4', { max: 3, now, store }), false);
+  assert.equal(takeIpSlot('invite', '5.6.7.8', { max: 3, now, store }), true);
+  assert.equal(takeIpSlot('invite', '1.2.3.4', { max: 3, now: now + 25 * 3600e3, store }), true);
+  assert.equal(clientIp({ headers: { 'cf-connecting-ip': '9.9.9.9' }, ip: '10.0.0.1' }), '9.9.9.9');
+  assert.equal(clientIp({ headers: {}, ip: '10.0.0.1' }), '10.0.0.1');
+});

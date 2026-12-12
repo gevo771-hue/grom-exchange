@@ -16,6 +16,10 @@ const abiString = (s) => {
   const hex = Buffer.from(s, 'utf8').toString('hex');
   return '0x' + '20'.padStart(64, '0') + s.length.toString(16).padStart(64, '0') + hex.padEnd(64, '0');
 };
+const FAKE_USDT = '0x' + '7'.repeat(40);
+/* DefiLlama stand-in: real USDC at $1, WETH at $3000, the self-made «USDT» unknown. */
+const prices = async (_chain, tokens) => new Map(tokens.flatMap((t) => (t === USDC ? [[t, { price: 1, decimals: 6, confidence: 0.99 }]]
+  : t === WETH ? [[t, { price: 3000, decimals: 18, confidence: 0.99 }]] : [])));
 const transferLog = (token, to, raw) => ({ address: token, topics: [TRANSFER, pad('0x' + '1'.repeat(40)), pad(to)], data: '0x' + raw.toString(16).padStart(64, '0') });
 
 function fakeChain({ from, status = '0x1', logs = [] }) {
@@ -43,21 +47,37 @@ test('only token transfers to GROM fee wallet count as fee transfers', () => {
   assert.deepEqual(feeTransfersInReceipt(r, RECV), [{ token: USDC, raw: 2000n }]);
 });
 
-test('a stablecoin fee counts at its exact amount', async () => {
+test('a real stablecoin fee counts at its on-chain amount', async () => {
   const wallet = '0x' + 'a'.repeat(40);
   const res = await checkSwapFee({ wallet, txHash: '0x' + 'b'.repeat(64), chainId: 8453, usd: 10 },
-    { post: fakeChain({ from: wallet, logs: [transferLog(USDC, RECV, 20000n)] }), feeReceiver: RECV });
+    { post: fakeChain({ from: wallet, logs: [transferLog(USDC, RECV, 20000n)] }), feeReceiver: RECV, price: prices });
   assert.equal(res.verdict, 'counted');
   assert.equal(res.feeUsd, 0.02);
-  assert.equal(res.evidence.priced, 'stablecoin');
+  assert.equal(res.evidence.priced, 'onchain_amount_x_price');
 });
 
-test('another token fee counts at 0.20 % of the swap, and a swap without a GROM transfer never counts', async () => {
+test('12.12: a self-made token named USDT never counts, whatever amount the browser claims', async () => {
   const wallet = '0x' + 'a'.repeat(40);
-  const other = await checkSwapFee({ wallet, txHash: '0x' + 'b'.repeat(64), chainId: 8453, usd: 50 },
-    { post: fakeChain({ from: wallet, logs: [transferLog(WETH, RECV, 10n ** 15n)] }), feeReceiver: RECV });
+  const chain = fakeChain({ from: wallet, logs: [transferLog(FAKE_USDT, RECV, 10n ** 12n)] });
+  const res = await checkSwapFee({ wallet, txHash: '0x' + 'b'.repeat(64), chainId: 8453, usd: 1e6 },
+    { post: async (u, b) => (b.method === 'eth_call' && b.params[0].data === '0x95d89b41' ? { result: abiString('USDT') } : chain(u, b)), feeReceiver: RECV, price: prices });
+  assert.equal(res.verdict, 'no_fee');
+  assert.equal(res.evidence.reason, 'fee_token_unpriced');
+  const lowConf = await checkSwapFee({ wallet, txHash: '0x' + 'b'.repeat(64), chainId: 8453, usd: 10 },
+    { post: fakeChain({ from: wallet, logs: [transferLog(USDC, RECV, 20000n)] }), feeReceiver: RECV,
+      price: async (_c, t) => new Map(t.map((x) => [x, { price: 1, decimals: 6, confidence: 0.3 }])) });
+  assert.equal(lowConf.verdict, 'no_fee');
+  const priceDown = await checkSwapFee({ wallet, txHash: '0x' + 'b'.repeat(64), chainId: 8453, usd: 10 },
+    { post: fakeChain({ from: wallet, logs: [transferLog(USDC, RECV, 20000n)] }), feeReceiver: RECV, price: async () => { throw new Error('down'); } });
+  assert.equal(priceDown.verdict, 'retry');
+});
+
+test('another token fee counts at its on-chain amount × price, and a swap without a GROM transfer never counts', async () => {
+  const wallet = '0x' + 'a'.repeat(40);
+  const other = await checkSwapFee({ wallet, txHash: '0x' + 'b'.repeat(64), chainId: 8453, usd: 2000 },
+    { post: fakeChain({ from: wallet, logs: [transferLog(WETH, RECV, 10n ** 15n)] }), feeReceiver: RECV, price: prices });
   assert.equal(other.verdict, 'counted');
-  assert.equal(other.feeUsd, 0.1);
+  assert.equal(other.feeUsd, 3);
   const none = await checkSwapFee({ wallet, txHash: '0x' + 'b'.repeat(64), chainId: 8453, usd: 50 },
     { post: fakeChain({ from: wallet, logs: [] }), feeReceiver: RECV });
   assert.equal(none.verdict, 'no_fee');
@@ -75,7 +95,7 @@ test('another token fee counts at 0.20 % of the swap, and a swap without a GROM 
 test('a stablecoin fee far above 0.20 % is capped at 0.20 % of the swap', async () => {
   const wallet = '0x' + 'a'.repeat(40);
   const res = await checkSwapFee({ wallet, txHash: '0x' + 'b'.repeat(64), chainId: 8453, usd: 10 },
-    { post: fakeChain({ from: wallet, logs: [transferLog(USDC, RECV, 5_000_000n)] }), feeReceiver: RECV });
+    { post: fakeChain({ from: wallet, logs: [transferLog(USDC, RECV, 5_000_000n)] }), feeReceiver: RECV, price: prices });
   assert.equal(res.feeUsd, 0.02);
   assert.equal(res.evidence.priced, 'capped_at_0.20%');
 });
@@ -90,6 +110,28 @@ test('Hyperliquid builder fees count only on orders placed through GROM, never a
   ];
   const out = builderFeesFromFills(fills, ['11', '12', '13', '14']);
   assert.deepEqual(out.map((f) => [f.tid, f.feeUsd]), [['1', 0.5], ['4', 0.1]]);
+});
+
+test('Hyperliquid: no builder fee counts beyond what GROM\'s builder earned, or for a wallet that never approved it', async () => {
+  const BUILDER = '0x' + 'b'.repeat(40);
+  const W1 = '0x' + '1'.repeat(40);
+  const inserted = [];
+  const db = async (sql, params) => {
+    if (sql.includes('SUM(fee_usd)')) return { rows: [{ fee: 0 }] };
+    if (sql.includes('array_agg')) return { rows: [{ wallet: W1, since: new Date(0).toISOString(), oids: ['11'] }] };
+    if (sql.startsWith('INSERT')) { inserted.push(params); return { rowCount: 1 }; }
+    return { rows: [] };
+  };
+  const fills = [{ coin: 'BTC', px: '100000', sz: '0.01', oid: 11, tid: 1, time: 1, builderFee: '0.5', feeToken: 'USDC' }];
+  const post = (earned, approved) => async (_u, b) => (b.type === 'referral' ? { builderRewards: earned }
+    : b.type === 'maxBuilderFee' ? approved : b.type === 'userFillsByTime' ? fills : null);
+  const { captureHlBuilderFees } = await import('../src/referral/fee-capture.js');
+  const cfg = { startedAt: new Date(0).toISOString() };
+  assert.equal((await captureHlBuilderFees({ db, cfg, post: post('0.0', 10), builder: BUILDER })).counted, 0);
+  assert.equal((await captureHlBuilderFees({ db, cfg, post: post('100', 0), builder: BUILDER })).counted, 0);
+  assert.equal((await captureHlBuilderFees({ db, cfg, post: post('0.2', 10), builder: BUILDER })).counted, 1);
+  assert.equal(inserted[0][3], 0.2);
+  assert.equal((await captureHlBuilderFees({ db, cfg, post: post('100', 10), builder: '' })).skipped, 'no_builder');
 });
 
 test('nothing is looked up while rewards are off', async () => {
@@ -129,7 +171,10 @@ test('capture records other GROM fees of invited wallets and they count in rewar
     const chain = fakeChain({ from: friend, logs: [transferLog(USDC, RECV, 20000n)] });
     const tid = Number(BigInt('0x' + randomBytes(6).toString('hex')));
     const fillTime = Date.now() - 3600e3;
+    const BUILDER = '0x' + 'b'.repeat(40);
     const post = async (url, body) => {
+      if (body.type === 'referral') return { builderRewards: '1000' };
+      if (body.type === 'maxBuilderFee') return 10;
       if (body.type === 'userFillsByTime') {
         assert.equal(body.user, friend);
         return [{ coin: 'BTC', px: '100000', sz: '0.01', oid: 11, tid, time: fillTime, builderFee: '0.5', feeToken: 'USDC' }];
@@ -137,11 +182,12 @@ test('capture records other GROM fees of invited wallets and they count in rewar
       return chain(url, body);
     };
     const cfg = rewardsConfig({ enabled: true, started_at: new Date(Date.now() - 3 * 86400e3).toISOString() });
-    const r = await captureReferralFees({ db, loadCfg: async () => cfg, feeReceiver: RECV, post });
+    await db(`DELETE FROM referral_fee_events WHERE source = 'hl_builder'`);
+    const r = await captureReferralFees({ db, loadCfg: async () => cfg, feeReceiver: RECV, builder: BUILDER, post, price: prices });
     assert.equal(r.swaps.counted, 1);
     assert.equal(r.swaps.checked, 1);
     assert.equal(r.hl.counted, 1);
-    const again = await captureReferralFees({ db, loadCfg: async () => cfg, feeReceiver: RECV, post });
+    const again = await captureReferralFees({ db, loadCfg: async () => cfg, feeReceiver: RECV, builder: BUILDER, post, price: prices });
     assert.equal(again.swaps.checked, 0);
     assert.equal(again.hl.counted, 0);
     const view = await inviterEarnings(db, ids[inviter], cfg);

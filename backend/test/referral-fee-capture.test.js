@@ -127,10 +127,12 @@ test('capture records other GROM fees of invited wallets and they count in rewar
     await act(stranger, 'swap', 'swap', 'done', strangerTx, { fromChainId: 8453, usd: 10 });
     await act(friend, 'futures', 'long', 'filled', 'hl:11', { coin: 'BTC' });
     const chain = fakeChain({ from: friend, logs: [transferLog(USDC, RECV, 20000n)] });
+    const tid = Number(BigInt('0x' + randomBytes(6).toString('hex')));
+    const fillTime = Date.now() - 3600e3;
     const post = async (url, body) => {
       if (body.type === 'userFillsByTime') {
         assert.equal(body.user, friend);
-        return [{ coin: 'BTC', px: '100000', sz: '0.01', oid: 11, tid: Number(BigInt('0x' + randomBytes(6).toString('hex'))), time: Date.now() - 3600e3, builderFee: '0.5', feeToken: 'USDC' }];
+        return [{ coin: 'BTC', px: '100000', sz: '0.01', oid: 11, tid, time: fillTime, builderFee: '0.5', feeToken: 'USDC' }];
       }
       return chain(url, body);
     };

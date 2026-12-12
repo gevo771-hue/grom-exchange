@@ -70,11 +70,18 @@ function slipContext(saved) {
   return { c, store };
 }
 
-test('swap panel has the slippage control, wired at build time', () => {
+test('slippage sits in «Детали обмена», not in the swap header (12.12)', () => {
   const build = slice(wallet, 'function gwDsBuildPanel() {', '/** Patch swap panel labels on lang change');
-  assert.match(build, /id="gwDsSlipBtn"/);
-  assert.match(build, /id="gwDsSlipPanel" hidden/);
+  assert.doesNotMatch(build, /gw-ds-slip-btn|gw-ds-slip-panel/);
+  assert.match(build, /<h3 class="gw-ds-title">\$\{t\.h\}<\/h3>\s*<span class="gw-ds-badge">LIVE<\/span>/);
   assert.match(build, /gwDsSlipWire\(wrap\)/);
+  const details = slice(wallet, 'function gwUxDetails(', 'function gwUxCanDismissWalletRequest(');
+  assert.match(details, /Детали обмена[\s\S]*\$\{gwDsSlipRowHtml\(\)\}<span>\$\{gwUxText\('Минимум получите'/);
+  assert.match(details, /\$\{gwDsSlipPanelHtml\(\)\}\$\{extra\}<\/details>/);
+  // Routes that draw no details of their own get one with the slippage row.
+  assert.match(wallet, /new MutationObserver\(\(\) => gwDsSlipEnsureInRoute\(routeEl\)\)/);
+  // Limit and DCA hide the swap details, so their panel carries its own.
+  assert.match(wallet, /panel\.insertAdjacentHTML\('beforeend',gwDsSlipDetailsHtml\(\)\);gwDsSlipRender\(panel\)/);
   assert.match(wallet, /<span id="gwDsSimSlip">\$\{gwDsSlipPct\(\)\}%<\/span>/);
 });
 
@@ -100,15 +107,29 @@ test('saving from the swap panel uses the same key, keeps other prefs and the ol
   assert.equal(JSON.parse(store.get('gw_dex_prefs')).slippage, 0.05);
 });
 
-test('the ⚙ button gets its label while the swap panel is still detached (build time)', () => {
+function fakeEl(cls) {
+  return { cls, hidden: true, innerHTML: '', textContent: '', title: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } };
+}
+
+test('every slippage button in the details shows the saved value; the panel opens with presets', () => {
   const { c } = slipContext({ slippage: 1 });
-  const els = {};
-  const mk = (id) => (els[id] = { id, hidden: true, innerHTML: '', textContent: '', title: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } });
-  mk('gwDsSlipBtn'); mk('gwDsSlipPanel');
-  const root = { querySelector: (sel) => els[sel.replace('#', '')] || null };
+  c.gwUxText = (ru) => ru;
+  const els = { '.gw-ds-slip-btn': [fakeEl(), fakeEl()], '.gw-ds-slip-panel': [fakeEl()], '.gw-ds-slip-k': [fakeEl()] };
+  const root = { querySelectorAll: (sel) => els[sel] || [], querySelector: () => null };
   c.gwDsSlipRender(root);
-  assert.match(els.gwDsSlipBtn.innerHTML, /1%/);
-  assert.match(els.gwDsSlipBtn.attrs['aria-label'], /1%/);
+  for (const b of els['.gw-ds-slip-btn']) {
+    assert.match(b.innerHTML, /1%/);
+    assert.match(b.attrs['aria-label'], /1%/);
+    assert.equal(b.attrs['aria-expanded'], 'false');
+  }
+  assert.equal(els['.gw-ds-slip-panel'][0].hidden, true);
+  assert.match(c.gwDsSlipDetailsHtml(), /<details class="gw-ux-details gw-ds-slip-details"><summary>Детали обмена<\/summary><div class="gw-ux-grid"><span class="gw-ds-slip-k">/);
+  vm.runInContext('gwDsSlipOpen = true;', c);
+  c.gwDsSlipRender(root);
+  const panel = els['.gw-ds-slip-panel'][0];
+  assert.equal(panel.hidden, false);
+  assert.match(panel.innerHTML, /data-slip="1" aria-pressed="true" class="on"/);
+  assert.match(panel.innerHTML, /class="gw-ds-slip-inp"/);
   const wire = slice(wallet, 'function gwDsSlipWire(root) {', 'function gwSwapSlippageKyberBps() {');
   assert.match(wire, /gwDsSlipRender\(root\);\n\}/);
 });

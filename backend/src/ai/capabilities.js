@@ -14,7 +14,7 @@ export const CAPABILITIES = {
       available: true,
       guest: { guide: true, navigate: true, generativeChat: 'limited' },
       auth: { portfolio: true, prepareAction: true },
-      rails: ['lifi', 'paraswap', 'kyber', 'odos', 'cow', 'jupiter'],
+      rails: ['lifi', 'paraswap', 'kyber', 'cow', 'jupiter'],
       actions: ['navigate', 'swap.buy', 'advise'],
       notes: 'Meta-aggregator. Quote + wallet signature required. No custody autopilot.',
     },

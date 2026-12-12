@@ -21939,9 +21939,16 @@ async function loadBoffHealth() {
 }
 window.loadBoffHealth = loadBoffHealth;
 
+/* Owner 12.12: a swap the server could not confirm (no hash, or a hash that is not on chain) is not shown as «Своп». */
+function boffFeedTitle(ev) {
+  if (ev.product === 'swap' && ev.action === 'swap' && ev.trade && ev.trade.verified === false) {
+    return ev.trade.tx ? 'Своп не подтверждён сетью' : 'Запрос котировки (без транзакции)';
+  }
+  return boffActionRu(ev.product, ev.action);
+}
 function boffFeedRowHtml(ev) {
   return '<article class="boff-event-card"><div class="boff-event-top"><span class="boff-chip">' + boffMonitorEsc(ev.product_label || ev.product) + '</span><time>' + boffMonitorEsc(boffFmtTime(ev.at)) + '</time></div>'
-    + '<div class="boff-event-title">' + boffMonitorEsc(boffActionRu(ev.product, ev.action)) + '</div>'
+    + '<div class="boff-event-title">' + boffMonitorEsc(boffFeedTitle(ev)) + '</div>'
     + '<div class="boff-event-meta"><span>' + boffMonitorEsc(boffShortAddr(ev.wallet)) + '</span><span>Статус в записи: ' + boffMonitorEsc(ev.status || 'не записан') + '</span></div>'
     + (ev.trade ? boffTradeHtml(ev.trade) : '<div class="boff-evidence">' + boffMonitorEsc(boffDetailText(ev)) + '</div>')
     + boffEventDetailsHtml(ev) + '</article>';

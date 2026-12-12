@@ -7,12 +7,17 @@
  *
  *   swap_onchain  A finished swap on another route (Squid, Kyber, Paraswap, limit / DCA plans).
  *                 The receipt must succeed, be sent by the wallet and contain a token transfer to
- *                 GROM's fee wallet. Stablecoin fees count at their exact amount; other tokens at
- *                 0.20 % of the swap's dollar amount (GROM's fixed fee), never above it.
+ *                 GROM's fee wallet. Each fee token is priced by its contract address (DefiLlama, high
+ *                 confidence only) and its amount read from the chain; a token with no trusted price
+ *                 never counts. The token's own name is never trusted (12.12: a self-made «USDT»
+ *                 counted as dollars) and neither is the dollar amount the browser sent, which can
+ *                 only lower the result (cap at 0.20 % of it).
  *                 A swap without such a transfer is stored as 'no_fee' and never counts.
  *   hl_builder    A Hyperliquid fill of an order the wallet placed through GROM (its hl:<oid> is in
  *                 user_activity) that carried a builder fee. Counted at the fee Hyperliquid reports,
- *                 never above GROM's approved maximum (0.1 % of the fill).
+ *                 never above GROM's approved maximum (0.1 % of the fill), only for a wallet that
+ *                 approved GROM's builder, and all counted builder fees together never above what
+ *                 Hyperliquid reports GROM's builder actually earned (a fill does not name its builder).
  *
  * Read-only towards chains and Hyperliquid: it never signs, sends or moves anything.
  */
@@ -23,7 +28,32 @@ export const GROM_FEE_RATE = 0.002;
 export const HL_MAX_FEE_RATE = 0.001;
 export const SWAP_LOOKBACK_DAYS = 7;
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
-const STABLES = new Set(['USDC', 'USDC.E', 'USDBC', 'USDT', 'USDT0', 'USD₮0', 'DAI', 'FDUSD', 'PYUSD', 'USDE', 'USDS', 'BUSD', 'TUSD']);
+/* DefiLlama chain keys for the chains GROM swaps on; a chain missing here has no trusted price → never counts. */
+export const LLAMA_CHAIN = { 1: 'ethereum', 10: 'optimism', 56: 'bsc', 137: 'polygon', 143: 'monad', 196: 'xlayer',
+  999: 'hyperliquid', 8453: 'base', 9745: 'plasma', 42161: 'arbitrum', 43114: 'avax', 59144: 'linea' };
+export const MIN_PRICE_CONFIDENCE = 0.9;
+
+/** chainId + token addresses → Map(address → { price, decimals, confidence }) from DefiLlama; throws when unreachable. */
+export async function llamaTokenPrices(chainId, tokens, timeoutMs = 8000) {
+  const slug = LLAMA_CHAIN[Number(chainId)];
+  const out = new Map();
+  if (!slug || !tokens.length) return out;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const ids = tokens.map((t) => `${slug}:${t}`).join(',');
+    const r = await fetch(`https://coins.llama.fi/prices/current/${ids}`, { headers: { 'user-agent': 'grom-exchange/1.0' }, signal: ctrl.signal });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    for (const t of tokens) {
+      const c = j?.coins?.[`${slug}:${t}`];
+      if (c) out.set(t, { price: Number(c.price), decimals: Number(c.decimals), confidence: Number(c.confidence) });
+    }
+    return out;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 const EVM_HASH = /^0x[0-9a-fA-F]{64}$/;
 
 export async function jsonPost(url, body, timeoutMs = 8000) {
@@ -89,7 +119,7 @@ export function feeTransfersInReceipt(receipt, feeReceiver) {
  * One swap → { verdict: 'counted' | 'no_fee' | 'retry' | 'reject', feeUsd?, evidence }.
  * 'retry' = chain not reachable yet; 'reject' = the transaction is not this wallet's or failed.
  */
-export async function checkSwapFee({ wallet, txHash, chainId, usd }, { post = jsonPost, feeReceiver } = {}) {
+export async function checkSwapFee({ wallet, txHash, chainId, usd }, { post = jsonPost, feeReceiver, price = llamaTokenPrices } = {}) {
   const urls = EVM_RPC[Number(chainId)];
   if (!urls) return { verdict: 'reject', evidence: { reason: 'chain_not_supported' } };
   let tx;
@@ -109,30 +139,31 @@ export async function checkSwapFee({ wallet, txHash, chainId, usd }, { post = js
   const swapUsd = Number(usd) > 0 ? Number(usd) : 0;
   const cap = swapUsd * GROM_FEE_RATE;
   if (!transfers.length) return { verdict: 'no_fee', evidence: { reason: 'no_fee_transfer', chainId: Number(chainId) } };
+  let prices;
+  try {
+    prices = await price(Number(chainId), [...new Set(transfers.map((t) => t.token))]);
+  } catch (_) {
+    return { verdict: 'retry', evidence: { reason: 'price_unavailable' } };
+  }
   let feeUsd = 0;
   const parts = [];
   for (const t of transfers) {
-    let symbol = '';
     let decimals = null;
     try {
-      const [sym, dec] = await Promise.all([
-        rpc(urls, 'eth_call', [{ to: t.token, data: '0x95d89b41' }, 'latest'], post),
-        rpc(urls, 'eth_call', [{ to: t.token, data: '0x313ce567' }, 'latest'], post),
-      ]);
-      symbol = decodeAbiString(sym).trim();
-      decimals = parseInt(String(dec), 16);
-    } catch (_) { /* priced by the swap's dollar amount below */ }
-    const stable = STABLES.has(symbol.toUpperCase()) && Number.isInteger(decimals) && decimals >= 0 && decimals <= 36;
-    const amount = stable ? Number(t.raw) / 10 ** decimals : null;
-    parts.push({ token: t.token, symbol, raw: t.raw.toString(), stable, amount });
-    if (stable) feeUsd += amount;
+      decimals = parseInt(String(await rpc(urls, 'eth_call', [{ to: t.token, data: '0x313ce567' }, 'latest'], post)), 16);
+    } catch (_) { /* no decimals → not priced */ }
+    const p = prices.get(t.token);
+    const trusted = !!p && Number.isFinite(p.price) && p.price > 0 && p.confidence >= MIN_PRICE_CONFIDENCE
+      && Number.isInteger(decimals) && decimals >= 0 && decimals <= 36
+      && (!Number.isFinite(p.decimals) || p.decimals === decimals);
+    const amount = trusted ? Number(t.raw) / 10 ** decimals : null;
+    const usdPart = trusted ? amount * p.price : 0;
+    parts.push({ token: t.token, raw: t.raw.toString(), decimals, price: p ? p.price : null, confidence: p ? p.confidence : null, usd: usdPart });
+    feeUsd += usdPart;
   }
-  let priced = 'stablecoin';
-  if (parts.some((p) => !p.stable)) {
-    if (!(cap > 0)) return { verdict: 'no_fee', evidence: { reason: 'fee_not_priced', parts } };
-    feeUsd = cap;
-    priced = 'swap_usd_x_0.20%';
-  } else if (cap > 0 && feeUsd > cap * 1.25) {
+  if (!(feeUsd > 0)) return { verdict: 'no_fee', evidence: { reason: 'fee_token_unpriced', chainId: Number(chainId), parts } };
+  let priced = 'onchain_amount_x_price';
+  if (cap > 0 && feeUsd > cap * 1.25) {
     feeUsd = cap;
     priced = 'capped_at_0.20%';
   }
@@ -172,7 +203,7 @@ function swapChainId(detail = {}) {
   return null;
 }
 
-export async function captureSwapFees({ db, cfg, feeReceiver, post = jsonPost }) {
+export async function captureSwapFees({ db, cfg, feeReceiver, post = jsonPost, price = llamaTokenPrices }) {
   const { rows } = await db(swapCandidatesSql(), [cfg.startedAt]);
   const out = { checked: 0, counted: 0, noFee: 0 };
   for (const r of rows) {
@@ -180,7 +211,7 @@ export async function captureSwapFees({ db, cfg, feeReceiver, post = jsonPost })
     const chainId = swapChainId(d);
     const usd = Number(d.usd ?? d.sentUsd) || 0;
     const res = chainId
-      ? await checkSwapFee({ wallet: r.wallet_address, txHash: r.tx_hash, chainId, usd }, { post, feeReceiver })
+      ? await checkSwapFee({ wallet: r.wallet_address, txHash: r.tx_hash, chainId, usd }, { post, feeReceiver, price })
       : { verdict: 'no_fee', evidence: { reason: 'chain_unknown' } };
     if (res.verdict === 'retry') continue;
     out.checked++;
@@ -239,10 +270,31 @@ export function builderFeesFromFills(fills, oids) {
   return out;
 }
 
-export async function captureHlBuilderFees({ db, cfg, post = jsonPost }) {
+export async function captureHlBuilderFees({ db, cfg, post = jsonPost, builder = '' }) {
+  const b = String(builder || '').toLowerCase();
+  /* A fill does not name its builder: without GROM's builder address nothing can be proven (12.12). */
+  if (!/^0x[0-9a-f]{40}$/.test(b)) return { skipped: 'no_builder' };
+  let earned;
+  try {
+    earned = Number((await post(HL_INFO_URL, { type: 'referral', user: b }))?.builderRewards);
+  } catch (_) {
+    return { skipped: 'builder_unreachable' };
+  }
+  if (!Number.isFinite(earned) || earned < 0) return { skipped: 'builder_unreachable' };
+  const { rows: sumRows } = await db(`SELECT COALESCE(SUM(fee_usd), 0)::float AS fee FROM referral_fee_events WHERE source = 'hl_builder' AND status = 'counted'`);
+  /* All counted builder fees together never exceed what GROM's builder really earned on Hyperliquid. */
+  let room = earned - (Number(sumRows?.[0]?.fee) || 0);
   const { rows } = await db(hlOrdersSql(), [cfg.startedAt]);
-  const out = { wallets: rows.length, counted: 0 };
+  const out = { wallets: rows.length, counted: 0, earned };
   for (const r of rows) {
+    if (!(room > 0)) break;
+    let approved;
+    try {
+      approved = Number(await post(HL_INFO_URL, { type: 'maxBuilderFee', user: r.wallet, builder: b }));
+    } catch (_) {
+      continue;
+    }
+    if (!(approved > 0)) continue;
     let fills;
     try {
       fills = await post(HL_INFO_URL, { type: 'userFillsByTime', user: r.wallet, startTime: new Date(r.since).getTime() - 60_000 });
@@ -250,36 +302,38 @@ export async function captureHlBuilderFees({ db, cfg, post = jsonPost }) {
       continue;
     }
     for (const f of builderFeesFromFills(Array.isArray(fills) ? fills : [], r.oids)) {
+      if (!(room > 0)) break;
+      const fee = Math.min(f.feeUsd, room);
       const res = await db(`INSERT INTO referral_fee_events (source, ref, status, wallet_address, chain_id, volume_usd, fee_usd, executed_at, evidence)
                 VALUES ('hl_builder', $1, 'counted', $2, NULL, $3, $4, to_timestamp($5 / 1000.0), $6::jsonb)
                 ON CONFLICT (source, ref) DO NOTHING`,
-        [f.tid, r.wallet, f.volumeUsd, f.feeUsd, f.time, JSON.stringify({ oid: f.oid, coin: f.coin })]);
-      if (res?.rowCount) out.counted++;
+        [f.tid, r.wallet, f.volumeUsd, fee, f.time, JSON.stringify({ oid: f.oid, coin: f.coin, builder: b, builderEarned: earned })]);
+      if (res?.rowCount) { out.counted++; room -= fee; }
     }
   }
   return out;
 }
 
 /** One pass: nothing runs while rewards are off. */
-export async function captureReferralFees({ db, loadCfg, feeReceiver, post = jsonPost }) {
+export async function captureReferralFees({ db, loadCfg, feeReceiver, builder = '', post = jsonPost, price = llamaTokenPrices }) {
   const cfg = await loadCfg();
   if (!cfg?.enabled || !cfg.startedAt) return { skipped: 'rewards_off' };
   const recv = String(feeReceiver || '').toLowerCase();
   const swaps = /^0x[0-9a-f]{40}$/.test(recv)
-    ? await captureSwapFees({ db, cfg, feeReceiver: recv, post })
+    ? await captureSwapFees({ db, cfg, feeReceiver: recv, post, price })
     : { skipped: 'no_fee_receiver' };
-  const hl = await captureHlBuilderFees({ db, cfg, post });
+  const hl = await captureHlBuilderFees({ db, cfg, post, builder });
   return { swaps, hl };
 }
 
 /** Leader-only timer. Returns a stop function. */
-export function startReferralFeeCapture({ db, loadCfg, feeReceiver, logger, intervalMs = 10 * 60_000 }) {
+export function startReferralFeeCapture({ db, loadCfg, feeReceiver, builder = '', logger, intervalMs = 10 * 60_000 }) {
   let busy = false;
   const tick = async () => {
     if (busy) return;
     busy = true;
     try {
-      const r = await captureReferralFees({ db, loadCfg, feeReceiver });
+      const r = await captureReferralFees({ db, loadCfg, feeReceiver, builder });
       if (r?.swaps?.counted || r?.hl?.counted) logger?.info?.(r, 'referral fees: new GROM fees counted');
     } catch (err) {
       logger?.warn?.({ err: err.message }, 'referral fees: capture failed');

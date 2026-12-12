@@ -139,7 +139,7 @@ export async function checkWaitingSwaps({ query = dbQuery, getStatus = fetchLifi
 }
 
 /** Leader-only timers. Returns a stop function. */
-export function startSwapStatusSync({ intervalMs = 120_000, ledgerEveryMs = 15 * 60_000, syncLedger } = {}) {
+export function startSwapStatusSync({ intervalMs = 120_000, ledgerEveryMs = 15 * 60_000, syncLedger, checkTxs } = {}) {
   let busy = false;
   let lastLedger = 0;
   const tick = async () => {
@@ -149,6 +149,14 @@ export function startSwapStatusSync({ intervalMs = 120_000, ledgerEveryMs = 15 *
     try {
       const r = await checkWaitingSwaps();
       if (r.done || r.failed) logger.info(r, 'swap status: updated from LI.FI');
+      /* 12.12: hashes sent by browsers are looked up on chain before the admin counts the swap. */
+      try {
+        const runCheck = checkTxs || (await import('./swap-tx-check.js')).checkSwapTxs;
+        const c = await runCheck();
+        if (c.ok || c.fake) logger.info(c, 'swap tx check: hashes looked up on chain');
+      } catch (err) {
+        logger.warn({ err: err.message }, 'swap tx check failed');
+      }
       if (Date.now() - lastLedger >= ledgerEveryMs) {
         lastLedger = Date.now();
         try {

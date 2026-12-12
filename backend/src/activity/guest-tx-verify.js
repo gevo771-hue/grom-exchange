@@ -94,7 +94,7 @@ async function rpc(urls, method, params, post) {
  * One EVM look. → { verdict: 'ok' | 'reject' | 'retry', chainId?, failed?, reason }
  * 'retry' = not found anywhere yet (or every RPC failed); a sender mismatch is final.
  */
-export async function checkEvmTx({ wallet, txHash, detail }, { post = defaultPost, now = Date.now() } = {}) {
+export async function checkEvmTx({ wallet, txHash, detail }, { post = defaultPost, now = Date.now(), maxAgeMs = MAX_AGE_MS } = {}) {
   const chains = evmChainOrder(detail);
   let reachable = 0;
   const looks = await Promise.all(chains.map(async (cid) => {
@@ -116,7 +116,7 @@ export async function checkEvmTx({ wallet, txHash, detail }, { post = defaultPos
     try {
       const block = await rpc(urls, 'eth_getBlockByNumber', [mine.tx.blockNumber, false], post);
       const ts = parseInt(String(block && block.timestamp), 16) * 1000;
-      if (Number.isFinite(ts) && ts > 0 && now - ts > MAX_AGE_MS) return { verdict: 'reject', reason: 'too_old' };
+      if (Number.isFinite(ts) && ts > 0 && now - ts > maxAgeMs) return { verdict: 'reject', reason: 'too_old' };
     } catch (_) { /* age unknown: the sender check already holds */ }
     try {
       const rcpt = await rpc(urls, 'eth_getTransactionReceipt', [txHash], post);
@@ -142,7 +142,7 @@ export async function checkHlOrder({ wallet, txHash }, { post = defaultPost, now
 }
 
 /** Solana: only proves that the signature is real, recent and succeeded — never who the EVM wallet is. */
-export async function checkSolanaSig({ txHash }, { post = defaultPost, now = Date.now(), url = SOLANA_RPC } = {}) {
+export async function checkSolanaSig({ txHash }, { post = defaultPost, now = Date.now(), url = SOLANA_RPC, maxAgeMs = MAX_AGE_MS } = {}) {
   let st;
   try {
     const res = await rpc([url], 'getSignatureStatuses', [[txHash], { searchTransactionHistory: true }], post);
@@ -154,7 +154,7 @@ export async function checkSolanaSig({ txHash }, { post = defaultPost, now = Dat
   if (st.err) return { verdict: 'reject', reason: 'failed' };
   try {
     const bt = await rpc([url], 'getBlockTime', [Number(st.slot)], post);
-    if (Number.isFinite(Number(bt)) && now - Number(bt) * 1000 > MAX_AGE_MS) return { verdict: 'reject', reason: 'too_old' };
+    if (Number.isFinite(Number(bt)) && now - Number(bt) * 1000 > maxAgeMs) return { verdict: 'reject', reason: 'too_old' };
   } catch (_) { /* age unknown */ }
   return { verdict: 'ok', walletless: true, reason: 'signature_ok' };
 }

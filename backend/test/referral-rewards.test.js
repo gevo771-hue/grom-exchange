@@ -80,16 +80,26 @@ test('earnings count only confirmed fills of invited wallets after the invite an
     await fill(k(), inviter, '1 day', 3);                                       // inviter's own swap
     await fill(k(), walletFriend, '1 day', 0.2);                                // counts (public link attribution)
     await fill(k(), stranger, '1 day', 9);                                      // not invited
+    const dupKey = k();
+    await fill(dupKey, walletFriend, '1 day', 0);                               // LI.FI row of a tx also seen on-chain
+    const ev = (source, ref, w, fee, status = 'counted', ago = '1 day') => db(
+      `INSERT INTO referral_fee_events (source, ref, status, wallet_address, fee_usd, executed_at)
+       VALUES ($1, $2, $3, $4, $5::numeric, NOW() - $6::interval)`, [source, ref, status, w, fee, ago]);
+    await ev('hl_builder', k(), walletFriend, 0.8);                             // counts (other GROM fee)
+    await ev('swap_onchain', k(), friend, 5, 'no_fee');                         // checked, carried no GROM fee
+    await ev('swap_onchain', dupKey, walletFriend, 7);                          // already in dimension_fills
+    await ev('hl_builder', k(), stranger, 4);                                   // not invited
     const cfg = rewardsConfig({ enabled: true, started_at: new Date(Date.now() - 3 * 86400e3).toISOString() });
     const view = await inviterEarnings(db, ids[inviter], cfg);
-    assert.equal(view.earned_usd, 4.1);
+    assert.equal(view.earned_usd, 4.5);
     assert.equal(view.trading_friends, 3);
     await db(`INSERT INTO referral_payouts (user_id, amount_usd, chain, tx_hash) VALUES ($1, 4, 'base', $2)`, [ids[inviter], '0x' + 'c'.repeat(64)]);
     const after = await inviterEarnings(db, ids[inviter], cfg);
     assert.equal(after.paid_usd, 4);
-    assert.equal(after.pending_usd, 0.1);
+    assert.equal(after.pending_usd, 0.5);
     assert.equal(after.payout_ready, false);
   } finally {
+    await db(`DELETE FROM referral_fee_events WHERE wallet_address = ANY($1::text[])`, [[friend, walletFriend, stranger]]);
     await db(`DELETE FROM dimension_fills WHERE wallet_address = ANY($1::text[]) OR lower(wallet_address) = ANY($2::text[])`,
       [[inviter, friend, walletFriend, stranger, sol, sol.toLowerCase()], [friend]]);
     await db(`DELETE FROM users WHERE id = ANY($1::uuid[])`, [users]);

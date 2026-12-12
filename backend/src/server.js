@@ -287,6 +287,20 @@ async function main() {
         .then(({ startSwapStatusSync }) => { stopSwapStatus = startSwapStatusSync(); })
         .catch((err) => logger.warn({ err: err.message }, 'swap status sync not started'));
     }
+    /* Referral rewards on every GROM fee, not only LI.FI swaps (owner, 12.12): other swap routes proven
+       on-chain and Hyperliquid builder fees of invited wallets. GROM_REFERRAL_FEE_CAPTURE=0 turns this off. */
+    if (process.env.GROM_REFERRAL_FEE_CAPTURE !== '0') {
+      Promise.all([import('./referral/fee-capture.js'), import('./referral/rewards.js'), import('./db/pool.js')])
+        .then(([{ startReferralFeeCapture }, { loadRewardsConfig }, { query: q }]) => {
+          startReferralFeeCapture({
+            db: q,
+            loadCfg: () => loadRewardsConfig(q),
+            feeReceiver: config.liquidity?.feeReceiver,
+            logger,
+          });
+        })
+        .catch((err) => logger.warn({ err: err.message }, 'referral fee capture not started'));
+    }
     /* Weekly knowledge-base drafts from questions the assistant could not answer (owner, 11.12).
        Drafts wait for the admin in «Ассистент»; GROM_AI_DRAFTS=0 turns this off. */
     import('./ai/drafts.js')

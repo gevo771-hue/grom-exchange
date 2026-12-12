@@ -105,7 +105,8 @@ writeFileSync(join(OUT, 'pages/backoffice.html'), extractSectionInnerHtml(source
 
 
 // Discover hashable top-level assets (JS + CSS only; HTML stays un-hashed).
-const hashable = sourceFiles.filter((f) => /^[\w-]+\.(js|css)$/.test(f));
+// sw.js keeps one stable URL: a service worker must not move between releases.
+const hashable = sourceFiles.filter((f) => /^[\w-]+\.(js|css)$/.test(f) && f !== 'sw.js');
 
 // Hash the nested SDK first, then embed its URL before hashing the wallet loader.
 const wcFile = 'wc/sign-client.bundle.js';
@@ -384,6 +385,14 @@ for (const file of ['app.html', ...SEO_LOCALES.map(l => (l.code === 'en' ? 'toke
 
 // Tiny version beacon — stale tabs poll this and self-reload when it changes.
 writeFileSync(join(OUT, 'version.json'), JSON.stringify({ v: buildVer }));
+
+// PWA service worker: stamp the release hash so each deploy replaces the worker and drops its old cache.
+{
+  const swPath = join(OUT, 'sw.js');
+  const sw = readFileSync(swPath, 'utf8');
+  if (!sw.includes('__GROM_SW_VER__')) throw new Error('sw.js: missing __GROM_SW_VER__ placeholder');
+  writeFileSync(swPath, sw.replaceAll('__GROM_SW_VER__', buildVer));
+}
 
 // Pre-compress every .html/.js/.css/.mjs → .gz twin for nginx `gzip_static on`
 let gzCount = 0;

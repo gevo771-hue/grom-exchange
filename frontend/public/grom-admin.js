@@ -662,15 +662,15 @@
       host.innerHTML = rows.map(function (x) {
         var meta = [
           'приглашено ' + int(x.invited),
-          'со свопами ' + int(x.trading_friends),
-          'свопов ' + int(x.fills),
+          'со сделками ' + int(x.trading_friends),
+          'сделок ' + int(x.fills),
           'объём ' + money(x.volume_usd),
           'комиссия GROM ' + fee(x.fee_usd),
         ];
         if (x.last_paid_at) meta.push('последняя выплата ' + esc(dateTimeLabel(new Date(x.last_paid_at))));
         var flags = [];
         if (x.payout_ready) flags.push(tag('Готово к выплате', 'ok'));
-        if (x.trading_friends === 1 && x.fills >= 10) flags.push(tag('Все свопы от одного друга: проверьте, не свой ли это кошелёк', 'warn'));
+        if (x.trading_friends === 1 && x.fills >= 10) flags.push(tag('Все сделки от одного друга: проверьте, не свой ли это кошелёк', 'warn'));
         return '<div class="gadm-ai-row" data-ref-user="' + esc(x.user_id) + '">'
           + '<div class="meta">' + meta.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + flags.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div>'
           + '<div class="q mono" title="' + esc(x.wallet) + '">' + esc(x.wallet) + '</div>'
@@ -699,7 +699,7 @@
       if (!d) return;
       var on = !d.enabled;
       var question = on
-        ? 'Включить награды? Страница Referral покажет условия: 50% комиссии GROM со свопов друзей, выплата раз в месяц в USDC от $20.'
+        ? 'Включить награды? Страница Referral покажет условия: 50% всех комиссий GROM, которые платят друзья (свопы, акции, Earn, фьючерсы), выплата раз в месяц в USDC от $20.'
         : 'Выключить награды? Страница Referral снова будет писать, что награды не запущены.';
       if (!window.confirm(question)) return;
       var btn = $('gadmRefToggle');

@@ -1,9 +1,13 @@
 /**
- * Referral rewards (owner, 12.12): 50 % of GROM's confirmed fee on the swaps of invited wallets,
- * with no time limit, paid by the owner from their own wallet (monthly, from $5).
+ * Referral rewards (owner, 12.12): 50 % of every GROM fee paid by invited wallets (swaps, stocks,
+ * Earn, futures), with no time limit, paid by the owner from their own wallet (monthly, from $20).
  *
- * Only confirmed rows of the fills ledger count (dimension_fills.status = 'confirmed', the same rows
- * that make GROM's own confirmed fee). A fill counts when:
+ * Fees come from two proven sources:
+ *   - dimension_fills, status 'confirmed' (LI.FI routes: swaps, stocks, Earn deposits), the same rows
+ *     that make GROM's own confirmed fee;
+ *   - referral_fee_events, status 'counted' (other swap routes proven on-chain, Hyperliquid builder
+ *     fees), filled by fee-capture.js; a transaction already in dimension_fills is never counted twice.
+ * A fee counts when:
  *   - its wallet is a wallet the inviter invited (users.referred_by / referred_by_wallet),
  *   - the invited wallet is not the inviter's own wallet,
  *   - it happened after the invite was attributed and after rewards were switched on.
@@ -51,17 +55,26 @@ export function earningsSql({ oneUser }) {
     SELECT inviter.id AS user_id,
            inviter.wallet_address AS wallet,
            COUNT(DISTINCT inv.id)::int AS invited,
-           COUNT(DISTINCT inv.id) FILTER (WHERE f.id IS NOT NULL)::int AS trading,
-           COUNT(f.id)::int AS fills,
+           COUNT(DISTINCT inv.id) FILTER (WHERE f.fid IS NOT NULL)::int AS trading,
+           COUNT(f.fid)::int AS fills,
            COALESCE(SUM(f.volume_usd), 0)::float AS volume_usd,
            COALESCE(SUM(f.fee_usd), 0)::float AS fee_usd
       FROM users inviter
       JOIN users inv
         ON (inv.referred_by = inviter.id OR inv.referred_by_wallet = inviter.wallet_address)
        AND ${invited} <> ${inviterW}
-      LEFT JOIN dimension_fills f
-        ON f.status = 'confirmed'
-       AND ${fillW} = ${invited}
+      LEFT JOIN (
+        SELECT 'd' || d.id AS fid, d.wallet_address, d.executed_at, d.volume_usd, d.fee_usd
+          FROM dimension_fills d
+         WHERE d.status = 'confirmed'
+        UNION ALL
+        SELECT 'r' || e.id AS fid, e.wallet_address, e.executed_at, e.volume_usd, e.fee_usd
+          FROM referral_fee_events e
+         WHERE e.status = 'counted'
+           AND NOT (e.source = 'swap_onchain' AND EXISTS (
+                 SELECT 1 FROM dimension_fills dd WHERE lower(dd.tx_hash) = lower(e.ref)))
+      ) f
+        ON ${fillW} = ${invited}
        AND f.executed_at >= COALESCE(inv.referred_at, inv.created_at)
        AND f.executed_at >= $1::timestamptz
      WHERE ${oneUser ? 'inviter.id = $2' : 'TRUE'}

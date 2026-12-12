@@ -7,8 +7,6 @@ name: GROM Server Settings
 #   apply — copy .env, write the allowed keys that have a Variable, recreate the backend, check /health;
 #           on a failed health check the copy is restored.
 # A Variable set to __unset__ removes that key from the server .env.
-# GROM_ODOS_API_KEY is secret, so it comes from Secrets (not Variables): GitHub → Settings → Secrets and
-# variables → Actions → Secrets → GROM_ODOS_API_KEY. Its value is never printed.
 
 on:
   workflow_dispatch:
@@ -56,11 +54,10 @@ jobs:
           V_GROM_JUP_FEE_OWNER: ${{ vars.GROM_JUP_FEE_OWNER }}
           V_GROM_JUP_FEE_ACCOUNTS_JSON: ${{ vars.GROM_JUP_FEE_ACCOUNTS_JSON }}
           V_SOLANA_RPC_URL: ${{ vars.SOLANA_RPC_URL }}
-          V_GROM_ODOS_API_KEY: ${{ secrets.GROM_ODOS_API_KEY }}
         run: |
           python3 - <<'PY' > /tmp/grom-settings.b64
           import os, base64
-          ALLOWED = ['GROM_JUP_FEE_MODE', 'GROM_JUP_FEE_OWNER', 'GROM_JUP_FEE_ACCOUNTS_JSON', 'SOLANA_RPC_URL', 'GROM_ODOS_API_KEY']
+          ALLOWED = ['GROM_JUP_FEE_MODE', 'GROM_JUP_FEE_OWNER', 'GROM_JUP_FEE_ACCOUNTS_JSON', 'SOLANA_RPC_URL']
           for k in ALLOWED:
               v = os.environ.get('V_' + k, '')
               if v != '':
@@ -89,7 +86,7 @@ jobs:
           python3 - "__ACTION__" <<'PY'
           import base64, json, os, re, shutil, sys, time
           action = sys.argv[1]
-          ALLOWED = ['GROM_JUP_FEE_MODE', 'GROM_JUP_FEE_OWNER', 'GROM_JUP_FEE_ACCOUNTS_JSON', 'SOLANA_RPC_URL', 'GROM_ODOS_API_KEY']
+          ALLOWED = ['GROM_JUP_FEE_MODE', 'GROM_JUP_FEE_OWNER', 'GROM_JUP_FEE_ACCOUNTS_JSON', 'SOLANA_RPC_URL']
           SHOW_VALUE = {'GROM_JUP_FEE_MODE'}
           B58 = re.compile(r'^[1-9A-HJ-NP-Za-km-z]{32,44}$')
 
@@ -111,8 +108,6 @@ jobs:
                       return 'must be {"mint": "token account"} with Solana addresses'
               if k == 'SOLANA_RPC_URL' and not v.startswith('https://'):
                   return 'must start with https://'
-              if k == 'GROM_ODOS_API_KEY' and not re.match(r'^[A-Za-z0-9._:-]{8,200}$', v):
-                  return 'must be the Odos API key (8-200 letters, digits or . _ : -)'
               return None
 
           updates = {}

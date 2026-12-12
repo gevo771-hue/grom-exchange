@@ -120,6 +120,7 @@ test('private referral summary binds both queries to the authenticated account a
   app.use('/api',createReferralRouter({
     requireAuth(req,res,next){if(req.get('authorization')!=='Bearer test')return res.sendStatus(401);req.user={sub:'owner-id'};next();},
     accountCode:async id=>{assert.equal(id,'owner-id');return 'ABCDEFGHJK';},
+    rewardsConfig:async()=>({enabled:false}),
     db:async(sql,args)=>{calls.push({sql,args});return {rows:sql.includes('COUNT(*)')?[{total_referred:4,signups_30d:2,active_30d:1}]:[{wallet:'0x1234…abcd',joined_at:'2026-10-07T12:00:00Z',active_30d:true,private:'must not escape'}]};},
   }));
   try {
@@ -229,4 +230,32 @@ test('a wallet that connected before signing in is attributed on its first verif
     await pool.query('DELETE FROM users WHERE wallet_address = ANY($1::text[])', [all]);
     await pool.query('DELETE FROM wallet_referral_links WHERE wallet_address = ANY($1::text[])', [all]);
   }
+});
+
+test('public program terms and private earnings follow the rewards switch', async () => {
+  let enabled = false, server, earningsCalls = 0;
+  const app = express();
+  app.use('/api', createReferralRouter({
+    requireAuth(req, res, next) { req.user = { sub: 'owner-id' }; next(); },
+    accountCode: async () => 'ABCDEFGHJK',
+    db: async (sql) => ({ rows: sql.includes('COUNT(*)') ? [{ total_referred: 1, signups_30d: 1, active_30d: 1 }] : [] }),
+    rewardsConfig: async () => ({ enabled, startedAt: enabled ? '2026-12-12T00:00:00.000Z' : null, share: 0.5, minPayoutUsd: 20 }),
+    earnings: async (_db, userId, cfg) => {
+      earningsCalls++; assert.equal(userId, 'owner-id'); assert.equal(cfg.enabled, true);
+      return { share: 0.5, min_payout_usd: 20, earned_usd: 1.5, paid_usd: 0, pending_usd: 1.5, payout_ready: false, trading_friends: 1 };
+    },
+  }));
+  try {
+    server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+    const base = `http://127.0.0.1:${server.address().port}`;
+    let program = await (await fetch(base + '/api/referral/program')).json();
+    assert.equal(program.rewards, 'inactive'); assert.equal(program.started_at, null);
+    let summary = await (await fetch(base + '/api/referral/summary')).json();
+    assert.equal(summary.rewards, 'inactive'); assert.equal('earnings' in summary, false); assert.equal(earningsCalls, 0);
+    enabled = true;
+    program = await (await fetch(base + '/api/referral/program')).json();
+    assert.deepEqual(program, { rewards: 'active', share: 0.5, min_payout_usd: 20, payout_asset: 'USDC', payout_schedule: 'monthly', started_at: '2026-12-12T00:00:00.000Z' });
+    summary = await (await fetch(base + '/api/referral/summary')).json();
+    assert.equal(summary.rewards, 'active'); assert.equal(summary.earnings.earned_usd, 1.5); assert.equal(earningsCalls, 1);
+  } finally { if (server) await new Promise(resolve => server.close(resolve)); }
 });

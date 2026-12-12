@@ -62,6 +62,7 @@
           <button type="button" role="tab" class="gadm-tab" data-tab="wallets" aria-selected="false">Кошельки</button>
           <button type="button" role="tab" class="gadm-tab" data-tab="health" aria-selected="false">Здоровье</button>
           <button type="button" role="tab" class="gadm-tab" data-tab="assistant" aria-selected="false">Ассистент</button>
+          <button type="button" role="tab" class="gadm-tab" data-tab="referral" aria-selected="false">Рефералы</button>
         </div>
         <div id="gadmStatus" class="gadm-status" role="status" aria-live="polite"></div>
 
@@ -205,6 +206,40 @@
                 </div>
               </form>
               <div id="gadmAiKb"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="gadm-panel" data-panel="referral" role="tabpanel" hidden>
+          <div id="gadmRefStatus" class="gadm-status" role="status" aria-live="polite"></div>
+          <div class="card gadm-card">
+            <div class="card-head"><h3>Награды за друзей</h3><button type="button" class="mini-btn" id="gadmRefToggle" disabled>Загружаем…</button></div>
+            <div class="gadm-body">
+              <div class="gadm-note" id="gadmRefState">Загружаем…</div>
+              <div class="gadm-note">Пригласивший получает 50% комиссии GROM с подтверждённых свопов приглашённых кошельков, без срока. Свопы считаются только после входа друга по ссылке и после включения наград. Собственный кошелёк пригласившего не считается. Выплата раз в месяц в USDC от $20: вы отправляете её сами со своего кошелька и записываете здесь. Сайт деньги не отправляет.</div>
+            </div>
+          </div>
+          <div class="gadm-kpis" id="gadmRefKpis"></div>
+          <div class="card gadm-card">
+            <div class="card-head"><h3>Пригласившие</h3></div>
+            <div class="gadm-body">
+              <form id="gadmRefPayForm" class="gadm-ai-form" hidden>
+                <input type="hidden" name="user_id">
+                <div class="gadm-note" id="gadmRefPayWho"></div>
+                <label>Сумма в USDC<input class="set-input" name="amount_usd" type="number" min="0.01" step="0.01" required></label>
+                <label>Сеть<select class="set-input" name="chain" required>
+                  <option value="base">Base</option><option value="arbitrum">Arbitrum</option><option value="ethereum">Ethereum</option>
+                  <option value="bsc">BNB Chain</option><option value="polygon">Polygon</option><option value="optimism">Optimism</option>
+                  <option value="solana">Solana</option><option value="tron">Tron</option>
+                </select></label>
+                <label>Хеш транзакции<input class="set-input" name="tx_hash" maxlength="90" required placeholder="0x…"></label>
+                <label>Заметка<input class="set-input" name="note" maxlength="300"></label>
+                <div class="gadm-ai-actions">
+                  <button type="submit" class="mini-btn">Записать выплату</button>
+                  <button type="button" class="mini-btn" id="gadmRefPayCancel">Отмена</button>
+                </div>
+              </form>
+              <div id="gadmRefList"></div>
             </div>
           </div>
         </div>

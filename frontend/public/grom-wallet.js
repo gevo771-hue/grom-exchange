@@ -6210,6 +6210,7 @@ function gwSetReferralEmpty(message) {
   gwReferralActions(false);
   for (const id of ['refKpiTotalReferred', 'refKpiSignups30d', 'refKpiActive30d']) setText(id, '—');
   gwRenderReferralRows(null);
+  gwRenderReferralEarnings(null);
   const qr = document.getElementById('refQr');
   if (qr) { qr.replaceChildren(); delete qr.dataset.gwQrUrl; }
 }
@@ -6236,8 +6237,50 @@ function gwReferralStatsSignIn(message) {
   setText('refStatsStatus', message || gwUxText('Для личной статистики подтвердите вход. Ссылкой уже можно делиться.',
     'Sign in to view private statistics. Your invite link is already ready to share.'));
 }
+/* Referral rewards (12.12): terms come from the server, so the page only says rewards are on
+ * while the owner has switched them on in admin. Earnings are shown only from the signed-in summary. */
+let gwReferralProgramAt = 0;
+function gwApplyReferralProgram(active) {
+  const page = document.getElementById('page-referral');
+  if (!page) return;
+  page.classList.toggle('ref-rewards-active', !!active);
+  page.querySelectorAll('[data-ref-on]').forEach(el => {
+    if (!el.dataset.refOff) el.dataset.refOff = el.getAttribute('data-i18n') || '';
+    const key = active ? el.dataset.refOn : el.dataset.refOff;
+    if (key) el.setAttribute('data-i18n', key);
+  });
+  if (typeof window.applyI18n === 'function') window.applyI18n(page);
+}
+async function gwLoadReferralProgram() {
+  if (Date.now() - gwReferralProgramAt < 60000) return;
+  gwReferralProgramAt = Date.now();
+  try {
+    const response = await fetch('/api/referral/program', { cache: 'no-store' });
+    if (!response.ok) return;
+    const data = await response.json();
+    gwApplyReferralProgram(data?.rewards === 'active');
+  } catch (_) { gwReferralProgramAt = 0; }
+}
+function gwRenderReferralEarnings(earnings) {
+  const box = document.getElementById('refEarnings');
+  if (!box) return;
+  const show = !!earnings && typeof earnings === 'object';
+  box.hidden = !show;
+  const ready = document.getElementById('refEarnReady');
+  if (ready) ready.hidden = !(show && earnings.payout_ready === true);
+  if (!show) return;
+  const usd = value => {
+    const n = Number(value);
+    return Number.isFinite(n) && n >= 0 ? '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+  };
+  setText('refEarnEarned', usd(earnings.earned_usd));
+  setText('refEarnPending', usd(earnings.pending_usd));
+  setText('refEarnPaid', usd(earnings.paid_usd));
+  setText('refEarnFriends', Number.isSafeInteger(earnings.trading_friends) && earnings.trading_friends >= 0 ? earnings.trading_friends.toLocaleString() : '—');
+}
 async function hydrateReferralSlice(force) {
   if (!document.getElementById('refCode')) return;
+  gwLoadReferralProgram();
   const loadId = ++gwReferralLoadId;
   const address = gwReferralAddress();
   const stillCurrent = () => loadId === gwReferralLoadId && address === gwReferralAddress();
@@ -6294,6 +6337,8 @@ async function hydrateReferralSlice(force) {
     setText('refKpiSignups30d', count(data.funnel?.signups_30d));
     setText('refKpiActive30d', count(data.funnel?.active_30d));
     gwRenderReferralRows(data.recent, 'ref_list_unavailable');
+    if (data.rewards === 'active') gwApplyReferralProgram(true);
+    gwRenderReferralEarnings(data.rewards === 'active' ? data.earnings : null);
     const sign = document.getElementById('refSignInBtn');
     if (sign) sign.hidden = true;
     setText('refStatsStatus', '');

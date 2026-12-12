@@ -30,8 +30,9 @@ function setup() {
     gwEnsureSigningForSwap: async () => { calls.push('connect'); ctx.provider = { request: async () => [a] }; },
     gwEnsureSignedIn: async opts => { calls.push(opts); storage.set('grom_jwt','new-token'); ctx.owner = ctx.address; return true; },
     gwToast() {},
+    gwLoadReferralProgram() {},
   });
-  vm.runInContext(['gwReferralAddress','gwReferralActions','gwRenderReferralRows','gwSetReferralEmpty','gwRenderReferralIdentity','gwReferralStatsSignIn','hydrateReferralSlice'].map(fn).join('\n'),ctx);
+  vm.runInContext(['gwReferralAddress','gwReferralActions','gwRenderReferralRows','gwSetReferralEmpty','gwRenderReferralIdentity','gwReferralStatsSignIn','gwApplyReferralProgram','gwRenderReferralEarnings','hydrateReferralSlice'].map(fn).join('\n'),ctx);
   const start = source.indexOf('window.gwReferralSignIn = async function');
   vm.runInContext(source.slice(start,source.indexOf('\n};',start)+3),ctx);
   return { ctx, elements, storage, calls };

@@ -97,6 +97,7 @@
     document.querySelectorAll('#page-backoffice .gadm-panel').forEach(function (p) { p.hidden = p.dataset.panel !== tab; });
     try { sessionStorage.setItem('gadm_tab', tab); } catch (_) {}
     if (tab === 'assistant') ai.load();
+    if (tab === 'referral') ref.load();
   }
 
   function currentRangeKey() {
@@ -141,6 +142,10 @@
     if (app.hidden !== !ok) app.hidden = !ok;
     if (banner && banner.hidden !== ok) banner.hidden = ok;
     if (ok && state.loadedKey !== currentRangeKey()) load();
+    if (ok && !ref.loaded()) {
+      var refTab = document.querySelector('#page-backoffice .gadm-tab[data-tab="referral"]');
+      if (refTab && refTab.getAttribute('aria-selected') === 'true') ref.load();
+    }
     if (ok && !ai.loaded()) {
       var aiTab = document.querySelector('#page-backoffice .gadm-tab[data-tab="assistant"]');
       if (aiTab && aiTab.getAttribute('aria-selected') === 'true') ai.load();
@@ -617,6 +622,162 @@
     return { load: load, bind: bind, loaded: function () { return st.loaded; } };
   })();
 
+  /* ───────── tab «Рефералы» (owner, 12.12 «50% на 50% комиссию», выплата раз в месяц в USDC от $20) ─────────
+   * Who invited whom, the GROM fee from their friends' confirmed swaps, half of it as the reward, what is
+   * already paid and what is ready to pay. The owner sends USDC from their own wallet and records the hash
+   * here; nothing on the site sends money. */
+  var ref = (function () {
+    var st = { loading: false, data: null };
+    function api(path, opts) {
+      if (typeof window.gromApiFetch !== 'function') return Promise.reject(new Error('api'));
+      return window.gromApiFetch('/api/admin' + path, opts);
+    }
+    function status(text) { var el = $('gadmRefStatus'); if (el) el.textContent = text || ''; }
+    function money(n) { return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function fee(n) { return '$' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 4 }); }
+    function tag(text, cls) { return '<span class="tag' + (cls ? ' ' + cls : '') + '">' + esc(text) + '</span>'; }
+
+    function render(d) {
+      st.data = d;
+      var btn = $('gadmRefToggle');
+      if (btn) { btn.disabled = false; btn.textContent = d.enabled ? 'Выключить награды' : 'Включить награды'; }
+      var stateEl = $('gadmRefState');
+      if (stateEl) {
+        stateEl.textContent = d.enabled
+          ? 'Награды включены с ' + dateTimeLabel(new Date(d.started_at)) + '. Страница Referral показывает условия и начисления.'
+          : (d.started_at ? 'Награды выключены. Начисления с ' + dateTimeLabel(new Date(d.started_at)) + ' сохранены, новые не показываются.'
+            : 'Награды ещё не включены. Страница Referral пишет, что награды не запущены. Свопы до включения не считаются.');
+      }
+      var t = d.totals || {};
+      kpis($('gadmRefKpis'), [
+        { k: 'Начислено', v: money(t.earned_usd), s: '50% комиссии GROM' },
+        { k: 'Выплачено', v: money(t.paid_usd), s: 'записанные выплаты' },
+        { k: 'К выплате', v: money(t.pending_usd), s: 'всего у пригласивших' },
+        { k: 'Готово к выплате', v: int(t.ready), s: 'от ' + money(d.min_payout_usd) + ' на человека', cls: t.ready ? 'err' : '' },
+      ]);
+      var host = $('gadmRefList');
+      if (!host) return;
+      var rows = (d.inviters || []).filter(function (x) { return x.invited > 0 || x.paid_usd > 0; });
+      if (!rows.length) { host.innerHTML = '<div class="gadm-empty">Пока никто не пригласил друзей</div>'; return; }
+      host.innerHTML = rows.map(function (x) {
+        var meta = [
+          'приглашено ' + int(x.invited),
+          'со свопами ' + int(x.trading_friends),
+          'свопов ' + int(x.fills),
+          'объём ' + money(x.volume_usd),
+          'комиссия GROM ' + fee(x.fee_usd),
+        ];
+        if (x.last_paid_at) meta.push('последняя выплата ' + esc(dateTimeLabel(new Date(x.last_paid_at))));
+        var flags = [];
+        if (x.payout_ready) flags.push(tag('Готово к выплате', 'ok'));
+        if (x.trading_friends === 1 && x.fills >= 10) flags.push(tag('Все свопы от одного друга: проверьте, не свой ли это кошелёк', 'warn'));
+        return '<div class="gadm-ai-row" data-ref-user="' + esc(x.user_id) + '">'
+          + '<div class="meta">' + meta.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + flags.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div>'
+          + '<div class="q mono" title="' + esc(x.wallet) + '">' + esc(x.wallet) + '</div>'
+          + '<div class="a">Начислено ' + money(x.earned_usd) + ' · выплачено ' + money(x.paid_usd) + ' · к выплате ' + money(x.pending_usd) + '</div>'
+          + '<div class="btns"><button type="button" class="mini-btn" data-ref-copy>Скопировать адрес</button>'
+          + (x.pending_usd > 0 ? '<button type="button" class="mini-btn" data-ref-pay>Записать выплату</button>' : '')
+          + '</div></div>';
+      }).join('');
+    }
+
+    async function load() {
+      if (!authed() || st.loading) return;
+      st.loading = true;
+      status('');
+      try {
+        render(await api('/referral/rewards'));
+      } catch (e) {
+        status('Не удалось загрузить рефералов. Нажмите «Обновить».');
+      } finally {
+        st.loading = false;
+      }
+    }
+
+    async function toggle() {
+      var d = st.data;
+      if (!d) return;
+      var on = !d.enabled;
+      var question = on
+        ? 'Включить награды? Страница Referral покажет условия: 50% комиссии GROM со свопов друзей, выплата раз в месяц в USDC от $20.'
+        : 'Выключить награды? Страница Referral снова будет писать, что награды не запущены.';
+      if (!window.confirm(question)) return;
+      var btn = $('gadmRefToggle');
+      if (btn) btn.disabled = true;
+      try {
+        await api('/referral/rewards/toggle', { method: 'POST', body: JSON.stringify({ enabled: on }) });
+        status(on ? 'Награды включены.' : 'Награды выключены.');
+      } catch (e) {
+        status('Не удалось переключить награды.');
+      }
+      load();
+    }
+
+    function inviter(id) {
+      return ((st.data && st.data.inviters) || []).filter(function (x) { return x.user_id === id; })[0] || null;
+    }
+
+    function openPay(x) {
+      var f = $('gadmRefPayForm');
+      if (!f || !x) return;
+      f.hidden = false;
+      f.elements.user_id.value = x.user_id;
+      f.elements.amount_usd.value = x.pending_usd.toFixed(2);
+      f.elements.amount_usd.max = x.pending_usd.toFixed(2);
+      f.elements.tx_hash.value = '';
+      f.elements.note.value = '';
+      var who = $('gadmRefPayWho');
+      if (who) who.textContent = 'Сначала отправьте USDC со своего кошелька на ' + x.wallet + ', потом запишите транзакцию. К выплате ' + money(x.pending_usd) + '.';
+      f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      f.elements.tx_hash.focus();
+    }
+
+    async function savePay(ev) {
+      ev.preventDefault();
+      var f = ev.target;
+      var body = {
+        user_id: f.elements.user_id.value,
+        amount_usd: Number(f.elements.amount_usd.value),
+        chain: f.elements.chain.value,
+        tx_hash: f.elements.tx_hash.value.trim(),
+        note: f.elements.note.value,
+      };
+      try {
+        await api('/referral/payouts', { method: 'POST', body: JSON.stringify(body) });
+        f.hidden = true;
+        f.reset();
+        status('Выплата записана.');
+        load();
+      } catch (e) {
+        status(e && e.status === 409 ? 'Эта транзакция уже записана.'
+          : e && e.status === 400 ? 'Проверьте сумму (не больше начисленного к выплате), сеть и хеш транзакции.'
+          : 'Не удалось записать выплату. Попробуйте ещё раз.');
+      }
+    }
+
+    function bind() {
+      var btn = $('gadmRefToggle');
+      if (btn) btn.addEventListener('click', toggle);
+      var form = $('gadmRefPayForm');
+      if (form) form.addEventListener('submit', savePay);
+      var cancel = $('gadmRefPayCancel');
+      if (cancel) cancel.addEventListener('click', function () { var f = $('gadmRefPayForm'); if (f) { f.hidden = true; f.reset(); } });
+      var list = $('gadmRefList');
+      if (list) list.addEventListener('click', function (ev) {
+        var row = ev.target.closest('[data-ref-user]');
+        if (!row) return;
+        var x = inviter(row.getAttribute('data-ref-user'));
+        if (!x) return;
+        if (ev.target.closest('[data-ref-pay]')) openPay(x);
+        if (ev.target.closest('[data-ref-copy]')) {
+          try { navigator.clipboard.writeText(x.wallet); status('Адрес скопирован.'); } catch (_) {}
+        }
+      });
+    }
+
+    return { load: load, bind: bind, loaded: function () { return !!st.data; } };
+  })();
+
   /* ───────── data ───────── */
 
   async function load() {
@@ -654,6 +815,7 @@
       c.addEventListener('click', function () { setRange(c.dataset.range, true); });
     });
     ai.bind(root);
+    ref.bind(root);
     var rf = $('gadmRefresh');
     if (rf) rf.addEventListener('click', function () {
       state.loadedKey = '';
@@ -661,6 +823,8 @@
       if (typeof window.loadBoffHealth === 'function') window.loadBoffHealth();
       var aiTab = document.querySelector('#page-backoffice .gadm-tab[data-tab="assistant"]');
       if (aiTab && aiTab.getAttribute('aria-selected') === 'true') ai.load();
+      var refTab = document.querySelector('#page-backoffice .gadm-tab[data-tab="referral"]');
+      if (refTab && refTab.getAttribute('aria-selected') === 'true') ref.load();
     });
     var banner = $('boffAuthBanner');
     if (banner && typeof MutationObserver === 'function') {

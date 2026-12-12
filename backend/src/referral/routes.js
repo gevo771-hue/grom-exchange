@@ -2,6 +2,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { query } from '../db/pool.js';
 import { ensureReferralCode, ensurePublicReferralCode, normalizeReferralWallet } from './invite.js';
+import { loadRewardsConfig, inviterEarnings } from './rewards.js';
 
 const summaryLimiter = rateLimit({
   windowMs: 60_000,
@@ -12,8 +13,24 @@ const summaryLimiter = rateLimit({
   message: { error: 'rate_limited' },
 });
 
-export default function createReferralRouter({ requireAuth, publicCode = ensurePublicReferralCode, accountCode = ensureReferralCode, db = query }) {
+export default function createReferralRouter({ requireAuth, publicCode = ensurePublicReferralCode, accountCode = ensureReferralCode, db = query, rewardsConfig = loadRewardsConfig, earnings = inviterEarnings }) {
   const router = express.Router();
+
+  // Public program terms, so visitors who are not signed in see whether rewards are on.
+  router.get('/referral/program', summaryLimiter, async (req, res, next) => {
+    try {
+      const cfg = await rewardsConfig(db);
+      res.set('Cache-Control', 'public, max-age=60');
+      return res.json({
+        rewards: cfg.enabled ? 'active' : 'inactive',
+        share: cfg.share,
+        min_payout_usd: cfg.minPayoutUsd,
+        payout_asset: 'USDC',
+        payout_schedule: 'monthly',
+        started_at: cfg.enabled ? cfg.startedAt : null,
+      });
+    } catch (err) { next(err); }
+  });
 
   router.get('/referral/link', summaryLimiter, async (req, res, next) => {
     const wallet = normalizeReferralWallet(req.query.wallet);
@@ -56,6 +73,11 @@ export default function createReferralRouter({ requireAuth, publicCode = ensureP
         [userId]
       );
       const stats = rows[0] || {};
+      const cfg = await rewardsConfig(db);
+      let reward = null;
+      if (cfg.enabled) {
+        try { reward = await earnings(db, userId, cfg); } catch (_) { reward = null; }
+      }
       const displayCode = `GROM-${code}`;
       const link = `/r/${code}`;
 
@@ -64,7 +86,8 @@ export default function createReferralRouter({ requireAuth, publicCode = ensureP
         code: displayCode,
         link,
         tracking: 'active',
-        rewards: 'inactive',
+        rewards: reward ? 'active' : 'inactive',
+        ...(reward ? { earnings: reward } : {}),
         totals: { total_referred: Number(stats.total_referred) || 0 },
         funnel: {
           signups_30d: Number(stats.signups_30d) || 0,

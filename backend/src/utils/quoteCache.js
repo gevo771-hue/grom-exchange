@@ -1,6 +1,6 @@
 /**
  * Short-lived Redis cache for DEX swap quotes.
- * Under stress, uncached quotes fan out to 1inch/Odos and hit 429.
+ * Under stress, uncached quotes fan out to 1inch and hit 429.
  */
 import { createHash } from 'node:crypto';
 import config from '../config/index.js';

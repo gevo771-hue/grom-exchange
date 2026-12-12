@@ -169,5 +169,5 @@ test('server routes: per-visitor limit, key required, LI.FI status passed throug
   assert.match(block, /res\.set\('x-grom-lifi', '1'\)/);
   assert.match(block, /res\.status\(503\)/);
   assert.match(block, /res\.status\(out\.status\)\.json\(out\.body\)/);
-  assert.ok(srv.indexOf("app.get('/api/swap/lifi-x/quote'") < srv.indexOf("app.use('/api/swap', createOdosRouter"), 'mounted before the /api/swap router');
+  assert.ok(srv.indexOf("app.get('/api/swap/lifi-x/quote'") < srv.indexOf('app.use((err, _req'), 'mounted before the error handler');
 });

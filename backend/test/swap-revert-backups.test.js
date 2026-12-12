@@ -41,11 +41,11 @@ test('backups drop the failed aggregator and put the best payout first', () => {
     null,
     { aggregator: 'Paraswap', toAmount: 619580000n },
     { aggregator: 'LiFi', toAmount: 0n },
-    { aggregator: 'Odos', toAmount: '372000000' },
+    { aggregator: 'Squid', toAmount: '372000000' },
     { aggregator: 'KyberSwap', toAmount: 373520000n },
   ];
   const out = h.gwRevertBackupOrder(list, 'Paraswap');
-  assert.deepEqual(out.map((q) => q.aggregator), ['KyberSwap', 'Odos']);
+  assert.deepEqual(out.map((q) => q.aggregator), ['KyberSwap', 'Squid']);
 });
 
 test('drop is the share the backup pays below the shown quote', () => {
@@ -64,10 +64,10 @@ test('a reverted aggregator is skipped for that pair only, for 10 minutes', () =
   assert.equal(h.gwAggRevertSkipped(8453, 'DRV', 'USDC', 'Paraswap'), false);
 });
 
-test('the revert path tries KyberSwap and Odos and never signs a much lower backup', () => {
+test('the revert path tries KyberSwap and never signs a much lower backup', () => {
   const block = between('const failedAgg = execQuote.aggregator;', "throw new Error('Swap would revert on-chain");
   assert.match(block, /pickSameChainBackup\(typeof gwAggQuoteKyber/);
-  assert.match(block, /pickSameChainBackup\(typeof gwAggQuoteOdos/);
+  assert.doesNotMatch(block, /Odos/);
   assert.match(block, /gwRevertBackupDrop\(shownOut, backup\.toAmount\) > slip\) \{ repriced = backup; break; \}/);
   assert.match(block, /ROUTE_REPRICED/);
   const take = between('const take = (q) => {', 'quotes.push(q);');

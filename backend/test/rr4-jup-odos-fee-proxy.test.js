@@ -1,6 +1,6 @@
 /**
  * RR4 synthetic literals retired — real Express route coverage lives in
- * rr5-jup-odos-route-fee.test.js (platformFeeBps, per-mint feeAccount, Odos).
+ * rr5-jup-odos-route-fee.test.js (platformFeeBps, per-mint feeAccount).
  * Keep a tiny smoke that fee bps default remains 20 (0.002).
  */
 import { describe, it } from 'node:test';

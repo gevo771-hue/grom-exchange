@@ -87,8 +87,8 @@
     return Math.max(1, Math.min(5000, Math.round(f * 10000)));
   }
 
-  function slippageToOdosPercent(frac) {
-    // Odos slippageLimitPercent is percent units (0.5 = 0.5%)
+  /** Slippage as percent units (0.5 = 0.5%). */
+  function slippageToPercent(frac) {
     const f = Number(frac);
     if (!Number.isFinite(f) || f <= 0) return 0.5;
     return Math.max(0.01, Math.min(50, f * 100));
@@ -96,7 +96,7 @@
 
   /** Squid uses percent number (1 = 1%). */
   function slippageToSquidPercent(frac) {
-    return slippageToOdosPercent(frac);
+    return slippageToPercent(frac);
   }
 
   function pickExecBridgeMeta(quote, aggBag) {
@@ -185,7 +185,7 @@
 
   /** Aggregators whose calldata expires fast — must refresh before sign (C01/R06). */
   function requiresMandatoryPreSignRefresh(aggregator) {
-    return /Kyber|Paraswap|Odos|LiFi/i.test(String(aggregator || ''));
+    return /Kyber|Paraswap|LiFi/i.test(String(aggregator || ''));
   }
 
   /** Solana: only proven pre-broadcast format errors may try an alternate shape (C02). */
@@ -642,7 +642,7 @@
     bridgeMonitorOwnsOp,
     slippageToFraction,
     slippageToBps,
-    slippageToOdosPercent,
+    slippageToPercent,
     slippageToSquidPercent,
     pickExecBridgeMeta,
     buildSubmittedExecResult,

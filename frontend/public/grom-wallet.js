@@ -12219,7 +12219,7 @@ function gwInjectDashSwapCss() {
  * can actually spend their tokens. Otherwise use whatever they last picked. */
 function gwDsGetMode() {
   // Paper mode (trading account) removed 2026-07-08 — the panel is
-  // DEX-only now via LiFi/Paraswap/KyberSwap/Odos meta-aggregator.
+  // DEX-only now via LiFi/Paraswap/KyberSwap meta-aggregator.
   return 'onchain';
   // eslint-disable-next-line no-unreachable
   try {
@@ -20025,7 +20025,7 @@ function gwSwapAbortAfterWallet(em) {
     || !!window.__gwSwapSigPrompted;
 }
 
-/** Fresh Kyber/Paraswap/Odos/LiFi calldata after approve. Failed refresh MUST NOT keep stale calldata (R06). */
+/** Fresh Kyber/Paraswap/LiFi calldata after approve. Failed refresh MUST NOT keep stale calldata (R06). */
 async function gwAggRefreshExecQuote(quote, { chainId, fromSym, toSym, amtNum, account }) {
   const name = String(quote?.aggregator || '');
   const slip = String(typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005);
@@ -20051,14 +20051,6 @@ async function gwAggRefreshExecQuote(quote, { chainId, fromSym, toSym, amtNum, a
       }
     } else if (/Paraswap/i.test(name) && typeof gwAggQuoteParaswap === 'function') {
       const fresh = await gwAggQuoteParaswap({ chainId, fromSym, toSym, amtNum, account });
-      if (fresh?.toAmount) {
-        Object.assign(quote, fresh);
-        quote.transactionRequest = null;
-        quote._gromSlippage = slip;
-        refreshed = true;
-      }
-    } else if (/Odos/i.test(name) && typeof gwAggQuoteOdos === 'function') {
-      const fresh = await gwAggQuoteOdos({ chainId, fromSym, toSym, amtNum, account });
       if (fresh?.toAmount) {
         Object.assign(quote, fresh);
         quote.transactionRequest = null;
@@ -20093,7 +20085,7 @@ async function gwAggRefreshExecQuote(quote, { chainId, fromSym, toSym, amtNum, a
     throw new Error('Quote refresh returned empty — will not sign stale calldata');
   }
   await gwAggBuildTxIfNeeded(quote, { chainId, account });
-  if (prevData && quote.transactionRequest?.data === prevData && /Kyber|Paraswap|Odos|LiFi/i.test(name)) {
+  if (prevData && quote.transactionRequest?.data === prevData && /Kyber|Paraswap|LiFi/i.test(name)) {
     // Built tx may legitimately match if route unchanged — OK if refresh succeeded
   }
   if (!quote.transactionRequest?.to || !quote.transactionRequest?.data) {
@@ -23082,7 +23074,7 @@ window.gwXstocksBuy = async function ({ tokenSym, usdtAmount, chainId, address, 
     }
     throw new Error(
       'No route for ' + sym + '. Strongest liquidity is Solana (Phantom + USDC/USDT). '
-      + 'EVM routes use 1inch/Paraswap/Kyber/Odos/LiFi when pools exist — try AAPL/NVDA or connect Phantom.'
+      + 'EVM routes use 1inch/Paraswap/Kyber/LiFi when pools exist — try AAPL/NVDA or connect Phantom.'
     );
   }
   if (q.impactBlocked) {
@@ -24323,16 +24315,6 @@ function gwJupiterReady() {
     return _gwFeeCfg.aggregators?.jupiter === true;
   } catch (_) { return false; }
 }
-/* Odos API v3 (v2 and its referral codes retired 30.01.2026): ready when the server has the GROM Odos
- * API key and published aggregators.odos; the server sets partnerFeePercent + feeRecipient itself. */
-function gwOdosReady() {
-  try {
-    return _gwFeeCfg.aggregators?.odos === true;
-  } catch (_) { return false; }
-}
-/* Kept for older callers: 1 when Odos is ready, 0 otherwise. */
-function gwOdosReferralCode() { return gwOdosReady() ? 1 : 0; }
-function GW_ODOS_REFERRAL_CODE_GET() { return gwOdosReferralCode(); }
 
 try {
   window.gwApplyPublicFeeConfig = gwApplyPublicFeeConfig;
@@ -24340,7 +24322,6 @@ try {
   window.gwEnsureFeeConfig = gwEnsureFeeConfig;
   window.gwJupiterReady = gwJupiterReady;
   window.gwJupiterFeeLabel = gwJupiterFeeLabel;
-  window.gwOdosReferralCode = gwOdosReferralCode;
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { gwEnsureFeeConfig(); });
     else gwEnsureFeeConfig();
@@ -25380,57 +25361,6 @@ async function gwAggQuoteKyber({ chainId, fromSym, toSym, amtNum, account }) {
   }
 }
 
-/** Adapter: Odos v2 — quote via backend only (server forces referralCode). */
-async function gwAggQuoteOdos({ chainId, fromSym, toSym, amtNum, account }) {
-  await gwEnsureFeeConfig();
-  if (!gwOdosReady()) return null; /* no GROM Odos key / fee on the server */
-  const cfg = GW_OC_SWAP[chainId];
-  if (!cfg) return null;
-  const { inAddr, outAddr, inDec } = _metaResolveAddrs(cfg, fromSym, toSym, chainId);
-  if (!inAddr || !outAddr) return null;
-  const amount = (typeof gwAmtToBaseUnits === 'function' ? gwAmtToBaseUnits(amtNum, inDec) : gwParseAmountToUnits(amtNum, inDec, { truncate: true })).toString();
-  try {
-    const body = {
-      chainId,
-      inputTokens:  [{ tokenAddress: inAddr === GW_META_NATIVE ? '0x0000000000000000000000000000000000000000' : inAddr, amount }],
-      outputTokens: [{ tokenAddress: outAddr === GW_META_NATIVE ? '0x0000000000000000000000000000000000000000' : outAddr, proportion: 1 }],
-      userAddr:     account,
-      slippageLimitPercent: (window.GromSwapCore?.slippageToOdosPercent
-        ? window.GromSwapCore.slippageToOdosPercent(typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005)
-        : ((typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005) * 100)),
-      disableRFQs:  false,
-    };
-    const r = await gwFetchJson('/api/swap/odos/quote', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(body),
-    }, 5000);
-    if (!r.ok) {
-      let detail = '';
-      try { detail = (await r.text()).slice(0, 120); } catch (_) {}
-      throw new Error('Odos HTTP ' + r.status + (detail ? (' ' + detail) : ''));
-    }
-    const rj = await r.json();
-    const outAmt = rj?.outAmounts?.[0];
-    const pathId = rj?.pathId;
-    if (!outAmt || !pathId) throw new Error('Odos empty quote');
-    return {
-      aggregator: 'Odos',
-      tool: 'odos',
-      toAmount: BigInt(outAmt),
-      gasUsd: Number(rj?.gasEstimateValue || 0),
-      approvalAddress: null,
-      transactionRequest: null,
-      _gromFeeBps: gwOdosReady() ? gwSwapFeeBps() : 0,
-      _odosPathId: pathId,
-      _odosAcc: account,
-      raw: rj,
-    };
-  } catch (e) {
-    throw new Error('Odos: ' + String(e?.message || e || 'failed').slice(0, 160));
-  }
-}
-
 /**
  * Fetch quotes from every aggregator in parallel. Returns a list
  * sorted best-to-worst by toAmount (winner first). Rejections are
@@ -25761,14 +25691,6 @@ function gwVerifySquidFee(q) {
   return fee === GW_SQUID_FEE_BPS && /^0x[a-f0-9]{40}$/.test(addr) && (!recv || addr === recv);
 }
 
-/** Odos v3: the quote must echo the GROM partner fee (0.2%, as 0.002 or as 0.2 percent points). */
-function gwVerifyOdosFee(q) {
-  if (!gwOdosReady()) return false;
-  const v = Number(q?.raw?.partnerFeePercent);
-  if (!Number.isFinite(v) || v <= 0) return false;
-  return Math.abs(v - 0.002) < 1e-9 || Math.abs(v - 0.2) < 1e-7;
-}
-
 function gwIsFeeVerified(q) {
   if (!q || typeof q !== 'object') return false;
   const name = String(q.aggregator || '');
@@ -25777,7 +25699,6 @@ function gwIsFeeVerified(q) {
   if (/paraswap/i.test(name)) return gwVerifyParaswapFee(q);
   if (/kyber/i.test(name)) return gwVerifyKyberFee(q);
   if (/squid/i.test(name)) return gwVerifySquidFee(q);
-  if (/odos/i.test(name)) return gwVerifyOdosFee(q);
   if (/^thorchain$/i.test(name) && q._thor && typeof gwVerifyThorFee === 'function') return gwVerifyThorFee(q);
   return false;
 }
@@ -25788,7 +25709,6 @@ try {
   window.gwParaswapFeeToBps = gwParaswapFeeToBps;
   window.gwVerifyKyberFee = gwVerifyKyberFee;
   window.gwVerifySquidFee = gwVerifySquidFee;
-  window.gwVerifyOdosFee = gwVerifyOdosFee;
 } catch (_) {}
 
 /** Aggregators we can actually sign (CoW is quote-only / intent-based). */
@@ -25798,7 +25718,7 @@ function gwAggCanExec(q) {
   if (!gwIsFeeVerified(q)) return false;
   if (q.transactionRequest?.to && q.transactionRequest?.data) return true;
   if (/lifi/i.test(String(q.aggregator || '')) && q.raw?.estimate?.toAmount) return true;
-  if (q._psPriceRoute || q._ksSummary || q._odosPathId) return true;
+  if (q._psPriceRoute || q._ksSummary) return true;
   if (q._thor?.memo && q._thor?.inbound_address) return true;
   return false;
 }
@@ -25866,7 +25786,7 @@ async function gwMetaAggQuoteAll({ chainId, fromSym, toSym, amtNum, account, onP
   ]);
   const quotes = [];
   const lifiOnly = !!GW_OC_SWAP[chainId]?.lifiOnly;
-  const names = lifiOnly ? ['LiFi'] : ['LiFi', 'Paraswap', 'KyberSwap', 'Odos', 'CoWSwap', 'Squid'];
+  const names = lifiOnly ? ['LiFi'] : ['LiFi', 'Paraswap', 'KyberSwap', 'CoWSwap', 'Squid'];
   const merge = () => {
     quotes.sort((a, b) => {
       const da = Number(a.outDecimals) > 0 ? Number(a.outDecimals) : outDec;
@@ -25908,7 +25828,6 @@ async function gwMetaAggQuoteAll({ chainId, fromSym, toSym, amtNum, account, onP
     ...(lifiOnly ? [] : [
       wrap(withTimeout(gwAggQuoteParaswap({ chainId, fromSym, toSym, amtNum, account }), 'Paraswap', 6000), 'Paraswap'),
       wrap(withTimeout(gwAggQuoteKyber({ chainId, fromSym, toSym, amtNum, account }), 'KyberSwap', 3800), 'KyberSwap'),
-      wrap(withTimeout(gwAggQuoteOdos({ chainId, fromSym, toSym, amtNum, account }), 'Odos', 5500), 'Odos'),
       wrap(withTimeout(gwAggQuoteCow({ chainId, fromSym, toSym, amtNum, account }), 'CoWSwap', 2500), 'CoWSwap'),
       wrap(withTimeout(gwAggQuoteSquid({ chainId, fromSym, toSym, amtNum, account, toChainId }), 'Squid', 3500), 'Squid'),
     ]),
@@ -25942,7 +25861,7 @@ const GW_ROUTE_HUB_CHAINS = [1, 56, 42161, 8453, 137, 10, 43114, 59144];
 
 /**
  * World-class router:
- *  1) All same-chain aggregators in parallel (LiFi/Paraswap/Kyber/Odos/CoW/Squid)
+ *  1) All same-chain aggregators in parallel (LiFi/Paraswap/Kyber/CoW/Squid)
  *  2) If thin book / no route → retry LiFi with wider slippage
  *  3) If token missing on this chain OR still no liquidity → LiFi+Squid bridges
  *     to every chain where `toSym` lives (user signs on source, receives on dest)
@@ -26256,21 +26175,6 @@ async function gwAggBuildTxIfNeeded(q, { chainId, account }) {
     q.approvalAddress = d.routerAddress || q._ksRouter || q.approvalAddress;
     return q;
   }
-  if (q.aggregator === 'Odos') {
-    const userAddr = account || q._odosAcc;
-    const r = await gwFetchJson('/api/swap/odos/assemble', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ userAddr, pathId: q._odosPathId, simulate: false }),
-    }, 8000);
-    if (!r.ok) throw new Error(`Odos assemble ${r.status}`);
-    const j = await r.json();
-    const tx = j?.transaction;
-    if (!tx?.to || !tx?.data) throw new Error('Odos assemble empty');
-    q.transactionRequest = { to: tx.to, data: tx.data, value: tx.value || '0x0', gasLimit: tx.gas };
-    q.approvalAddress = tx.to;
-    return q;
-  }
   return q; // LiFi already has transactionRequest
 }
 
@@ -26438,7 +26342,7 @@ async function gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote, p
   {
     const needRefresh = window.GromSwapCore?.requiresMandatoryPreSignRefresh
       ? window.GromSwapCore.requiresMandatoryPreSignRefresh(execQuote.aggregator)
-      : /Kyber|Paraswap|Odos|LiFi/i.test(String(execQuote.aggregator || ''));
+      : /Kyber|Paraswap|LiFi/i.test(String(execQuote.aggregator || ''));
     if (needRefresh || gasFundingPlan) {
       await gwAggRefreshExecQuote(execQuote, {
         chainId: execChain, fromSym, toSym, amtNum: useAmtStr, account,
@@ -26508,7 +26412,7 @@ async function gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote, p
     } catch (_) { return null; }
   };
 
-  // Simulate; if the chosen route reverts, try the other aggregators (LiFi, Paraswap, KyberSwap, Odos) before the wallet.
+  // Simulate; if the chosen route reverts, try the other aggregators (LiFi, Paraswap, KyberSwap) before the wallet.
   let sim = await gwSimulateSwapTx(execChain, {
     from: account, to: tx.to, data: tx.data, value: tx.value || '0x0',
   });
@@ -26521,7 +26425,6 @@ async function gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote, p
       pickLifiBackup(),
       pickParaswapBackup(),
       pickSameChainBackup(typeof gwAggQuoteKyber === 'function' ? gwAggQuoteKyber : null),
-      pickSameChainBackup(typeof gwAggQuoteOdos === 'function' ? gwAggQuoteOdos : null),
     ]), failedAgg);
     let switched = false;
     let repriced = null;

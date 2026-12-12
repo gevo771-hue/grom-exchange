@@ -11,10 +11,9 @@ const GromSwapCore = require('../../frontend/public/grom-swap-core.js');
 const walletSrc = readFileSync(join(__dirname, '../../frontend/public/grom-wallet.js'), 'utf8');
 
 describe('C01 mandatory refresh must not be swallowed', () => {
-  it('requiresMandatoryPreSignRefresh covers Kyber/Paraswap/Odos/LiFi', () => {
+  it('requiresMandatoryPreSignRefresh covers Kyber/Paraswap/LiFi', () => {
     assert.equal(GromSwapCore.requiresMandatoryPreSignRefresh('KyberSwap'), true);
     assert.equal(GromSwapCore.requiresMandatoryPreSignRefresh('Paraswap'), true);
-    assert.equal(GromSwapCore.requiresMandatoryPreSignRefresh('Odos'), true);
     assert.equal(GromSwapCore.requiresMandatoryPreSignRefresh('LiFi'), true);
     assert.equal(GromSwapCore.requiresMandatoryPreSignRefresh('CoWSwap'), false);
   });

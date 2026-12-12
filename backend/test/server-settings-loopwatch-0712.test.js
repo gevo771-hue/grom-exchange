@@ -9,7 +9,7 @@ import {
 
 const WF = fs.readFileSync(new URL('../../.github/workflows/server-settings.yml', import.meta.url), 'utf8');
 
-test('settings workflow: manual, same lock as deploy, only the allowed keys (Odos key added 12.12)', () => {
+test('settings workflow: manual, same lock as deploy, only four allowed keys', () => {
   assert.match(WF, /workflow_dispatch:/);
   assert.doesNotMatch(WF, /\n {2}push:|\n {2}schedule:|pull_request/);
   assert.match(WF, /group: grom-production-deploy/);
@@ -18,7 +18,7 @@ test('settings workflow: manual, same lock as deploy, only the allowed keys (Odo
   const lists = WF.match(/ALLOWED = \[[^\]]+\]/g);
   assert.equal(lists.length, 2, 'runner and server use the same list');
   for (const l of lists) {
-    assert.equal(l, "ALLOWED = ['GROM_JUP_FEE_MODE', 'GROM_JUP_FEE_OWNER', 'GROM_JUP_FEE_ACCOUNTS_JSON', 'SOLANA_RPC_URL', 'GROM_ODOS_API_KEY']");
+    assert.equal(l, "ALLOWED = ['GROM_JUP_FEE_MODE', 'GROM_JUP_FEE_OWNER', 'GROM_JUP_FEE_ACCOUNTS_JSON', 'SOLANA_RPC_URL']");
   }
 });
 

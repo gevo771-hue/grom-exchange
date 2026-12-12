@@ -8,9 +8,9 @@ import axios from 'axios';
 import config from '../config/index.js';
 import logger from '../utils/logger.js';
 import { cachedQuote, quoteCacheKey } from '../utils/quoteCache.js';
+import { odosFeeConfig } from './odos-routes.js';
 
 const ONEINCH_V6 = (chainId) => `https://api.1inch.dev/swap/v6.0/${chainId}/quote`;
-const ODOS_QUOTE = () => `${config.liquidity.odosUrl}/sor/quote/v2`;
 
 export class DexAggregator {
   constructor() {
@@ -58,14 +58,18 @@ export class DexAggregator {
   }
 
   async _odos({ chainId, src, dst, amount, userAddress }) {
+    const cfg = odosFeeConfig(config);
+    if (!cfg) return null; /* Odos v3 needs the GROM API key */
     try {
-      const { data } = await axios.post(ODOS_QUOTE(), {
+      const { data } = await axios.post(`${cfg.base}/sor/quote/v3`, {
         chainId,
         inputTokens:  [{ tokenAddress: src, amount: String(amount) }],
         outputTokens: [{ tokenAddress: dst, proportion: 1 }],
         userAddr: userAddress || '0x0000000000000000000000000000000000000000',
         slippageLimitPercent: 0.5,
-      }, { timeout: 5000 });
+        partnerFeePercent: cfg.partnerFeePercent,
+        feeRecipient: cfg.feeRecipient,
+      }, { timeout: 5000, headers: { 'content-type': 'application/json', 'x-api-key': cfg.apiKey } });
       return {
         source: 'odos',
         toAmount: data.outAmounts?.[0],

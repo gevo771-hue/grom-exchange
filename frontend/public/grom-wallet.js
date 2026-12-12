@@ -24226,7 +24226,6 @@ const _gwFeeCfg = {
   feeReceiver: '',
   squidIntegratorId: '',
   squidFeeBps: 20,
-  odosReferralCode: 0,
   jupiterFeeMode: null,
   jupiterFeeEnabled: false,
   jupiterFeeBps: 0,
@@ -24253,10 +24252,6 @@ function gwApplyPublicFeeConfig(cfg) {
       window.GROM_SQUID_INTEGRATOR_ID = _gwFeeCfg.squidIntegratorId;
     }
     if (Number(cfg.squidFeeBps) === 20) _gwFeeCfg.squidFeeBps = 20;
-    if (cfg.odosReferralCode != null && Number(cfg.odosReferralCode) > 0) {
-      _gwFeeCfg.odosReferralCode = Math.floor(Number(cfg.odosReferralCode));
-      window.GROM_ODOS_REFERRAL_CODE = _gwFeeCfg.odosReferralCode;
-    }
     if (cfg.aggregators && typeof cfg.aggregators === 'object') _gwFeeCfg.aggregators = cfg.aggregators;
     const mode = String(cfg.jupiterFeeMode || '').toLowerCase();
     _gwFeeCfg.jupiterFeeMode = (mode === 'free' || mode === 'fee') ? mode : null;
@@ -24328,12 +24323,15 @@ function gwJupiterReady() {
     return _gwFeeCfg.aggregators?.jupiter === true;
   } catch (_) { return false; }
 }
-function gwOdosReferralCode() {
+/* Odos API v3 (v2 and its referral codes retired 30.01.2026): ready when the server has the GROM Odos
+ * API key and published aggregators.odos; the server sets partnerFeePercent + feeRecipient itself. */
+function gwOdosReady() {
   try {
-    const n = Number(_gwFeeCfg.odosReferralCode || window.GROM_ODOS_REFERRAL_CODE || 0);
-    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-  } catch (_) { return 0; }
+    return _gwFeeCfg.aggregators?.odos === true;
+  } catch (_) { return false; }
 }
+/* Kept for older callers: 1 when Odos is ready, 0 otherwise. */
+function gwOdosReferralCode() { return gwOdosReady() ? 1 : 0; }
 function GW_ODOS_REFERRAL_CODE_GET() { return gwOdosReferralCode(); }
 
 try {
@@ -25385,7 +25383,7 @@ async function gwAggQuoteKyber({ chainId, fromSym, toSym, amtNum, account }) {
 /** Adapter: Odos v2 — quote via backend only (server forces referralCode). */
 async function gwAggQuoteOdos({ chainId, fromSym, toSym, amtNum, account }) {
   await gwEnsureFeeConfig();
-  if (!(gwOdosReferralCode() > 0)) return null; /* no verified GROM fee */
+  if (!gwOdosReady()) return null; /* no GROM Odos key / fee on the server */
   const cfg = GW_OC_SWAP[chainId];
   if (!cfg) return null;
   const { inAddr, outAddr, inDec } = _metaResolveAddrs(cfg, fromSym, toSym, chainId);
@@ -25400,7 +25398,6 @@ async function gwAggQuoteOdos({ chainId, fromSym, toSym, amtNum, account }) {
       slippageLimitPercent: (window.GromSwapCore?.slippageToOdosPercent
         ? window.GromSwapCore.slippageToOdosPercent(typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005)
         : ((typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005) * 100)),
-      referralCode: gwOdosReferralCode(),
       disableRFQs:  false,
     };
     const r = await gwFetchJson('/api/swap/odos/quote', {
@@ -25424,7 +25421,7 @@ async function gwAggQuoteOdos({ chainId, fromSym, toSym, amtNum, account }) {
       gasUsd: Number(rj?.gasEstimateValue || 0),
       approvalAddress: null,
       transactionRequest: null,
-      _gromFeeBps: gwOdosReferralCode() > 0 ? gwSwapFeeBps() : 0,
+      _gromFeeBps: gwOdosReady() ? gwSwapFeeBps() : 0,
       _odosPathId: pathId,
       _odosAcc: account,
       raw: rj,
@@ -25764,12 +25761,12 @@ function gwVerifySquidFee(q) {
   return fee === GW_SQUID_FEE_BPS && /^0x[a-f0-9]{40}$/.test(addr) && (!recv || addr === recv);
 }
 
-/** Odos: referralCode must be echoed in the SOR response. */
+/** Odos v3: the quote must echo the GROM partner fee (0.2%, as 0.002 or as 0.2 percent points). */
 function gwVerifyOdosFee(q) {
-  if (!(gwOdosReferralCode() > 0)) return false;
-  const raw = q?.raw || {};
-  if (raw.referralCode == null) return false;
-  return Number(raw.referralCode) === gwOdosReferralCode();
+  if (!gwOdosReady()) return false;
+  const v = Number(q?.raw?.partnerFeePercent);
+  if (!Number.isFinite(v) || v <= 0) return false;
+  return Math.abs(v - 0.002) < 1e-9 || Math.abs(v - 0.2) < 1e-7;
 }
 
 function gwIsFeeVerified(q) {

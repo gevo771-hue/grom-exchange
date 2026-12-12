@@ -25806,6 +25806,46 @@ function gwAggCanExec(q) {
   return false;
 }
 
+/* 12.12 (DRV → USDC on Optimism, 06.12): Paraswap quoted a pool that pays more than the coin is worth, every
+ * simulation reverted, and the only backups were LiFi (no route) and Paraswap again, while KyberSwap had a real route.
+ * After a simulated revert: try every same-chain aggregator except the one that failed, and for 10 minutes leave the
+ * failed aggregator out of quotes for that pair, so a refreshed quote shows the route that can really fill. */
+const GW_AGG_REVERT_SKIP_MS = 10 * 60 * 1000;
+function gwAggFamily(name) {
+  return String(name || '').trim().split(/[\s·(]/)[0].toLowerCase();
+}
+function gwAggRevertSkipKey(chainId, fromSym, toSym, agg) {
+  return [Number(chainId) || 0, String(fromSym || '').toUpperCase(), String(toSym || '').toUpperCase(), gwAggFamily(agg)].join('|');
+}
+function gwAggRevertRemember(chainId, fromSym, toSym, agg) {
+  try {
+    const m = window.__gwAggRevertSkip = window.__gwAggRevertSkip || {};
+    m[gwAggRevertSkipKey(chainId, fromSym, toSym, agg)] = Date.now();
+  } catch (_) {}
+}
+function gwAggRevertSkipped(chainId, fromSym, toSym, agg) {
+  try {
+    const at = (window.__gwAggRevertSkip || {})[gwAggRevertSkipKey(chainId, fromSym, toSym, agg)];
+    return !!at && (Date.now() - at) < GW_AGG_REVERT_SKIP_MS;
+  } catch (_) { return false; }
+}
+/** Backups after a simulated revert: no empties, not the aggregator that just failed, best payout first. */
+function gwRevertBackupOrder(list, failedAgg) {
+  const failed = gwAggFamily(failedAgg);
+  const amt = (q) => { try { return BigInt(q.toAmount); } catch (_) { return 0n; } };
+  return (list || [])
+    .filter((q) => q && amt(q) > 0n && gwAggFamily(q.aggregator) !== failed)
+    .sort((a, b) => (amt(b) > amt(a) ? 1 : amt(b) < amt(a) ? -1 : 0));
+}
+/** Share by which the backup pays less than the quote the user saw (0 when it pays the same or more). */
+function gwRevertBackupDrop(shownOut, backupOut) {
+  try {
+    const a = BigInt(shownOut); const b = BigInt(backupOut);
+    if (a <= 0n || b >= a) return 0;
+    return Number((a - b) * 1000000n / a) / 1000000;
+  } catch (_) { return 0; }
+}
+
 async function gwMetaAggQuoteAll({ chainId, fromSym, toSym, amtNum, account, onPartial, firstMs, totalMs, toChainId }) {
   // Warm catalog only when tokens aren't already resolvable (curated / cached).
   try {
@@ -25850,6 +25890,8 @@ async function gwMetaAggQuoteAll({ chainId, fromSym, toSym, amtNum, account, onP
   const firstP = new Promise((r) => { firstHit = r; });
   const take = (q) => {
     if (!q || typeof q.toAmount !== 'bigint' || q.toAmount <= 0n) return;
+    const sameChain = !toChainId || Number(toChainId) === Number(chainId);
+    if (sameChain && gwAggRevertSkipped(chainId, fromSym, toSym, q.aggregator)) return;
     if (q.outDecimals == null) q.outDecimals = outDec;
     quotes.push(q);
     const ranked = merge();
@@ -26453,20 +26495,43 @@ async function gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote, p
     } catch (_) { return null; }
   };
 
-  // Simulate; if Kyber reverts, try LiFi → Paraswap before asking Trust.
+  const pickSameChainBackup = async (quoteFn) => {
+    try {
+      const destCid = Number(execQuote._toChainId || execQuote._gromToChainId || execChain);
+      const wasCross = !!(execQuote._crossChain || (destCid && destCid !== Number(execChain)));
+      if (wasCross || typeof quoteFn !== 'function') return null;
+      const q = await quoteFn({ chainId: execChain, fromSym, toSym, amtNum: useAmtStr, account });
+      if (!q?.toAmount) return null;
+      q._fromChainId = execChain;
+      q._toChainId = execChain;
+      q._crossChain = false;
+      await gwAggBuildTxIfNeeded(q, { chainId: execChain, account });
+      if (!q.transactionRequest?.to || !q.transactionRequest?.data) return null;
+      return q;
+    } catch (_) { return null; }
+  };
+
+  // Simulate; if the chosen route reverts, try the other aggregators (LiFi, Paraswap, KyberSwap, Odos) before the wallet.
   let sim = await gwSimulateSwapTx(execChain, {
     from: account, to: tx.to, data: tx.data, value: tx.value || '0x0',
   });
   if (!sim.ok) {
     if (gasFundingPlan) throw Object.assign(new Error('Gas funding route would revert'), { code: 'GAS_TOPUP_BAD_QUOTE' });
     console.warn('[GROM] simulate failed', execQuote.aggregator, sim.err);
-    const backups = [];
-    const lifi = await pickLifiBackup();
-    if (lifi) backups.push(lifi);
-    const ps = await pickParaswapBackup();
-    if (ps) backups.push(ps);
+    const failedAgg = execQuote.aggregator;
+    const shownOut = execQuote.toAmount;
+    const backups = gwRevertBackupOrder(await Promise.all([
+      pickLifiBackup(),
+      pickParaswapBackup(),
+      pickSameChainBackup(typeof gwAggQuoteKyber === 'function' ? gwAggQuoteKyber : null),
+      pickSameChainBackup(typeof gwAggQuoteOdos === 'function' ? gwAggQuoteOdos : null),
+    ]), failedAgg);
     let switched = false;
+    let repriced = null;
+    const slip = Number(typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005) || 0.005;
     for (const backup of backups) {
+      /* Never sign (or approve) a backup that pays clearly less than the quote on screen: show the new amount first. */
+      if (gwRevertBackupDrop(shownOut, backup.toAmount) > slip) { repriced = backup; break; }
       gwToast(`Route would revert — trying ${backup.aggregator}…`, 'warn');
       let allowB = amountIn;
       if (!isNative) {
@@ -26490,6 +26555,19 @@ async function gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote, p
         switched = true;
         break;
       }
+    }
+    const destCidSim = Number(execQuote._toChainId || execQuote._gromToChainId || execChain);
+    if ((switched || repriced) && (!destCidSim || destCidSim === Number(execChain))) {
+      gwAggRevertRemember(execChain, fromSym, toSym, failedAgg);
+    }
+    if (!switched && repriced) {
+      let outDecB = Number(repriced.outDecimals);
+      if (!(outDecB > 0)) outDecB = (typeof gwOcCanonicalDecimals === 'function') ? gwOcCanonicalDecimals(execChain, toSym) : 18;
+      const got = Number(repriced.toAmount) / 10 ** outDecB;
+      const amtTxt = got >= 1 ? got.toLocaleString('en-US', { maximumFractionDigits: 2 }) : got.toPrecision(4);
+      throw Object.assign(new Error(gwTx('swap_route_repriced',
+        { agg: String(failedAgg || ''), via: String(repriced.aggregator || ''), amt: amtTxt, sym: toSym },
+        'The {agg} route would fail. Through {via} you would get ≈ {amt} {sym}. Refresh the quote to see it.')), { code: 'ROUTE_REPRICED' });
     }
     if (!switched) {
       /* No-fee inline DEX fallback retired — Instant Swap requires verified 20 bps. */

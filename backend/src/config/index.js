@@ -90,13 +90,14 @@ export const config = {
     oneinchKey: env('GROM_1INCH_API_KEY'),
     /** Secret LI.FI key; empty disables only LI.FI routes fail-closed. */
     lifiApiKey: env('LIFI_API_KEY', ''),
-    odosUrl: env('GROM_ODOS_API_URL', 'https://api.odos.xyz'),
+    /** Odos API v3 (v2 retired 30.01.2026). Secret key from the Odos API portal; empty keeps Odos off. */
+    odosUrl: env('GROM_ODOS_API_URL', 'https://enterprise-api.odos.xyz'),
+    odosApiKey: env('GROM_ODOS_API_KEY', ''),
     /** Public (non-secret) aggregator fee identifiers published to the browser. */
     squidIntegratorId: env('GROM_SQUID_INTEGRATOR_ID', ''),
     /** Squid collectFees is expressed in basis points. GROM charges 20 bps on Squid routes like everywhere
      * else (owner 06.12; was 45). Fixed, not read from the server env, so an old .env value cannot bring 45 back. */
     squidFeeBps: 20,
-    odosReferralCode: envInt('GROM_ODOS_REFERRAL_CODE', 0),
     /**
      * Jupiter GROM fee mode — must be set explicitly (never inferred from missing env):
      *   free → Solana Instant Swap without platformFeeBps / feeAccount

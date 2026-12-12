@@ -1189,6 +1189,13 @@
   EXTRA.zh.swap_dest_mismatch = "收款地址不是您已连接的钱包——请刷新路线后重试。";
   EXTRA.hi.swap_dest_mismatch = "प्राप्त करने का पता आपका कनेक्ट किया हुआ वॉलेट नहीं है — रूट रीफ़्रेश करें और फिर से कोशिश करें।";
   EXTRA.tr.swap_dest_mismatch = "Alıcı adres bağlı cüzdanınız değil — rotayı yenileyip tekrar deneyin.";
+  EXTRA.ru.swap_route_repriced = "Маршрут {agg} не исполнится. Через {via} получите ≈ {amt} {sym}. Обновите котировку, чтобы увидеть её.";
+  EXTRA.en.swap_route_repriced = "The {agg} route would fail. Through {via} you would get ≈ {amt} {sym}. Refresh the quote to see it.";
+  EXTRA.es.swap_route_repriced = "La ruta de {agg} fallaría. Con {via} recibirías ≈ {amt} {sym}. Actualiza la cotización para verla.";
+  EXTRA.ar.swap_route_repriced = "مسار {agg} سيفشل. عبر {via} ستحصل على ≈ {amt} {sym}. حدّث التسعيرة لرؤيتها.";
+  EXTRA.zh.swap_route_repriced = "{agg} 路线将会失败。通过 {via} 你将获得约 {amt} {sym}。请刷新报价查看。";
+  EXTRA.hi.swap_route_repriced = "{agg} रूट विफल हो जाएगा। {via} से आपको ≈ {amt} {sym} मिलेंगे। इसे देखने के लिए कोट रीफ़्रेश करें।";
+  EXTRA.tr.swap_route_repriced = "{agg} rotası başarısız olur. {via} ile ≈ {amt} {sym} alırsınız. Görmek için teklifi yenileyin.";
   EXTRA.ru.swap_bridge_min_amount = "На эту сумму обмен {from} → {to} сейчас недоступен — увеличьте сумму.";
   EXTRA.en.swap_bridge_min_amount = "{from} → {to} is not available for this amount right now — try a larger amount.";
   EXTRA.es.swap_bridge_min_amount = "El intercambio {from} → {to} no está disponible para esta cantidad ahora: prueba una cantidad mayor.";

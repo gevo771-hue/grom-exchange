@@ -35,7 +35,6 @@ import {
   jupFeeBpsFromConfig,
 } from './wallet/jup-fee.js';
 import { createEarnRouter } from './earn/routes.js';
-import { createOdosRouter, odosFeeConfig } from './liquidity/odos-routes.js';
 import { walletConnectProjectIdForClient } from './wallet/public-config.js';
 
 import CoinGeckoSource from './liquidity/coingecko.js';
@@ -338,7 +337,6 @@ async function main() {
     const squidFeeBps = Number(liq.squidFeeBps);
     const squidFeeOk = squidFeeBps === 20;
     const squidOk = !!(squidIntegratorId && squidIntegratorId !== 'test-sdk' && squidIntegratorId.length >= 4 && squidFeeOk);
-    const odosOk = !!odosFeeConfig(config);
     const jupCfg = { liquidity: liq };
     const jupMode = jupFeeModeFromConfig(jupCfg);
     const jupOk = jupiterEnabled(jupCfg);
@@ -361,7 +359,6 @@ async function main() {
         kyber: recvOk,
         lifi: lifiKeyOk && recvOk,
         squid: squidOk && recvOk,
-        odos: odosOk,
         jupiter: jupOk,
       },
     });
@@ -585,9 +582,6 @@ async function main() {
     res.set('Cache-Control', 'public, max-age=86400');
     res.redirect(302, url);
   });
-
-  /** Odos SOR proxy — production router (server forces referralCode). */
-  app.use('/api/swap', createOdosRouter({ config, quoteLimiter }));
 
   app.use((err, _req, res, _next) => {
     logger.error({ err: err.stack || err.message }, 'unhandled');

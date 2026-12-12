@@ -5090,6 +5090,13 @@
   #page-referral .ref-kpis { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
   #page-referral .kpi-card { min-width: 0; padding: 19px 20px; border-radius: 18px; }
   #page-referral .kpi-val { font-size: 28px; margin: 10px 0 5px; }
+  #page-referral .ref-earn { margin: 4px 0 14px; }
+  #page-referral .ref-earn-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; margin: 0 0 10px; }
+  #page-referral .ref-earn-h h3 { margin: 0; font-size: 17px; }
+  #page-referral .ref-earn-min { color: var(--silver4); font-size: 13px; }
+  #page-referral .ref-earn-kpis { margin-bottom: 8px; }
+  #page-referral .ref-earn-kpis #refEarnPending { color: #8fd5a6; }
+  #page-referral .ref-earn-ready { margin: 0; color: #8fd5a6; font-size: 13px; }
   #page-referral .kpi-sub { line-height: 1.5; }
   #page-referral .ref-muted { color: var(--silver4); }
   #page-referral .ref-workbench { grid-template-columns: minmax(0,1.65fr) minmax(280px,1fr); gap: 16px; }
@@ -7736,7 +7743,7 @@
     <section class="page" id="page-referral">
       <div class="rf-hero">
         <div class="rf-hero-l">
-          <div class="ref-heading"><div class="ref-eyebrow"><i></i>GROM / COMMUNITY</div><h1 class="page-title" data-i18n="ref_new_title">Good things are better shared.</h1><p data-i18n="ref_new_sub">Invite friends to GROM. Your link, your community.</p></div>
+          <div class="ref-heading"><div class="ref-eyebrow"><i></i>GROM / COMMUNITY</div><h1 class="page-title" data-i18n="ref_new_title">Good things are better shared.</h1><p data-i18n="ref_new_sub" data-ref-on="ref_new_sub_on">Invite friends to GROM. Your link, your community.</p></div>
           <div class="rf-art" aria-hidden="true">
         <svg class="rf-net" viewBox="0 0 400 400">
           <defs>
@@ -7759,7 +7766,7 @@
       </div>
         </div>
         <div class="ref-invite-panel">
-          <div class="rf-card-h"><b data-i18n="ref_card_title">Invite friends</b><span class="rf-live"><i></i><span data-i18n="ref_card_live">Tracking on</span></span></div>
+          <div class="rf-card-h"><b data-i18n="ref_card_title">Invite friends</b><span class="rf-live"><i></i><span data-i18n="ref_card_live" data-ref-on="ref_card_live_on">Tracking on</span></span></div>
           <div class="ref-code-line"><span class="ref-lbl" data-i18n="ref_invite_code">Your invite code</span><div class="ref-val mono" id="refCode" data-i18n="ref_connect_wallet_code">Connect wallet to generate</div><button class="btn-ghost rf-copy" type="button" onclick="copyRef()" id="refCopyBtn" disabled data-i18n="common_copy">Copy</button></div>
           <div class="ref-invite-main"><div class="ref-lbl" data-i18n="ref_invite_link">Invite link</div><div class="ref-val mono" id="refLink" data-i18n="ref_connect_wallet_link">Connect wallet to reveal your link</div>
             <div class="ref-share-actions"><button type="button" class="btn-primary" id="refShareBtn" data-ref-share="open" disabled data-i18n="ref_new_share">Share invitation</button><button type="button" class="btn-ghost" id="refCopyLinkBtn" disabled onclick="copyRefLink()" data-i18n="ref_copy_link">Copy link</button></div>
@@ -7773,7 +7780,7 @@
         <ol>
           <li><span class="rf-n">01</span><span class="rf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg></span><b data-i18n="ref_step1_t">Share your link</b><p data-i18n="ref_step1_p">Send your link or code to a friend — in Telegram, X or wherever you chat.</p></li>
           <li><span class="rf-n">02</span><span class="rf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 11h-5a2 2 0 0 0 0 4h5v-4z"/></svg></span><b data-i18n="ref_step2_t">Your friend connects a wallet</b><p data-i18n="ref_step2_p">A new wallet is linked to you the first time it signs in through your link.</p></li>
-          <li><span class="rf-n">03</span><span class="rf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><b data-i18n="ref_step3_t">The invite is counted</b><p data-i18n="ref_step3_p">Track your invites in the stats below. Rewards have not launched yet.</p></li>
+          <li><span class="rf-n">03</span><span class="rf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><b data-i18n="ref_step3_t" data-ref-on="ref_step3_t_on">The invite is counted</b><p data-i18n="ref_step3_p" data-ref-on="ref_step3_p_on">Track your invites in the stats below. Rewards have not launched yet.</p></li>
         </ol>
       </section>
       <h2 class="rf-sec" data-i18n="ref_overview">Overview</h2>
@@ -7782,14 +7789,24 @@
         <div class="kpi-card k2"><span class="rf-kic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg></span><div class="kpi-lbl" data-i18n="ref_signups_30d">New signups (30d)</div><div class="kpi-val mono" id="refKpiSignups30d">—</div></div>
         <div class="kpi-card k3"><span class="rf-kic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><div class="kpi-lbl" data-i18n="ref_active_30d">Seen (30d)</div><div class="kpi-val mono" id="refKpiActive30d">—</div></div>
       </div>
-      <p class="ref-rewards-note" data-i18n="ref_new_rewards">Invite tracking is active. Rewards and payouts have not launched.</p>
+      <div id="refEarnings" class="ref-earn" hidden>
+        <div class="ref-earn-h"><h3 data-i18n="ref_earn_title">Your rewards</h3><span class="ref-earn-min" data-i18n="ref_earn_min">Paid monthly in USDC, from $20.</span></div>
+        <div class="ref-kpis ref-earn-kpis">
+          <div class="kpi-card k1"><div class="kpi-lbl" data-i18n="ref_earn_earned">Earned</div><div class="kpi-val mono" id="refEarnEarned">—</div></div>
+          <div class="kpi-card k2"><div class="kpi-lbl" data-i18n="ref_earn_pending">Awaiting payout</div><div class="kpi-val mono" id="refEarnPending">—</div></div>
+          <div class="kpi-card k3"><div class="kpi-lbl" data-i18n="ref_earn_paid">Paid out</div><div class="kpi-val mono" id="refEarnPaid">—</div></div>
+          <div class="kpi-card k4"><div class="kpi-lbl" data-i18n="ref_earn_friends">Friends who swapped</div><div class="kpi-val mono" id="refEarnFriends">—</div></div>
+        </div>
+        <p class="ref-earn-ready" id="refEarnReady" hidden data-i18n="ref_earn_ready">You've reached $20. Your reward will be in the next monthly payout.</p>
+      </div>
+      <p class="ref-rewards-note" data-i18n="ref_new_rewards" data-ref-on="ref_rewards_on">Invite tracking is active. Rewards and payouts have not launched.</p>
       <div class="ref-list-card">
         <div class="ref-panel-head"><h3 data-i18n="ref_your_referrals">Your referrals</h3></div>
         <div class="ref-stats-access"><p id="refStatsStatus" role="status" class="ref-status"></p><button class="btn-ghost" id="refSignInBtn" type="button" hidden onclick="gwReferralSignIn()">Sign in with wallet</button></div>
         <div class="ref-table-scroll"><table class="ref-table"><thead><tr><th scope="col" data-i18n="ref_tbl_user">Wallet</th><th scope="col" data-i18n="ref_tbl_joined">Joined</th><th scope="col" data-i18n="ref_tbl_activity">Activity</th></tr></thead><tbody id="refRows"><tr><td colspan="3" class="ref-list-empty" data-i18n="ref_list_signin">Sign in to view your referrals.</td></tr></tbody></table></div>
       </div>
       <h2 class="rf-sec" data-i18n="ref_rules_title">Rules</h2>
-      <details class="ref-conditions"><summary data-i18n="ref_new_details">How invitations work</summary><p data-i18n="ref_tracking_disclosure">Invite friends with your link. New wallet signups are counted once; rewards and payouts are not enabled.</p><p data-i18n="ref_how_sub">A new wallet is attributed once when it first signs in through your link. Existing accounts are never reassigned.</p><p data-i18n="ref_list_privacy">The 10 most recent invites. Wallet addresses are shortened; activity means a visit in the last 30 days, not a completed trade.</p><p data-i18n="ref_reward_disclosure">Invites are counted now. Fee rewards and on-chain payouts have not launched; no earnings are accrued yet.</p></details>
+      <details class="ref-conditions"><summary data-i18n="ref_new_details" data-ref-on="ref_new_details_on">How invitations work</summary><p data-i18n="ref_tracking_disclosure" data-ref-on="ref_tracking_disclosure_on">Invite friends with your link. New wallet signups are counted once; rewards and payouts are not enabled.</p><p data-i18n="ref_how_sub">A new wallet is attributed once when it first signs in through your link. Existing accounts are never reassigned.</p><p data-i18n="ref_list_privacy">The 10 most recent invites. Wallet addresses are shortened; activity means a visit in the last 30 days, not a completed trade.</p><p data-i18n="ref_reward_disclosure" data-ref-on="ref_reward_disclosure_on">Invites are counted now. Fee rewards and on-chain payouts have not launched; no earnings are accrued yet.</p></details>
       <dialog id="refShareDialog" aria-labelledby="refShareTitle">
         <div class="ref-dialog-head"><h2 id="refShareTitle" data-i18n="ref_new_share">Share invitation</h2><button type="button" data-ref-share="close" aria-label="Close">×</button></div>
         <div class="ref-poster"><div class="ref-poster-brand">GROM <span>DEFI HUB</span></div><h3 data-i18n="ref_new_poster">Your next move starts in your wallet.</h3><p data-i18n="ref_new_join">Join me on GROM</p><div class="ref-poster-bottom"><span>grom.exchange</span><div id="refQr" aria-live="polite"></div></div></div>
@@ -7863,6 +7880,7 @@
           <button type="button" role="tab" class="gadm-tab" data-tab="wallets" aria-selected="false">Кошельки</button>
           <button type="button" role="tab" class="gadm-tab" data-tab="health" aria-selected="false">Здоровье</button>
           <button type="button" role="tab" class="gadm-tab" data-tab="assistant" aria-selected="false">Ассистент</button>
+          <button type="button" role="tab" class="gadm-tab" data-tab="referral" aria-selected="false">Рефералы</button>
         </div>
         <div id="gadmStatus" class="gadm-status" role="status" aria-live="polite"></div>
 
@@ -8006,6 +8024,40 @@
                 </div>
               </form>
               <div id="gadmAiKb"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="gadm-panel" data-panel="referral" role="tabpanel" hidden>
+          <div id="gadmRefStatus" class="gadm-status" role="status" aria-live="polite"></div>
+          <div class="card gadm-card">
+            <div class="card-head"><h3>Награды за друзей</h3><button type="button" class="mini-btn" id="gadmRefToggle" disabled>Загружаем…</button></div>
+            <div class="gadm-body">
+              <div class="gadm-note" id="gadmRefState">Загружаем…</div>
+              <div class="gadm-note">Пригласивший получает 50% комиссии GROM с подтверждённых свопов приглашённых кошельков, без срока. Свопы считаются только после входа друга по ссылке и после включения наград. Собственный кошелёк пригласившего не считается. Выплата раз в месяц в USDC от $20: вы отправляете её сами со своего кошелька и записываете здесь. Сайт деньги не отправляет.</div>
+            </div>
+          </div>
+          <div class="gadm-kpis" id="gadmRefKpis"></div>
+          <div class="card gadm-card">
+            <div class="card-head"><h3>Пригласившие</h3></div>
+            <div class="gadm-body">
+              <form id="gadmRefPayForm" class="gadm-ai-form" hidden>
+                <input type="hidden" name="user_id">
+                <div class="gadm-note" id="gadmRefPayWho"></div>
+                <label>Сумма в USDC<input class="set-input" name="amount_usd" type="number" min="0.01" step="0.01" required></label>
+                <label>Сеть<select class="set-input" name="chain" required>
+                  <option value="base">Base</option><option value="arbitrum">Arbitrum</option><option value="ethereum">Ethereum</option>
+                  <option value="bsc">BNB Chain</option><option value="polygon">Polygon</option><option value="optimism">Optimism</option>
+                  <option value="solana">Solana</option><option value="tron">Tron</option>
+                </select></label>
+                <label>Хеш транзакции<input class="set-input" name="tx_hash" maxlength="90" required placeholder="0x…"></label>
+                <label>Заметка<input class="set-input" name="note" maxlength="300"></label>
+                <div class="gadm-ai-actions">
+                  <button type="submit" class="mini-btn">Записать выплату</button>
+                  <button type="button" class="mini-btn" id="gadmRefPayCancel">Отмена</button>
+                </div>
+              </form>
+              <div id="gadmRefList"></div>
             </div>
           </div>
         </div>
@@ -8304,6 +8356,7 @@
 <script src="/grom-i18n.js"></script>
 <script src="/grom-i18n-extra.js"></script>
 <script src="/grom-i18n-more.js"></script>
+<script src="/grom-i18n-referral.js"></script>
 <script defer src="/grom-seo-i18n.js"></script>
 <script>
 /* Landing v2 — CSS is linked in <head> (zero-flash). JS deferred. */

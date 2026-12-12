@@ -14,6 +14,7 @@ import { userRecordEvidence, visibleWalletSql, seenWalletsCte, walletAppSelectSq
 import { adminAnalytics, trafficFeatures, notOwnSql } from './analytics.js';
 import { adminEpoch, clampFrom } from './epoch.js';
 import { registerAiAdminRoutes } from '../ai/admin-routes.js';
+import { registerReferralAdminRoutes } from '../referral/admin-routes.js';
 
 const PRODUCT_LABELS = {
   auth: 'Регистрация / вход',
@@ -109,6 +110,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
 
   // ----- AI assistant: journal + knowledge base (tab «Ассистент») -----
   registerAiAdminRoutes(r, { query, logAdminAudit, clientIp });
+  registerReferralAdminRoutes(r, { query, logAdminAudit, clientIp });
 
   // ----- Overview KPIs -----
   r.get('/overview', async (_req, res, next) => {

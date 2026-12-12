@@ -245,7 +245,8 @@
     /* Owner 06.12: bots apart, wallets that add up, swap outcomes apart, GROM's fee. */
     var swapSub = 'ошибок ' + int(o.swapErrors)
       + (o.swapCancelled ? ' · отменено ' + int(o.swapCancelled) : '')
-      + (o.swapUnknown ? ' · без ответа кошелька ' + int(o.swapUnknown) : '');
+      + (o.swapUnknown ? ' · без ответа кошелька ' + int(o.swapUnknown) : '')
+      + (o.swapUnverified ? ' · без транзакции ' + int(o.swapUnverified) + ' (не считаются)' : '');
     var feeSub = (o.feeConfirmedFills ? 'подтверждено ' + usd(o.feeConfirmedUsd) + ' по ' + int(o.feeConfirmedFills) + ' ' + plural(o.feeConfirmedFills, 'сделке', 'сделкам', 'сделкам') + ' · ' : '')
       + 'оценка 0,2 % от объёма';
     kpis($('gadmKpis'), [
@@ -336,7 +337,7 @@
     /* trades */
     kpis($('gadmTradeKpis'), [
       { k: 'Успешные свопы', v: int(sw.success) },
-      { k: 'В пути', v: int(sw.pending), s: 'межсетевые, ждут зачисления' },
+      { k: 'В пути', v: int(sw.pending), s: sw.checking ? 'межсетевые и ' + int(sw.checking) + ' на проверке хеша в сети' : 'межсетевые, ждут зачисления' },
       { k: 'Ошибки', v: int(sw.errors), cls: sw.errors ? 'err' : '', s: 'сбои маршрута, сети, котировки' },
       { k: 'Отменено в кошельке', v: int(sw.cancelled), s: 'пользователь отказался' },
       { k: 'Кошелёк не ответил', v: int(sw.unknown), s: 'результат неизвестен; если своп прошёл позже — не считается' },
@@ -344,6 +345,8 @@
       { k: 'Объём', v: usd(sw.usd), s: usdNote },
       { k: 'Комиссия GROM', v: '≈ ' + usd(o.feeUsd), s: feeSub },
       { k: 'Межсетевые', v: int(sw.crossChain), s: 'из другой сети в другую' },
+      /* Owner 12.12: records the browser sent with no transaction, or with a hash that is not on chain. */
+      { k: 'Без транзакции', v: int(sw.unverified), s: 'запросы котировки и записи без проверенного хеша — в свопы не считаются' },
     ]);
     barList($('gadmPairs'), (sw.pairs || []).map(function (r) {
       return { label: r.pair, value: r.count, valueText: int(r.count), sub: r.usd > 0 ? usd(r.usd) : '' };

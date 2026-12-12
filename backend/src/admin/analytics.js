@@ -262,7 +262,17 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
   const notDup = `NOT ${dupSql}`;
   const unknownSql = `(${unknownBase} AND NOT ${settledLater})`;
   const realErrSql = `(${errSql} AND NOT ${cancelSql} AND NOT ${unknownBase})`;
-  const usdSql = `(CASE WHEN detail->>'usd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'usd')::numeric END)`;
+  /* Dollar amount: LI.FI's own figure for the sent side when the server has it, else the browser's estimate. */
+  const usdSql = `(CASE WHEN detail->>'sentUsd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'sentUsd')::numeric
+                        WHEN detail->>'usd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'usd')::numeric END)`;
+  /* Owner 12.12: a swap record is the browser's message. It counts as a swap only when the server confirmed its
+   * transaction: LI.FI DONE, a checked guest record, or the on-chain check (swap-tx-check.js). Records with no hash
+   * or a hash that is not on chain stay apart as «без транзакции». Other products are unchanged. */
+  const hashSql = `(tx_hash ~ '^(0x[0-9a-fA-F]{64}|[1-9A-HJ-NP-Za-km-z]{64,88})$')`;
+  const verifiedSql = `COALESCE(product <> 'swap' OR (${hashSql} AND (detail->>'lifiStatus' = 'DONE'
+      OR COALESCE(detail, '{}'::jsonb) ? 'guest_verified' OR detail->>'tx_check' = 'ok')), false)`;
+  const okV = `(${okSql} AND ${verifiedSql})`;
+  const checkingSql = `COALESCE(${hashSql} AND detail->>'tx_check' IS NULL, false)`;
   const dayExpr = (col = 'created_at') => `to_char((${col} AT TIME ZONE $3)::date, 'YYYY-MM-DD')`;
   /* Owner's browsers and the network label (migration 040, owner 01.12). */
   const feat = await trafficFeatures(query);
@@ -307,15 +317,16 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                   FROM user_activity WHERE ${W()} AND ${visA} AND ${notDiag}
                    AND COALESCE(wallet_address, '') <> '' AND product <> 'system'`, P), EMPTY),
     soft(query(`SELECT product,
-                       COUNT(*) FILTER (WHERE ${okSql})::int AS ok,
+                       COUNT(*) FILTER (WHERE ${okV})::int AS ok,
                        COUNT(*) FILTER (WHERE ${realErrSql})::int AS errors,
                        COUNT(*) FILTER (WHERE ${cancelSql})::int AS cancelled,
                        COUNT(*) FILTER (WHERE ${unknownSql})::int AS unknown,
-                       COALESCE(SUM(${usdSql}) FILTER (WHERE ${okSql}), 0)::float AS usd
+                       COUNT(*) FILTER (WHERE ${okSql} AND NOT ${verifiedSql} AND NOT ${checkingSql})::int AS unverified,
+                       COALESCE(SUM(${usdSql}) FILTER (WHERE ${okV}), 0)::float AS usd
                   FROM user_activity WHERE ${W()} AND ${visA} AND ${notDiag} AND ${notDup} AND product NOT IN ('auth', 'system')
                  GROUP BY product`, P), EMPTY),
     soft(query(`SELECT COALESCE(SUM(${usdSql}), 0)::float AS usd, COUNT(${usdSql})::int AS with_usd
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okSql} AND ${notDiag}`, P), EMPTY),
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okV} AND ${notDiag}`, P), EMPTY),
 
     soft(query(`WITH ${visCte}
                 SELECT ${dayExpr()} AS day, COUNT(DISTINCT visitor_key)::int AS visitors, COUNT(*)::int AS pageviews
@@ -324,9 +335,9 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                 SELECT ${dayExpr('first_seen')} AS day, COUNT(*)::int AS new_wallets
                   FROM seen WHERE ${W('first_seen')} GROUP BY 1`, [lo, hi, zone]), EMPTY),
     soft(query(`SELECT ${dayExpr()} AS day,
-                       COUNT(*) FILTER (WHERE ${okSql})::int AS swaps,
+                       COUNT(*) FILTER (WHERE ${okV})::int AS swaps,
                        COUNT(*) FILTER (WHERE ${realErrSql})::int AS errors,
-                       COALESCE(SUM(${usdSql}) FILTER (WHERE ${okSql}), 0)::float AS usd
+                       COALESCE(SUM(${usdSql}) FILTER (WHERE ${okV}), 0)::float AS usd
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} AND ${notDup} GROUP BY 1`, [lo, hi, zone]), EMPTY),
 
     soft(query(`SELECT page, COUNT(DISTINCT visitor_key)::int AS visitors
@@ -360,16 +371,17 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
 
     soft(query(`SELECT CASE WHEN ${cancelSql} THEN 'cancelled'
                             WHEN ${unknownBase} THEN (CASE WHEN ${settledLater} THEN 'settled' ELSE 'unknown' END)
+                            WHEN ${okSql} AND NOT ${verifiedSql} THEN (CASE WHEN ${checkingSql} THEN 'checking' ELSE 'unverified' END)
                             ELSE COALESCE(status, '') END AS status, COUNT(*)::int AS n
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} AND ${notDup} GROUP BY 1`, P), EMPTY),
     soft(query(`SELECT COUNT(DISTINCT wallet_address)::int AS wallets
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okSql} AND ${notDiag}`, P), EMPTY),
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okV} AND ${notDiag}`, P), EMPTY),
     soft(query(`SELECT UPPER(COALESCE(detail->>'from', asset, '?')) AS f, UPPER(COALESCE(detail->>'to', '?')) AS t,
                        COUNT(*)::int AS n, COALESCE(SUM(${usdSql}), 0)::float AS usd
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okSql} AND ${notDiag}
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okV} AND ${notDiag}
                  GROUP BY 1, 2 ORDER BY 3 DESC, 4 DESC LIMIT 10`, P), EMPTY),
     soft(query(`SELECT detail->>'fromChainId' AS fc, detail->>'toChainId' AS tc, COUNT(*)::int AS n
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okSql} AND ${notDiag}
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okV} AND ${notDiag}
                  GROUP BY 1, 2`, P), EMPTY),
     soft(query(`SELECT COALESCE(NULLIF(detail->>'cause', ''), action) AS cause, COUNT(*)::int AS n
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${realErrSql} AND ${notDup}
@@ -405,7 +417,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
   /* ── overview ── */
   const products = {};
   for (const r of productsR.rows) {
-    products[r.product] = { ok: num(r.ok), errors: num(r.errors), cancelled: num(r.cancelled), unknown: num(r.unknown), usd: num(r.usd) };
+    products[r.product] = { ok: num(r.ok), errors: num(r.errors), cancelled: num(r.cancelled), unknown: num(r.unknown), unverified: num(r.unverified), usd: num(r.usd) };
   }
   const visitors = num(visitsR.rows[0]?.visitors);
 
@@ -436,13 +448,15 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
     .slice(0, 12);
 
   /* ── swaps ── */
-  const st = { success: 0, pending: 0, errors: 0, cancelled: 0, unknown: 0, other: 0 };
+  const st = { success: 0, pending: 0, errors: 0, cancelled: 0, unknown: 0, unverified: 0, checking: 0, other: 0 };
   for (const r of statusR.rows) {
     const s = String(r.status || '').toLowerCase();
     const n = num(r.n);
     if (s === 'cancelled') st.cancelled += n;
     else if (s === 'unknown') st.unknown += n;
     else if (s === 'settled') continue;
+    else if (s === 'unverified') st.unverified += n;
+    else if (s === 'checking') { st.checking += n; st.pending += n; }
     else if (ERROR_STATUSES.includes(s)) st.errors += n;
     else if (PENDING_STATUSES.includes(s)) st.pending += n;
     else if (OK_STATUSES.includes(s) || !s) st.success += n;
@@ -470,6 +484,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
       swapErrors: products.swap?.errors || 0,
       swapCancelled: products.swap?.cancelled || 0,
       swapUnknown: products.swap?.unknown || 0,
+      swapUnverified: products.swap?.unverified || 0,
       swapUsd: num(swapUsdR.rows[0]?.usd),
       swapsWithUsd: num(swapUsdR.rows[0]?.with_usd),
       /* GROM's fee is 0.20 % on swaps and Earn deposits (mandatory, verified before signing): an estimate from

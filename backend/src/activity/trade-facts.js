@@ -100,8 +100,31 @@ export function tradeFacts(row, fills = []) {
     return trade;
   }
   if (lifiSt === 'DONE') trade.execution_label = 'LiFi подтвердил завершение (проверка сервера)';
+  /* Owner 12.12: the admin counts a swap only when the server confirmed its transaction (analytics.js). */
+  if (row.product === 'swap') {
+    const check = text(d.tx_check, 20);
+    trade.verified = lifiSt === 'DONE' || typeof d.guest_verified === 'string' || (!!trade.tx && check === 'ok');
+    if (!trade.verified) {
+      trade.execution_label = !trade.tx
+        ? 'Запрос котировки · транзакции нет, в свопы не считается'
+        : ({ not_found: 'Транзакции с этим хешем нет в сети · в свопы не считается',
+          sender_mismatch: 'Транзакция другого кошелька · в свопы не считается',
+          reverted: 'Транзакция отклонена сетью · в свопы не считается',
+          rejected: 'Хеш не прошёл проверку · в свопы не считается',
+          no_wallet: 'Кошелёк не записан · в свопы не считается',
+          unsupported: 'Хеш не проверить · в свопы не считается',
+          unchecked: 'Сеть не ответила · в свопы не считается' })[check]
+          || 'Параметры из сообщения · исполнение не проверено, хеш ещё проверяется в сети';
+    } else if (check === 'ok' && lifiSt !== 'DONE') {
+      trade.execution_label = 'Транзакция найдена в сети от этого кошелька (проверка сервера)';
+    }
+    if (Array.isArray(d.cleaned) && d.cleaned.length) {
+      trade.fields.push({ label: 'Отброшено при записи', value: 'Неверные поля из сообщения браузера: ' + d.cleaned.map(x => text(x, 20)).join(', ') });
+    }
+  }
   const fill = ledgerMatch(row, trade, fills);
   if (fill) {
+    trade.verified = true;
     trade.execution_label = 'Для этой транзакции есть подтверждение LiFi DONE';
     trade.commission = confirmedFee(fill);
   }

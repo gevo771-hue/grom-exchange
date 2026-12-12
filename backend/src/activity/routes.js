@@ -10,6 +10,7 @@ import { logSitePageview, markOwnVisitor, normalizeVisitorId } from './views.js'
 import { netHash, visitorIpForStats } from './net-hash.js';
 import { listWalletTokens } from './wallet-tokens.js';
 import { verifyGuestTx } from './guest-tx-verify.js';
+import { cleanLogBody } from './log-clean.js';
 
 const PRODUCTS = ['swap', 'spot', 'futures', 'predict', 'xstocks', 'gacha', 'earn', 'wallet', 'auth', 'markets', 'system', 'other'];
 
@@ -155,10 +156,24 @@ export function isOwnerAuth(authed, wallets = config.admin?.wallets || []) {
   return !!addr && wallets.map((w) => String(w).toLowerCase()).includes(addr);
 }
 
-/* The per-wallet limit applies to guest records only; a signed-in wallet keeps the general limit. */
+/* Signed-in records: at most 30 a minute per wallet (12.12: one wallet sent a stream of made-up swaps and probes). */
+const signedWalletLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 30,
+  standardHeaders: false,
+  legacyHeaders: false,
+  message: { error: 'rate_limited' },
+  keyGenerator: (req) => 'a:' + String(req.gromAuthed?.addr || req.gromAuthed?.sub || '').toLowerCase().slice(0, 64),
+  validate: false,
+});
+
+/* Guests: 10 a minute per named wallet; a signed-in wallet: 30 a minute (on top of the general limit per address). */
 function guestWalletLimiterIfGuest(req, res, next) {
   const authed = tryUserFromAuth(req);
-  if (authed?.sub && authed?.addr) return next();
+  if (authed?.sub && authed?.addr) {
+    req.gromAuthed = authed;
+    return signedWalletLimiter(req, res, next);
+  }
   return guestWalletLimiter(req, res, next);
 }
 
@@ -171,7 +186,11 @@ export default function createActivityRouter({ requireAuth }) {
    */
   r.post('/log', logLimiter, guestWalletLimiterIfGuest, async (req, res, next) => {
     try {
-      const body = logSchema.parse(req.body || {});
+      const parsed = logSchema.parse(req.body || {});
+      /* A record is a browser's message: odd shapes are refused, odd tokens / amounts are dropped and marked (12.12). */
+      const clean = cleanLogBody(parsed);
+      if (!clean.ok) return res.status(400).json({ error: 'validation', field: clean.error });
+      const body = clean.body;
       const authed = tryUserFromAuth(req);
       const wallet = (authed?.addr || body.wallet || '').toLowerCase() || null;
       /* A signed-in wallet writes its own History; anyone else (no sign-in, or an account with no wallet)

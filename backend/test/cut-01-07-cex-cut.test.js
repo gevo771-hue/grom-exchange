@@ -27,13 +27,11 @@ function evalFeeHelpers(src) {
   assert.ok(end > start, 'gwIsFeeVerified export missing');
   const fnSrc = src.slice(start, end);
   const gwSwapFeeReceiver = () => '0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5';
-  const gwOdosReferralCode = () => 1;
   // eslint-disable-next-line no-new-func
   return new Function(
     'gwSwapFeeReceiver',
-    'gwOdosReferralCode',
-    `${fnSrc}; return { gwIsFeeVerified, gwVerifyLifiFee, gwVerifyParaswapFee, gwVerifyKyberFee, gwVerifyOdosFee, gwParaswapFeeToBps };`
-  )(gwSwapFeeReceiver, gwOdosReferralCode);
+    `${fnSrc}; return { gwIsFeeVerified, gwVerifyLifiFee, gwVerifyParaswapFee, gwVerifyKyberFee, gwParaswapFeeToBps };`
+  )(gwSwapFeeReceiver);
 }
 
 describe('CUT-01 / RE-CUT-04 migration 027–029', () => {

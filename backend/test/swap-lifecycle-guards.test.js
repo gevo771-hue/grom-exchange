@@ -153,10 +153,10 @@ describe('R03 bridge monitor ownership', () => {
 });
 
 describe('R04 slippage converters', () => {
-  it('percent prefs → fraction; bps/odos at edge', () => {
+  it('percent prefs → fraction; bps/percent at edge', () => {
     assert.equal(GromSwapCore.slippageToFraction(0.5), 0.005);
     assert.equal(GromSwapCore.slippageToBps(0.005), 50);
-    assert.equal(GromSwapCore.slippageToOdosPercent(0.005), 0.5);
+    assert.equal(GromSwapCore.slippageToPercent(0.005), 0.5);
     assert.equal(GromSwapCore.slippageToSquidPercent(0.01), 1);
   });
 });
@@ -300,7 +300,7 @@ describe('R10 Instant Swap amount paths prefer string→BigInt', () => {
   it('wallet exposes gwAmtToBaseUnits and avoids Number×10**dec in meta adapters', () => {
     assert.match(walletSrc, /function gwAmtToBaseUnits/);
     assert.match(walletSrc, /gwAmtToBaseUnits\(amtNum, inDec\)/);
-    // Paraswap / Kyber / Odos / Squid / CoW should not use Math.floor(amtNum * 10 **
+    // Paraswap / Kyber / Squid / CoW should not use Math.floor(amtNum * 10 **
     const metaBlock = walletSrc.slice(
       walletSrc.indexOf('async function gwAggQuoteParaswap'),
       walletSrc.indexOf('async function gwMetaAggQuoteAll'),

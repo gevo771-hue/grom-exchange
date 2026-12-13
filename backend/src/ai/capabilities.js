@@ -3,7 +3,7 @@
  * Facts below were checked against the site code (pages + backend routes).
  * Do not invent products (no grid bot, no guaranteed yield).
  */
-export const AI_PROMPT_VERSION = 'grom-ai-v2.2026-12-13a';
+export const AI_PROMPT_VERSION = 'grom-ai-v2.2026-12-13b';
 
 export const CAPABILITIES = {
   version: AI_PROMPT_VERSION,
@@ -34,14 +34,14 @@ export const CAPABILITIES = {
       available: true,
       guest: { guide: true, navigate: true, generativeChat: 'limited' },
       auth: { portfolio: true, prepareAction: true },
-      rails: ['polymarket_style_ui'],
+      rails: ['prediction_markets'],
       actions: ['navigate', 'predict.bet', 'advise'],
       feeSource: 'window.GROM_FEES.predictTaker / server fee config',
       notes: 'Polygon USDC typical. Probability ≠ guarantee. Need concrete market/outcome to bet.',
     },
     stocks: {
       id: 'stocks',
-      label: 'Tokenized stocks (xStocks / RWA)',
+      label: 'Tokenized stocks (RWA)',
       available: true,
       guest: { guide: true, navigate: true, generativeChat: 'limited' },
       auth: { portfolio: true, prepareAction: true },
@@ -60,7 +60,7 @@ export const CAPABILITIES = {
     trade: { page: 'futures', name: 'Trade (PERPS / SPOT)', about: 'Hyperliquid perpetual futures and Hyperliquid spot (toggle PERPS/SPOT). Deposit USDC from Arbitrum to Hyperliquid, move funds between Perp and Spot, cross or isolated margin. Leverage can liquidate.' },
     markets: { page: 'markets', name: 'Markets', about: 'Live prices and 24h change; filters: Favorites, Gainers, Losers, Crypto, TradFi, HIP-3, Trending, Pre-launch.' },
     predict: { page: 'predict', name: 'Predictions', about: 'Prediction markets (Yes/No outcomes), paid in USDC on Polygon. Probability is not a guarantee.' },
-    stocks: { page: 'xstocks', name: 'Stocks', about: 'Tokenized stocks (xStocks) bought and sold with crypto; tokenized exposure is not the same legal rights as the share.' },
+    stocks: { page: 'xstocks', name: 'Stocks', about: 'Tokenized stocks bought and sold with crypto; tokenized exposure is not the same legal rights as the share.' },
     gacha: {
       page: 'packs', name: 'Gacha (card packs)', aliases: ['gacha', 'гача', 'packs', 'паки', 'карты'],
       about: 'Open packs of real graded collectible cards (Pokémon, One Piece, sports, watches and more) from Collector Crypt machines; cards are kept in a vault. Pay the pack price in USDC on Base, Arbitrum or Solana, or USDG on Robinhood Chain; other coins on Ethereum, BNB, Polygon, Optimism, Avalanche or Tron go through a GROM swap to USDC on Base first. On EVM it is one signature and the partner pays gas; on Solana one USDC transfer. The card arrives in the wallet as an NFT: keep it or sell it back within 72 hours for the shown share of its value. "My cards" lists your cards; there is a demo opening. 18+, a game of chance: the card can be worth less than the pack. GROM never holds the funds.',

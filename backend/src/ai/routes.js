@@ -26,7 +26,7 @@ import { loadLiveKnowledge, selectKnowledge, knowledgeForPrompt } from './knowle
 import { chatModel, requestExtras, responseText } from './model.js';
 import { gatherLiveData } from './live-data.js';
 import { siteFaqEntries, siteFaqLang, isSiteFaqId } from './site-faq.js';
-import { looksUnanswered, autoGapTopic } from './learning.js';
+import { looksUnanswered, autoGapTopic, scrubBrandNames } from './learning.js';
 import { loadRewardsConfig } from '../referral/rewards.js';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
@@ -594,10 +594,10 @@ export function createAiRouter({ requireAuth }) {
       const ruUi = /^(ru|uk)/i.test(String(lang || ''));
 
       const parsed = refused ? { reply: '', action: null } : extractCoachPayload(modelText);
-      const reply = refused
+      const reply = scrubBrandNames(refused
         ? (ruUi ? 'С этим вопросом я помочь не могу. Спроси о свопах, фьючерсах, прогнозах, акциях или другом разделе GROM.'
           : "I can't help with that one. Ask me about swaps, futures, predictions, stocks or another part of GROM.")
-        : (parsed.reply || modelText || '…');
+        : (parsed.reply || modelText || '…'));
       /* The model sometimes admits it has no information without setting "gap": still a gap (13.12). */
       const gap = gapTopic(parsed.gap) || (!refused && looksUnanswered(reply) ? autoGapTopic(message) : null);
       logChatTurn(query, {

@@ -80,6 +80,14 @@
     if (/CriOS/i.test(navigator.userAgent || '')) {
       document.documentElement.classList.add('grom-crios');
     }
+    /* Installed app (Home Screen / PWA): pin the shell to the screen. */
+    try {
+      if (window.navigator.standalone === true ||
+          (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
+                                 window.matchMedia('(display-mode: fullscreen)').matches))) {
+        document.documentElement.classList.add('grom-standalone');
+      }
+    } catch (_) {}
 
   } catch (_) {}
   try {
@@ -1131,6 +1139,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260608a" sizes="180x180" />
 <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon.png?v=20260608a" />
 <meta name="apple-mobile-web-app-title" content="GROM" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="application-name" content="GROM" />
 <meta name="mobile-web-app-capable" content="yes" />
 <script>if('serviceWorker' in navigator&&window.isSecureContext){addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})})}</script>
@@ -5937,6 +5946,26 @@
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-y: contain;
     }
+    /*
+     * Installed app (iPhone / Android Home Screen): the svh-sized body could
+     * shift up inside the app window, hiding the header and leaving a grey
+     * strip at the bottom. Pin body to the window so it always fills it
+     * exactly; the header stays in flow under the (translucent) status bar.
+     */
+    html.grom-standalone { height: 100%; overflow: hidden; }
+    html.grom-standalone body {
+      position: fixed !important;
+      top: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+    }
+    html.grom-standalone .topbar {
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    }
     .topbar .right { gap: 6px; margin-left: auto; justify-content: flex-end; }
     .topbar .right .has-tip { padding: 7px 9px !important; font-size: 12px; }
     .topbar .right > .btn-ghost:not(.has-tip) { display: none; }
@@ -9183,6 +9212,14 @@ window.gromMaybeReloadBrokenChromeResume = gromMaybeReloadBrokenChromeResume;
  */
 function gromHealMobileResume() {
   if (!gromIsChromeIOS()) {
+    /* Installed app: undo any window offset left after returning from background. */
+    try {
+      if (document.documentElement.classList.contains('grom-standalone')) {
+        window.scrollTo(0, 0);
+        var sse = document.scrollingElement || document.documentElement;
+        if (sse && sse.scrollTop) sse.scrollTop = 0;
+      }
+    } catch (_) {}
     try { gromSyncAppHeight(); } catch (_) {}
     return;
   }

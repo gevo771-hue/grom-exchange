@@ -11792,7 +11792,9 @@ function gwInjectDashSwapCss() {
     .gw-ux-details .gw-ds-slip-panel { margin: 6px 0 10px; }
     .gw-order-mode-panel .gw-ds-slip-details { margin-top: 8px; }
     /* 13.12: one quiet segmented row (4 presets + own value); the chosen value gets a soft cyan tint, not a fill. */
-    .gw-ds-slip-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(84px, 1.5fr); gap: 2px; max-width: 420px; padding: 2px; border-radius: 10px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.07); }
+    .gw-ds-slip-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(84px, 1.5fr); gap: 2px; max-width: 420px; padding: 2px; border-radius: 10px; background: rgba(255,255,255,0.018); border: 1px solid rgba(255,255,255,0.045); }
+    /* 13.12: hairline frame on retina screens (owner asked for a thinner frame). */
+    @media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) { .gw-ds-slip-opts { border-width: 0.5px; border-color: rgba(255,255,255,0.08); } .gw-ds-slip-opts button.on, .gw-ds-slip-custom.on { box-shadow: inset 0 0 0 0.5px rgba(0,194,255,0.45); } }
     .gw-ds-slip-opts button { height: 30px; min-width: 0; padding: 0 2px; margin: 0; border: 0; border-radius: 8px; background: transparent; color: #8a9bb2; font-size: 12px; font-weight: 600; letter-spacing: .01em; line-height: 1; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; -webkit-tap-highlight-color: transparent; }
     .gw-ds-slip-opts button:hover { background: rgba(255,255,255,0.045); color: #dbe6f3; }
     .gw-ds-slip-opts button:focus-visible, .gw-ds-slip-custom:focus-within { outline: none; box-shadow: inset 0 0 0 1px rgba(0,194,255,0.45); }

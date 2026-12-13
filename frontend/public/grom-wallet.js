@@ -6241,15 +6241,18 @@ function gwReferralStatsSignIn(message) {
  * while the owner has switched them on in admin. Earnings are shown only from the signed-in summary. */
 let gwReferralProgramAt = 0;
 function gwApplyReferralProgram(active) {
-  const page = document.getElementById('page-referral');
-  if (!page) return;
-  page.classList.toggle('ref-rewards-active', !!active);
-  page.querySelectorAll('[data-ref-on]').forEach(el => {
-    if (!el.dataset.refOff) el.dataset.refOff = el.getAttribute('data-i18n') || '';
-    const key = active ? el.dataset.refOn : el.dataset.refOff;
-    if (key) el.setAttribute('data-i18n', key);
+  /* 13.12: the Help page answer about referrals follows the same switch. */
+  ['page-referral', 'page-help'].forEach(id => {
+    const page = document.getElementById(id);
+    if (!page) return;
+    if (id === 'page-referral') page.classList.toggle('ref-rewards-active', !!active);
+    page.querySelectorAll('[data-ref-on]').forEach(el => {
+      if (!el.dataset.refOff) el.dataset.refOff = el.getAttribute('data-i18n') || '';
+      const key = active ? el.dataset.refOn : el.dataset.refOff;
+      if (key) el.setAttribute('data-i18n', key);
+    });
+    if (typeof window.applyI18n === 'function') window.applyI18n(page);
   });
-  if (typeof window.applyI18n === 'function') window.applyI18n(page);
 }
 async function gwLoadReferralProgram() {
   if (Date.now() - gwReferralProgramAt < 60000) return;
@@ -6847,6 +6850,7 @@ function gwInjectTelegramFab() {
 function gwSetupTelegramHelpCard() {
   const tryRender = gwDebounce(() => {
     if (document.getElementById('page-help')) {
+      try { gwLoadReferralProgram(); } catch (_) {}
       try { gwRenderTelegramHelpCard(); console.log('[GROM] telegram help card rendered'); }
       catch (e) { console.warn('[GROM] telegram help card', e); }
     }

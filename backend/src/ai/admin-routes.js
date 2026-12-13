@@ -3,7 +3,7 @@
  * already checked). Reads the conversation journal and edits the knowledge base.
  *
  *   GET    /ai/summary?days=7          totals, most asked questions, topics with no information
- *   GET    /ai/log?filter=&days=&limit=&offset=   journal rows (filter: all | down | no_info | error)
+ *   GET    /ai/log?filter=&days=&limit=&offset=   journal rows (filter: all | down | no_info | error | suspicious)
  *   GET    /ai/knowledge?status=       knowledge base entries
  *   POST   /ai/knowledge               new entry { question, answer, keywords, status }
  *   PUT    /ai/knowledge/:id           change an entry (status 'live' = approved, reaches the assistant)
@@ -17,6 +17,7 @@ import crypto from 'crypto';
 import { normalizeKnowledgeInput, invalidateKnowledgeCache, KNOWLEDGE_STATUSES } from './knowledge.js';
 import { RETENTION_DAYS } from './chat-log.js';
 import { runDraftJob as defaultRunDraftJob, DRAFT_EVERY_DAYS } from './drafts.js';
+import { ATTACK_SQL, needsOwnerAnswer } from './learning.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOG_FILTERS = {
@@ -24,6 +25,8 @@ const LOG_FILTERS = {
   down: 'rating = -1',
   no_info: "outcome = 'no_info'",
   error: "outcome = 'error'",
+  /* Prompt injections and requests for internal data (12.12 a bot tried several). */
+  suspicious: `question ~* '${ATTACK_SQL.replace(/'/g, "''")}'`,
 };
 
 export function clampDays(raw) {
@@ -76,7 +79,8 @@ export function registerAiAdminRoutes(r, { query, logAdminAudit, clientIp, runDr
                   COUNT(*) FILTER (WHERE outcome = 'error')::int AS errors,
                   COUNT(*) FILTER (WHERE rating = 1)::int AS up,
                   COUNT(*) FILTER (WHERE rating = -1)::int AS down,
-                  COUNT(*) FILTER (WHERE jsonb_array_length(knowledge_ids) > 0)::int AS with_knowledge
+                  COUNT(*) FILTER (WHERE jsonb_array_length(knowledge_ids) > 0)::int AS with_knowledge,
+                  COUNT(*) FILTER (WHERE ${LOG_FILTERS.suspicious})::int AS suspicious
              FROM ai_chat_log WHERE created_at >= ${since}`,
           [String(days)]
         ),
@@ -118,6 +122,7 @@ export function registerAiAdminRoutes(r, { query, logAdminAudit, clientIp, runDr
           up: int(t.up),
           down: int(t.down),
           withKnowledge: int(t.with_knowledge),
+          suspicious: int(t.suspicious),
         },
         topQuestions: top.rows.map((x) => ({
           question: x.question, count: int(x.count), down: int(x.down), noInfo: int(x.no_info), lastAt: x.last_at,
@@ -186,6 +191,7 @@ export function registerAiAdminRoutes(r, { query, logAdminAudit, clientIp, runDr
     try {
       const { value, error } = normalizeKnowledgeInput(req.body);
       if (error) return res.status(400).json({ error });
+      if (value.status === 'live' && needsOwnerAnswer(value.answer)) return res.status(400).json({ error: 'answer_needs_owner' });
       const id = crypto.randomUUID();
       const live = value.status === 'live';
       const { rows } = await query(
@@ -207,8 +213,12 @@ export function registerAiAdminRoutes(r, { query, logAdminAudit, clientIp, runDr
       if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'invalid_id' });
       const { value, error } = normalizeKnowledgeInput(req.body, { partial: true });
       if (error) return res.status(400).json({ error });
-      const { rows: before } = await query(`SELECT status FROM ai_knowledge WHERE id=$1`, [req.params.id]);
+      const { rows: before } = await query(`SELECT status, answer FROM ai_knowledge WHERE id=$1`, [req.params.id]);
       if (!before[0]) return res.status(404).json({ error: 'not_found' });
+      /* A draft that only says «нужен ответ команды» cannot reach visitors until the admin writes the answer. */
+      const nextStatus = value.status !== undefined ? value.status : before[0].status;
+      const nextAnswer = value.answer !== undefined ? value.answer : before[0].answer;
+      if (nextStatus === 'live' && needsOwnerAnswer(nextAnswer)) return res.status(400).json({ error: 'answer_needs_owner' });
       const sets = [];
       const args = [req.params.id];
       const add = (col, v, cast = '') => { args.push(v); sets.push(`${col}=$${args.length}${cast}`); };

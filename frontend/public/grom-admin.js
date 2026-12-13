@@ -393,6 +393,7 @@
         { k: '👍 / 👎', v: int(t.up) + ' / ' + int(t.down), s: rated ? 'оценено ' + pct(rated, t.questions) : 'пока без оценок' },
         { k: 'Ошибки', v: int(t.errors), s: 'сбой или таймаут', cls: t.errors ? 'err' : '' },
         { k: 'Из базы знаний', v: int(t.withKnowledge), s: 'ответов с вашими данными' },
+        { k: 'Подозрительные', v: int(t.suspicious), s: 'попытки взлома, в черновики не идут', cls: t.suspicious ? 'err' : '' },
       ]);
       barList($('gadmAiTop'), (d.topQuestions || []).map(function (q) {
         var sub = [];
@@ -443,11 +444,14 @@
       }
     }
 
+    /* Draft without facts (13.12): the server refuses to switch it on until the answer is written. */
+    function needsAnswer(k) { return /^Нужен ответ команды GROM/.test(String(k.answer || '')); }
+
     function kbRow(k) {
       var s = KB_STATUS[k.status] || [k.status, ''];
       var toggle = k.status === 'live'
         ? '<button type="button" class="mini-btn" data-kb-status="archived">Выключить</button>'
-        : '<button type="button" class="mini-btn" data-kb-status="live">Включить</button>';
+        : (needsAnswer(k) ? '' : '<button type="button" class="mini-btn" data-kb-status="live">Включить</button>');
       return '<div class="gadm-ai-row" data-kb-id="' + esc(k.id) + '">'
         + '<div class="meta"><span>' + tag(s[0], s[1]) + '</span><span>' + (k.source === 'ai_draft' ? 'черновик Claude' : 'добавлено вручную') + '</span>'
         + (k.askedCount ? '<span>спрашивали ' + esc(String(k.askedCount)) + ' раз</span>' : '')
@@ -455,6 +459,7 @@
         + (k.keywords && k.keywords.length ? '<span>слова: ' + esc(k.keywords.join(', ')) + '</span>' : '') + '</div>'
         + '<div class="q">' + esc(k.question) + '</div><div class="a">' + esc(k.answer) + '</div>'
         + (k.status === 'draft' && k.note ? '<div class="check">Проверить: ' + esc(k.note) + '</div>' : '')
+        + (needsAnswer(k) ? '<div class="check">Впишите ответ через «Изменить», потом включите.</div>' : '')
         + '<div class="btns">' + toggle
         + '<button type="button" class="mini-btn" data-kb-edit>Изменить</button>'
         + '<button type="button" class="mini-btn" data-kb-delete>Удалить</button></div></div>';
@@ -482,7 +487,7 @@
         var d = await api('/drafts');
         var last = (d.runs || [])[0];
         var text = d.enabled
-          ? 'Раз в неделю Claude готовит черновики ответов на вопросы, где ассистент не справился.'
+          ? 'Раз в день Claude готовит черновики ответов на вопросы, где ассистент не справился, только по фактам с сайта. Ассистент начинает их использовать, когда вы их включите.'
           : 'Еженедельные черновики выключены на сервере.';
         if (last) {
           text += ' Последний запуск ' + when(last.startedAt) + ': ' + (DRAFT_STATUS[last.status] || last.status)
@@ -560,7 +565,7 @@
         f.reset();
         load();
       } catch (e) {
-        status('Не удалось сохранить ответ. Проверьте, что заполнены вопрос и ответ.');
+        status('Не удалось сохранить ответ. Проверьте, что заполнены вопрос и ответ, и что ответ написан вами, а не заготовка «Нужен ответ команды GROM».');
       }
     }
 

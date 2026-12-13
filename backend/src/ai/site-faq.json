@@ -1,0 +1,356 @@
+{
+ "en": [
+  {
+   "key": "what",
+   "question": "What is GROM?",
+   "answer": "GROM is a non-custodial DeFi terminal. From your own wallet you can swap tokens across more than 15 networks, trade futures and spot, trade predictions, buy tokenized stocks 24/7, open card packs and deposit into Earn vaults."
+  },
+  {
+   "key": "connect",
+   "question": "How do I connect a wallet?",
+   "answer": "Tap Connect wallet at the top and pick yours: MetaMask, Trust Wallet, Binance Web3 Wallet, OKX Wallet, Coinbase Wallet, Phantom (Solana) or TronLink (Tron). Any other wallet connects through WalletConnect: scan the QR code with your phone. On a phone, opening grom.exchange in your wallet's built-in browser usually works best."
+  },
+  {
+   "key": "signin",
+   "question": "Why does GROM ask me to sign a message?",
+   "answer": "Signing proves the wallet is yours and signs you in for 24 hours (notifications, referrals, history). It is free, sends no transaction and cannot move your funds. Swaps work without signing in."
+  },
+  {
+   "key": "cust",
+   "question": "Does GROM hold my funds?",
+   "answer": "No. GROM is non-custodial: there is no deposit to the exchange and no withdrawal queue. Every trade is a transaction you sign in your own wallet, and the tokens arrive at your address. We never see your keys or seed phrase."
+  },
+  {
+   "key": "kyc",
+   "question": "Is KYC required?",
+   "answer": "No. There is no sign-up, email or ID: your wallet is your account. Partner services and some countries have their own rules, so certain products may be unavailable in your region."
+  },
+  {
+   "key": "funds",
+   "question": "How do I add funds?",
+   "answer": "There is no deposit to GROM: you trade from your own wallet. Send crypto to your wallet address from another wallet or an exchange. To copy your address, open the wallet menu at the top of the page. Keep a little of the network's coin (ETH, BNB, SOL, POL…) to pay the network fee."
+  },
+  {
+   "key": "swap",
+   "question": "How does a swap work?",
+   "answer": "Pick the tokens and networks and enter an amount. GROM compares routes from several aggregators and bridges and shows the best quote: what you receive, the fees and the expected time. Check it and confirm in your wallet; the tokens arrive at your address."
+  },
+  {
+   "key": "chains",
+   "question": "Which networks are supported?",
+   "answer": "Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin and Tron, plus newer networks such as HyperEVM, Monad, Robinhood Chain, Plasma, X Layer and Arc. You can swap within one network or between networks."
+  },
+  {
+   "key": "fee",
+   "question": "What are the fees?",
+   "answer": "Swap: a GROM fee of 0.2% on most routes plus the network fee (gas); routes between networks may add a bridge fee. The quote shows every fee before you sign. Earn: 0.2%. Futures and spot: 0.05% on top of the venue's trading fee. Predictions and stocks: the fee is shown in the order window."
+  },
+  {
+   "key": "slip",
+   "question": "What is slippage?",
+   "answer": "Slippage is how far the price may move between the quote and the execution. The default is 0.5% and you can change it with the ⚙ button at the top of the swap panel. If the price moves further, the swap is cancelled instead of filling at a worse rate. Raise it slightly only for volatile or thinly traded tokens."
+  },
+  {
+   "key": "time",
+   "question": "How long does a swap take?",
+   "answer": "Within one network: usually seconds. Between networks: usually 1–5 minutes, longer when a network is busy. Bitcoin routes wait for block confirmations and take longer. The quote shows the expected time."
+  },
+  {
+   "key": "approve",
+   "question": "Why do I confirm two transactions?",
+   "answer": "On EVM networks the first transaction for a token is usually an approval that lets the swap contract use that token; the second is the swap itself. The approval is needed once per token."
+  },
+  {
+   "key": "failed",
+   "question": "My swap failed or is stuck. What now?",
+   "answer": "Check the status in Recent swaps in the swap panel or on the History page. A transfer between networks can take longer than the estimate and GROM keeps tracking it, so wait before swapping again. If a route fails, the bridge usually returns the funds to your wallet on the source network, sometimes as a stablecoin. If nothing has arrived after an hour, email us the transaction hash."
+  },
+  {
+   "key": "whyfail",
+   "question": "Why can a swap fail?",
+   "answer": "Usual reasons: the price moved more than your slippage, there is not enough coin for the network fee, the token charges a transfer tax, liquidity is low, or the request was rejected in the wallet. Refresh the quote, check the network fee balance and try again."
+  },
+  {
+   "key": "perps",
+   "question": "How do futures work?",
+   "answer": "Perpetual futures let you go long or short with leverage on an on-chain order book; the leverage limit depends on the market. Spot pairs trade in the same place. Your margin is USDC in a trading balance linked to your wallet, and only your wallet can withdraw it."
+  },
+  {
+   "key": "deposit",
+   "question": "How do I fund the trading balance?",
+   "answer": "Deposit USDC on Arbitrum from $5 on the Futures or Portfolio page. If you hold another token, GROM first swaps it to USDC on Arbitrum. A deposit usually arrives within a minute or two."
+  },
+  {
+   "key": "withdraw",
+   "question": "How do I withdraw?",
+   "answer": "Withdraw from the trading balance to your wallet on Arbitrum, from $2. The venue charges a $1 fee and it usually takes about 5 minutes. Use Transfer on the Portfolio page to move funds between spot and futures."
+  },
+  {
+   "key": "liq",
+   "question": "What is liquidation?",
+   "answer": "If the price moves against a leveraged position and your margin falls below the required level, the position is closed automatically and you can lose that margin. Lower leverage keeps the liquidation price further away; watch it on the open position."
+  },
+  {
+   "key": "pred",
+   "question": "How do predictions work?",
+   "answer": "You buy YES or NO shares in an event outcome. The share price, from $0.01 to $0.99, reflects the probability the market gives that outcome. If your outcome happens, each share pays $1; if not, it pays nothing. Orders are real, on Polygon, signed in your EVM wallet; the minimum is $1."
+  },
+  {
+   "key": "pusd",
+   "question": "How do I fund predictions?",
+   "answer": "Predictions use pUSD on Polygon. In the order window you can swap any token to pUSD, or convert USDC.e on Polygon to pUSD. Keep a little POL to pay Polygon network fees."
+  },
+  {
+   "key": "predsell",
+   "question": "How do I sell a position or collect winnings?",
+   "answer": "Your positions are listed on the Predictions page. Selling before the result and collecting winnings are not available inside GROM yet. The shares are in your own wallet on Polygon, so nothing is lost: you can sell or redeem them in any app that supports these markets."
+  },
+  {
+   "key": "stocks",
+   "question": "What are tokenized stocks?",
+   "answer": "Tokens that track the price of a real share or ETF, such as Apple, Tesla, Nvidia or S&P 500 funds. You buy them with crypto on Solana, Ethereum, BNB Chain, Arbitrum, Base and other networks and keep them in your wallet. Tokens are not shares: rights such as voting depend on the token issuer's terms."
+  },
+  {
+   "key": "stocks247",
+   "question": "Can I trade at night and on weekends?",
+   "answer": "Yes, 24/7. When the stock exchange is closed, the token price can differ from the last exchange price; the order window shows this difference before you buy."
+  },
+  {
+   "key": "stocksregion",
+   "question": "Who can buy tokenized stocks?",
+   "answer": "They are not available in every country. Tokenized stocks may be regulated financial instruments where you live, so check your local rules before buying."
+  },
+  {
+   "key": "gacha",
+   "question": "What is Gacha?",
+   "answer": "Gacha is packs of real graded collectible cards kept in a vault. You open a pack, get a random card, and it lands in your wallet as an NFT. You can try a free demo opening first. 18+, and it may be unavailable in your country."
+  },
+  {
+   "key": "packpay",
+   "question": "How do I pay for a pack?",
+   "answer": "With USDC on Base, Arbitrum or Solana, or USDG on Robinhood Chain; on these networks the partner pays the network fee. From another network, swap to USDC on Base first."
+  },
+  {
+   "key": "buyback",
+   "question": "Can I sell a card back?",
+   "answer": "Yes. Within 72 hours of opening you can sell the card back for the buyback share shown on the pack, usually 85–93% of the card's value. After 72 hours the card simply stays in your wallet."
+  },
+  {
+   "key": "earn",
+   "question": "What is Earn?",
+   "answer": "Earn lets you deposit tokens into DeFi vaults (more than 300 to choose from) for variable yield. Deposits go from your wallet straight into the vault; GROM charges 0.2% plus the network fee. Yield is not guaranteed, and vaults carry protocol and asset risks."
+  },
+  {
+   "key": "earnwd",
+   "question": "How do I withdraw from Earn?",
+   "answer": "Open the vault in Earn and choose Withdraw. If a vault does not allow withdrawal through GROM, you will see a link to the vault's own app."
+  },
+  {
+   "key": "portfolio",
+   "question": "Where do I see my balances and trades?",
+   "answer": "Portfolio shows your tokens on all networks, the trading balance and connected wallets. History lists swaps, spot, futures, predictions and stocks with filters and CSV export."
+  },
+  {
+   "key": "lang",
+   "question": "How do I change the language?",
+   "answer": "Use the globe icon in the top bar."
+  },
+  {
+   "key": "safe",
+   "question": "How do I keep my funds safe?",
+   "answer": "GROM never asks for your seed phrase or private key, and support never messages you first. Before you sign, check that the address bar shows grom.exchange and read what your wallet asks you to confirm. Official links: grom.exchange, X @GromExchange and the Telegram channel @Grom_DeFi."
+  },
+  {
+   "key": "scam",
+   "question": "Someone offers help in a private message. Is it GROM?",
+   "answer": "No. GROM support answers only from support.grom@gmail.com and never asks you to send funds, share a seed phrase or install anything. Report such messages to us."
+  },
+  {
+   "key": "contact",
+   "question": "How do I reach the team?",
+   "answer": "Email support.grom@gmail.com. Include the product (Swap, Futures, Predictions, Stocks, Packs, Earn), your public wallet address, the network, the time in UTC, the transaction hash and a screenshot. Never send your seed phrase or private key. News and updates: Telegram @Grom_DeFi and X @GromExchange."
+  },
+  {
+   "key": "ai",
+   "question": "Is there an assistant?",
+   "answer": "Yes. The AI assistant answers questions about GROM in your language. For anything about your own funds or a stuck transaction, email support with the transaction hash."
+  }
+ ],
+ "ru": [
+  {
+   "key": "what",
+   "question": "Что такое GROM?",
+   "answer": "GROM — некастодиальный DeFi-терминал. Прямо из своего кошелька вы меняете токены в более чем 15 сетях, торгуете фьючерсами и спотом, прогнозами, покупаете токенизированные акции 24/7, открываете паки карт и кладёте средства в хранилища Earn."
+  },
+  {
+   "key": "connect",
+   "question": "Как подключить кошелёк?",
+   "answer": "Нажмите «Подключить кошелёк» вверху и выберите свой: MetaMask, Trust Wallet, Binance Web3 Wallet, OKX Wallet, Coinbase Wallet, Phantom (Solana) или TronLink (Tron). Любой другой кошелёк подключается через WalletConnect: отсканируйте QR-код телефоном. На телефоне удобнее всего открыть grom.exchange во встроенном браузере кошелька."
+  },
+  {
+   "key": "signin",
+   "question": "Зачем GROM просит подписать сообщение?",
+   "answer": "Подпись подтверждает, что кошелёк ваш, и входит в аккаунт на 24 часа (уведомления, рефералы, история). Она бесплатная, не отправляет транзакцию и не может списать средства. Свопы работают и без входа."
+  },
+  {
+   "key": "cust",
+   "question": "GROM хранит мои деньги?",
+   "answer": "Нет. GROM некастодиальный: нет депозита на биржу и нет очереди на вывод. Каждая сделка — транзакция, которую вы подписываете в своём кошельке, и токены приходят на ваш адрес. Мы никогда не видим ваши ключи и сид-фразу."
+  },
+  {
+   "key": "kyc",
+   "question": "Нужна ли верификация (KYC)?",
+   "answer": "Нет. Не нужны регистрация, почта и документы: кошелёк и есть аккаунт. У партнёрских сервисов и некоторых стран свои правила, поэтому часть продуктов может быть недоступна в вашем регионе."
+  },
+  {
+   "key": "funds",
+   "question": "Как пополнить баланс?",
+   "answer": "Пополнять GROM не нужно: вы торгуете из своего кошелька. Переведите криптовалюту на адрес кошелька с другого кошелька или биржи. Скопировать адрес можно в меню кошелька вверху страницы. Оставьте немного монеты сети (ETH, BNB, SOL, POL…) на оплату комиссии сети."
+  },
+  {
+   "key": "swap",
+   "question": "Как работает своп?",
+   "answer": "Выберите токены и сети и введите сумму. GROM сравнивает маршруты нескольких агрегаторов и мостов и показывает лучшую котировку: сколько вы получите, комиссии и примерное время. Проверьте и подтвердите в кошельке — токены придут на ваш адрес."
+  },
+  {
+   "key": "chains",
+   "question": "Какие сети поддерживаются?",
+   "answer": "Ethereum, BNB Chain, Arbitrum, Base, Optimism, Polygon, Avalanche, Linea, Solana, Bitcoin и Tron, а также новые сети: HyperEVM, Monad, Robinhood Chain, Plasma, X Layer и Arc. Менять можно внутри одной сети и между сетями."
+  },
+  {
+   "key": "fee",
+   "question": "Какие комиссии?",
+   "answer": "Своп: комиссия GROM 0,2% на большинстве маршрутов плюс комиссия сети (газ); на маршрутах между сетями может добавиться комиссия моста. Все комиссии видны в котировке до подписи. Earn: 0,2%. Фьючерсы и спот: 0,05% сверх торговой комиссии площадки. Прогнозы и акции: комиссия показана в окне сделки."
+  },
+  {
+   "key": "slip",
+   "question": "Что такое проскальзывание?",
+   "answer": "Это на сколько может сдвинуться цена между котировкой и исполнением. По умолчанию 0,5%, изменить можно кнопкой ⚙ в верхней части окна обмена. Если цена уйдёт дальше, своп отменится, а не исполнится по худшему курсу. Повышайте немного и только для волатильных или малоликвидных токенов."
+  },
+  {
+   "key": "time",
+   "question": "Сколько идёт своп?",
+   "answer": "Внутри одной сети — обычно секунды. Между сетями — обычно 1–5 минут, дольше при загрузке сети. Маршруты с Bitcoin ждут подтверждений блоков и идут дольше. Примерное время видно в котировке."
+  },
+  {
+   "key": "approve",
+   "question": "Почему нужно подтвердить две транзакции?",
+   "answer": "В сетях EVM первая транзакция для токена обычно — разрешение (approve) контракту свопа использовать этот токен, вторая — сам своп. Разрешение нужно один раз на токен."
+  },
+  {
+   "key": "failed",
+   "question": "Своп не прошёл или завис. Что делать?",
+   "answer": "Посмотрите статус в «Недавних свопах» в окне свопа или на странице «История». Перевод между сетями может идти дольше оценки, GROM продолжает его отслеживать, поэтому подождите, прежде чем менять снова. Если маршрут не сработал, мост обычно возвращает средства на ваш кошелёк в исходной сети, иногда в виде стейблкоина. Если через час ничего не пришло, пришлите нам хеш транзакции на почту."
+  },
+  {
+   "key": "whyfail",
+   "question": "Почему своп может не пройти?",
+   "answer": "Частые причины: цена сдвинулась сильнее проскальзывания, не хватает монеты на комиссию сети, у токена есть налог на перевод, мало ликвидности или запрос отклонён в кошельке. Обновите котировку, проверьте баланс на газ и попробуйте снова."
+  },
+  {
+   "key": "perps",
+   "question": "Как работают фьючерсы?",
+   "answer": "Бессрочные фьючерсы позволяют открывать лонг или шорт с плечом на ончейн-книге заявок; максимальное плечо зависит от рынка. Спотовые пары торгуются там же. Маржа — это USDC на торговом балансе, привязанном к вашему кошельку, и вывести её может только ваш кошелёк."
+  },
+  {
+   "key": "deposit",
+   "question": "Как пополнить торговый баланс?",
+   "answer": "Внесите USDC в сети Arbitrum от $5 на странице «Фьючерсы» или «Портфель». Если у вас другой токен, GROM сначала обменяет его на USDC в Arbitrum. Обычно депозит приходит за минуту-две."
+  },
+  {
+   "key": "withdraw",
+   "question": "Как вывести средства?",
+   "answer": "Выведите с торгового баланса на свой кошелёк в сети Arbitrum, от $2. Площадка берёт $1 комиссии, обычно вывод занимает около 5 минут. Перевести между спотом и фьючерсами можно кнопкой «Перевод» на странице «Портфель»."
+  },
+  {
+   "key": "liq",
+   "question": "Что такое ликвидация?",
+   "answer": "Если цена идёт против позиции с плечом и маржа падает ниже нужного уровня, позиция закрывается автоматически, и эту маржу можно потерять. Чем меньше плечо, тем дальше цена ликвидации; следите за ней в открытой позиции."
+  },
+  {
+   "key": "pred",
+   "question": "Как работают прогнозы?",
+   "answer": "Вы покупаете доли «Да» или «Нет» на исход события. Цена доли — от $0,01 до $0,99 — отражает вероятность, которую рынок даёт исходу. Если ваш исход сбылся, каждая доля приносит $1, если нет — ничего. Заявки настоящие, в сети Polygon, подписываются в вашем EVM-кошельке; минимум — $1."
+  },
+  {
+   "key": "pusd",
+   "question": "Как пополнить баланс для прогнозов?",
+   "answer": "Прогнозы работают на pUSD в сети Polygon. В окне сделки можно обменять любой токен на pUSD или конвертировать USDC.e в Polygon в pUSD. Оставьте немного POL на комиссии сети Polygon."
+  },
+  {
+   "key": "predsell",
+   "question": "Как продать позицию или забрать выигрыш?",
+   "answer": "Ваши позиции видны на странице «Прогнозы». Продажа до результата и получение выигрыша внутри GROM пока недоступны. Доли лежат в вашем кошельке в сети Polygon, поэтому ничего не теряется: продать или погасить их можно в любом приложении, которое поддерживает эти рынки."
+  },
+  {
+   "key": "stocks",
+   "question": "Что такое токенизированные акции?",
+   "answer": "Токены, которые повторяют цену настоящей акции или ETF: Apple, Tesla, Nvidia, фонды на S&P 500 и другие. Вы покупаете их за криптовалюту в Solana, Ethereum, BNB Chain, Arbitrum, Base и других сетях и храните в своём кошельке. Токен — не акция: права вроде голосования зависят от условий эмитента токена."
+  },
+  {
+   "key": "stocks247",
+   "question": "Можно торговать ночью и в выходные?",
+   "answer": "Да, 24/7. Когда биржа закрыта, цена токена может отличаться от последней биржевой цены; окно сделки показывает эту разницу до покупки."
+  },
+  {
+   "key": "stocksregion",
+   "question": "Кто может покупать токенизированные акции?",
+   "answer": "Они доступны не во всех странах. Там, где вы живёте, токенизированные акции могут считаться регулируемыми финансовыми инструментами, поэтому проверьте местные правила до покупки."
+  },
+  {
+   "key": "gacha",
+   "question": "Что такое Gacha (гача)?",
+   "answer": "Gacha — паки с настоящими грейдированными коллекционными картами, которые хранятся в хранилище. Вы открываете пак, получаете случайную карту, и она приходит в ваш кошелёк как NFT. Сначала можно бесплатно попробовать демо. 18+, в некоторых странах может быть недоступно."
+  },
+  {
+   "key": "packpay",
+   "question": "Как оплатить пак?",
+   "answer": "USDC в сетях Base, Arbitrum или Solana либо USDG в Robinhood Chain; в этих сетях комиссию сети платит партнёр. Из другой сети сначала обменяйте токен на USDC в Base."
+  },
+  {
+   "key": "buyback",
+   "question": "Можно продать карту обратно?",
+   "answer": "Да. В течение 72 часов после открытия карту можно продать обратно за долю выкупа, указанную на паке, — обычно 85–93% стоимости карты. После 72 часов карта просто остаётся в вашем кошельке."
+  },
+  {
+   "key": "earn",
+   "question": "Что такое Earn?",
+   "answer": "Earn — вклад токенов в DeFi-хранилища (на выбор более 300) с плавающей доходностью. Средства идут из кошелька прямо в хранилище; GROM берёт 0,2% плюс комиссию сети. Доходность не гарантирована, у хранилищ есть риски протокола и актива."
+  },
+  {
+   "key": "earnwd",
+   "question": "Как вывести из Earn?",
+   "answer": "Откройте хранилище в Earn и нажмите «Вывести». Если хранилище не позволяет вывод через GROM, появится ссылка на его собственное приложение."
+  },
+  {
+   "key": "portfolio",
+   "question": "Где мои балансы и сделки?",
+   "answer": "В «Портфеле» — токены во всех сетях, торговый баланс и подключённые кошельки. В «Истории» — свопы, спот, фьючерсы, прогнозы и акции с фильтрами и выгрузкой в CSV."
+  },
+  {
+   "key": "lang",
+   "question": "Как сменить язык?",
+   "answer": "Нажмите на значок глобуса в верхней панели."
+  },
+  {
+   "key": "safe",
+   "question": "Как сохранить средства в безопасности?",
+   "answer": "GROM никогда не спрашивает сид-фразу или приватный ключ, а поддержка никогда не пишет первой. Перед подписью проверьте, что в адресной строке grom.exchange, и прочитайте, что кошелёк просит подтвердить. Официальные ссылки: grom.exchange, X @GromExchange и Telegram-канал @Grom_DeFi."
+  },
+  {
+   "key": "scam",
+   "question": "Мне пишут в личку и предлагают помощь. Это GROM?",
+   "answer": "Нет. Поддержка GROM отвечает только с support.grom@gmail.com и никогда не просит перевести средства, прислать сид-фразу или что-то установить. Сообщите нам о таких сообщениях."
+  },
+  {
+   "key": "contact",
+   "question": "Как связаться с командой?",
+   "answer": "Напишите на support.grom@gmail.com. Укажите раздел (Обмен, Фьючерсы, Прогнозы, Акции, Паки, Earn), публичный адрес кошелька, сеть, время по UTC, хэш транзакции и приложите скриншот. Никогда не присылайте сид-фразу или приватный ключ. Новости и обновления: Telegram @Grom_DeFi и X @GromExchange."
+  },
+  {
+   "key": "ai",
+   "question": "Есть ли ассистент?",
+   "answer": "Да. ИИ-ассистент отвечает на вопросы о GROM на вашем языке. По вопросам о ваших средствах или зависшей транзакции пишите в поддержку с хешем транзакции."
+  }
+ ]
+}

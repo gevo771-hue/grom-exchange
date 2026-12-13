@@ -3,7 +3,7 @@
  * Facts below were checked against the site code (pages + backend routes).
  * Do not invent products (no grid bot, no guaranteed yield).
  */
-export const AI_PROMPT_VERSION = 'grom-ai-v2.2026-12-11d';
+export const AI_PROMPT_VERSION = 'grom-ai-v2.2026-12-13a';
 
 export const CAPABILITIES = {
   version: AI_PROMPT_VERSION,
@@ -66,9 +66,13 @@ export const CAPABILITIES = {
       about: 'Open packs of real graded collectible cards (Pokémon, One Piece, sports, watches and more) from Collector Crypt machines; cards are kept in a vault. Pay the pack price in USDC on Base, Arbitrum or Solana, or USDG on Robinhood Chain; other coins on Ethereum, BNB, Polygon, Optimism, Avalanche or Tron go through a GROM swap to USDC on Base first. On EVM it is one signature and the partner pays gas; on Solana one USDC transfer. The card arrives in the wallet as an NFT: keep it or sell it back within 72 hours for the shown share of its value. "My cards" lists your cards; there is a demo opening. 18+, a game of chance: the card can be worth less than the pack. GROM never holds the funds.',
     },
     earn: { page: 'earn', name: 'Earn', about: 'Over 300 DeFi yield vaults from LI.FI Earn, filter by asset/network, sort by TVL or APY; deposit and withdraw from your own wallet; "My positions" tab. Yield varies; deposits carry protocol and asset risk.' },
-    referral: { page: 'referral', name: 'Referrals', about: 'After connecting a wallet you get an invite code and link; a new wallet is linked the first time it signs in through the link. Stats: wallets invited, signups and active in 30 days. Rewards and payouts have not launched yet.' },
+    referral: { page: 'referral', name: 'Referrals', about: 'After connecting a wallet you get an invite code and link; a new wallet is linked the first time it signs in through the link. Stats: wallets invited, signups and active in 30 days. Rewards (when the Referral program block says active): 50% of every confirmed GROM fee paid by invited wallets (swaps, stocks, Earn, futures), no time limit; they accrue on the Referrals page and are paid once a month in USDC to the wallet when the balance is $20 or more. Your own wallets do not count; rewards for fake, duplicate or abusive accounts may be withheld.' },
     history: { page: 'history', name: 'History', about: 'On-chain activity for swaps, spot, perpetuals, predictions and stocks; 30-day P&L, filters, CSV export.' },
     portfolio: { page: 'wallet', name: 'Portfolio / Wallet', about: 'Assets across connected networks and total value; swap from wallet. There is no Send/Receive screen: to receive, copy your address from the wallet menu in the header; to send, use your wallet app.' },
+    app: {
+      page: 'dashboard', name: 'Install app (phone / computer)', aliases: ['app', 'mobile app', 'приложение', 'мобильное приложение', 'android', 'iphone', 'ios'],
+      about: 'GROM installs as a web app (PWA) from the browser; the site links to no App Store or Google Play app. "Install app" item in the sidebar and Android / iPhone badges on the grom.exchange start page. Android: open grom.exchange in Chrome, tap the ⋮ menu, choose "Install app" or "Add to Home screen". iPhone: open grom.exchange in Safari, tap Share, choose "Add to Home Screen", then "Add". On a computer the badge shows a QR code to open GROM on the phone. The installed app is the same site with the same wallet connection.',
+    },
     help: { page: 'help', name: 'Help', about: 'Language is switched from the globe menu in the header. Searchable FAQ grouped by topic, and support: email support.grom@gmail.com with the product, public wallet address, network, time (UTC) and transaction hash. The Telegram channel @Grom_DeFi and X @GromExchange are for news; users cannot message the channel. GROM is non-custodial: funds stay in the user wallet.' },
   },
   unavailable: {

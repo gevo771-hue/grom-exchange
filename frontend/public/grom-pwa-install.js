@@ -93,6 +93,51 @@
     }
   };
 
+  // Computer (desktop) install strings, merged into T below.
+  var P = {
+    en: { pc: 'Computer', pcTitle: 'Install GROM on your computer', now: 'Install now',
+      pcChrome: ['Open grom.exchange in Chrome or Edge.', 'Click the install icon at the right end of the address bar (a screen with an arrow).', 'Click “Install”. GROM opens in its own window.'],
+      pcSafari: ['Open grom.exchange in Safari (macOS Sonoma or newer).', 'In the top menu choose File → “Add to Dock”.', 'Click “Add”. GROM appears in the Dock.'],
+      pcFirefox: ['Firefox can’t install sites as apps.', 'Open grom.exchange in Chrome, Edge or Safari and install it there.'] },
+    ru: { pc: 'компьютер', pcTab: 'Компьютер', pcTitle: 'Установить GROM на компьютер', now: 'Установить сейчас',
+      pcChrome: ['Откройте grom.exchange в Chrome или Edge.', 'Нажмите значок установки справа в адресной строке (экран со стрелкой).', 'Нажмите «Установить». GROM откроется в отдельном окне.'],
+      pcSafari: ['Откройте grom.exchange в Safari (macOS Sonoma или новее).', 'В верхнем меню выберите «Файл» → «Добавить в Dock».', 'Нажмите «Добавить». GROM появится в Dock.'],
+      pcFirefox: ['Firefox не умеет устанавливать сайты как приложения.', 'Откройте grom.exchange в Chrome, Edge или Safari и установите там.'] },
+    es: { pc: 'ordenador', pcTab: 'Ordenador', pcTitle: 'Instala GROM en tu ordenador', now: 'Instalar ahora',
+      pcChrome: ['Abre grom.exchange en Chrome o Edge.', 'Haz clic en el icono de instalar a la derecha de la barra de direcciones (una pantalla con una flecha).', 'Haz clic en «Instalar». GROM se abre en su propia ventana.'],
+      pcSafari: ['Abre grom.exchange en Safari (macOS Sonoma o posterior).', 'En el menú superior elige Archivo → «Añadir al Dock».', 'Haz clic en «Añadir». GROM aparece en el Dock.'],
+      pcFirefox: ['Firefox no puede instalar sitios como apps.', 'Abre grom.exchange en Chrome, Edge o Safari e instálalo allí.'] },
+    pt: { pc: 'computador', pcTab: 'Computador', pcTitle: 'Instale o GROM no computador', now: 'Instalar agora',
+      pcChrome: ['Abra grom.exchange no Chrome ou Edge.', 'Clique no ícone de instalar à direita da barra de endereço (uma tela com uma seta).', 'Clique em “Instalar”. O GROM abre em uma janela própria.'],
+      pcSafari: ['Abra grom.exchange no Safari (macOS Sonoma ou mais recente).', 'No menu superior escolha Arquivo → “Adicionar ao Dock”.', 'Clique em “Adicionar”. O GROM aparece no Dock.'],
+      pcFirefox: ['O Firefox não instala sites como apps.', 'Abra grom.exchange no Chrome, Edge ou Safari e instale por lá.'] },
+    tr: { pc: 'Bilgisayar', pcTitle: 'GROM’u bilgisayara yükleyin', now: 'Şimdi yükle',
+      pcChrome: ['grom.exchange’i Chrome veya Edge’de açın.', 'Adres çubuğunun sağındaki yükleme simgesine (oklu ekran) tıklayın.', '“Yükle”ye tıklayın. GROM kendi penceresinde açılır.'],
+      pcSafari: ['grom.exchange’i Safari’de açın (macOS Sonoma veya üstü).', 'Üst menüden Dosya → “Dock’a Ekle”yi seçin.', '“Ekle”ye tıklayın. GROM Dock’ta görünür.'],
+      pcFirefox: ['Firefox siteleri uygulama olarak yükleyemez.', 'grom.exchange’i Chrome, Edge veya Safari’de açıp oradan yükleyin.'] },
+    vi: { pc: 'máy tính', pcTab: 'Máy tính', pcTitle: 'Cài GROM trên máy tính', now: 'Cài ngay',
+      pcChrome: ['Mở grom.exchange bằng Chrome hoặc Edge.', 'Nhấp biểu tượng cài đặt ở cuối thanh địa chỉ (màn hình có mũi tên).', 'Nhấp “Cài đặt”. GROM mở trong cửa sổ riêng.'],
+      pcSafari: ['Mở grom.exchange bằng Safari (macOS Sonoma trở lên).', 'Trên thanh menu chọn Tệp → “Thêm vào Dock”.', 'Nhấp “Thêm”. GROM xuất hiện trên Dock.'],
+      pcFirefox: ['Firefox không cài được trang web thành ứng dụng.', 'Hãy mở grom.exchange bằng Chrome, Edge hoặc Safari và cài ở đó.'] },
+    id: { pc: 'komputer', pcTab: 'Komputer', pcTitle: 'Pasang GROM di komputer', now: 'Pasang sekarang',
+      pcChrome: ['Buka grom.exchange di Chrome atau Edge.', 'Klik ikon instal di ujung kanan bilah alamat (layar dengan panah).', 'Klik “Instal”. GROM terbuka di jendelanya sendiri.'],
+      pcSafari: ['Buka grom.exchange di Safari (macOS Sonoma atau lebih baru).', 'Di menu atas pilih File → “Tambahkan ke Dock”.', 'Klik “Tambah”. GROM muncul di Dock.'],
+      pcFirefox: ['Firefox tidak bisa memasang situs sebagai aplikasi.', 'Buka grom.exchange di Chrome, Edge, atau Safari lalu pasang di sana.'] },
+    ar: { pc: 'الكمبيوتر', pcTitle: 'ثبّت GROM على الكمبيوتر', now: 'ثبّت الآن',
+      pcChrome: ['افتح grom.exchange في Chrome أو Edge.', 'انقر أيقونة التثبيت في طرف شريط العنوان (شاشة مع سهم).', 'انقر «تثبيت». يفتح GROM في نافذة خاصة.'],
+      pcSafari: ['افتح grom.exchange في Safari (macOS Sonoma أو أحدث).', 'من القائمة العلوية اختر ملف ← «إضافة إلى Dock».', 'انقر «إضافة». يظهر GROM في Dock.'],
+      pcFirefox: ['لا يستطيع Firefox تثبيت المواقع كتطبيقات.', 'افتح grom.exchange في Chrome أو Edge أو Safari وثبّته هناك.'] },
+    zh: { pc: '电脑', pcTitle: '在电脑上安装 GROM', now: '立即安装',
+      pcChrome: ['用 Chrome 或 Edge 打开 grom.exchange。', '点击地址栏右端的安装图标（带箭头的屏幕）。', '点击“安装”，GROM 会在独立窗口中打开。'],
+      pcSafari: ['用 Safari 打开 grom.exchange（macOS Sonoma 或更新）。', '在顶部菜单选择 文件 →“添加到程序坞”。', '点击“添加”，GROM 会出现在程序坞中。'],
+      pcFirefox: ['Firefox 无法将网站安装为应用。', '请用 Chrome、Edge 或 Safari 打开 grom.exchange 并安装。'] },
+    hi: { pc: 'कंप्यूटर', pcTitle: 'कंप्यूटर पर GROM इंस्टॉल करें', now: 'अभी इंस्टॉल करें',
+      pcChrome: ['Chrome या Edge में grom.exchange खोलें।', 'एड्रेस बार के दाईं ओर इंस्टॉल आइकन (तीर वाली स्क्रीन) पर क्लिक करें।', '“इंस्टॉल” पर क्लिक करें। GROM अपनी अलग विंडो में खुलेगा।'],
+      pcSafari: ['Safari में grom.exchange खोलें (macOS Sonoma या नया)।', 'ऊपर के मेनू में File → “Add to Dock” चुनें।', '“Add” पर क्लिक करें। GROM Dock में दिखेगा।'],
+      pcFirefox: ['Firefox साइटों को ऐप के रूप में इंस्टॉल नहीं कर सकता।', 'grom.exchange को Chrome, Edge या Safari में खोलकर वहीं इंस्टॉल करें।'] }
+  };
+  Object.keys(P).forEach(function (l) { var o = P[l]; if (!o.pcTab) o.pcTab = o.pc; Object.assign(T[l], o); });
+
   function lang() {
     var l = '';
     try { l = localStorage.getItem('grom_lang') || ''; } catch (_) {}
@@ -105,6 +150,9 @@
   var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var isAndroid = /Android/i.test(ua);
   var isMobile = isIOS || isAndroid;
+  // Desktop browser family, for the computer install steps.
+  var isFirefox = /Firefox\//.test(ua);
+  var isMacSafari = !isMobile && /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox/.test(ua);
   var deferred = null;
 
   function standalone() {
@@ -114,6 +162,7 @@
   }
 
   var ICON_ANDROID = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.69-.4l-1.87 3.23a11.4 11.4 0 0 0-9.76 0L5.25 5.9a.4.4 0 1 0-.69.4L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>';
+  var ICON_PC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M3.75 4.75h16.5v11H3.75z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M9 20h6M12 15.75V20"/></svg>';
   var ICON_PHONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M8 2.75h8A2.25 2.25 0 0 1 18.25 5v14A2.25 2.25 0 0 1 16 21.25H8A2.25 2.25 0 0 1 5.75 19V5A2.25 2.25 0 0 1 8 2.75z"/><path fill="currentColor" d="M10 4.6h4a.6.6 0 0 1 0 1.2h-4a.6.6 0 0 1 0-1.2zM12 17.4a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>';
   var ICON_SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true" class="gai-share"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M8 7l4-4 4 4M7 11H5.5v9.5h13V11H17"/></svg>';
 
@@ -131,19 +180,27 @@
     '.lp-final-cta .grom-app-badges{justify-content:center;margin:18px 0 0}' +
     '.grom-app-hidden{display:none!important}' +
     '.gai-modal{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;background:#05080dcc;backdrop-filter:blur(4px)}' +
-    '.gai-card{position:relative;width:100%;max-width:400px;max-height:calc(100vh - 36px);overflow:auto;padding:24px 22px 22px;border-radius:20px;border:1px solid #9bbbd833;background:linear-gradient(160deg,#2b3442,#1d2430);color:#e8edf5;box-shadow:0 24px 60px #0008}' +
-    '.gai-card h3{margin:0 34px 14px 0;font-size:19px;line-height:1.3}' +
+    '.gai-card{position:relative;width:100%;max-width:440px;max-height:calc(100vh - 36px);overflow:auto;padding:24px 22px 22px;border-radius:20px;border:1px solid #9bbbd833;background:linear-gradient(160deg,#2b3442,#1d2430);color:#e8edf5;box-shadow:0 24px 60px #0008}' +
+    '.gai-card{outline:none}' +
+    '.gai-head{display:flex;align-items:flex-start;gap:10px;margin:0 0 14px}' +
+    '.gai-card h3{margin:0 0 14px;font-size:19px;line-height:1.3}' +
+    '.gai-head h3{flex:1;min-width:0;margin:0;padding-top:6px}' +
     '.gai-card ol{margin:0;padding:0;list-style:none;counter-reset:s}' +
     '.gai-card li{position:relative;padding:9px 0 9px 40px;font-size:15px;line-height:1.4;counter-increment:s}' +
     '.gai-card li:before{content:counter(s);position:absolute;left:0;top:7px;width:28px;height:28px;border-radius:50%;background:#1f78c1;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}' +
     '.gai-card .gai-share{width:18px;height:18px;vertical-align:-3px;margin:0 2px;color:#5bb4ff}' +
-    '.gai-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:10px;background:#ffffff12;color:#fff;font-size:22px;line-height:1;cursor:pointer}' +
+    '.gai-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid #9bbbd833;border-radius:10px;background:#ffffff0d;color:#fff;font:inherit;font-size:22px;line-height:1;cursor:pointer}' +
+    '.gai-x:hover{background:#ffffff1f}' +
+    '.gai-x:focus{outline:none}.gai-x:focus-visible{outline:2px solid #5bd8ff;outline-offset:2px}' +
+    '.gai-now{display:flex;width:100%;align-items:center;justify-content:center;min-height:46px;margin:0 0 12px;border:0;border-radius:12px;background:linear-gradient(135deg,#2b8fd9,#1f78c1);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}' +
+    '.gai-badge[data-os="pc"] svg{color:#7cc4ff}' +
     '.gai-qr{display:flex;align-items:center;gap:14px;margin-top:16px;padding-top:16px;border-top:1px solid #9bbbd826;font-size:13px;color:#b6c0cf}' +
     '.gai-qr img{width:96px;height:96px;border-radius:8px;flex:none;background:#fff}' +
-    '.gai-tabs{display:flex;gap:6px;margin:0 46px 14px 0}' +
-    '.gai-tabs button{flex:1;min-height:38px;border-radius:10px;border:1px solid #9bbbd833;background:#ffffff08;color:#c9d4e2;font:inherit;font-weight:650;cursor:pointer}' +
+    '.gai-tabs{flex:1;min-width:0;display:flex;gap:6px;margin:0}' +
+    '.gai-tabs button{flex:1;min-width:0;min-height:38px;padding:0 8px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:10px;border:1px solid #9bbbd833;background:#ffffff08;color:#c9d4e2;font:inherit;font-weight:650;cursor:pointer}' +
     '.gai-tabs button[aria-pressed="true"]{background:#1f78c1;border-color:#1f78c1;color:#fff}' +
-    '@media(max-width:560px){.grom-app-badges{gap:8px}.gai-badge{flex:1 1 0;min-width:0;justify-content:center;padding:8px 10px}.gai-badge b{font-size:16px}}';
+    '.gai-tabs button:focus{outline:none}.gai-tabs button:focus-visible{outline:2px solid #5bd8ff;outline-offset:2px}' +
+    '@media(max-width:560px){.grom-app-badges{gap:8px}.gai-badge{flex:1 1 140px;min-width:0;justify-content:center;padding:8px 10px}.gai-badge b{font-size:16px}}';
 
   function injectCss() {
     if (document.getElementById('grom-pwa-install-css')) return;
@@ -158,7 +215,7 @@
     b.type = 'button';
     b.className = 'gai-badge';
     b.setAttribute('data-os', os);
-    b.innerHTML = (os === 'android' ? ICON_ANDROID : ICON_PHONE) + '<span><small></small><b></b></span>';
+    b.innerHTML = (os === 'android' ? ICON_ANDROID : os === 'pc' ? ICON_PC : ICON_PHONE) + '<span><small></small><b></b></span>';
     b.addEventListener('click', function () { install(os); });
     return b;
   }
@@ -173,13 +230,15 @@
     document.querySelectorAll('[data-grom-app-install-label]').forEach(function (el) { el.textContent = t('nav'); });
   }
 
+  function here() { return isIOS ? 'iphone' : isAndroid ? 'android' : 'pc'; }
+
   function render() {
     var hosts = document.querySelectorAll('[data-grom-app-badges]');
     hosts.forEach(function (h) {
       if (!h.querySelector('.gai-badge')) {
         h.classList.add('grom-app-badges');
-        // On a phone, show that phone's badge first.
-        var order = isIOS ? ['iphone', 'android'] : ['android', 'iphone'];
+        // On a phone, show that phone's badge first; on a computer add "Install on computer" first.
+        var order = isIOS ? ['iphone', 'android'] : isAndroid ? ['android', 'iphone'] : ['pc', 'android', 'iphone'];
         order.forEach(function (os) { h.appendChild(badge(os)); });
       }
       label(h);
@@ -188,9 +247,9 @@
     document.querySelectorAll('[data-grom-app-install]').forEach(function (el) {
       if (el.__gaiBound) return;
       el.__gaiBound = true;
-      el.addEventListener('click', function () { install(isIOS ? 'iphone' : 'android', true); });
+      el.addEventListener('click', function () { install(here(), true); });
       el.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); install(isIOS ? 'iphone' : 'android', true); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); install(here(), true); }
       });
     });
     hideIfInstalled();
@@ -224,18 +283,31 @@
     modal.appendChild(card);
 
     function fill(which) {
-      var steps = which === 'iphone' ? L.iSteps : L.aSteps;
-      var html = '<button type="button" class="gai-x" aria-label="' + L.close + '">×</button>';
-      if (withTabs) {
-        html += '<div class="gai-tabs"><button type="button" data-os="android" aria-pressed="' + (which === 'android') + '">Android</button>' +
-          '<button type="button" data-os="iphone" aria-pressed="' + (which === 'iphone') + '">iPhone</button></div>';
+      var tabs = withTabs ? (isMobile ? ['android', 'iphone'] : ['pc', 'android', 'iphone']) : null;
+      var steps = which === 'iphone' ? L.iSteps : which === 'pc'
+        ? (isFirefox ? L.pcFirefox : isMacSafari ? L.pcSafari : L.pcChrome) : L.aSteps;
+      var html = '<div class="gai-head">';
+      if (tabs) {
+        html += '<div class="gai-tabs" role="tablist">' + tabs.map(function (o) {
+          return '<button type="button" role="tab" data-os="' + o + '" aria-pressed="' + (which === o) + '" aria-selected="' + (which === o) + '"></button>';
+        }).join('') + '</div>';
+      } else {
+        html += '<h3></h3>';
       }
-      html += '<h3></h3><ol></ol>';
-      if (!isMobile) {
+      html += '<button type="button" class="gai-x">×</button></div>';
+      if (tabs) html += '<h3></h3>';
+      if (which === 'pc' && deferred) html += '<button type="button" class="gai-now"></button>';
+      html += '<ol></ol>';
+      if (!isMobile && which !== 'pc') {
         html += '<div class="gai-qr"><img src="/assets/grom-app-qr.svg" alt="QR grom.exchange" width="96" height="96" /><span></span></div>';
       }
       card.innerHTML = html;
-      card.querySelector('h3').textContent = which === 'iphone' ? L.iTitle : L.aTitle;
+      card.querySelectorAll('.gai-tabs button').forEach(function (b) {
+        var o = b.getAttribute('data-os');
+        b.textContent = o === 'pc' ? L.pcTab : o === 'iphone' ? 'iPhone' : 'Android';
+        b.addEventListener('click', function () { fill(o); });
+      });
+      card.querySelector('h3').textContent = which === 'iphone' ? L.iTitle : which === 'pc' ? L.pcTitle : L.aTitle;
       var ol = card.querySelector('ol');
       steps.forEach(function (s, i) {
         var li = document.createElement('li');
@@ -243,35 +315,43 @@
         if (which === 'iphone' && i === 1) li.insertAdjacentHTML('beforeend', ' ' + ICON_SHARE);
         ol.appendChild(li);
       });
+      var now = card.querySelector('.gai-now');
+      if (now) {
+        now.textContent = L.now;
+        now.addEventListener('click', function () { closeModal(); promptNow(); });
+      }
       var q = card.querySelector('.gai-qr span');
       if (q) q.textContent = L.qr;
-      card.querySelector('.gai-x').addEventListener('click', closeModal);
-      card.querySelectorAll('.gai-tabs button').forEach(function (b) {
-        b.addEventListener('click', function () { fill(b.getAttribute('data-os')); });
-      });
+      var x = card.querySelector('.gai-x');
+      x.setAttribute('aria-label', L.close);
+      x.addEventListener('click', closeModal);
     }
     fill(os);
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
     document.addEventListener('keydown', onKey);
     document.body.appendChild(modal);
-    try { card.querySelector('.gai-x').focus(); } catch (_) {}
+    // Focus the dialog itself (not the close button) so no focus ring shows on open.
+    card.setAttribute('tabindex', '-1');
+    try { card.focus({ preventScroll: true }); } catch (_) {}
+  }
+
+  function promptNow() {
+    var ev = deferred;
+    deferred = null;
+    try {
+      ev.prompt();
+      if (ev.userChoice && ev.userChoice.then) ev.userChoice.catch(function () {});
+      return true;
+    } catch (_) { return false; }
   }
 
   function install(os, fromNav) {
     if (standalone()) { showDone(); return; }
-    // The browser's own prompt installs on THIS device: use it from the Android badge only
-    // on an Android phone, and from the generic "Install app" item anywhere it is offered.
-    // On a computer the Android badge shows the phone steps and the QR code instead.
-    if (deferred && !isIOS && (fromNav || (os === 'android' && isAndroid))) {
-      var ev = deferred;
-      deferred = null;
-      try {
-        ev.prompt();
-        if (ev.userChoice && ev.userChoice.then) {
-          ev.userChoice.then(function (c) { if (c && c.outcome === 'dismissed') deferred = null; }).catch(function () {});
-        }
-        return;
-      } catch (_) { /* fall through to the manual steps */ }
+    // The browser's own prompt installs on THIS device: use it from the badge for this device
+    // (computer badge on a computer, Android badge on an Android phone) and from the generic
+    // "Install app" item. Phone badges on a computer show the phone steps and the QR code.
+    if (deferred && !isIOS && (fromNav || (os === 'pc' && !isMobile) || (os === 'android' && isAndroid))) {
+      if (promptNow()) return;
     }
     showSteps(os, !!fromNav || !isMobile);
   }
@@ -280,7 +360,7 @@
     closeModal();
     modal = document.createElement('div');
     modal.className = 'gai-modal';
-    modal.innerHTML = '<div class="gai-card"><button type="button" class="gai-x">×</button><h3></h3></div>';
+    modal.innerHTML = '<div class="gai-card"><div class="gai-head"><h3></h3><button type="button" class="gai-x">×</button></div></div>';
     modal.querySelector('h3').textContent = t('done');
     modal.querySelector('.gai-x').setAttribute('aria-label', t('close'));
     modal.querySelector('.gai-x').addEventListener('click', closeModal);
@@ -302,5 +382,5 @@
   function start() { injectCss(); render(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
-  window.gromShowInstallApp = function (os) { install(os || (isIOS ? 'iphone' : 'android'), true); };
+  window.gromShowInstallApp = function (os) { install(os || here(), true); };
 })();

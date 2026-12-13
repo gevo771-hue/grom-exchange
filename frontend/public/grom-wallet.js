@@ -10776,7 +10776,7 @@ const GW_DS_SLIP_TR = {
   hi: { lbl: 'स्लिपेज', hint: 'स्वैप पूरा होने से पहले कीमत कितनी बदल सकती है। ज़्यादा रखने पर स्वैप अक्सर पूरा होता है, पर कम मिल सकता है।', custom: 'कस्टम', saved: 'स्लिपेज सेव हुआ', high: 'ज़्यादा स्लिपेज: आपको काफ़ी कम मिल सकता है।' },
   tr: { lbl: 'Kayma', hint: 'Swap gerçekleşmeden önce fiyatın ne kadar oynayabileceği. Yüksek değer daha sık geçer ama daha az alabilirsin.', custom: 'Özel', saved: 'Kayma kaydedildi', high: 'Yüksek kayma: belirgin şekilde daha az alabilirsin.' },
   pt: { lbl: 'Slippage', hint: 'Quanto o preço pode variar antes de o swap ser executado. Mais alto passa com mais frequência, mas você pode receber menos.', custom: 'Outro', saved: 'Slippage salvo', high: 'Slippage alto: você pode receber bem menos.' },
-  vi: { lbl: 'Trượt giá', hint: 'Mức giá được phép thay đổi trước khi giao dịch thực hiện. Cao hơn thì dễ khớp hơn, nhưng có thể nhận ít hơn.', custom: 'Tùy chỉnh', saved: 'Đã lưu trượt giá', high: 'Trượt giá cao: bạn có thể nhận ít hơn đáng kể.' },
+  vi: { lbl: 'Trượt giá', hint: 'Mức giá được phép thay đổi trước khi giao dịch thực hiện. Cao hơn thì dễ khớp hơn, nhưng có thể nhận ít hơn.', custom: 'Khác', saved: 'Đã lưu trượt giá', high: 'Trượt giá cao: bạn có thể nhận ít hơn đáng kể.' },
   id: { lbl: 'Slippage', hint: 'Seberapa jauh harga boleh bergerak sebelum swap dieksekusi. Lebih tinggi lebih sering berhasil, tapi kamu bisa menerima lebih sedikit.', custom: 'Lainnya', saved: 'Slippage disimpan', high: 'Slippage tinggi: kamu bisa menerima jauh lebih sedikit.' },
 };
 const GW_DS_SLIP_PRESETS = [0.1, 0.5, 1, 3];
@@ -11784,18 +11784,28 @@ function gwInjectDashSwapCss() {
     .gw-ds-slip-btn:hover, .gw-ds-slip-btn[aria-expanded="true"] { border-color: rgba(0,194,255,0.5); color: #fff; }
     .gw-ds-slip-btn:focus-visible { outline: 2px solid #3ac2ff; outline-offset: 2px; }
     .gw-ds-slip-btn .ic { font-size: 13px; line-height: 1; }
-    .gw-ds-slip-panel { margin: 6px 0 4px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.10); }
+    .gw-ds-slip-panel { margin: 6px 0 4px; }
     .gw-ds-slip-panel[hidden] { display: none !important; }
     .gw-ux-grid .gw-ds-slip-k { align-self: center; }
     .gw-ux-grid .gw-ds-slip-v { text-align: right; }
     .gw-ux-grid .gw-ds-slip-btn { padding: 3px 9px; font-size: 12px; }
-    .gw-ux-details .gw-ds-slip-panel { margin: 2px 0 8px; }
+    .gw-ux-details .gw-ds-slip-panel { margin: 6px 0 10px; }
     .gw-order-mode-panel .gw-ds-slip-details { margin-top: 8px; }
-    .gw-ds-slip-opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .gw-ds-slip-opts button { background: rgba(255,255,255,0.05); color: #c7d8ec; border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
-    .gw-ds-slip-opts button.on, .gw-ds-slip-custom.on { background: rgba(0,194,255,0.14); border-color: rgba(0,194,255,0.55); color: #fff; }
-    .gw-ds-slip-custom { display: inline-flex; align-items: center; gap: 4px; border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; padding: 2px 10px 2px 4px; color: #c7d8ec; font-size: 12px; font-weight: 700; }
-    .gw-ds-slip-custom input { width: 64px; background: transparent; border: 0; outline: 0; color: #fff; font: inherit; text-align: right; padding: 4px; }
+    /* 13.12: one even segmented row (4 presets + own value), styled like the 25% / 50% / MAX chips. */
+    .gw-ds-slip-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(80px, 1.45fr); gap: 3px; max-width: 440px; padding: 3px; border-radius: 11px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.06); }
+    .gw-ds-slip-opts button { height: 32px; min-width: 0; padding: 0 2px; margin: 0; border: 0; border-radius: 8px; background: transparent; color: #98a8c0; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background .15s, color .15s; -webkit-tap-highlight-color: transparent; }
+    .gw-ds-slip-opts button:hover { background: rgba(255,255,255,0.06); color: #e7eef8; }
+    .gw-ds-slip-opts button:focus-visible, .gw-ds-slip-custom:focus-within { outline: none; box-shadow: inset 0 0 0 1px rgba(0,194,255,0.6); }
+    .gw-ds-slip-opts button.on, .gw-ds-slip-custom.on { background: linear-gradient(180deg, #00c2ff, #0091c4); color: #00131c; box-shadow: none; }
+    .gw-ds-slip-custom { display: flex; align-items: center; justify-content: center; gap: 2px; height: 32px; min-width: 0; margin: 0; padding: 0 6px; border-radius: 8px; background: rgba(255,255,255,0.05); color: #98a8c0; font-size: 12px; font-weight: 800; line-height: 1; cursor: text; transition: background .15s, color .15s; }
+    .gw-ds-slip-custom input { flex: 0 1 auto; width: 4.6em; min-width: 0; height: 100%; margin: 0; padding: 0; background: transparent; border: 0; outline: 0; box-shadow: none; color: #e7eef8; font: inherit; line-height: normal; text-align: right; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; border-radius: 0; }
+    .gw-ds-slip-custom input::placeholder { color: #98a8c0; opacity: 1; }
+    .gw-ds-slip-custom.on input { color: #00131c; }
+    @media (max-width: 900px) {
+      /* Bigger touch targets; the page keeps inputs at 16px here (no iOS zoom), so the placeholder is set to match the chips. */
+      .gw-ds-slip-opts button, .gw-ds-slip-custom { height: 36px; font-size: 13px; }
+      .gw-ds-slip-custom input::placeholder { font-size: 13px; }
+    }
     .gw-ds-slip-hint { margin: 8px 0 0; font-size: 11px; line-height: 1.4; color: rgba(199,216,236,0.72); }
     .gw-ds-slip-warn { margin: 6px 0 0; font-size: 11px; line-height: 1.4; color: #ffb547; }
     .gw-ds-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(0,194,255,0.12); color: #3ac2ff; padding: 4px 9px; border-radius: 999px; font-size: 9px; font-weight: 800; letter-spacing: .12em; flex-shrink: 0; border: 1px solid rgba(0,194,255,0.22); }

@@ -172,3 +172,10 @@ describe('brand names', () => { it('replies say Stocks, not xStocks (owner rule 
   assert.ok(!/Stocks \(xStocks\)/.test(p));
   assert.ok(p.includes(BRAND_RULE));
 }); });
+
+describe('brand rule language', () => {
+  it('has no Cyrillic, so English questions stay in English (13.12)', async () => {
+    const { BRAND_RULE } = await import('../src/ai/learning.js');
+    assert.ok(!/[а-яё]/i.test(BRAND_RULE));
+  });
+});

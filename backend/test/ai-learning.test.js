@@ -155,3 +155,20 @@ describe('admin: placeholder answers stay off, suspicious filter', () => {
     assert.equal(s.body.totals.suspicious, 2);
   });
 });
+
+describe('brand names', () => { it('replies say Stocks, not xStocks (owner rule 13.12)', async () => {
+  const { scrubBrandNames, BRAND_RULE } = await import('../src/ai/learning.js');
+  assert.equal(scrubBrandNames('Посмотреть цену можно в разделе Stocks (xStocks) в меню.'), 'Посмотреть цену можно в разделе Stocks в меню.');
+  assert.equal(scrubBrandNames('где тикер торгуется токеном xStocks.'), 'где тикер торгуется токеном Stocks.');
+  assert.equal(scrubBrandNames('токенизированный актив xStocks — не то же самое'), 'токенизированный актив Stocks — не то же самое');
+  assert.equal(scrubBrandNames('• **xStocks** — токенизированные акции'), '• **Stocks** — токенизированные акции');
+  assert.equal(scrubBrandNames('Backed xStocks tokens'), 'tokens');
+  assert.equal(scrubBrandNames('odds from Polymarket'), 'odds from Predictions');
+  assert.match(scrubBrandNames('Perps run on Hyperliquid.'), /Hyperliquid/);
+  assert.equal(scrubBrandNames(null), null);
+  assert.match(BRAND_RULE, /Hyperliquid/);
+  const { buildSystemPrompt } = await import('../src/ai/prompt.js');
+  const p = buildSystemPrompt({});
+  assert.ok(!/Stocks \(xStocks\)/.test(p));
+  assert.ok(p.includes(BRAND_RULE));
+}); });

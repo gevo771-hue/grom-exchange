@@ -78,3 +78,22 @@ export function needsOwnerAnswer(answer) {
 }
 
 export default { looksLikeAttack, looksUnanswered, autoGapTopic, NEEDS_OWNER_ANSWER, needsOwnerAnswer, ATTACK_SQL };
+
+/**
+ * Provider names that GROM does not write in its own texts (owner rule, 13.12):
+ * the stocks section is just "Stocks" / tokenized stocks, never "xStocks".
+ * Hyperliquid may be named (perps run on it); the prompt keeps that short.
+ * This is a safety net after the prompt rule: it rewrites what slips through.
+ */
+export const BRAND_RULE = 'Never write the words xStocks, Backed, Polymarket or Kalshi: call these sections Stocks / tokenized stocks ("акции" / "токенизированные акции") and Predictions ("прогнозы"). You may say that GROM perpetual futures and spot run on Hyperliquid, in one short clause and only when it helps (futures, deposits to Trade, liquidity, where funds sit); do not promote it.';
+
+export function scrubBrandNames(text) {
+  if (typeof text !== 'string' || !text) return text;
+  return text
+    .replace(/\s*\((?:Backed\s+)?xStocks?(?:\s*[/,]\s*RWA)?\)/g, '')
+    .replace(/(?:Backed\s+)?\bxStocks?\s+(?=акци|токен|stock|token)/g, '')
+    .replace(/(?:Backed\s+)?\bxStocks?\b/g, 'Stocks')
+    .replace(/\bStocks\s+\(Stocks\)/g, 'Stocks')
+    .replace(/\bPolymarket\b/g, 'Predictions')
+    .replace(/\bKalshi\b/g, 'Predictions');
+}

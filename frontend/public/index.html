@@ -8004,6 +8004,7 @@
                 <button type="button" class="gadm-chip" data-ai-filter="down">👎</button>
                 <button type="button" class="gadm-chip" data-ai-filter="no_info">Не знал</button>
                 <button type="button" class="gadm-chip" data-ai-filter="error">Ошибки</button>
+                <button type="button" class="gadm-chip" data-ai-filter="suspicious">Подозрительные</button>
               </div>
             </div>
             <div id="gadmAiLog" class="gadm-body"></div>
@@ -8016,7 +8017,7 @@
             </div>
             <div class="gadm-body">
               <div class="gadm-note">Ассистент использует только включённые ответы. Черновики ждут вашей проверки и посетителям не видны.</div>
-              <div class="gadm-ai-bar"><span id="gadmAiDraftsInfo" class="gadm-ai-drafts">Раз в неделю Claude готовит черновики ответов на вопросы, где ассистент не справился.</span><button type="button" class="mini-btn" id="gadmAiDraftsRun">Подготовить черновики сейчас</button></div>
+              <div class="gadm-ai-bar"><span id="gadmAiDraftsInfo" class="gadm-ai-drafts">Раз в день Claude готовит черновики ответов на вопросы, где ассистент не справился.</span><button type="button" class="mini-btn" id="gadmAiDraftsRun">Подготовить черновики сейчас</button></div>
               <form id="gadmAiKbForm" class="gadm-ai-form" hidden>
                 <input type="hidden" name="id">
                 <label>Вопрос<input class="set-input" name="question" maxlength="300" required placeholder="Как работает реферальная программа?"></label>
@@ -8235,7 +8236,7 @@
         <div class="hc-group" data-hc-group="account">
           <h4 data-i18n="hc_g_account">Portfolio &amp; referrals</h4>
           <details class="faq" id="topic-portfolio"><summary data-i18n="hc_q_portfolio">Where do I see my balances and trades?</summary><p data-i18n="hc_a_portfolio">Portfolio shows your tokens on all networks, the trading balance and connected wallets. History lists swaps, spot, futures, predictions and stocks with filters and CSV export.</p></details>
-          <details class="faq" id="topic-referral"><summary data-i18n="hc_q_ref">How does the referral program work?</summary><p data-i18n="hc_a_ref">Open Referrals to get your link and invite code. A friend counts as your invite when their new wallet connects and signs in through your link within 30 days. Invite tracking works now; rewards and payouts have not launched yet.</p></details>
+          <details class="faq" id="topic-referral"><summary data-i18n="hc_q_ref">How does the referral program work?</summary><p data-ref-on="hc_a_ref_on" data-i18n="hc_a_ref">Open Referrals to get your link and invite code. A friend counts as your invite when their new wallet connects and signs in through your link within 30 days. Invite tracking works now; rewards and payouts have not launched yet.</p></details>
           <details class="faq" id="topic-lang"><summary data-i18n="hc_q_lang">How do I change the language?</summary><p data-i18n="hc_a_lang">Use the globe icon in the top bar.</p></details>
         </div>
 

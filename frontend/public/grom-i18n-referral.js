@@ -4,6 +4,7 @@
 (function () {
   var P = {
     en: {
+      hc_a_ref_on: "Open Referrals to get your link and invite code. A friend counts as your invite when their new wallet connects and signs in through your link within 30 days. Rewards are live: 50% of all GROM fees your friends pay, paid monthly in USDC once you reach $20.",
       ref_new_sub_on: "Invite friends to GROM and get 50% of every fee GROM earns from them, with no time limit.",
       ref_card_live_on: "Rewards on",
       ref_step3_t_on: "You get 50% of the fee",
@@ -21,6 +22,7 @@
       ref_earn_ready: "You've reached $20. Your reward will be in the next monthly payout."
     },
     ru: {
+      hc_a_ref_on: "Откройте «Рефералы» — там ваша ссылка и код приглашения. Друг засчитывается, когда его новый кошелёк подключается и входит по вашей ссылке в течение 30 дней. Награды работают: 50% от всех комиссий GROM, которые платят ваши друзья, выплата раз в месяц в USDC от $20.",
       ref_new_sub_on: "Приглашайте друзей в GROM и получайте 50% от всех комиссий GROM, которые они платят, без ограничения по сроку.",
       ref_card_live_on: "Награды включены",
       ref_step3_t_on: "Вы получаете 50% комиссии",
@@ -38,6 +40,7 @@
       ref_earn_ready: "Набралось $20. Награда придёт со следующей ежемесячной выплатой."
     },
     es: {
+      hc_a_ref_on: "Abre Referidos para obtener tu enlace y código de invitación. Un amigo cuenta como invitación cuando su wallet nueva se conecta e inicia sesión con tu enlace en un plazo de 30 días. Las recompensas están activas: 50% de todas las comisiones de GROM que pagan tus amigos, pagado cada mes en USDC a partir de $20.",
       ref_new_sub_on: "Invita a tus amigos a GROM y recibe el 50% de todas las comisiones que GROM gana con ellos, sin límite de tiempo.",
       ref_card_live_on: "Recompensas activas",
       ref_step3_t_on: "Recibes el 50% de la comisión",
@@ -55,6 +58,7 @@
       ref_earn_ready: "Llegaste a $20. Tu recompensa irá en el próximo pago mensual."
     },
     ar: {
+      hc_a_ref_on: "افتح «الإحالات» للحصول على رابطك ورمز دعوتك. يُحتسب صديقك دعوةً لك عندما تتصل محفظته الجديدة وتسجّل الدخول عبر رابطك خلال 30 يومًا. المكافآت تعمل الآن: 50% من كل رسوم GROM التي يدفعها أصدقاؤك، تُدفع شهريًا بعملة USDC عند بلوغ 20$.",
       ref_new_sub_on: "ادعُ أصدقاءك إلى GROM واحصل على 50% من كل الرسوم التي تكسبها GROM منهم، دون حد زمني.",
       ref_card_live_on: "المكافآت مفعّلة",
       ref_step3_t_on: "تحصل على 50% من الرسوم",
@@ -72,6 +76,7 @@
       ref_earn_ready: "بلغت 20$. ستصلك مكافأتك مع الدفعة الشهرية القادمة."
     },
     zh: {
+      hc_a_ref_on: "打开「邀请」获取你的链接和邀请码。朋友的新钱包在 30 天内通过你的链接连接并登录，即计为你的邀请。奖励已上线：朋友支付的所有 GROM 手续费的 50% 归你，每月以 USDC 发放，满 $20 起付。",
       ref_new_sub_on: "邀请朋友加入 GROM，GROM 从他们那里赚取的所有手续费，你都能获得 50%，不限时间。",
       ref_card_live_on: "奖励已开启",
       ref_step3_t_on: "获得 50% 手续费",
@@ -89,6 +94,7 @@
       ref_earn_ready: "已满 $20，奖励将在下次月度发放中到账。"
     },
     hi: {
+      hc_a_ref_on: "अपना लिंक और इनवाइट कोड पाने के लिए «रेफ़रल» खोलें। जब किसी दोस्त का नया वॉलेट 30 दिनों के भीतर आपके लिंक से जुड़कर साइन इन करता है, तो वह आपके इनवाइट में गिना जाता है। रिवॉर्ड चालू हैं: आपके दोस्तों की सभी GROM फ़ीस का 50%, $20 पूरे होने पर हर महीने USDC में भुगतान।",
       ref_new_sub_on: "दोस्तों को GROM पर आमंत्रित करें और GROM उनसे जो भी फ़ीस कमाता है उसका 50% पाएँ, बिना किसी समय सीमा के।",
       ref_card_live_on: "रिवॉर्ड चालू",
       ref_step3_t_on: "आपको फ़ीस का 50% मिलता है",
@@ -106,6 +112,7 @@
       ref_earn_ready: "$20 पूरे हो गए। आपका रिवॉर्ड अगले मासिक भुगतान में आएगा।"
     },
     tr: {
+      hc_a_ref_on: "Bağlantını ve davet kodunu almak için Davetler'i aç. Arkadaşının yeni cüzdanı 30 gün içinde senin bağlantınla bağlanıp oturum açtığında davet sayılır. Ödüller aktif: arkadaşlarının ödediği tüm GROM ücretlerinin %50'si, 20$'a ulaşınca her ay USDC olarak ödenir.",
       ref_new_sub_on: "Arkadaşlarını GROM'a davet et, GROM'un onlardan kazandığı tüm ücretlerin %50'sini süre sınırı olmadan al.",
       ref_card_live_on: "Ödüller açık",
       ref_step3_t_on: "Ücretin %50'si senin",
@@ -123,6 +130,7 @@
       ref_earn_ready: "20$'a ulaştın. Ödülün bir sonraki aylık ödemede gelecek."
     },
     pt: {
+      hc_a_ref_on: "Abra Indicações para obter seu link e código de convite. Um amigo conta como seu convite quando a carteira nova dele se conecta e faz login pelo seu link em até 30 dias. As recompensas estão ativas: 50% de todas as taxas da GROM pagas pelos seus amigos, pagos todo mês em USDC a partir de $20.",
       ref_new_sub_on: "Convide amigos para o GROM e receba 50% de todas as taxas que a GROM ganha com eles, sem limite de tempo.",
       ref_card_live_on: "Recompensas ativas",
       ref_step3_t_on: "Você recebe 50% da taxa",
@@ -140,6 +148,7 @@
       ref_earn_ready: "Você chegou a $20. Sua recompensa vai no próximo pagamento mensal."
     },
     vi: {
+      hc_a_ref_on: "Mở Giới thiệu để lấy liên kết và mã mời. Một người bạn được tính là lời mời của bạn khi ví mới của họ kết nối và đăng nhập qua liên kết của bạn trong vòng 30 ngày. Phần thưởng đã hoạt động: 50% mọi khoản phí GROM mà bạn bè trả, chi trả hằng tháng bằng USDC khi đạt $20.",
       ref_new_sub_on: "Mời bạn bè dùng GROM và nhận 50% mọi khoản phí GROM thu từ họ, không giới hạn thời gian.",
       ref_card_live_on: "Đã bật phần thưởng",
       ref_step3_t_on: "Bạn nhận 50% phí",
@@ -157,6 +166,7 @@
       ref_earn_ready: "Bạn đã đạt $20. Phần thưởng sẽ có trong đợt chi trả tháng tới."
     },
     id: {
+      hc_a_ref_on: "Buka Referral untuk mendapatkan tautan dan kode undangan Anda. Teman dihitung sebagai undangan Anda ketika dompet barunya terhubung dan masuk lewat tautan Anda dalam 30 hari. Hadiah sudah aktif: 50% dari semua biaya GROM yang dibayar teman Anda, dibayar setiap bulan dalam USDC mulai $20.",
       ref_new_sub_on: "Undang teman ke GROM dan dapatkan 50% dari semua biaya yang GROM peroleh dari mereka, tanpa batas waktu.",
       ref_card_live_on: "Hadiah aktif",
       ref_step3_t_on: "Anda mendapat 50% biaya",

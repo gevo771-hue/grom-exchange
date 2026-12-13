@@ -9,6 +9,7 @@
  *
  * Every coach turn is written to ai_chat_log (chat-log.js, masked, 90 days) and live answers from the
  * admin knowledge base (knowledge.js) are added to the prompt. Both are read in /api/admin/ai/*.
+ * The published Help page FAQ (site-faq.js) and the live referral terms are added too (13.12).
  */
 import express from 'express';
 import rateLimit from 'express-rate-limit';
@@ -24,8 +25,33 @@ import { logChatTurn, rateChatTurn, gapTopic } from './chat-log.js';
 import { loadLiveKnowledge, selectKnowledge, knowledgeForPrompt } from './knowledge.js';
 import { chatModel, requestExtras, responseText } from './model.js';
 import { gatherLiveData } from './live-data.js';
+import { siteFaqEntries, siteFaqLang, isSiteFaqId } from './site-faq.js';
+import { looksUnanswered, autoGapTopic } from './learning.js';
+import { loadRewardsConfig } from '../referral/rewards.js';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
+
+/* Referral terms as the Referrals page shows them (owner switches rewards on in admin). */
+const REFERRAL_CACHE = { at: 0, value: null };
+export async function referralForPrompt(db = query, loader = loadRewardsConfig) {
+  if (REFERRAL_CACHE.value && Date.now() - REFERRAL_CACHE.at < 60000) return REFERRAL_CACHE.value;
+  try {
+    const cfg = await loader(db);
+    REFERRAL_CACHE.value = {
+      rewards: cfg.enabled ? 'active' : 'not switched on',
+      share: `${Math.round(cfg.share * 100)}% of GROM fees paid by invited wallets`,
+      payout: `monthly in USDC from $${cfg.minPayoutUsd}`,
+    };
+    REFERRAL_CACHE.at = Date.now();
+  } catch (_) {}
+  return REFERRAL_CACHE.value;
+}
+
+/** Admin answers first (they win ties), then the published Help page FAQ in the question's language. */
+export function pickKnowledge(adminRows, message, userHistory, uiLang) {
+  const faq = siteFaqEntries(siteFaqLang(message, uiLang));
+  return selectKnowledge([...(adminRows || []), ...faq], message, userHistory, { maxItems: 14 });
+}
 
 const AI_MEMORY_READY = { ok: false, promise: null };
 const AI_FEEDBACK_READY = { ok: false, promise: null };
@@ -488,13 +514,15 @@ export function createAiRouter({ requireAuth }) {
 
       const userHistory = historyArr.filter((m) => m?.role === 'user' && typeof m.content === 'string').map((m) => m.content);
       /* Knowledge base and live market data (prices, stocks, prediction odds) are read in parallel. */
-      const [knowledgeRows, live] = await Promise.all([
-        loadLiveKnowledge(query).then((rows) => selectKnowledge(rows, message, userHistory)).catch(() => []),
+      const [knowledgeRows, live, referral] = await Promise.all([
+        loadLiveKnowledge(query).catch(() => [])
+          .then((rows) => pickKnowledge(rows, message, userHistory, lang)).catch(() => []),
         gatherLiveData(message, {
           history: userHistory,
           lang: String(lang || 'en'),
           base: `http://127.0.0.1:${config.ports?.backend || 4000}`,
         }).catch(() => null),
+        referralForPrompt().catch(() => null),
       ]);
 
       const model = chatModel();
@@ -511,6 +539,7 @@ export function createAiRouter({ requireAuth }) {
         } : null,
         knowledge: knowledgeForPrompt(knowledgeRows),
         live,
+        referral,
       });
 
       const responseId = req.user?.sub
@@ -522,7 +551,7 @@ export function createAiRouter({ requireAuth }) {
         lang: String(lang || '').slice(0, 8),
         page: uiContext && typeof uiContext === 'object' && uiContext.page != null ? String(uiContext.page) : null,
         question: message,
-        knowledgeIds: knowledgeRows.map((k) => k.id),
+        knowledgeIds: knowledgeRows.filter((k) => !isSiteFaqId(k.id)).map((k) => k.id),
         model,
         promptVersion: AI_PROMPT_VERSION,
       };
@@ -569,7 +598,8 @@ export function createAiRouter({ requireAuth }) {
         ? (ruUi ? 'С этим вопросом я помочь не могу. Спроси о свопах, фьючерсах, прогнозах, акциях или другом разделе GROM.'
           : "I can't help with that one. Ask me about swaps, futures, predictions, stocks or another part of GROM.")
         : (parsed.reply || modelText || '…');
-      const gap = gapTopic(parsed.gap);
+      /* The model sometimes admits it has no information without setting "gap": still a gap (13.12). */
+      const gap = gapTopic(parsed.gap) || (!refused && looksUnanswered(reply) ? autoGapTopic(message) : null);
       logChatTurn(query, {
         ...journal,
         model: body?.model || model,

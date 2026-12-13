@@ -80,8 +80,8 @@ describe('weekly run', () => {
     assert.equal(fin.params[1], 'done');
   });
 
-  it('auto run waits a week after the last finished run', async () => {
-    const q = fakeDb({ asked, lastRuns: [{ trigger: 'auto', status: 'done', started_at: new Date(Date.now() - 2 * 86400000) }] });
+  it('auto run waits a day after the last finished run (daily since 13.12)', async () => {
+    const q = fakeDb({ asked, lastRuns: [{ trigger: 'auto', status: 'done', started_at: new Date(Date.now() - 6 * 3600000) }] });
     let called = false;
     const r = await runDraftJob({ query: q, trigger: 'auto', callModel: async () => { called = true; return { text: '' }; } });
     assert.equal(r.status, 'skipped');

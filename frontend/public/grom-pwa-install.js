@@ -162,6 +162,7 @@
   }
 
   var ICON_ANDROID = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.69-.4l-1.87 3.23a11.4 11.4 0 0 0-9.76 0L5.25 5.9a.4.4 0 1 0-.69.4L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>';
+  var ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var ICON_PC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M3.75 4.75h16.5v11H3.75z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M9 20h6M12 15.75V20"/></svg>';
   var ICON_PHONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M8 2.75h8A2.25 2.25 0 0 1 18.25 5v14A2.25 2.25 0 0 1 16 21.25H8A2.25 2.25 0 0 1 5.75 19V5A2.25 2.25 0 0 1 8 2.75z"/><path fill="currentColor" d="M10 4.6h4a.6.6 0 0 1 0 1.2h-4a.6.6 0 0 1 0-1.2zM12 17.4a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>';
   var ICON_SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true" class="gai-share"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M8 7l4-4 4 4M7 11H5.5v9.5h13V11H17"/></svg>';
@@ -184,13 +185,15 @@
     '.gai-card{outline:none}' +
     '.gai-head{display:flex;align-items:flex-start;gap:10px;margin:0 0 14px}' +
     '.gai-card h3{margin:0 0 14px;font-size:19px;line-height:1.3}' +
-    '.gai-head h3{flex:1;min-width:0;margin:0;padding-top:6px}' +
+    '.gai-head h3{flex:1;min-width:0;margin:0;padding-top:4px}' +
     '.gai-card ol{margin:0;padding:0;list-style:none;counter-reset:s}' +
     '.gai-card li{position:relative;padding:9px 0 9px 40px;font-size:15px;line-height:1.4;counter-increment:s}' +
     '.gai-card li:before{content:counter(s);position:absolute;left:0;top:7px;width:28px;height:28px;border-radius:50%;background:#1f78c1;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}' +
     '.gai-card .gai-share{width:18px;height:18px;vertical-align:-3px;margin:0 2px;color:#5bb4ff}' +
-    '.gai-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid #9bbbd833;border-radius:10px;background:#ffffff0d;color:#fff;font:inherit;font-size:22px;line-height:1;cursor:pointer}' +
-    '.gai-x:hover{background:#ffffff1f}' +
+    '.gai-x{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin:-2px -6px 0 0;padding:0;border:0;border-radius:50%;background:transparent;color:#aab6c6;cursor:pointer;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}' +
+    '.gai-x svg{display:block;width:18px;height:18px}' +
+    '.gai-x:hover{background:#ffffff14;color:#fff}' +
+    '.gai-head.gai-has-tabs{align-items:center}.gai-head.gai-has-tabs .gai-x{margin:0 -6px 0 0}' +
     '.gai-x:focus{outline:none}.gai-x:focus-visible{outline:2px solid #5bd8ff;outline-offset:2px}' +
     '.gai-now{display:flex;width:100%;align-items:center;justify-content:center;min-height:46px;margin:0 0 12px;border:0;border-radius:12px;background:linear-gradient(135deg,#2b8fd9,#1f78c1);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}' +
     '.gai-badge[data-os="pc"] svg{color:#7cc4ff}' +
@@ -286,7 +289,7 @@
       var tabs = withTabs ? (isMobile ? ['android', 'iphone'] : ['pc', 'android', 'iphone']) : null;
       var steps = which === 'iphone' ? L.iSteps : which === 'pc'
         ? (isFirefox ? L.pcFirefox : isMacSafari ? L.pcSafari : L.pcChrome) : L.aSteps;
-      var html = '<div class="gai-head">';
+      var html = '<div class="gai-head' + (tabs ? ' gai-has-tabs' : '') + '">';
       if (tabs) {
         html += '<div class="gai-tabs" role="tablist">' + tabs.map(function (o) {
           return '<button type="button" role="tab" data-os="' + o + '" aria-pressed="' + (which === o) + '" aria-selected="' + (which === o) + '"></button>';
@@ -294,7 +297,7 @@
       } else {
         html += '<h3></h3>';
       }
-      html += '<button type="button" class="gai-x">×</button></div>';
+      html += '<button type="button" class="gai-x">' + ICON_X + '</button></div>';
       if (tabs) html += '<h3></h3>';
       if (which === 'pc' && deferred) html += '<button type="button" class="gai-now"></button>';
       html += '<ol></ol>';
@@ -360,7 +363,7 @@
     closeModal();
     modal = document.createElement('div');
     modal.className = 'gai-modal';
-    modal.innerHTML = '<div class="gai-card"><div class="gai-head"><h3></h3><button type="button" class="gai-x">×</button></div></div>';
+    modal.innerHTML = '<div class="gai-card"><div class="gai-head"><h3></h3><button type="button" class="gai-x">' + ICON_X + '</button></div></div>';
     modal.querySelector('h3').textContent = t('done');
     modal.querySelector('.gai-x').setAttribute('aria-label', t('close'));
     modal.querySelector('.gai-x').addEventListener('click', closeModal);

@@ -11791,20 +11791,25 @@ function gwInjectDashSwapCss() {
     .gw-ux-grid .gw-ds-slip-btn { padding: 3px 9px; font-size: 12px; }
     .gw-ux-details .gw-ds-slip-panel { margin: 6px 0 10px; }
     .gw-order-mode-panel .gw-ds-slip-details { margin-top: 8px; }
-    /* 13.12: one even segmented row (4 presets + own value), styled like the 25% / 50% / MAX chips. */
-    .gw-ds-slip-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(80px, 1.45fr); gap: 3px; max-width: 440px; padding: 3px; border-radius: 11px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.06); }
-    .gw-ds-slip-opts button { height: 32px; min-width: 0; padding: 0 2px; margin: 0; border: 0; border-radius: 8px; background: transparent; color: #98a8c0; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background .15s, color .15s; -webkit-tap-highlight-color: transparent; }
-    .gw-ds-slip-opts button:hover { background: rgba(255,255,255,0.06); color: #e7eef8; }
-    .gw-ds-slip-opts button:focus-visible, .gw-ds-slip-custom:focus-within { outline: none; box-shadow: inset 0 0 0 1px rgba(0,194,255,0.6); }
-    .gw-ds-slip-opts button.on, .gw-ds-slip-custom.on { background: linear-gradient(180deg, #00c2ff, #0091c4); color: #00131c; box-shadow: none; }
-    .gw-ds-slip-custom { display: flex; align-items: center; justify-content: center; gap: 2px; height: 32px; min-width: 0; margin: 0; padding: 0 6px; border-radius: 8px; background: rgba(255,255,255,0.05); color: #98a8c0; font-size: 12px; font-weight: 800; line-height: 1; cursor: text; transition: background .15s, color .15s; }
-    .gw-ds-slip-custom input { flex: 0 1 auto; width: 4.6em; min-width: 0; height: 100%; margin: 0; padding: 0; background: transparent; border: 0; outline: 0; box-shadow: none; color: #e7eef8; font: inherit; line-height: normal; text-align: right; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; border-radius: 0; }
-    .gw-ds-slip-custom input::placeholder { color: #98a8c0; opacity: 1; }
-    .gw-ds-slip-custom.on input { color: #00131c; }
+    /* 13.12: one quiet segmented row (4 presets + own value); the chosen value gets a soft cyan tint, not a fill. */
+    .gw-ds-slip-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(84px, 1.5fr); gap: 2px; max-width: 420px; padding: 2px; border-radius: 10px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.07); }
+    .gw-ds-slip-opts button { height: 30px; min-width: 0; padding: 0 2px; margin: 0; border: 0; border-radius: 8px; background: transparent; color: #8a9bb2; font-size: 12px; font-weight: 600; letter-spacing: .01em; line-height: 1; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; -webkit-tap-highlight-color: transparent; }
+    .gw-ds-slip-opts button:hover { background: rgba(255,255,255,0.045); color: #dbe6f3; }
+    .gw-ds-slip-opts button:focus-visible, .gw-ds-slip-custom:focus-within { outline: none; box-shadow: inset 0 0 0 1px rgba(0,194,255,0.45); }
+    .gw-ds-slip-opts button.on, .gw-ds-slip-custom.on { background: rgba(0,194,255,0.12); color: #6fd8ff; box-shadow: inset 0 0 0 1px rgba(0,194,255,0.35); }
+    .gw-ds-slip-custom { position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; height: 30px; min-width: 0; margin: 0; padding: 0 8px; border-radius: 8px; background: transparent; color: #6f8197; font-size: 12px; font-weight: 600; line-height: 1; cursor: text; transition: background .15s, color .15s, box-shadow .15s; }
+    .gw-ds-slip-custom::before { content: ""; position: absolute; left: -2px; top: 7px; bottom: 7px; width: 1px; background: rgba(255,255,255,0.08); }
+    .gw-ds-slip-custom.on::before, .gw-ds-slip-custom:focus-within::before { display: none; }
+    .gw-ds-slip-custom input { flex: 0 1 auto; width: 4.6em; min-width: 0; height: 100%; margin: 0; padding: 0; background: transparent; border: 0; outline: 0; box-shadow: none; color: #dbe6f3; font: inherit; line-height: normal; text-align: right; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; border-radius: 0; }
+    .gw-ds-slip-custom input::placeholder { color: #8a9bb2; opacity: 1; }
+    @supports (field-sizing: content) { .gw-ds-slip-custom input { field-sizing: content; width: auto; min-width: 1.5em; max-width: 100%; text-align: center; } }
+    .gw-ds-slip-custom.on input { color: #6fd8ff; }
     @media (max-width: 900px) {
-      /* Bigger touch targets; the page keeps inputs at 16px here (no iOS zoom), so the placeholder is set to match the chips. */
-      .gw-ds-slip-opts button, .gw-ds-slip-custom { height: 36px; font-size: 13px; }
+      /* Comfortable touch targets; the page keeps inputs at 16px here (no iOS zoom), so the placeholder is set to match the chips. */
+      .gw-ds-slip-opts button, .gw-ds-slip-custom { height: 34px; font-size: 13px; }
+      .gw-ds-slip-custom::before { top: 9px; bottom: 9px; }
       .gw-ds-slip-custom input::placeholder { font-size: 13px; }
+      .gw-ds-slip-custom input:placeholder-shown { padding-bottom: 3px; } /* 13px placeholder in a 16px field sits low otherwise */
     }
     .gw-ds-slip-hint { margin: 8px 0 0; font-size: 11px; line-height: 1.4; color: rgba(199,216,236,0.72); }
     .gw-ds-slip-warn { margin: 6px 0 0; font-size: 11px; line-height: 1.4; color: #ffb547; }
@@ -20569,7 +20574,10 @@ async function gwDsRefreshRate() {
     delete outEl.dataset.pair;
     if (amtUsd) amtUsd.textContent = '';
     if (outUsd) outUsd.textContent = '';
-    rateLine.textContent = t.est;
+    // 13.12: back to the idle hint only. Route label, «Детали обмена» (minimum received, costs)
+    // and the sources line belonged to the previous amount and stayed after the field was cleared.
+    routeEl.className = 'gw-ds-route';
+    routeEl.innerHTML = `<span class="k full" id="gwDsRateLine">${t.est}</span>`;
     finishPreview();
     return;
   }

@@ -27,7 +27,9 @@ test('every language has every rewards text and the same terms', () => {
       assert.equal(typeof v, 'string', `${l}.${k}`);
       assert.ok(v.trim(), `${l}.${k}`);
       assert.doesNotMatch(v, /polymarket|hyperliquid|kalshi|xstocks|backed|li\.fi|jupiter|kyber|paraswap/i, `${l}.${k}`);
-      if (/^ref_(rewards_on|step3_p_on|earn_min|reward_disclosure_on)$/.test(k)) assert.match(v, /20/, `${l}.${k} names the $20 minimum`);
+      if (/^ref_(rewards_on|step3_p_on|earn_min|reward_disclosure_on)$/.test(k)) assert.match(v, /50/, `${l}.${k} names the $50 minimum`);
+      if (/^ref_(rewards_on|step3_p_on|earn_min|reward_disclosure_on)$|^hc_a_ref_on$/.test(k)) assert.match(v, /Arbitrum/, `${l}.${k} names the payout network`);
+      assert.doesNotMatch(v, /\$20|20\$/, `${l}.${k} has no old $20 minimum`);
       if (/^ref_(new_sub_on|tracking_disclosure_on|rewards_on)$/.test(k)) assert.match(v, /50/, `${l}.${k} names 50%`);
     }
     assert.equal(w.GROM_STR[l].ref_rewards_on, p.ref_rewards_on, `${l} merged`);

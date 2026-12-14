@@ -217,7 +217,7 @@ export async function runDraftJob({ query, trigger = 'auto', actorId = null, cal
     const referral = rewards ? {
       rewards: rewards.enabled ? 'active' : 'not switched on',
       share: `${Math.round(rewards.share * 100)}% of GROM fees paid by invited wallets`,
-      payout: `monthly in USDC from $${rewards.minPayoutUsd}`,
+      payout: `monthly in USDC on ${rewards.payoutNetwork || 'Arbitrum'} from $${rewards.minPayoutUsd}`,
     } : null;
     const prompt = buildDraftPrompt({ items, knowledge: existing.filter((k) => k.status === 'live'), referral });
     const { text, usage } = await callModel({ ...prompt, model });

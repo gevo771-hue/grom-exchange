@@ -1,6 +1,7 @@
 /**
  * Referral rewards (owner, 12.12): 50 % of every GROM fee paid by invited wallets (swaps, stocks,
- * Earn, futures), with no time limit, paid by the owner from their own wallet (monthly, from $20).
+ * Earn, futures), with no time limit, paid by the owner from their own wallet (monthly, in USDC on Arbitrum, from $50;
+ * owner 14.12: «выплата … давай сделаем 50usdc а arbitrume»).
  *
  * Fees come from two proven sources:
  *   - dimension_fills, status 'confirmed' (LI.FI routes: swaps, stocks, Earn deposits), the same rows
@@ -15,7 +16,9 @@
  */
 
 export const REFERRAL_SHARE = 0.5;
-export const MIN_PAYOUT_USD = 20;
+export const MIN_PAYOUT_USD = 50;
+export const PAYOUT_ASSET = 'USDC';
+export const PAYOUT_NETWORK = 'Arbitrum';
 export const REWARDS_SETTING_KEY = 'referral_rewards';
 
 /** EVM addresses compare case-insensitively; Solana / Tron addresses are case-sensitive. */
@@ -34,6 +37,8 @@ export function rewardsConfig(value) {
     startedAt: startedOk ? started.toISOString() : null,
     share: REFERRAL_SHARE,
     minPayoutUsd: MIN_PAYOUT_USD,
+    payoutAsset: PAYOUT_ASSET,
+    payoutNetwork: PAYOUT_NETWORK,
   };
 }
 

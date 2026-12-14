@@ -51,9 +51,11 @@ describe('verified facts that were missing (journal 11–12.12)', () => {
     const ref = capabilitiesForPrompt().sections.referral.about;
     assert.doesNotMatch(ref, /not launched/);
     assert.match(ref, /50%/);
-    assert.match(ref, /\$20/);
+    assert.match(ref, /\$50/);
+    assert.match(ref, /Arbitrum/);
     const on = await referralForPrompt(null, async () => ({ enabled: true, share: 0.5, minPayoutUsd: 20 }));
     assert.equal(on.rewards, 'active');
+    assert.match(on.payout, /USDC on Arbitrum from \$20/);
     const p = buildSystemPrompt({ referral: on });
     assert.match(p, /# Referral program \(live from the server\)/);
     assert.match(p, /only when the Referral program block says rewards "active"/);

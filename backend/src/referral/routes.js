@@ -2,7 +2,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { query } from '../db/pool.js';
 import { ensureReferralCode, ensurePublicReferralCode, normalizeReferralWallet } from './invite.js';
-import { loadRewardsConfig, inviterEarnings } from './rewards.js';
+import { loadRewardsConfig, inviterEarnings, PAYOUT_ASSET, PAYOUT_NETWORK } from './rewards.js';
 
 const summaryLimiter = rateLimit({
   windowMs: 60_000,
@@ -25,7 +25,8 @@ export default function createReferralRouter({ requireAuth, publicCode = ensureP
         rewards: cfg.enabled ? 'active' : 'inactive',
         share: cfg.share,
         min_payout_usd: cfg.minPayoutUsd,
-        payout_asset: 'USDC',
+        payout_asset: cfg.payoutAsset || PAYOUT_ASSET,
+        payout_network: cfg.payoutNetwork || PAYOUT_NETWORK,
         payout_schedule: 'monthly',
         started_at: cfg.enabled ? cfg.startedAt : null,
       });

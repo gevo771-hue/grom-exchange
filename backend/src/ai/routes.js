@@ -40,7 +40,7 @@ export async function referralForPrompt(db = query, loader = loadRewardsConfig) 
     REFERRAL_CACHE.value = {
       rewards: cfg.enabled ? 'active' : 'not switched on',
       share: `${Math.round(cfg.share * 100)}% of GROM fees paid by invited wallets`,
-      payout: `monthly in USDC from $${cfg.minPayoutUsd}`,
+      payout: `monthly in USDC on ${cfg.payoutNetwork || 'Arbitrum'} from $${cfg.minPayoutUsd}`,
     };
     REFERRAL_CACHE.at = Date.now();
   } catch (_) {}

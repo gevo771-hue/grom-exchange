@@ -16,16 +16,20 @@ test('rewards are off until the owner switches them on with a start date', () =>
   assert.equal(on.enabled, true);
   assert.equal(on.share, 0.5);
   assert.equal(REFERRAL_SHARE, 0.5);
-  assert.equal(MIN_PAYOUT_USD, 20);
+  assert.equal(MIN_PAYOUT_USD, 50);
+  assert.equal(on.minPayoutUsd, 50);
+  assert.equal(on.payoutAsset, 'USDC');
+  assert.equal(on.payoutNetwork, 'Arbitrum');
 });
 
 test('earned is half of the confirmed GROM fee; pending never goes below zero', () => {
   const cfg = rewardsConfig({ enabled: true, started_at: '2026-12-12T00:00:00Z' });
-  const v = earningsView({ fee_usd: 50.5, trading: 2 }, 5, cfg);
+  const v = earningsView({ fee_usd: 120.5, trading: 2 }, 5, cfg);
   assert.deepEqual(v, {
-    share: 0.5, min_payout_usd: 20, earned_usd: 25.25, paid_usd: 5, pending_usd: 20.25, payout_ready: true, trading_friends: 2,
+    share: 0.5, min_payout_usd: 50, earned_usd: 60.25, paid_usd: 5, pending_usd: 55.25, payout_ready: true, trading_friends: 2,
   });
-  assert.equal(earningsView({ fee_usd: 39.9 }, 0, cfg).payout_ready, false);
+  assert.equal(earningsView({ fee_usd: 99.9 }, 0, cfg).payout_ready, false); // $49.95 is under the $50 minimum
+  assert.equal(earningsView({ fee_usd: 100 }, 0, cfg).payout_ready, true);
   const over = earningsView({ fee_usd: 2 }, 5, cfg);
   assert.equal(over.pending_usd, 0);
   assert.equal(over.payout_ready, false);

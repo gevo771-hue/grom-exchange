@@ -630,7 +630,7 @@
     return { load: load, bind: bind, loaded: function () { return st.loaded; } };
   })();
 
-  /* ───────── tab «Рефералы» (owner, 12.12 «50% на 50% комиссию», выплата раз в месяц в USDC от $20) ─────────
+  /* ───────── tab «Рефералы» (owner, 12.12 «50% на 50% комиссию», выплата раз в месяц в USDC в сети Arbitrum от $50; 14.12 порог 20 → 50) ─────────
    * Who invited whom, the GROM fee from their friends' confirmed swaps, half of it as the reward, what is
    * already paid and what is ready to pay. The owner sends USDC from their own wallet and records the hash
    * here; nothing on the site sends money. */
@@ -707,7 +707,7 @@
       if (!d) return;
       var on = !d.enabled;
       var question = on
-        ? 'Включить награды? Страница Referral покажет условия: 50% всех комиссий GROM, которые платят друзья (свопы, акции, Earn, фьючерсы), выплата раз в месяц в USDC от $20.'
+        ? 'Включить награды? Страница Referral покажет условия: 50% всех комиссий GROM, которые платят друзья (свопы, акции, Earn, фьючерсы), выплата раз в месяц в USDC в сети Arbitrum от $50.'
         : 'Выключить награды? Страница Referral снова будет писать, что награды не запущены.';
       if (!window.confirm(question)) return;
       var btn = $('gadmRefToggle');
@@ -734,8 +734,9 @@
       f.elements.amount_usd.max = x.pending_usd.toFixed(2);
       f.elements.tx_hash.value = '';
       f.elements.note.value = '';
+      if (f.elements.chain) f.elements.chain.value = 'arbitrum'; // owner 14.12: payouts in USDC on Arbitrum
       var who = $('gadmRefPayWho');
-      if (who) who.textContent = 'Сначала отправьте USDC со своего кошелька на ' + x.wallet + ', потом запишите транзакцию. К выплате ' + money(x.pending_usd) + '.';
+      if (who) who.textContent = 'Сначала отправьте USDC в сети Arbitrum со своего кошелька на ' + x.wallet + ', потом запишите транзакцию. К выплате ' + money(x.pending_usd) + '.';
       f.scrollIntoView({ block: 'center', behavior: 'smooth' });
       f.elements.tx_hash.focus();
     }

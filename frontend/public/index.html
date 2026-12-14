@@ -7824,14 +7824,14 @@
         <div class="kpi-card k3"><span class="rf-kic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><div class="kpi-lbl" data-i18n="ref_active_30d">Seen (30d)</div><div class="kpi-val mono" id="refKpiActive30d">—</div></div>
       </div>
       <div id="refEarnings" class="ref-earn" hidden>
-        <div class="ref-earn-h"><h3 data-i18n="ref_earn_title">Your rewards</h3><span class="ref-earn-min" data-i18n="ref_earn_min">Paid monthly in USDC, from $20.</span></div>
+        <div class="ref-earn-h"><h3 data-i18n="ref_earn_title">Your rewards</h3><span class="ref-earn-min" data-i18n="ref_earn_min">Paid monthly in USDC on Arbitrum, from $50.</span></div>
         <div class="ref-kpis ref-earn-kpis">
           <div class="kpi-card k1"><div class="kpi-lbl" data-i18n="ref_earn_earned">Earned</div><div class="kpi-val mono" id="refEarnEarned">—</div></div>
           <div class="kpi-card k2"><div class="kpi-lbl" data-i18n="ref_earn_pending">Awaiting payout</div><div class="kpi-val mono" id="refEarnPending">—</div></div>
           <div class="kpi-card k3"><div class="kpi-lbl" data-i18n="ref_earn_paid">Paid out</div><div class="kpi-val mono" id="refEarnPaid">—</div></div>
           <div class="kpi-card k4"><div class="kpi-lbl" data-i18n="ref_earn_friends">Friends who swapped</div><div class="kpi-val mono" id="refEarnFriends">—</div></div>
         </div>
-        <p class="ref-earn-ready" id="refEarnReady" hidden data-i18n="ref_earn_ready">You've reached $20. Your reward will be in the next monthly payout.</p>
+        <p class="ref-earn-ready" id="refEarnReady" hidden data-i18n="ref_earn_ready">You've reached $50. Your reward will be in the next monthly payout.</p>
       </div>
       <p class="ref-rewards-note" data-ref-on="ref_rewards_on" data-i18n="ref_new_rewards">Invite tracking is active. Rewards and payouts have not launched.</p>
       <div class="ref-list-card">
@@ -8069,7 +8069,7 @@
             <div class="card-head"><h3>Награды за друзей</h3><button type="button" class="mini-btn" id="gadmRefToggle" disabled>Загружаем…</button></div>
             <div class="gadm-body">
               <div class="gadm-note" id="gadmRefState">Загружаем…</div>
-              <div class="gadm-note">Пригласивший получает 50% всех подтверждённых комиссий GROM, которые платят приглашённые кошельки: свопы через LI.FI (с акциями и Earn), свопы через другие маршруты, если комиссия видна в блокчейне, и комиссия билдера на Hyperliquid. Без срока. Комиссии считаются только после входа друга по ссылке и после включения наград. Собственный кошелёк пригласившего не считается. Выплата раз в месяц в USDC от $20: вы отправляете её сами со своего кошелька и записываете здесь. Сайт деньги не отправляет.</div>
+              <div class="gadm-note">Пригласивший получает 50% всех подтверждённых комиссий GROM, которые платят приглашённые кошельки: свопы через LI.FI (с акциями и Earn), свопы через другие маршруты, если комиссия видна в блокчейне, и комиссия билдера на Hyperliquid. Без срока. Комиссии считаются только после входа друга по ссылке и после включения наград. Собственный кошелёк пригласившего не считается. Выплата раз в месяц в USDC в сети Arbitrum от $50: вы отправляете её сами со своего кошелька и записываете здесь. Сайт деньги не отправляет.</div>
             </div>
           </div>
           <div class="gadm-kpis" id="gadmRefKpis"></div>
@@ -8081,7 +8081,7 @@
                 <div class="gadm-note" id="gadmRefPayWho"></div>
                 <label>Сумма в USDC<input class="set-input" name="amount_usd" type="number" min="0.01" step="0.01" required></label>
                 <label>Сеть<select class="set-input" name="chain" required>
-                  <option value="base">Base</option><option value="arbitrum">Arbitrum</option><option value="ethereum">Ethereum</option>
+                  <option value="arbitrum" selected>Arbitrum</option><option value="base">Base</option><option value="ethereum">Ethereum</option>
                   <option value="bsc">BNB Chain</option><option value="polygon">Polygon</option><option value="optimism">Optimism</option>
                   <option value="solana">Solana</option><option value="tron">Tron</option>
                 </select></label>

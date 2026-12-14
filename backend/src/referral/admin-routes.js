@@ -3,7 +3,7 @@
  * already checked).
  *
  *   GET  /referral/rewards            switch state + every inviter: invited, trading friends, volume,
- *                                     GROM fee, earned (50 %), paid, pending, ready to pay (>= $20)
+ *                                     GROM fee, earned (50 %), paid, pending, ready to pay (>= $50, USDC on Arbitrum)
  *   POST /referral/rewards/toggle     { enabled } — switch rewards on/off. The first switch-on sets the
  *                                     start date, fills before it never count; later toggles keep it.
  *   POST /referral/payouts            { user_id, amount_usd, chain, tx_hash, note } — record a payout the
@@ -68,6 +68,8 @@ export function registerReferralAdminRoutes(r, { query, logAdminAudit, clientIp 
         started_at: cfg.startedAt,
         share: cfg.share,
         min_payout_usd: cfg.minPayoutUsd,
+        payout_asset: cfg.payoutAsset,
+        payout_network: cfg.payoutNetwork,
         totals: { earned_usd: sum('earned_usd'), paid_usd: sum('paid_usd'), pending_usd: sum('pending_usd'), ready: inviters.filter((x) => x.payout_ready).length },
         inviters,
       });

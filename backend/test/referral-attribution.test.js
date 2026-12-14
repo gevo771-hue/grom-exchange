@@ -254,7 +254,7 @@ test('public program terms and private earnings follow the rewards switch', asyn
     assert.equal(summary.rewards, 'inactive'); assert.equal('earnings' in summary, false); assert.equal(earningsCalls, 0);
     enabled = true;
     program = await (await fetch(base + '/api/referral/program')).json();
-    assert.deepEqual(program, { rewards: 'active', share: 0.5, min_payout_usd: 20, payout_asset: 'USDC', payout_schedule: 'monthly', started_at: '2026-12-12T00:00:00.000Z' });
+    assert.deepEqual(program, { rewards: 'active', share: 0.5, min_payout_usd: 20, payout_asset: 'USDC', payout_network: 'Arbitrum', payout_schedule: 'monthly', started_at: '2026-12-12T00:00:00.000Z' });
     summary = await (await fetch(base + '/api/referral/summary')).json();
     assert.equal(summary.rewards, 'active'); assert.equal(summary.earnings.earned_usd, 1.5); assert.equal(earningsCalls, 1);
   } finally { if (server) await new Promise(resolve => server.close(resolve)); }

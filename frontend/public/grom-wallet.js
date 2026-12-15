@@ -7167,10 +7167,10 @@ function gwOcConnectedAddress() {
 const GW_OC_TR = {
   ru: {
     title: 'Ваш кошелёк · on-chain',
-    empty: 'Подключи кошелёк, чтобы увидеть свои on-chain балансы (ETH, BNB, MATIC, AVAX, TRX, USDT, USDC на EVM + TRON).',
+    empty: 'Подключи кошелёк, чтобы увидеть свои on-chain балансы (ETH, BNB, MATIC, AVAX, TRX, SOL, USDT, USDC на EVM + TRON + Solana).',
     refresh: '↻ Обновить',
     loading: 'Загружаем балансы по сетям…',
-    noBal: 'На поддерживаемых сетях (EVM + TRON) нет баланса. Пополни кошелёк, чтобы увидеть здесь.',
+    noBal: 'На поддерживаемых сетях (EVM + TRON + Solana) нет баланса. Пополни кошелёк, чтобы увидеть здесь.',
     err: 'Не удалось загрузить on-chain балансы. Попробуй ещё раз через минуту.',
     netsEvm: '7 EVM сетей',
     small: 'мелких',
@@ -7180,10 +7180,10 @@ const GW_OC_TR = {
   },
   en: {
     title: 'Your wallet · on-chain',
-    empty: 'Connect a wallet to see your on-chain balances (ETH, BNB, MATIC, AVAX, TRX, USDT, USDC on EVM + TRON).',
+    empty: 'Connect a wallet to see your on-chain balances (ETH, BNB, MATIC, AVAX, TRX, SOL, USDT, USDC on EVM + TRON + Solana).',
     refresh: '↻ Refresh',
     loading: 'Loading balances across networks…',
-    noBal: 'No balance on supported networks (EVM + TRON). Fund your wallet to see it here.',
+    noBal: 'No balance on supported networks (EVM + TRON + Solana). Fund your wallet to see it here.',
     err: 'Could not load on-chain balances. Try again in a minute.',
     netsEvm: '7 EVM networks',
     small: 'small',
@@ -7193,10 +7193,10 @@ const GW_OC_TR = {
   },
   es: {
     title: 'Tu billetera · on-chain',
-    empty: 'Conecta una billetera para ver tus saldos on-chain (ETH, BNB, MATIC, AVAX, TRX, USDT, USDC en EVM + TRON).',
+    empty: 'Conecta una billetera para ver tus saldos on-chain (ETH, BNB, MATIC, AVAX, TRX, SOL, USDT, USDC en EVM + TRON + Solana).',
     refresh: '↻ Actualizar',
     loading: 'Cargando saldos por redes…',
-    noBal: 'Sin saldo en redes compatibles (EVM + TRON). Recarga la billetera para verlo aquí.',
+    noBal: 'Sin saldo en redes compatibles (EVM + TRON + Solana). Recarga la billetera para verlo aquí.',
     err: 'No se pudieron cargar los saldos on-chain. Inténtalo de nuevo en un minuto.',
     netsEvm: '7 redes EVM',
     small: 'pequenos',
@@ -7206,10 +7206,10 @@ const GW_OC_TR = {
   },
   ar: {
     title: 'محفظتك · on-chain',
-    empty: 'اربط محفظة لرؤية أرصدتك على السلسلة (ETH وBNB وMATIC وAVAX وTRX وUSDT وUSDC على EVM + TRON).',
+    empty: 'اربط محفظة لرؤية أرصدتك على السلسلة (ETH وBNB وMATIC وAVAX وTRX وSOL وUSDT وUSDC على EVM + TRON + Solana).',
     refresh: '↻ تحديث',
     loading: 'جاري تحميل الأرصدة عبر الشبكات…',
-    noBal: 'لا رصيد على الشبكات المدعومة (EVM + TRON). اشحن المحفظة لتظهر هنا.',
+    noBal: 'لا رصيد على الشبكات المدعومة (EVM + TRON + Solana). اشحن المحفظة لتظهر هنا.',
     err: 'تعذّر تحميل الأرصدة على السلسلة. حاول مرة أخرى بعد دقيقة.',
     netsEvm: '7 شبكات EVM',
     small: 'صغيرة',
@@ -7219,37 +7219,37 @@ const GW_OC_TR = {
   },
   zh: {
     title: '你的钱包 · on-chain',
-    empty: '连接钱包以查看链上余额（EVM + TRON 上的 ETH、BNB、MATIC、AVAX、TRX、USDT、USDC）。',
+    empty: '连接钱包以查看链上余额（EVM + TRON + Solana 上的 ETH、BNB、MATIC、AVAX、TRX、SOL、USDT、USDC）。',
     refresh: '↻ 刷新',
     loading: '正在加载各网络余额…',
-    noBal: '支持的网络（EVM + TRON）暂无余额。充值后即可在此查看。',
+    noBal: '支持的网络（EVM + TRON + Solana）暂无余额。充值后即可在此查看。',
     err: '无法加载链上余额，请稍后再试。',
     netsEvm: '7 条 EVM 网络',
   },
   hi: {
     title: 'आपका वॉलेट · on-chain',
-    empty: 'ऑन-चेन बैलेंस देखने के लिए वॉलेट कनेक्ट करें (EVM + TRON पर ETH, BNB, MATIC, AVAX, TRX, USDT, USDC)।',
+    empty: 'ऑन-चेन बैलेंस देखने के लिए वॉलेट कनेक्ट करें (EVM + TRON + Solana पर ETH, BNB, MATIC, AVAX, TRX, SOL, USDT, USDC)।',
     refresh: '↻ रीफ़्रेश',
     loading: 'नेटवर्क बैलेंस लोड हो रहे…',
-    noBal: 'समर्थित नेटवर्क (EVM + TRON) पर बैलेंस नहीं। यहाँ देखने के लिए वॉलेट फंड करें।',
+    noBal: 'समर्थित नेटवर्क (EVM + TRON + Solana) पर बैलेंस नहीं। यहाँ देखने के लिए वॉलेट फंड करें।',
     err: 'ऑन-चेन बैलेंस लोड नहीं हुए। एक मिनट बाद फिर कोशिश करें।',
     netsEvm: '7 EVM नेटवर्क',
   },
   tr: {
     title: 'Cüzdanın · on-chain',
-    empty: 'On-chain bakiyelerini görmek için cüzdan bağla (EVM + TRON’da ETH, BNB, MATIC, AVAX, TRX, USDT, USDC).',
+    empty: 'On-chain bakiyelerini görmek için cüzdan bağla (EVM + TRON + Solana’da ETH, BNB, MATIC, AVAX, TRX, SOL, USDT, USDC).',
     refresh: '↻ Yenile',
     loading: 'Ağ bakiyeleri yükleniyor…',
-    noBal: 'Desteklenen ağlarda (EVM + TRON) bakiye yok. Burada görmek için cüzdanı fonla.',
+    noBal: 'Desteklenen ağlarda (EVM + TRON + Solana) bakiye yok. Burada görmek için cüzdanı fonla.',
     err: 'On-chain bakiyeler yüklenemedi. Bir dakika sonra tekrar dene.',
     netsEvm: '7 EVM ağı',
   },
   pt: {
     title: "Sua carteira · on-chain",
-    empty: "Conecte uma carteira para ver seus saldos on-chain (ETH, BNB, MATIC, AVAX, TRX, USDT, USDC em EVM + TRON).",
+    empty: "Conecte uma carteira para ver seus saldos on-chain (ETH, BNB, MATIC, AVAX, TRX, SOL, USDT, USDC em EVM + TRON + Solana).",
     refresh: "↻ Atualizar",
     loading: "Carregando saldos nas redes…",
-    noBal: "Sem saldo nas redes suportadas (EVM + TRON). Abasteça sua carteira para vê-lo aqui.",
+    noBal: "Sem saldo nas redes suportadas (EVM + TRON + Solana). Abasteça sua carteira para vê-lo aqui.",
     err: "Não foi possível carregar os saldos on-chain. Tente novamente em um minuto.",
     netsEvm: "7 redes EVM",
     small: "pequenos",
@@ -7259,10 +7259,10 @@ const GW_OC_TR = {
   },
   vi: {
     title: "Ví của bạn · on-chain",
-    empty: "Kết nối ví để xem số dư on-chain (ETH, BNB, MATIC, AVAX, TRX, USDT, USDC trên EVM + TRON).",
+    empty: "Kết nối ví để xem số dư on-chain (ETH, BNB, MATIC, AVAX, TRX, SOL, USDT, USDC trên EVM + TRON + Solana).",
     refresh: "↻ Làm mới",
     loading: "Đang tải số dư trên các mạng…",
-    noBal: "Không có số dư trên các mạng được hỗ trợ (EVM + TRON). Nạp tiền vào ví để xem tại đây.",
+    noBal: "Không có số dư trên các mạng được hỗ trợ (EVM + TRON + Solana). Nạp tiền vào ví để xem tại đây.",
     err: "Không thể tải số dư on-chain. Hãy thử lại sau một phút.",
     netsEvm: "7 mạng EVM",
     small: "nhỏ",
@@ -7272,10 +7272,10 @@ const GW_OC_TR = {
   },
   id: {
     title: "Dompet Anda · on-chain",
-    empty: "Hubungkan dompet untuk melihat saldo on-chain Anda (ETH, BNB, MATIC, AVAX, TRX, USDT, USDC di EVM + TRON).",
+    empty: "Hubungkan dompet untuk melihat saldo on-chain Anda (ETH, BNB, MATIC, AVAX, TRX, SOL, USDT, USDC di EVM + TRON + Solana).",
     refresh: "↻ Perbarui",
     loading: "Memuat saldo di semua jaringan…",
-    noBal: "Tidak ada saldo di jaringan yang didukung (EVM + TRON). Isi dompet Anda untuk melihatnya di sini.",
+    noBal: "Tidak ada saldo di jaringan yang didukung (EVM + TRON + Solana). Isi dompet Anda untuk melihatnya di sini.",
     err: "Gagal memuat saldo on-chain. Coba lagi dalam semenit.",
     netsEvm: "7 jaringan EVM",
     small: "kecil",
@@ -7333,14 +7333,39 @@ function gwOcIsDust(it) {
 // it arrives; slow Tron/RPC services must not erase or hold back known balances.
 const __gwOcCardSnapshots = new Map();
 let __gwOcCardRenderId = 0;
-function gwOcCardSnapshotKey(addr, tronAddr) {
-  return String(addr || '').toLowerCase() + '|' + String(tronAddr || '');
+function gwOcCardSnapshotKey(addr, tronAddr, solAddr) {
+  return String(addr || '').toLowerCase() + '|' + String(tronAddr || '') + (solAddr ? '|' + String(solAddr) : '');
 }
-function gwOcCardRead(addr, tronAddr, force, onUpdate) {
-  const key = gwOcCardSnapshotKey(addr, tronAddr);
+/* Solana side of the wallet card (owner 15.12: SOL was in «Мои активы» and in the total, not in the card).
+ * Same coins as the holdings list and the portfolio total: SOL, USDC, USDT. A failed read is
+ * «unknown», never a zero; a confirmed empty account is a real zero. */
+const GW_OC_SOL_SYMS = ['SOL', 'USDC', 'USDT'];
+async function gwOcSolFetchBalances(pk) {
+  const amounts = {};
+  let failed = 0;
+  await Promise.all(GW_OC_SOL_SYMS.map(async (sym) => {
+    try {
+      if (sym === 'SOL') {
+        const r = await gwSolRpc('getBalance', [pk, { commitment: 'confirmed' }]);
+        const lamports = Number(r?.value ?? r);
+        if (!Number.isFinite(lamports)) throw new Error('Invalid SOL balance');
+        amounts.SOL = lamports / 1e9;
+        return;
+      }
+      const res = await gwSolRpc('getTokenAccountsByOwner', [pk, { mint: GW_SOL_TOKENS[sym] }, { encoding: 'jsonParsed', commitment: 'confirmed' }]);
+      if (!res || !Array.isArray(res.value)) throw new Error('Invalid token accounts');
+      let total = 0;
+      for (const row of res.value) total += Number(row?.account?.data?.parsed?.info?.tokenAmount?.uiAmount) || 0;
+      amounts[sym] = total;
+    } catch (_) { failed++; }
+  }));
+  return { amounts, incomplete: failed > 0 };
+}
+function gwOcCardRead(addr, tronAddr, force, onUpdate, solAddr) {
+  const key = gwOcCardSnapshotKey(addr, tronAddr, solAddr);
   let entry = __gwOcCardSnapshots.get(key);
   if (!entry) {
-    entry = { at: 0, prices: { USDT: 1, USDC: 1 }, chains: [], tRows: [], known: false, loading: false, incomplete: false, listeners: new Set(), pending: null };
+    entry = { at: 0, prices: { USDT: 1, USDC: 1 }, chains: [], tRows: [], sAmts: {}, sKnown: false, known: false, loading: false, incomplete: false, listeners: new Set(), pending: null };
     __gwOcCardSnapshots.set(key, entry);
   }
   if (onUpdate) entry.listeners.add(onUpdate);
@@ -7375,7 +7400,17 @@ function gwOcCardRead(addr, tronAddr, force, onUpdate) {
     entry.pending = Promise.allSettled([
       gwTkReadWithin(gwOcFetchPrices(), 2000).then(prices => { entry.prices = { ...entry.prices, ...prices }; publish(); }),
       addr ? gwOcFetchAllChains(addr, updateChain, 8000) : Promise.resolve(),
-      tronAddr ? gwTkReadWithin(gwTronFetchAllBalances(tronAddr), 8000).then(rows => { if (rows.unavailable) throw new Error('Tron balances unavailable'); entry.tRows = rows; entry.known = true; publish(); }) : Promise.resolve(),
+      /* A Tron address that was never activated answers «no account»: that is a real empty balance,
+       * not a failed read (owner 15.12: «Обновлено частично» stuck for such wallets). */
+      tronAddr ? gwTkReadWithin(gwTronFetchAllBalances(tronAddr), 8000).then(rows => { if (rows.unavailable && !rows.emptyAccount) throw new Error('Tron balances unavailable'); entry.tRows = rows.unavailable ? [] : rows; entry.known = true; publish(); }) : Promise.resolve(),
+      solAddr ? gwTkReadWithin(gwOcSolFetchBalances(solAddr), 8000).then(res => {
+        if (res.incomplete) entry.incomplete = true;
+        if (!Object.keys(res.amounts).length) throw new Error('Solana balances unavailable');
+        entry.sAmts = { ...entry.sAmts, ...res.amounts };
+        entry.sKnown = true;
+        entry.known = true;
+        publish();
+      }) : Promise.resolve(),
     ]).then(results => {
       if (results.some(result => result.status === 'rejected')) entry.incomplete = true;
       entry.loading = false;
@@ -7470,17 +7505,23 @@ async function gwRenderOnchainCard(opts = {}) {
   const rawTron = typeof gwTronSavedAddr === 'function' ? gwTronSavedAddr() : '';
   const addr = /^0x[a-fA-F0-9]{40}$/.test(rawAddr || '') ? rawAddr : '';
   const tronAddr = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(rawTron || '') ? rawTron : '';
-  const hasEvm = !!addr, hasTron = !!tronAddr;
-  const key = gwOcCardSnapshotKey(addr, tronAddr);
-  if (!hasEvm && !hasTron) {
+  const solNow = () => {
+    let s = '';
+    try { s = typeof gwSolPubkey === 'function' ? String(gwSolPubkey() || '') : ''; } catch (_) {}
+    return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s) ? s : '';
+  };
+  const solAddr = solNow();
+  const hasEvm = !!addr, hasTron = !!tronAddr, hasSol = !!solAddr;
+  const key = gwOcCardSnapshotKey(addr, tronAddr, solAddr);
+  if (!hasEvm && !hasTron && !hasSol) {
     card.dataset.gwAccount = key;
     card.innerHTML = `<div class="gw-oc-head"><div><p class="gw-oc-title">${gwOcT('title')}</p><p class="gw-oc-total">—</p></div></div><div class="gw-oc-empty">${gwOcT('empty')}</div>`;
     return;
   }
-  const labelAddr = addr || tronAddr;
+  const labelAddr = addr || tronAddr || solAddr;
   const short = labelAddr.slice(0, 6) + '…' + labelAddr.slice(-4);
   const paint = (snapshot) => {
-    if (renderId !== __gwOcCardRenderId || key !== gwOcCardSnapshotKey(gwOcConnectedAddress(), typeof gwTronSavedAddr === 'function' ? gwTronSavedAddr() : '')) return;
+    if (renderId !== __gwOcCardRenderId || key !== gwOcCardSnapshotKey(gwOcConnectedAddress(), typeof gwTronSavedAddr === 'function' ? gwTronSavedAddr() : '', solNow())) return;
     if (!snapshot.known) {
       // Clear another account immediately; retain this account's existing display.
       if (card.dataset.gwAccount !== key || !card.querySelector('.gw-oc-list')) {
@@ -7491,6 +7532,7 @@ async function gwRenderOnchainCard(opts = {}) {
       return;
     }
     const { prices, chains, tRows } = snapshot;
+    const sAmts = snapshot.sAmts || {};
     card.dataset.gwAccount = key;
     let totalUsd = 0;
     /* Collect structured groups first: the card sorts by USD and can fold dust,
@@ -7498,7 +7540,7 @@ async function gwRenderOnchainCard(opts = {}) {
     const groups = [];
     const fmtAmt = (sym, amt) => {
       const n = Number(amt) || 0;
-      if (sym === 'TRX' || sym === 'ETH' || sym === 'BNB' || sym === 'AVAX' || sym === 'MATIC') {
+      if (sym === 'TRX' || sym === 'ETH' || sym === 'BNB' || sym === 'AVAX' || sym === 'MATIC' || sym === 'SOL') {
         return n.toFixed(n >= 1 ? 4 : 6);
       }
       if (n >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -7556,6 +7598,22 @@ async function gwRenderOnchainCard(opts = {}) {
       } catch (_) {}
     }
 
+    if (hasSol) {
+      const items = [];
+      let chainUsd = 0;
+      for (const sym of ['SOL', 'USDC', 'USDT']) {
+        const amt = Number(sAmts[sym]) || 0;
+        if (!(amt > (sym === 'SOL' ? 0.0000001 : 0.0001))) continue;
+        const usd = amt * (sym === 'SOL' ? (Number(prices.SOL) || 0) : 1);
+        chainUsd += usd;
+        items.push({ sym, amt, usd });
+      }
+      if (items.length) {
+        totalUsd += chainUsd;
+        groups.push({ label: 'Solana', usd: chainUsd, items });
+      }
+    }
+
     groups.sort((a, b) => b.usd - a.usd);
     groups.forEach((g) => g.items.sort((a, b) => b.usd - a.usd));
 
@@ -7603,7 +7661,11 @@ async function gwRenderOnchainCard(opts = {}) {
       ? `<div class="gw-oc-list">${rows.join('')}</div>`
       : `<div class="gw-oc-empty">${hideSmall && groups.length ? gwOcT('allSmall') : gwOcT('noBal')}</div>`;
 
-    const netHint = hasEvm && hasTron ? 'EVM + TRON' : (hasTron ? 'TRON' : gwOcT('netsEvm'));
+    const netParts = [];
+    if (hasEvm) netParts.push(hasTron || hasSol ? 'EVM' : gwOcT('netsEvm'));
+    if (hasTron) netParts.push('TRON');
+    if (hasSol) netParts.push('Solana');
+    const netHint = netParts.join(' + ');
     const toggle = (groups.length && (dustCount > 0 || hideSmall))
       ? `<button type="button" class="gw-oc-dust-btn" id="gwOcDustToggle">${
         hideSmall ? gwOcT('showSmall') : gwOcT('hideSmall')
@@ -7644,7 +7706,7 @@ async function gwRenderOnchainCard(opts = {}) {
       card.appendChild(hint);
     }
   };
-  const read = gwOcCardRead(addr, tronAddr, opts.force === true, paint);
+  const read = gwOcCardRead(addr, tronAddr, opts.force === true, paint, solAddr);
   try { await read.done; } finally { read.unsubscribe(); }
   if (renderId === __gwOcCardRenderId) gwRefreshCombinedPortfolioTotals().catch(() => {});
 }
@@ -8259,6 +8321,11 @@ tryRender(true);
 tryRender(true);
     gwRefreshCombinedPortfolioTotals().catch(() => {});
   });
+  /* 15.12: a Solana address bound after the EVM one must appear in the card too. */
+  document.addEventListener('grom:solana-connected', () => {
+    tryRender(true);
+    gwRefreshCombinedPortfolioTotals().catch(() => {});
+  });
   document.addEventListener('grom:wallet-disconnected', () => tryRender(true));
 }
 
@@ -8400,10 +8467,12 @@ async function gwMpDexFetchOnchain() {
   const evm = /^0x[a-fA-F0-9]{40}$/.test(rawEvm || '') ? rawEvm : '';
   const rawTron = typeof gwTronSavedAddr === 'function' ? gwTronSavedAddr() : '';
   const tron = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(rawTron || '') ? rawTron : '';
-  if (evm || tron) {
+  const rawSol = typeof gwSolPubkey === 'function' ? gwSolPubkey() : '';
+  const sol = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(rawSol || '') ? rawSol : '';
+  if (evm || tron || sol) {
     let entry = null;
     try {
-      const read = gwOcCardRead(evm, tron, false);
+      const read = gwOcCardRead(evm, tron, false, null, sol);
       entry = await read.done;
     } catch (_) {}
     if (entry) {
@@ -8449,22 +8518,19 @@ async function gwMpDexFetchOnchain() {
         out.assetsN += assets;
         if (usd > .005) { out.usd += usd; out.chainsN++; }
       }
+      /* Solana from the same snapshot as the card, so the total and the card below always agree. */
+      if (sol) {
+        const s = entry.sAmts || {};
+        const solAmt = Number(s.SOL) || 0, usdc = Number(s.USDC) || 0, usdt = Number(s.USDT) || 0;
+        const solValue = solAmt * (Number(px.SOL) || 0);
+        const usd = solValue + usdc + usdt;
+        out.pnl24h += gwMpDexPnl(solValue, changes.SOL);
+        out.assetsN += [solAmt, usdc, usdt].filter((v) => v > .0001).length;
+        if (usd > .005) { out.usd += usd; out.chainsN++; }
+      }
     } else {
       out.incomplete = true;
     }
-  }
-  const sol = typeof gwSolPubkey === 'function' ? gwSolPubkey() : '';
-  if (sol && typeof gwSolAvailableAmount === 'function') {
-    try {
-      const [solAmt, usdc, usdt] = await Promise.all([
-        gwSolAvailableAmount('SOL'), gwSolAvailableAmount('USDC'), gwSolAvailableAmount('USDT'),
-      ]);
-      const solValue = (Number(solAmt) || 0) * (Number(prices.SOL) || 0);
-      const usd = solValue + (Number(usdc) || 0) + (Number(usdt) || 0);
-      out.pnl24h += gwMpDexPnl(solValue, changes.SOL);
-      out.assetsN += [solAmt, usdc, usdt].filter((v) => Number(v) > .0001).length;
-      if (usd > .005) { out.usd += usd; out.chainsN++; }
-    } catch (_) {}
   }
   return out;
 }

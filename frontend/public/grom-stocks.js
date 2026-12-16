@@ -1300,15 +1300,15 @@
     /* The open stock shows the same live price and change as the page header. */
     if (x.s === cur && live) x = { s: x.s, n: x.n, l: x.l, p: live.p, f: x.f, c: live.c != null ? live.c : x.c };
     return '<button type="button" class="c' + (x.s === cur ? ' on' : '') + '" data-tgo="' + esc(x.s) + '"' + (x.s === cur ? ' aria-current="page"' : '') + ' title="' + esc(x.n || x.s) + '">'
-      + logo(x.s, 26, x.l) + '<span class="t">' + esc(x.s) + '</span><span class="p num">' + px(priceOf(x)) + '</span><span class="ch num ' + cls(x.c) + '">' + pct(x.c) + '</span></button>';
+      + logo(x.s, 20, x.l) + '<span class="t">' + esc(x.s) + '</span><span class="p num">' + px(priceOf(x)) + '</span><span class="ch num ' + cls(x.c) + '">' + pct(x.c) + '</span></button>';
   }
   function tapeHtml() {
     var n = S.rows ? S.rows.length : 0;
     return '<div class="gs-tape" id="gsTape"><button type="button" class="gs-tape-all" data-switch aria-haspopup="dialog">' + ICO.grid + '<span class="l">' + esc(t('tape_all')) + '</span>'
       + (n ? '<b class="num">' + nf(n, 0) + '</b>' : '') + ICO.down + '</button>'
-      + '<div class="gs-tape-w"><button type="button" class="gs-tape-nav l" data-tn="-1" aria-label="' + esc(t('tape_l')) + '">' + ICO.chL + '</button>'
-      + '<div class="gs-tape-sc" id="gsTapeSc"><span class="gs-tape-sk"></span><span class="gs-tape-sk"></span><span class="gs-tape-sk"></span><span class="gs-tape-sk"></span></div>'
-      + '<button type="button" class="gs-tape-nav r" data-tn="1" aria-label="' + esc(t('tape_r')) + '">' + ICO.chR + '</button></div></div>';
+      + '<div class="gs-tape-w"><div class="gs-tape-sc" id="gsTapeSc"><span class="gs-tape-sk"></span><span class="gs-tape-sk"></span><span class="gs-tape-sk"></span><span class="gs-tape-sk"></span></div>'
+      + '<span class="gs-tape-navs"><button type="button" class="gs-tape-nav l" data-tn="-1" aria-label="' + esc(t('tape_l')) + '">' + ICO.chL + '</button>'
+      + '<button type="button" class="gs-tape-nav r" data-tn="1" aria-label="' + esc(t('tape_r')) + '">' + ICO.chR + '</button></span></div></div>';
   }
   function tapeKeep() {
     var sc = root && root.querySelector('#gsTapeSc');

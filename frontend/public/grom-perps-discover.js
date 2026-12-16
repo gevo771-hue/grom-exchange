@@ -72,7 +72,7 @@
     SOXL: 'Semis 3× Bull ETF', SOXS: 'Semis 3× Bear ETF', TQQQ: 'Nasdaq 3× ETF', SMH: 'Semiconductor ETF', TLT: '20Y Treasury ETF', GDX: 'Gold Miners ETF', EWY: 'South Korea ETF', EWJ: 'Japan ETF', EWZ: 'Brazil ETF', EWT: 'Taiwan ETF', XLE: 'Energy ETF', KRE: 'Regional Banks ETF', XBI: 'Biotech ETF', IGV: 'Software ETF', NVDL: 'NVIDIA 2× ETF', MAGS: 'Magnificent 7 ETF', URNM: 'Uranium Miners ETF' };
   var KINDS = ['stock', 'crypto', 'index', 'commodity', 'fx', 'preipo'];
 
-  var state = { view: 'overview', q: '', root: null, timer: 0, spark: Object.create(null), earn: null, earnAt: 0, mode: 'discover', how: false, head: (function () { try { return localStorage.getItem('grom_perps_head') === 'b' ? 'b' : 'a'; } catch (_) { return 'a'; } })() };
+  var state = { view: 'overview', q: '', root: null, timer: 0, spark: Object.create(null), earn: null, earnAt: 0, mode: 'discover', how: false, head: (function () { try { return localStorage.getItem('grom_perps_head') === 'a' ? 'a' : 'b'; } catch (_) { return 'b'; } })() };
 
   function favs() { try { return JSON.parse(localStorage.getItem('grom_perps_fav') || '[]'); } catch (_) { return []; } }
   function toggleFav(base) {
@@ -304,13 +304,13 @@
     if (state.head === 'b') {
       var top = all.filter(function (r) { return r.px > 0; }).slice(0, 18).map(tapeItem).join('');
       return '<div class="gpd-head gpd-head-b"><div class="gpd-tape">'
-        + '<div class="gpd-tape-lead"><b class="gpd-wm">' + esc(t('title')) + '</b><span class="gpd-247"><span class="gpd-live" title="' + esc(t('live')) + '"></span>24/7</span>'
+        + '<div class="gpd-tape-lead"><b class="gpd-wm">' + esc(t('title')) + '</b><span class="gpd-live" title="' + esc(t('live')) + '"></span>'
         + '<span class="gpd-tape-st">' + statPills(st) + '</span></div>'
         + '<div class="gpd-tape-win"><div class="gpd-tape-run">' + top + top + '</div></div></div>'
         + '<div class="gpd-bar">' + chips(all) + searchBox() + howBtn() + '</div></div>';
     }
     return '<div class="gpd-head gpd-head-a"><div class="gpd-ha-top">'
-      + '<h1 class="gpd-ha-title"><span class="gpd-wm">' + esc(t('title')) + '</span><span class="gpd-247"><span class="gpd-live" title="' + esc(t('live')) + '"></span>24/7</span></h1>'
+      + '<h1 class="gpd-ha-title"><span class="gpd-wm">' + esc(t('title')) + '</span><span class="gpd-live" title="' + esc(t('live')) + '"></span></h1>'
       + '<div class="gpd-ha-stats">' + statPills(st) + '</div>'
       + '<div class="gpd-ha-tools">' + howBtn() + searchBox() + '</div></div>'
       + '<div class="gpd-bar">' + chips(all) + searchBox() + '</div></div>';
@@ -487,5 +487,5 @@
 
   window.addEventListener('grom:route-change', function (e) { if (e.detail && e.detail.page === 'futures') mount(); else document.body.classList.remove('gpd-discover-on'); });
   if (document.getElementById('page-futures') && document.getElementById('page-futures').classList.contains('active')) mount();
-  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'b' ? 'b' : 'a'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
+  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
 })();

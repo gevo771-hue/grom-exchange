@@ -50,17 +50,13 @@ html.gpk #page-futures .bo-hud-top .bo-chip-row button { border-radius: 9px !imp
 html.gpk #page-futures .bo-hud-top .bo-chip-row button.active { background: rgba(126, 228, 255, .16) !important; color: var(--gk-ac) !important; box-shadow: inset 0 0 0 1px rgba(126, 228, 255, .3); }
 
 /* stats strip */
-html.gpk #page-futures .gpk-stats { display: flex; gap: 0; padding: 0 16px 12px; overflow-x: auto; scrollbar-width: none;
-  -webkit-mask: linear-gradient(90deg, #000 92%, transparent); mask: linear-gradient(90deg, #000 92%, transparent); }
-html.gpk #page-futures .gpk-stats::-webkit-scrollbar { display: none; }
-html.gpk #page-futures .gpk-st { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; padding: 0 13px; border-left: 1px solid var(--gk-line); white-space: nowrap; }
-html.gpk #page-futures .gpk-st:first-child { padding-left: 0; border-left: 0; }
-html.gpk #page-futures .gpk-st:last-child { padding-right: 28px; }
+html.gpk #page-futures .gpk-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 0 16px 14px; }
+html.gpk #page-futures .gpk-st { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border-radius: 11px; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .05); white-space: nowrap; min-width: 0; }
 html.gpk #page-futures .gpk-st small { font-size: 10.5px; font-weight: 600; color: var(--gk-mu2); letter-spacing: .02em; }
 html.gpk #page-futures .gpk-st b { font-size: 13px; font-weight: 700; color: var(--gk-tx); font-variant-numeric: tabular-nums; }
 html.gpk #page-futures .gpk-st b.up { color: var(--gk-up); }
 html.gpk #page-futures .gpk-st b.dn { color: var(--gk-dn); }
-html.gpk #page-futures .gpk-st-fund { flex-direction: row; flex-wrap: wrap; column-gap: 6px; align-items: baseline; max-width: 150px; }
+html.gpk #page-futures .gpk-st-fund { flex-direction: row; flex-wrap: wrap; column-gap: 6px; align-items: baseline; }
 html.gpk #page-futures .gpk-st-fund small { flex: 0 0 100%; }
 html.gpk #page-futures .gpk-st-fund i { font-style: normal; font-size: 11px; color: var(--gk-mu); font-variant-numeric: tabular-nums; }
 
@@ -234,8 +230,7 @@ html.gpk #page-futures .gpk-empty-art i:nth-child(3) { height: 100%; background:
 html.gpk.gpk-spot #page-futures .gpk-tpsl, html.gpk.gpk-spot #page-futures .gpk-st-fund, html.gpk.gpk-spot #page-futures .gpk-st-oi, html.gpk.gpk-spot #page-futures .gpk-st-maxLev { display: none !important; }
 
 @media (max-width: 760px) {
-  html.gpk #page-futures .gpk-stats { padding: 0 12px 10px; }
-  html.gpk #page-futures .gpk-st { padding: 0 12px; }
+  html.gpk #page-futures .gpk-stats { padding: 0 12px 10px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
   html.gpk #page-futures #futPrice { font-size: 22px !important; }
   html.gpk #page-futures .gpk-empty { flex-wrap: wrap; }
   html.gpk #page-futures .gpk-empty button { width: 100%; }

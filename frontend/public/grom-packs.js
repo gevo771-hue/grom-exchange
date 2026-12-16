@@ -1784,6 +1784,7 @@
     var p = packBy(code);
     if (!p) return;
     S.detail = code; S.flow = null;
+    funnel('amount');
     if (!S.net || (S.net !== 'other' && !(netBy(S.net) || {}).ready)) S.net = pickNet();
     renderModal();
     stopFx();
@@ -1822,7 +1823,16 @@
     return t(map[e] || 'e_generic', { net: netName(netId) });
   }
   function setFlow(patch) { S.flow = Object.assign(S.flow || {}, patch); renderModal(); }
-  function fail(msg, kind) { setFlow({ busy: false, error: msg, errorKind: kind || 'err' }); }
+  /* Product funnel step (admin «Сделки», 16.12): anonymous, once per browser session; demo openings are not counted. */
+  function funnel(step) {
+    try { if (typeof window.gromFunnel === 'function') window.gromFunnel('gacha', step); } catch (_) {}
+  }
+  function fail(msg, kind) {
+    if (S.flow && S.flow.busy && !S.flow.demo) {
+      funnel(msg === t('e_rejected') ? 'cancel' : (kind === 'warn' && msg !== t('e_slow')) ? 'nofunds' : 'fail');
+    }
+    setFlow({ busy: false, error: msg, errorKind: kind || 'err' });
+  }
 
   async function tokenBalance(provider, chainId, account) {
     var data = '0x70a08231' + account.replace(/^0x/i, '').toLowerCase().padStart(64, '0');
@@ -1951,6 +1961,7 @@
     while (Date.now() < deadline) {
       var r = await apiPost(path, { memo: memo });
       if (r.ok && r.body.card) {
+        funnel('done');
         var minting = !!r.body.minting;
         S.flow = Object.assign(S.flow || {}, { busy: false, card: r.body.card, minting: minting, sellable: !minting, memo: memo, code: p.code });
         if (modalEl) modalEl.innerHTML = '';
@@ -1981,6 +1992,7 @@
     var p = packBy(S.detail);
     if (!p || (S.flow && S.flow.busy)) return;
     audio();
+    funnel('click');
     var netId = S.net;
     try {
       if (isEvmNet(netId)) await buyEvm(p, Number(netId));

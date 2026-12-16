@@ -1664,6 +1664,10 @@
     else if (!q || tr.qerr || q.impactBlocked) cta(buy ? 'b' : 's', buy ? t('tp_buy_x', { sym: sym }) : t('tp_sell_x', { sym: sym }), true);
     else cta(buy ? 'b' : 's', (buy ? t('tp_buy_x', { sym: amtF(outTokens) + ' ' + sym }) : t('tp_sell_x', { sym: amtF(amt) + ' ' + sym })), false, function () { execute(q); });
   }
+  /* Product funnel step (admin «Сделки», 16.12): anonymous, once per browser session. */
+  function funnel(step) {
+    try { if (typeof window.gromFunnel === 'function') window.gromFunnel('stocks', step); } catch (_) {}
+  }
   function overBalance() {
     var tr = S.tr, amt = parseFloat(tr.amt) || 0;
     if (!(amt > 0) || !S.detail || !connected()) return false;
@@ -1678,8 +1682,9 @@
     clearTimeout(timers.quote);
     var amt = parseFloat(tr.amt) || 0;
     if (!(amt > 0) || !S.detail || !connected()) { tr.quoting = false; paintTradeState(); return; }
+    funnel('amount');
     /* No route for money the wallet does not have — the panel says so instead. */
-    if (overBalance()) { tr.quoting = false; tr.seq++; paintTradeState(); return; }
+    if (overBalance()) { funnel('nofunds'); tr.quoting = false; tr.seq++; paintTradeState(); return; }
     tr.quoting = true; paintTradeState();
     timers.quote = setTimeout(runQuote, now ? 50 : 650);
   }
@@ -1701,9 +1706,11 @@
     p.then(function (q) {
       if (seq !== tr.seq) return;
       tr.quote = q; tr.qerr = null;
+      funnel(q && !q.impactBlocked ? 'quote' : 'quote_fail');
     }).catch(function (e) {
       if (seq !== tr.seq) return;
       tr.quote = null; tr.qerr = { code: e && e.code, message: e && e.message };
+      if (!(e && e.code === 'rate_limited')) funnel('quote_fail');
       if (e && e.code === 'rate_limited') setTimeout(function () { if (seq === tr.seq) scheduleQuote(true); }, 6000);
     }).finally(function () {
       if (seq !== tr.seq) return;
@@ -1947,7 +1954,9 @@
     }
     function finish(label) { done.disabled = false; done.textContent = label || t('x_close'); done.onclick = function () { closeOverlay(); }; }
     ov.querySelector('[data-x]').addEventListener('click', closeOverlay);
+    funnel('click');
     window.gwStocksExecute(q, { tokenPriceUsd: (holdingOf(tok) || {}).priceUsd || 0, onStep: onStep }).then(function (res) {
+      funnel('done');
       if (approved) setRow('approve', 'ok', t('x_s1', { sym: spendSym }), esc(t('x_s1_ok')));
       var s1 = row('swap') || setRow('swap', 'ok', t('x_confirm'), ''); s1.className = 'ok';
       var link = '';
@@ -1968,6 +1977,9 @@
       try { console.warn('[GROM stocks] trade failed', e && e.gsStep, e && (e.code != null ? e.code : ''), String((e && e.message) || e || '').slice(0, 300)); } catch (_) {}
       var st = (e && e.gsStep === 'approve' && row('approve')) ? 'approve' : 'swap';
       var fe = friendlyErr(e, payNet);
+      var rawMsg = String((e && e.message) || e || '');
+      var rej = typeof window.gwStocksIsUserReject === 'function' ? window.gwStocksIsUserReject(e) : /reject|denied|cancel/i.test(rawMsg);
+      funnel(rej ? 'cancel' : /insufficient|exceeds balance/i.test(rawMsg) ? 'nofunds' : /timed? ?out|timeout/i.test(rawMsg) ? 'noconfirm' : 'fail');
       var r = row(st) || setRow(st, 'err', t('x_fail'), '');
       var title = st === 'approve' ? t('x_s1', { sym: spendSym }) + ' — ' + t('x_fail').toLowerCase()
         : (approved ? t('x_s2') + ' — ' + t('x_fail').toLowerCase() : t('x_fail'));

@@ -68,6 +68,7 @@ const SOURCE_RULES = [
   [/^t\.me$|(^|\.)(telegram\.org|telegram\.me)$/, 'Telegram'],
   [/(^|\.)github\.com$/, 'GitHub'],
   [/(^|\.)alternativeto\.net$/, 'AlternativeTo'],
+  [/(^|\.)producthunt\.com$/, 'Product Hunt'],
   [/(^|\.)reddit\.com$/, 'Reddit'],
   [/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube'],
   [/(^|\.)(facebook\.com|fb\.com|instagram\.com|threads\.net)$/, 'Facebook / Instagram'],
@@ -81,6 +82,7 @@ const UTM_LABELS = {
   x: 'X (Twitter)', twitter: 'X (Twitter)', tw: 'X (Twitter)',
   telegram: 'Telegram', tg: 'Telegram',
   google: 'Google', bing: 'Bing', github: 'GitHub', reddit: 'Reddit', youtube: 'YouTube', alternativeto: 'AlternativeTo',
+  producthunt: 'Product Hunt', product_hunt: 'Product Hunt',
 };
 
 export const DIRECT_LABEL = 'Прямой заход / закладка';
@@ -200,11 +202,48 @@ export function notOwnSql(on, table = 'site_pageviews') {
 const EMPTY = { rows: [] };
 
 /**
- * @param {Function} query  pg query(text, params)
- * @param {{ from?: string, to?: string, tz?: string, now?: number, epoch?: Date|null }} opts  from/to: YYYY-MM-DD in tz (inclusive);
- *   none = all time. epoch: admin start (migration 038) — nothing before it is counted.
+ * SQL conditions over user_activity rows shared by the analytics and the product funnels: success, a real error, a
+ * cancel in the wallet, an unknown wallet answer, a repeated report, and a swap the server confirmed.
  */
-export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', now = Date.now(), epoch = null } = {}) {
+export function activitySql() {
+  const okSql = `(COALESCE(status, '') NOT IN ('${ERROR_STATUSES.join("','")}'))`;
+  const errSql = `(status IN ('${ERROR_STATUSES.join("','")}'))`;
+  const notDiag = `action NOT IN ('${DIAG_ACTIONS.join("','")}')`;
+  /* Owner 06.12: a cancel in the wallet is the user's choice, and «no wallet answer in 20 s» is an unknown
+   * result (the swap may land later) — neither is a site error. An unknown followed by a successful swap of the
+   * same wallet within 30 min is that swap and is not counted at all. */
+  const cancelSql = `(${errSql} AND (action = 'tx_rejected' OR detail->>'cause' = 'user_rejected'))`;
+  const unknownBase = `(${errSql} AND (action = 'wallet_no_confirm' OR detail->>'cause' IN ('wallet_no_confirm', 'wallet_request_timeout')))`;
+  const settledLater = `EXISTS (SELECT 1 FROM user_activity later
+      WHERE later.product = user_activity.product AND lower(later.wallet_address) = lower(user_activity.wallet_address)
+        AND later.created_at >= user_activity.created_at AND later.created_at < user_activity.created_at + INTERVAL '30 minutes'
+        AND COALESCE(later.status, '') NOT IN ('${ERROR_STATUSES.join("','")}') AND later.action NOT IN ('${DIAG_ACTIONS.join("','")}'))`;
+  /* Owner 11.12: one swap attempt can send the same failure twice (the 20 s watchdog and the swap's own catch,
+   * same opId, milliseconds apart) — the repeat is not a second attempt. */
+  const dupSql = `(${errSql} AND COALESCE(detail->>'opId', '') <> '' AND EXISTS (SELECT 1 FROM user_activity ua_first
+      WHERE ua_first.product = user_activity.product AND ua_first.action = user_activity.action
+        AND ua_first.detail->>'opId' = user_activity.detail->>'opId' AND ua_first.id < user_activity.id))`;
+  const notDup = `NOT ${dupSql}`;
+  const unknownSql = `(${unknownBase} AND NOT ${settledLater})`;
+  const realErrSql = `(${errSql} AND NOT ${cancelSql} AND NOT ${unknownBase})`;
+  /* Dollar amount: LI.FI's own figure for the sent side when the server has it, else the browser's estimate. */
+  const usdSql = `(CASE WHEN detail->>'sentUsd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'sentUsd')::numeric
+                        WHEN detail->>'usd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'usd')::numeric END)`;
+  /* Owner 12.12: a swap record is the browser's message. It counts as a swap only when the server confirmed its
+   * transaction: LI.FI DONE, a checked guest record, or the on-chain check (swap-tx-check.js). Records with no hash
+   * or a hash that is not on chain stay apart as «без транзакции». Other products are unchanged. */
+  const hashSql = `(tx_hash ~ '^(0x[0-9a-fA-F]{64}|[1-9A-HJ-NP-Za-km-z]{64,88})$')`;
+  const verifiedSql = `COALESCE(product <> 'swap' OR (${hashSql} AND (detail->>'lifiStatus' = 'DONE'
+      OR COALESCE(detail, '{}'::jsonb) ? 'guest_verified' OR detail->>'tx_check' = 'ok')), false)`;
+  const okV = `(${okSql} AND ${verifiedSql})`;
+  return { okSql, errSql, notDiag, cancelSql, unknownBase, settledLater, dupSql, notDup, unknownSql, realErrSql, usdSql, hashSql, verifiedSql, okV };
+}
+
+/**
+ * Period of the panel: the zone Postgres knows, local-midnight bounds (lo/hi) and the admin start (epoch, migration 038)
+ * — nothing before it is counted. Shared by the analytics and the product funnels.
+ */
+export async function resolveRange(query, { from = '', to = '', tz = 'UTC', epoch = null } = {}) {
   /* Postgres builds differ on renamed zones (Europe/Kiev ↔ Europe/Kyiv): take the first one it knows. */
   const want = TZ_RE.test(String(tz || '')) ? String(tz) : 'UTC';
   const candidates = [want, TZ_ALIASES[want], 'UTC'].filter(Boolean);
@@ -239,47 +278,15 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
   /* «С чистого листа»: nothing before the admin start is counted, whatever period is picked. */
   const ep = epoch instanceof Date && !Number.isNaN(epoch.getTime()) ? epoch : null;
   if (ep && (!lo || new Date(lo) < ep)) lo = ep;
-  const W = (col = 'created_at') => `${col} >= COALESCE($1::timestamptz, '-infinity'::timestamptz) AND ${col} < COALESCE($2::timestamptz, 'infinity'::timestamptz)`;
-  const P = [lo, hi];
-  const visA = visibleWalletSql('user_activity.wallet_address');
-  const okSql = `(COALESCE(status, '') NOT IN ('${ERROR_STATUSES.join("','")}'))`;
-  const errSql = `(status IN ('${ERROR_STATUSES.join("','")}'))`;
-  const notDiag = `action NOT IN ('${DIAG_ACTIONS.join("','")}')`;
-  /* Owner 06.12: a cancel in the wallet is the user's choice, and «no wallet answer in 20 s» is an unknown
-   * result (the swap may land later) — neither is a site error. An unknown followed by a successful swap of the
-   * same wallet within 30 min is that swap and is not counted at all. */
-  const cancelSql = `(${errSql} AND (action = 'tx_rejected' OR detail->>'cause' = 'user_rejected'))`;
-  const unknownBase = `(${errSql} AND (action = 'wallet_no_confirm' OR detail->>'cause' IN ('wallet_no_confirm', 'wallet_request_timeout')))`;
-  const settledLater = `EXISTS (SELECT 1 FROM user_activity later
-      WHERE later.product = user_activity.product AND lower(later.wallet_address) = lower(user_activity.wallet_address)
-        AND later.created_at >= user_activity.created_at AND later.created_at < user_activity.created_at + INTERVAL '30 minutes'
-        AND COALESCE(later.status, '') NOT IN ('${ERROR_STATUSES.join("','")}') AND later.action NOT IN ('${DIAG_ACTIONS.join("','")}'))`;
-  /* Owner 11.12: one swap attempt can send the same failure twice (the 20 s watchdog and the swap's own catch,
-   * same opId, milliseconds apart) — the repeat is not a second attempt. */
-  const dupSql = `(${errSql} AND COALESCE(detail->>'opId', '') <> '' AND EXISTS (SELECT 1 FROM user_activity ua_first
-      WHERE ua_first.product = user_activity.product AND ua_first.action = user_activity.action
-        AND ua_first.detail->>'opId' = user_activity.detail->>'opId' AND ua_first.id < user_activity.id))`;
-  const notDup = `NOT ${dupSql}`;
-  const unknownSql = `(${unknownBase} AND NOT ${settledLater})`;
-  const realErrSql = `(${errSql} AND NOT ${cancelSql} AND NOT ${unknownBase})`;
-  /* Dollar amount: LI.FI's own figure for the sent side when the server has it, else the browser's estimate. */
-  const usdSql = `(CASE WHEN detail->>'sentUsd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'sentUsd')::numeric
-                        WHEN detail->>'usd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'usd')::numeric END)`;
-  /* Owner 12.12: a swap record is the browser's message. It counts as a swap only when the server confirmed its
-   * transaction: LI.FI DONE, a checked guest record, or the on-chain check (swap-tx-check.js). Records with no hash
-   * or a hash that is not on chain stay apart as «без транзакции». Other products are unchanged. */
-  const hashSql = `(tx_hash ~ '^(0x[0-9a-fA-F]{64}|[1-9A-HJ-NP-Za-km-z]{64,88})$')`;
-  const verifiedSql = `COALESCE(product <> 'swap' OR (${hashSql} AND (detail->>'lifiStatus' = 'DONE'
-      OR COALESCE(detail, '{}'::jsonb) ? 'guest_verified' OR detail->>'tx_check' = 'ok')), false)`;
-  const okV = `(${okSql} AND ${verifiedSql})`;
-  const checkingSql = `COALESCE(${hashSql} AND detail->>'tx_check' IS NULL, false)`;
-  const dayExpr = (col = 'created_at') => `to_char((${col} AT TIME ZONE $3)::date, 'YYYY-MM-DD')`;
-  /* Owner's browsers and the network label (migration 040, owner 01.12). */
-  const feat = await trafficFeatures(query);
-  const own = notOwnSql(feat.own);
-  /* Owner 06.12: «похоже на ботов» — one page, no click or other action, no sign-in, no referrer; plus crawlers
-   * by user agent. Since 06.12 the page also reports the first real interaction (evt:engaged). */
-  const visCte = `vis AS (
+  return { zone, fromDay, toDay, lo, hi, ep };
+}
+
+/**
+ * Owner 06.12: «похоже на ботов» — one page, no click or other action, no sign-in, no referrer; plus crawlers by
+ * user agent. `vis` CTE over site_pageviews in the period ($1/$2); join it to leave such visitors out.
+ */
+export function botVisitorsCte(W, own) {
+  return `vis AS (
     SELECT visitor_key,
            (BOOL_OR(is_entry AND COALESCE(device, '') = 'bot')
             OR (COUNT(*) FILTER (WHERE page NOT LIKE 'evt:%') <= 1
@@ -288,6 +295,25 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                 AND NOT BOOL_OR(is_entry AND (ref_host IS NOT NULL OR utm_source IS NOT NULL)))) AS bot
       FROM site_pageviews WHERE ${W()}${own}
      GROUP BY visitor_key)`;
+}
+
+/**
+ * @param {Function} query  pg query(text, params)
+ * @param {{ from?: string, to?: string, tz?: string, now?: number, epoch?: Date|null }} opts  from/to: YYYY-MM-DD in tz (inclusive);
+ *   none = all time. epoch: admin start (migration 038) — nothing before it is counted.
+ */
+export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', now = Date.now(), epoch = null } = {}) {
+  const { zone, fromDay, toDay, lo, hi, ep } = await resolveRange(query, { from, to, tz, epoch });
+  const W = (col = 'created_at') => `${col} >= COALESCE($1::timestamptz, '-infinity'::timestamptz) AND ${col} < COALESCE($2::timestamptz, 'infinity'::timestamptz)`;
+  const P = [lo, hi];
+  const visA = visibleWalletSql('user_activity.wallet_address');
+  const { okSql, notDiag, cancelSql, unknownBase, settledLater, notDup, unknownSql, realErrSql, usdSql, hashSql, verifiedSql, okV } = activitySql();
+  const checkingSql = `COALESCE(${hashSql} AND detail->>'tx_check' IS NULL, false)`;
+  const dayExpr = (col = 'created_at') => `to_char((${col} AT TIME ZONE $3)::date, 'YYYY-MM-DD')`;
+  /* Owner's browsers and the network label (migration 040, owner 01.12). */
+  const feat = await trafficFeatures(query);
+  const own = notOwnSql(feat.own);
+  const visCte = botVisitorsCte(W, own);
   const human = (t = 'site_pageviews') => ` AND NOT EXISTS (SELECT 1 FROM vis WHERE vis.visitor_key = ${t}.visitor_key AND vis.bot)`;
   const netCols = feat.net
     ? `, COUNT(DISTINCT net_hash)::int AS networks, (COUNT(DISTINCT visitor_key) FILTER (WHERE net_hash IS NOT NULL))::int AS with_net`

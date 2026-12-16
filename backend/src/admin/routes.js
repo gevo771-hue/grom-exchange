@@ -12,6 +12,7 @@ import { healthView, issueDiagnostics } from '../activity/diagnostics.js';
 import { enrichTradeFacts, addActivitySearch } from '../activity/trade-facts.js';
 import { userRecordEvidence, visibleWalletSql, seenWalletsCte, walletAppSelectSql, walletAppEvidence } from './user-evidence.js';
 import { adminAnalytics, trafficFeatures, notOwnSql } from './analytics.js';
+import { adminFunnels } from './funnels.js';
 import { adminEpoch, clampFrom } from './epoch.js';
 import { registerAiAdminRoutes } from '../ai/admin-routes.js';
 import { registerReferralAdminRoutes } from '../referral/admin-routes.js';
@@ -467,6 +468,19 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
     try {
       res.set('Cache-Control', 'no-store');
       res.json(await adminAnalytics(query, {
+        from: String(req.query.from || ''),
+        to: String(req.query.to || ''),
+        tz: String(req.query.tz || 'UTC'),
+        epoch: await adminEpoch(),
+      }));
+    } catch (err) { next(err); }
+  });
+
+  /* Funnels per product (16.12 «Это сделай на все продукты»): steps, drop-offs, confirmed deals, sources. */
+  r.get('/funnels', async (req, res, next) => {
+    try {
+      res.set('Cache-Control', 'no-store');
+      res.json(await adminFunnels(query, {
         from: String(req.query.from || ''),
         to: String(req.query.to || ''),
         tz: String(req.query.tz || 'UTC'),

@@ -94,6 +94,21 @@
         </div>
 
         <div class="gadm-panel" data-panel="trades" role="tabpanel" hidden>
+          <div class="card gadm-card gadm-fx">
+            <div class="card-head"><h3>Воронки по продуктам</h3><span class="gadm-legend">где люди останавливаются по пути к сделке</span></div>
+            <div class="gadm-body">
+              <div id="gadmFxTable" class="gadm-fx-table"><div class="gadm-empty">Загружаем…</div></div>
+              <div class="gadm-cols gadm-fx-detail">
+                <div><h4 class="gadm-fx-h">Шаги · <span id="gadmFxTitle"></span></h4><div id="gadmFxSteps"></div></div>
+                <div>
+                  <h4 class="gadm-fx-h">Почему не дошли</h4><div id="gadmFxDrops"></div>
+                  <h4 class="gadm-fx-h">Сделки на сервере</h4><div id="gadmFxServer" class="gadm-fx-srv"></div><div id="gadmFxCauses"></div>
+                  <h4 class="gadm-fx-h">Откуда пришли</h4><div id="gadmFxSources"></div>
+                </div>
+              </div>
+              <div class="gadm-foot" id="gadmFxFoot"></div>
+            </div>
+          </div>
           <div class="gadm-kpis" id="gadmTradeKpis"></div>
           <div class="gadm-cols">
             <div class="card gadm-card"><div class="card-head"><h3>Популярные пары</h3></div><div id="gadmPairs" class="gadm-body"></div></div>

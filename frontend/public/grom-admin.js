@@ -359,6 +359,107 @@
     }), { cls: 'err', empty: 'Ошибок за период нет' });
   }
 
+  /* ───────── product funnels (owner 16.12 «почему нет сделок» → «Сделай воронку» → «на все продукты») ───────── */
+
+  /* The step where the most people stop: the largest share lost between two neighbouring steps (needs 3+ people). */
+  function biggestLoss(steps) {
+    var best = null;
+    for (var i = 1; i < steps.length; i++) {
+      var prev = Number(steps[i - 1].visitors || 0), cur = Number(steps[i].visitors || 0);
+      if (prev < 3) continue;
+      var lost = (prev - cur) / prev;
+      if (!best || lost > best.lost) best = { lost: lost, from: steps[i - 1].label, to: steps[i].label };
+    }
+    return best;
+  }
+  function renderFunnels(fd) {
+    var table = $('gadmFxTable');
+    if (!table) return;
+    var products = (fd && fd.products) || [];
+    if (!products.length) { table.innerHTML = '<div class="gadm-empty">Не удалось загрузить воронки</div>'; return; }
+    var sel = state.fx;
+    if (!sel || !products.some(function (p) { return p.key === sel; })) {
+      try { sel = sessionStorage.getItem('gadm_fx') || ''; } catch (_) { sel = ''; }
+      if (!products.some(function (p) { return p.key === sel; })) {
+        sel = products.slice().sort(function (a, b) { return (b.steps[0].visitors || 0) - (a.steps[0].visitors || 0); })[0].key;
+      }
+    }
+    state.fx = sel;
+    var maxOpen = Math.max.apply(null, products.map(function (p) { return Number(p.steps[0].visitors || 0); }).concat([1]));
+    table.innerHTML = '<div class="gadm-fx-head"><span>Продукт</span><span>Открыли</span><span>Нажали сделку</span><span>Сделок</span></div>' +
+      products.map(function (p) {
+        var open = Number(p.steps[0].visitors || 0);
+        var click = (p.steps.filter(function (s) { return s.key === 'click'; })[0] || {}).visitors || 0;
+        var loss = biggestLoss(p.steps);
+        var lossText = loss && loss.lost > 0
+          ? 'Больше всего теряем: «' + loss.from + '» → «' + loss.to + '», уходит ' + Math.round(loss.lost * 100) + '%'
+          : (open ? 'Пока мало данных, чтобы сказать, где теряем' : 'Никто не открывал за период');
+        return '<button type="button" class="gadm-fx-row' + (p.key === sel ? ' on' : '') + '" data-fx="' + esc(p.key) + '" aria-pressed="' + (p.key === sel) + '">' +
+          '<span class="p">' + esc(p.label) + '</span><span class="v">' + int(open) + '</span><span class="v">' + int(click) +
+          '<small>' + (open ? pct(click, open) : '') + '</small></span><span class="v">' + int(p.server.deals) + '</span>' +
+          '<span class="bar"><span style="width:' + (open ? Math.max(1, open / maxOpen * 100) : 0).toFixed(1) + '%"></span></span>' +
+          '<span class="loss">' + esc(lossText) + '</span></button>';
+      }).join('');
+    table.querySelectorAll('[data-fx]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.fx = b.getAttribute('data-fx');
+        try { sessionStorage.setItem('gadm_fx', state.fx); } catch (_) {}
+        renderFunnels(fd);
+      });
+    });
+
+    var p = products.filter(function (x) { return x.key === sel; })[0];
+    var title = $('gadmFxTitle');
+    if (title) title.textContent = p.label;
+    var steps = p.steps;
+    var first = Number(steps[0].visitors || 0);
+    var sh = $('gadmFxSteps');
+    if (sh) {
+      sh.innerHTML = first ? '<div class="gadm-funnel">' + steps.map(function (st, i) {
+        var v = Number(st.visitors || 0);
+        var prev = i ? Number(steps[i - 1].visitors || 0) : v;
+        var w = first > 0 ? Math.max(1, (v / first) * 100) : 0;
+        var sub = !i ? plural(v, 'посетитель', 'посетителя', 'посетителей') : (prev > 0 ? pct(v, prev) + ' от предыдущего шага' : '');
+        return '<div class="gadm-step"><span>' + esc(st.label) + '</span><span class="n">' + int(v) + '<small>' + esc(sub) + '</small></span><span class="t"><span style="width:' + w.toFixed(1) + '%"></span></span></div>';
+      }).join('') + '</div>' : '<div class="gadm-empty">Никто не открывал ' + esc(p.label) + ' за период</div>';
+    }
+
+    var drops = (p.drops || []).filter(function (d) { return d.visitors > 0 && !d.side; });
+    var side = (p.drops || []).filter(function (d) { return d.visitors > 0 && d.side; });
+    barList($('gadmFxDrops'), drops.map(function (d) {
+      return { label: d.label, value: d.visitors, valueText: int(d.visitors) + ' ' + plural(d.visitors, 'посетитель', 'посетителя', 'посетителей') };
+    }), { share: false, cls: 'err', empty: 'На странице никто не упёрся в ошибку или баланс' });
+
+    var srv = p.server || {};
+    var sv = $('gadmFxServer');
+    if (sv) {
+      var parts = [int(srv.deals) + ' ' + plural(srv.deals, 'сделка', 'сделки', 'сделок') + ' подтверждено'];
+      if (srv.wallets) parts.push(int(srv.wallets) + ' ' + plural(srv.wallets, 'кошелёк', 'кошелька', 'кошельков'));
+      if (srv.usd > 0) parts.push(usd(srv.usd));
+      if (srv.cancelled) parts.push('отменено в кошельке ' + int(srv.cancelled));
+      if (srv.unknown) parts.push('кошелёк не ответил ' + int(srv.unknown));
+      if (srv.errors) parts.push('ошибок ' + int(srv.errors));
+      side.forEach(function (d) { parts.push(d.label.toLowerCase() + ': ' + int(d.visitors)); });
+      sv.textContent = parts.join(' · ');
+    }
+    barList($('gadmFxCauses'), (srv.causes || []).map(function (c) {
+      return { label: c.label, value: c.count, title: c.cause };
+    }), { cls: 'err', empty: 'Ошибок сделок за период нет' });
+
+    barList($('gadmFxSources'), (p.sources || []).map(function (r) {
+      return { label: r.source, value: r.opened, valueText: int(r.opened), sub: 'нажали ' + int(r.clicked) + ' · сделали ' + int(r.done) };
+    }), { empty: 'Пока нет заходов' });
+
+    var foot = $('gadmFxFoot');
+    if (foot) {
+      var since = fd.since ? new Date(fd.since) : null;
+      foot.textContent = (since && !isNaN(since.getTime())
+        ? 'Подробные шаги записываются с ' + dateTimeLabel(since) + '. '
+        : 'Подробные шаги начнут записываться после обновления сайта; пока видны заходы в раздел, вход с кошельком и шаги свопа. ')
+        + 'Каждый шаг считается один раз за визит, боты и ваши браузеры не считаются. «Почему не дошли» — что увидели на странице; ниже — записи сделок на сервере.';
+    }
+  }
+
   /* ───────── tab «Ассистент» (owner, 11.12 «чтобы он сам усовершенствовался») ─────────
    * What visitors ask the AI assistant, which answers got 👎, what it did not know, and the
    * knowledge base: answers the owner writes or approves. Only «включён» answers reach the assistant. */
@@ -800,12 +901,17 @@
     if (status && !state.data) status.textContent = 'Загружаем статистику…';
     try {
       if (typeof window.gromApiFetch !== 'function') throw new Error('api');
+      /* Product funnels load beside the analytics; a failure there leaves the rest of the panel working. */
+      var fxP = window.gromApiFetch('/api/admin/funnels' + qs).catch(function () { return null; });
       var data = await window.gromApiFetch('/api/admin/analytics' + qs);
       if (!data || !data.overview) throw new Error('empty');
       state.data = data;
       state.loadedKey = key;
       if (status) status.textContent = '';
       render(data);
+      var fx = await fxP;
+      state.funnels = fx;
+      renderFunnels(fx);
     } catch (e) {
       if (status) status.textContent = 'Не удалось загрузить статистику. Нажмите «Обновить».';
     } finally {
@@ -883,6 +989,6 @@
     }, 120000);
   }
 
-  window.gromAdmin = { refresh: refresh, load: load, setTab: setTab, setRange: setRange, _render: render };
+  window.gromAdmin = { refresh: refresh, load: load, setTab: setTab, setRange: setRange, _render: render, _renderFunnels: renderFunnels };
   refresh();
 })();

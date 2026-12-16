@@ -592,6 +592,12 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       if (product) {
         params.push(product);
         filters.push(`product = $${params.length}`);
+      } else {
+        /* 16.12: «Все действия» в ленте вкладки «Сделки» показывают только
+         * действия людей. Записи AI pulse (health_eventloop и др.) занимали
+         * половину ленты; они остаются во вкладке «Здоровье» → «AI монитор»
+         * (фильтр «Система / pulse»). */
+        filters.push(`NOT (COALESCE(product,'') = 'system' OR COALESCE(action,'') LIKE 'health!_%' ESCAPE '!')`);
       }
       if (tradesOnly) {
         // Real fills / registrations — hide quote_rate_limit & pure UI noise.

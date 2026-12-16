@@ -323,3 +323,19 @@ html.gpk #page-futures .trade-mode-switch button { font-size: 12.5px !important;
 html.gpk #page-futures .gpd-back { border-radius: 12px !important; }
 html.gpk #page-futures .risk-gov .hl-fund-mini-btn { white-space: nowrap !important; font-size: 12px !important; padding-left: 8px !important; padding-right: 8px !important; }
 html.gpk #page-futures .fut-form-flags .flag-chip, html.gpk #page-futures .fut-form-flags button { white-space: nowrap !important; font-size: 11.5px !important; padding-left: 6px !important; padding-right: 6px !important; }
+
+/* compact pair selector: same pill size as the "All markets" button */
+html.gpk #page-futures h1.page-title { gap: 12px !important; }
+html.gpk #page-futures .spot-pair-btn {
+  grid-template-columns: auto auto 14px !important; grid-template-areas: "ico t ch" !important; column-gap: 7px !important; row-gap: 0 !important;
+  height: 31px; box-sizing: border-box; padding: 0 9px 0 5px !important; border-radius: 12px !important;
+  border: 1px solid rgba(200, 212, 232, .14) !important; background: rgba(255, 255, 255, .05) !important;
+}
+html.gpk #page-futures .spot-pair-btn:hover, html.gpk #page-futures .spot-pair-btn[aria-expanded="true"] { background: rgba(255, 255, 255, .09) !important; border-color: rgba(126, 228, 255, .35) !important; }
+html.gpk #page-futures .spot-pair-btn::after { width: 14px; height: 14px; background-color: transparent !important; background-size: 14px; }
+html.gpk #page-futures .gpk-pair-ico { width: 21px; height: 21px; font-size: 8px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+html.gpk #page-futures #futPairTitle { font-size: 13.5px !important; font-weight: 750 !important; letter-spacing: 0; line-height: 1 !important; }
+html.gpk #page-futures .gpk-pair-sub { display: none !important; }
+html.gpk #page-futures .trade-mode-switch { padding-left: 12px !important; }
+html.gpk #page-futures .trade-mode-switch::before { height: 18px; }
+html.gpk #page-futures .trade-mode-switch button { font-size: 12px !important; padding: 7px 10px !important; }

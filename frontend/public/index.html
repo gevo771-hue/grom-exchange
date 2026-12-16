@@ -21508,10 +21508,7 @@ function boffApplyAdminToken(token, user) {
   boffSetNeedAuthUi(false);
   try { if (typeof window.gwHideRemoteSignCoach === 'function') window.gwHideRemoteSignCoach(); } catch (_) {}
   if (typeof checkAdminAccess === 'function') checkAdminAccess();
-  loadBoffStats();
-  loadBoffIssues();
-  loadBoffFeed();
-  loadBoffUsers();
+  boffLoadInTurn([loadBoffStats, loadBoffIssues, loadBoffFeed, loadBoffUsers]);
   return true;
 }
 async function boffDoAdminSiwe(force) {
@@ -21695,7 +21692,7 @@ function boffPollDeviceCode(code) {
 async function boffClaimSession() {
   if (checkAdminAccessFromJwt()) {
     boffSetNeedAuthUi(false);
-    loadBoffStats(); loadBoffFeed(); loadBoffUsers();
+    boffLoadInTurn([loadBoffStats, loadBoffFeed, loadBoffUsers]);
     boffSetAuthStatus('Сессия уже активна');
     return;
   }
@@ -21783,13 +21780,31 @@ window.boffDirectInjectedSign = boffDirectInjectedSign;
 async function boffEnsureAdminSession(force) {
   if (checkAdminAccessFromJwt()) {
     boffSetNeedAuthUi(false);
-    if (force) { loadBoffStats(); loadBoffIssues(); loadBoffFeed(); loadBoffUsers(); }
+    if (force) boffLoadInTurn([loadBoffStats, loadBoffIssues, loadBoffFeed, loadBoffUsers]);
     return true;
   }
   if (force) await boffClaimSession();
   else boffSetNeedAuthUi(true);
   return checkAdminAccessFromJwt();
 }
+/* 16.12: opening the admin sent stats, health, AI monitor, feed, wallets, analytics and funnels at once,
+ * and the 1-CPU server paused for ~0.6 s each time (health_eventloop at 17:21 and 18:35). Admin loads now
+ * go one after another through this queue; a load that hangs is let go after 20 s so the rest still run. */
+var __boffQueueTail = Promise.resolve();
+function boffQueue(fn) {
+  var run = (__boffQueueTail || Promise.resolve()).then(function () {
+    var timer;
+    var limit = new Promise(function (resolve) { timer = setTimeout(resolve, 20000); });
+    return Promise.race([Promise.resolve().then(fn), limit]).finally(function () { clearTimeout(timer); });
+  });
+  __boffQueueTail = run.catch(function () {});
+  return run;
+}
+function boffLoadInTurn(list) {
+  list.forEach(function (fn) { if (typeof fn === 'function') boffQueue(fn).catch(function () {}); });
+}
+window.boffQueue = boffQueue;
+window.boffLoadInTurn = boffLoadInTurn;
 /* The date pickers hold days on the admin's own clock. The analytics tab counts them in that time zone,
  * so the feed, AI monitor, wallets and online counter get the same local-midnight bounds as exact times
  * (11.12: «Сегодня» showed 1 wallet in the list and 2 in «Обзор» — the lists counted UTC days). */
@@ -21845,10 +21860,12 @@ function boffUpdateKpiLabels(hasRange) {
 }
 window.boffApplyPeriod = function () {
   boffUpdatePeriodHint();
-  loadBoffStats();
-  loadBoffFeed(true);
-  loadBoffIssues();
-  loadBoffUsers(true);
+  boffLoadInTurn([
+    loadBoffStats,
+    function () { return loadBoffFeed(true); },
+    loadBoffIssues,
+    function () { return loadBoffUsers(true); },
+  ]);
 };
 window.boffClearPeriod = function () {
   var f = document.getElementById('boffDateFrom');
@@ -22284,11 +22301,7 @@ async function boffRefreshAll() {
   gromLoadAdminUi();
   if (checkAdminAccessFromJwt()) {
     boffSetNeedAuthUi(false);
-    loadBoffStats();
-    loadBoffHealth();
-    loadBoffIssues();
-    loadBoffFeed();
-    loadBoffUsers();
+    boffLoadInTurn([loadBoffStats, loadBoffHealth, loadBoffIssues, loadBoffFeed, loadBoffUsers]);
     return;
   }
   /* Resume poll + QR if Trust login was started earlier */
@@ -22478,9 +22491,9 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
     __boffStatsPoll = setInterval(function () {
       var page = document.getElementById('page-backoffice');
       if (!page || !page.classList.contains('active') || document.visibilityState === 'hidden') return;
-      if (typeof loadBoffStats === 'function') loadBoffStats();
-      if (typeof loadBoffHealth === 'function') loadBoffHealth();
-      if (typeof loadBoffIssues === 'function') loadBoffIssues('refresh');
+      if (typeof boffLoadInTurn === 'function') {
+        boffLoadInTurn([loadBoffStats, loadBoffHealth, function () { return loadBoffIssues('refresh'); }]);
+      }
     }, 30000);
   }
   function boffStopStatsPoll() {

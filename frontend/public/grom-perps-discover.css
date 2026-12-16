@@ -155,3 +155,6 @@
   .gpd-bar { flex-wrap: wrap; margin: 0 0 8px; }
   .gpd-search { flex: 1 1 100%; width: auto; }
 }
+.gpd-sort { background: none; border: 0; color: inherit; padding: 0; font-size: 12px; }
+.gpd-sort:hover, .gpd-sort.on { color: var(--gpd-tx); }
+.gpd-earn-bar > span:last-child { overflow: hidden; text-overflow: ellipsis; }

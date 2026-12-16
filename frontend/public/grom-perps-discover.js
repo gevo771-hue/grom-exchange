@@ -15,7 +15,7 @@
       overview: 'Обзор', all: 'Все', fav: 'Избранное', stock: 'Акции и ETF', crypto: 'Крипта', index: 'Индексы', commodity: 'Сырьё', fx: 'Валюты', preipo: 'Pre-IPO',
       featured: 'Подборка', gainers: 'Лидеры роста', losers: 'Лидеры падения', viewAll: 'Все',
       earnings: 'Ближайшие отчёты', earnHint: 'Торгуйте акцию фьючерсом или сделайте прогноз на отчёт',
-      beat: 'Отчёт выше ожиданий', forecast: 'Прогноз',
+      beat: 'Выше прогноза', forecast: 'Прогноз',
       active: 'Самые торгуемые', loading: 'Загружаем рынки…', empty: 'Ничего не нашлось',
       colMarket: 'Рынок', colPrice: 'Цена', colChg: '24ч', colVol: 'Объём 24ч', colLev: 'Плечо', trade: 'Торговать',
       back: 'Все рынки', toTrade: 'К торговле', long: 'Long', short: 'Short', levHint: 'Максимальное плечо на этом рынке',
@@ -40,7 +40,7 @@
       overview: 'Overview', all: 'All', fav: 'Watchlist', stock: 'Stocks & ETFs', crypto: 'Crypto', index: 'Indices', commodity: 'Commodities', fx: 'FX', preipo: 'Pre-IPO',
       featured: 'Featured', gainers: 'Top gainers', losers: 'Top losers', viewAll: 'View all',
       earnings: 'Upcoming earnings', earnHint: 'Trade the stock as a perp, or forecast the report',
-      beat: 'Beats estimates', forecast: 'Forecast',
+      beat: 'Beats', forecast: 'Forecast',
       active: 'Most traded', loading: 'Loading markets…', empty: 'Nothing found',
       colMarket: 'Market', colPrice: 'Price', colChg: '24h', colVol: '24h volume', colLev: 'Leverage', trade: 'Trade',
       back: 'All markets', toTrade: 'Trade', long: 'Long', short: 'Short', levHint: 'Maximum leverage on this market',
@@ -220,7 +220,7 @@
       + '<header>' + ico(r) + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></div>' + star(r) + '</header>'
       + sparkSlot(r, 240, 56)
       + '<footer><div><b class="num" data-px="' + r.px + '">' + fmtPx(r.px) + '</b> ' + fmtChg(r.chg) + '</div>' + levBadge(r) + '</footer>'
-      + '<button type="button" class="gpd-earn-bar" data-event="' + esc(e.id) + '"><span class="gpd-earn-d">' + esc(dd) + '</span><span>' + esc(t('beat')) + ' <b>' + e.yes + '%</b> →</span></button></article>';
+      + '<button type="button" class="gpd-earn-bar" data-event="' + esc(e.id) + '"><span class="gpd-earn-d">' + esc(dd) + '</span><span>' + esc(t('beat')) + ' <b>' + e.yes + '%</b> →</span></button>' + sides(r) + '</article>';
   }
 
   function chips(all) {
@@ -296,16 +296,18 @@
       if (KINDS.indexOf(state.view) >= 0 && r.kind !== state.view) return false;
       return !q || r.base.indexOf(q) >= 0 || r.name.toUpperCase().indexOf(q) >= 0;
     });
+    if (state.col) rows.sort(function (a, b) { var k = state.col; return ((b[k] || 0) - (a[k] || 0)) * (state.dir || 1); });
     if (state.sort === 'up') rows.sort(function (a, b) { return (b.chg || 0) - (a.chg || 0); });
     if (state.sort === 'dn') rows.sort(function (a, b) { return (a.chg || 0) - (b.chg || 0); });
     if (!rows.length) return '<div class="gpd-empty">' + esc(t('empty')) + '</div>';
-    return '<div class="gpd-table" role="table"><div class="gpd-tr gpd-th" role="row"><span></span><span>' + esc(t('colMarket')) + '</span><span>' + esc(t('colPrice')) + '</span><span>' + esc(t('colChg')) + '</span><span>' + esc(t('colVol')) + '</span><span>' + esc(t('colLev')) + '</span><span></span></div>'
+    return '<div class="gpd-table" role="table"><div class="gpd-tr gpd-th" role="row"><span></span><span>' + esc(t('colMarket')) + '</span>' + th('px', 'colPrice') + th('chg', 'colChg') + th('vol', 'colVol') + th('lev', 'colLev') + '<span></span></div>'
       + rows.slice(0, 120).map(function (r) {
         return '<div class="gpd-tr" role="row" data-open="' + esc(r.sym) + '" tabindex="0">' + star(r) + '<span class="gpd-mk">' + ico(r) + '<span class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></span></span>'
           + '<span class="num">' + fmtPx(r.px) + '</span><span class="num">' + fmtChg(r.chg) + '</span><span class="num gpd-mu">' + fmtUsd(r.vol) + '</span><span>' + levBadge(r) + '</span><span class="gpd-tsides">' + sides(r) + '</span></div>';
       }).join('') + '</div>';
   }
 
+  function th(k, label) { var on = state.col === k; return '<span><button type="button" class="gpd-sort' + (on ? ' on' : '') + '" data-col="' + k + '">' + esc(t(label)) + (on ? (state.dir > 0 ? ' ↓' : ' ↑') : '') + '</button></span>'; }
   function explainer() {
     var qs = [1, 2, 3, 4, 5, 6].map(function (i) { return '<details class="gpd-faq"><summary>' + esc(t('q' + i)) + '</summary><p>' + esc(t('a' + i)) + '</p></details>'; }).join('');
     return '<section class="gpd-explain" id="gpdWhat"><div class="gpd-panel"><h2 class="gpd-h2">' + esc(t('whatTitle')) + '</h2><p>' + esc(t('whatP1')) + '</p><p>' + esc(t('whatP2')) + '</p></div>'
@@ -374,7 +376,8 @@
       if (typeof window.show === 'function') window.show('predict');
       return;
     }
-    if ((b = e.target.closest('[data-view]'))) { state.view = b.dataset.view; state.sort = b.dataset.sort || ''; render(); if (b.closest('.gpd-panel, .gpd-sec')) state.root.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if ((b = e.target.closest('[data-col]'))) { if (state.col === b.dataset.col) state.dir = -(state.dir || 1); else { state.col = b.dataset.col; state.dir = 1; } state.sort = ''; render(); return; }
+    if ((b = e.target.closest('[data-view]'))) { state.view = b.dataset.view; state.sort = b.dataset.sort || ''; state.col = ''; render(); if (b.closest('.gpd-panel, .gpd-sec')) state.root.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if ((b = e.target.closest('[data-go="what"]'))) { var w = state.root.querySelector('#gpdWhat'); if (!w) { state.view = 'overview'; state.q = ''; render(); w = state.root.querySelector('#gpdWhat'); } w.scrollIntoView({ behavior: 'smooth' }); return; }
     if ((b = e.target.closest('[data-open]'))) openMarket(b.dataset.open, b.dataset.side);
   }

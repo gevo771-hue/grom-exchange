@@ -1,0 +1,121 @@
+/* GROM · perps showcase PREVIEW loader (not shipped to the site).
+   Loads the new futures showcase from this branch into the open grom.exchange tab only.
+   Orders are switched off in this tab while the preview is on. Reload the page to leave it. */
+(function () {
+  'use strict';
+  var SHA = 'e1a590f2f8524903b4470c2b7c68508b9cff492f';
+  var BASE = 'https://cdn.jsdelivr.net/gh/gevo771-hue/grom-exchange@' + SHA + '/frontend/public/';
+  if (!/(^|\.)grom\.exchange$/.test(location.hostname)) {
+    alert('Откройте grom.exchange и нажмите закладку ещё раз.');
+    return;
+  }
+  if (window.__gpdPreviewOn) { try { if (typeof show === 'function') show('futures'); } catch (_) {} return; }
+  window.__gpdPreviewOn = true;
+
+  function note(msg) {
+    try { if (typeof toast === 'function') { toast(msg, 'info'); return; } } catch (_) {}
+    alert(msg);
+  }
+  var OFF = 'Это предпросмотр: заявки здесь отключены. Обновите страницу, чтобы торговать.';
+
+  /* 1. Orders off in this tab. */
+  try { window.submitFuturesOrder = function () { note(OFF); }; } catch (_) {}
+  try {
+    if (window.gromHL) {
+      ['placeOrder', 'closePosition', 'cancelOrder'].forEach(function (k) {
+        if (typeof window.gromHL[k] === 'function') {
+          try { window.gromHL[k] = function () { note(OFF); return Promise.reject(new Error('preview')); }; } catch (_) {}
+        }
+      });
+    }
+  } catch (_) {}
+
+  /* 2. Leverage slider caps at the market's own max (same logic as the branch fix). */
+  function maxLev(pair) {
+    var pick = function (v) { var n = Number(v); return isFinite(n) && n > 0 ? n : 0; };
+    var ctx = window.__hlCtx || {};
+    var want = String(pair || '').toUpperCase();
+    var coin = want.split('/')[0];
+    var max = pick(ctx[coin] && ctx[coin].maxLeverage);
+    if (!max) {
+      var list = Array.isArray(window.__hlMarkets) ? window.__hlMarkets : [];
+      var hit = list.filter(function (m) { return String(m.sym || '').toUpperCase() === want; })[0];
+      if (!hit) {
+        hit = list.filter(function (m) {
+          var c = String(m.coin || '').toUpperCase();
+          return c === coin || c.slice(-coin.length - 1) === ':' + coin;
+        }).sort(function (a, b) { return (b.dayNtlVlm || 0) - (a.dayNtlVlm || 0); })[0];
+      }
+      if (hit) {
+        var hc = String(hit.coin || '').toUpperCase();
+        max = pick(hit.maxLeverage) || pick(ctx[hc] && ctx[hc].maxLeverage);
+      }
+    }
+    return max || 40;
+  }
+  function capLev() {
+    try {
+      if (window.futDeskState && window.futDeskState.tradeMode === 'spot') return;
+      var range = document.getElementById('levRange');
+      if (!range || !window.futDeskState) return;
+      var max = maxLev(window.futDeskState.pair);
+      range.max = String(max);
+      var cur = Math.min(max, Math.max(1, Number(range.value) || 10));
+      range.value = String(cur);
+      window.futDeskState.leverage = cur;
+      var marks = range.parentElement && range.parentElement.querySelector('.lev-marks');
+      if (marks) {
+        var m = Math.max(1, Math.round(max));
+        var vals = m <= 5 ? Array.from({ length: m }, function (_, i) { return i + 1; })
+          : [0, 1, 2, 3, 4].map(function (i) { return Math.round(1 + (m - 1) * i / 4); });
+        marks.innerHTML = vals.map(function (v) { return '<span>' + v + '×</span>'; }).join('');
+      }
+      range.dispatchEvent(new Event('input', { bubbles: true }));
+    } catch (_) {}
+  }
+  try {
+    var origSet = window.setFuturesPair;
+    if (typeof origSet === 'function') {
+      window.setFuturesPair = function () {
+        var r = origSet.apply(this, arguments);
+        setTimeout(capLev, 60);
+        return r;
+      };
+    }
+  } catch (_) {}
+  document.addEventListener('click', function (ev) {
+    if (ev.target.closest && ev.target.closest('#page-futures [data-pair]')) setTimeout(capLev, 120);
+  });
+
+  /* 3. Preview badge. */
+  var badge = document.createElement('div');
+  badge.textContent = 'Предпросмотр витрины · заявки отключены · сайт не изменён';
+  badge.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;'
+    + 'background:#d8b46a;color:#111;font:600 12px/1.2 system-ui,sans-serif;padding:6px 12px;'
+    + 'border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;'
+    + 'max-width:94vw;overflow:hidden;text-overflow:ellipsis';
+  document.body.appendChild(badge);
+
+  /* 4. Showcase CSS + JS from the branch. */
+  var css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = BASE + 'grom-perps-discover.css';
+  document.head.appendChild(css);
+  var js = document.createElement('script');
+  js.src = BASE + 'grom-perps-discover.js';
+  js.onload = function () {
+    try {
+      var page = document.getElementById('page-futures');
+      if (page && page.classList.contains('active')) {
+        if (window.gromPerpsDiscover) window.gromPerpsDiscover.mount();
+      } else if (typeof show === 'function') {
+        show('futures');
+      }
+      setTimeout(function () {
+        try { if (window.gromPerpsDiscover && window.gromPerpsDiscover.show) window.gromPerpsDiscover.show(); } catch (_) {}
+      }, 300);
+    } catch (e) { note('Предпросмотр не загрузился: ' + e.message); }
+  };
+  js.onerror = function () { note('Предпросмотр не загрузился. Попробуйте ещё раз через минуту.'); };
+  document.head.appendChild(js);
+})();

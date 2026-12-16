@@ -3,7 +3,7 @@
    Orders are switched off in this tab while the preview is on. Reload the page to leave it. */
 (function () {
   'use strict';
-  var SHA = '448ce7e438dd0751ea354e4de2ddbfbb105da4e0';
+  var SHA = '3013ce830edf1b73580b9f7c13fae313e79d7dbb';
   var BASE = 'https://cdn.jsdelivr.net/gh/gevo771-hue/grom-exchange@' + SHA + '/frontend/public/';
   if (!/(^|\.)grom\.exchange$/.test(location.hostname)) {
     alert('Откройте grom.exchange и нажмите закладку ещё раз.');
@@ -91,11 +91,10 @@
   var badge = document.createElement('div');
   badge.id = 'gpdPreviewBadge';
   badge.innerHTML = '<span style="opacity:.85">Предпросмотр · заявки отключены</span>'
-    + '<span style="display:inline-flex;gap:4px;margin-left:8px">'
-    + '<button type="button" data-h="a">Шапка A</button><button type="button" data-h="b">Шапка B</button></span>';
+    ;
   var mob = window.innerWidth < 760;
   badge.style.cssText = 'position:fixed;left:12px;bottom:' + (mob ? '84px' : '14px') + ';z-index:99999;display:flex;align-items:center;flex-wrap:wrap;gap:6px;'
-    + 'background:rgba(20,24,31,.92);color:#f2f5f8;font:600 12px/1.2 system-ui,sans-serif;padding:7px 8px 7px 12px;'
+    + 'background:rgba(20,24,31,.92);color:#f2f5f8;font:600 12px/1.2 system-ui,sans-serif;padding:8px 12px;'
     + 'border:1px solid rgba(216,180,106,.55);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(10px);max-width:92vw';
   var paintBadge = function () {
     var cur = (window.gromPerpsDiscover && window.gromPerpsDiscover.head) ? window.gromPerpsDiscover.head() : 'a';
@@ -129,7 +128,7 @@
         show('futures');
       }
       setTimeout(function () {
-        try { if (window.gromPerpsDiscover && window.gromPerpsDiscover.show) window.gromPerpsDiscover.show(); paintBadge(); } catch (_) {}
+        try { if (window.gromPerpsDiscover && window.gromPerpsDiscover.show) { window.gromPerpsDiscover.setHead('b'); window.gromPerpsDiscover.show(); } } catch (_) {}
       }, 300);
     } catch (e) { note('Предпросмотр не загрузился: ' + e.message); }
   };

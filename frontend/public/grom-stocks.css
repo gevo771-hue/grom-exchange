@@ -147,6 +147,9 @@
 #page-xstocks .gs-dpx .gs-px b{font-size:22px;font-weight:700;line-height:1.15}
 #page-xstocks .gs-dpx .gs-ref{margin:4px 0 0;font-size:12px;white-space:nowrap}
 #page-xstocks .gs-dhead .gs-dacts{align-self:center}
+#page-xstocks .gs-dhead .gs-ghost.gs-ic{width:36px;padding:0;justify-content:center}
+#page-xstocks .gs-dhead .gs-sh-t{display:none}
+#page-xstocks .gs-dhead .gs-meta{gap:7px}
 #page-xstocks .gs-ghost.gs-ic{height:36px;padding:0 12px}
 #page-xstocks .gs-ghost.gs-ic svg{width:16px;height:16px}
 #page-xstocks .gs-sec{padding:18px;margin-bottom:16px}

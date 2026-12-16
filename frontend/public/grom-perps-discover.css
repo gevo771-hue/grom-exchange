@@ -182,3 +182,121 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
   .gpd-h2 small { flex: 1 0 100%; order: 3; }
   .gpd-earn-bar { font-size: 12px; padding: 8px; }
 }
+
+/* ===== Compact header, two variants (16.12): markets above the fold ===== */
+@property --gpd-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+#page-futures .gpd-root .gpd-head { margin: -6px 0 6px; }
+#page-futures .gpd-root .gpd-wm {
+  font-size: 30px; font-weight: 900; letter-spacing: -.035em; line-height: 1;
+  background: linear-gradient(100deg, #fff 0%, #cfefff 30%, #7ee4ff 48%, #d8b46a 62%, #fff 80%);
+  background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: gpdShine 7s linear infinite; filter: drop-shadow(0 0 18px rgba(126, 228, 255, .22));
+}
+@keyframes gpdShine { to { background-position: -220% 0; } }
+#page-futures .gpd-root .gpd-247 { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: .14em;
+  color: var(--gpd-up); background: rgba(34, 197, 94, .1); border: 1px solid rgba(34, 197, 94, .25); border-radius: 999px; padding: 4px 9px 4px 8px; }
+#page-futures .gpd-root .gpd-247 .gpd-live { margin: 0; width: 6px; height: 6px; }
+
+/* Variant A: one glass row with a slow aurora behind it */
+#page-futures .gpd-root .gpd-head-a .gpd-ha-top {
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: 22px; padding: 14px 16px 14px 20px;
+  border-radius: 20px; background: linear-gradient(180deg, rgba(48, 55, 68, .78), rgba(36, 41, 51, .78)); backdrop-filter: blur(14px);
+  border: 1px solid transparent; background-clip: padding-box; overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+#page-futures .gpd-root .gpd-head-a .gpd-ha-top::before { /* rotating edge light */
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; z-index: -1; pointer-events: none;
+  background: conic-gradient(from var(--gpd-ang), rgba(126, 228, 255, .0), rgba(126, 228, 255, .55), rgba(216, 180, 106, .5), rgba(126, 228, 255, 0) 45%, rgba(126, 228, 255, 0));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: gpdSpin 9s linear infinite;
+}
+#page-futures .gpd-root .gpd-head-a .gpd-ha-top::after { /* aurora */
+  content: ''; position: absolute; inset: -40% -10%; z-index: -2; pointer-events: none; opacity: .55;
+  background: radial-gradient(40% 70% at 12% 50%, rgba(126, 228, 255, .20), transparent 70%), radial-gradient(30% 80% at 55% 0%, rgba(216, 180, 106, .14), transparent 70%), radial-gradient(35% 70% at 95% 100%, rgba(34, 197, 94, .10), transparent 70%);
+  animation: gpdDrift 14s ease-in-out infinite alternate;
+}
+@keyframes gpdSpin { to { --gpd-ang: 360deg; } }
+@keyframes gpdDrift { to { transform: translateX(6%) translateY(4%); } }
+#page-futures .gpd-root .gpd-ha-title { display: flex; align-items: center; gap: 10px; margin: 0; flex: 0 0 auto; }
+#page-futures .gpd-root .gpd-ha-stats { display: flex; gap: 8px; flex: 1 1 auto; min-width: 0; }
+#page-futures .gpd-root .gpd-ha-stats > span, #page-futures .gpd-root .gpd-tape-st > span {
+  white-space: nowrap; font-size: 12.5px; color: var(--gpd-mu); padding: 6px 11px; border-radius: 12px;
+  background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .07); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+#page-futures .gpd-root .gpd-ha-stats b, #page-futures .gpd-root .gpd-tape-st b { color: var(--gpd-tx); font-weight: 800; font-variant-numeric: tabular-nums; }
+#page-futures .gpd-root .gpd-ha-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+#page-futures .gpd-root .gpd-head .gpd-bar { background: transparent; padding: 10px 0 2px; margin: 0 0 4px; }
+#page-futures .gpd-root .gpd-head .gpd-search { background: rgba(20, 24, 31, .45); }
+
+/* "How it works" pill + popover (replaces the full-width beginner banner) */
+#page-futures .gpd-root .gpd-howw { position: relative; flex: 0 0 auto; }
+#page-futures .gpd-root .gpd-how { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; background: rgba(126, 228, 255, .08); color: var(--gpd-ac);
+  border: 1px solid rgba(126, 228, 255, .25); border-radius: 12px; padding: 7px 11px; font-size: 12.5px; font-weight: 700; }
+#page-futures .gpd-root .gpd-how i { font-style: normal; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; background: rgba(126, 228, 255, .2); font-size: 11px; }
+#page-futures .gpd-root .gpd-how.fresh { box-shadow: 0 0 0 0 rgba(126, 228, 255, .5); animation: gpdPing 2.4s infinite; }
+@keyframes gpdPing { 70% { box-shadow: 0 0 0 8px rgba(126, 228, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(126, 228, 255, 0); } }
+#page-futures .gpd-root .gpd-howpop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: 320px; padding: 14px 16px; border-radius: 16px;
+  background: rgba(30, 35, 44, .97); border: 1px solid rgba(126, 228, 255, .22); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); font-size: 13px; }
+#page-futures .gpd-root .gpd-howpop[hidden] { display: none; }
+#page-futures .gpd-root .gpd-howpop ol { list-style: none; margin: 10px 0 12px; padding: 0; display: grid; gap: 8px; color: var(--gpd-mu); }
+#page-futures .gpd-root .gpd-howpop li { display: flex; gap: 9px; align-items: flex-start; }
+#page-futures .gpd-root .gpd-howpop li i { flex: 0 0 20px; height: 20px; border-radius: 50%; font-style: normal; display: grid; place-items: center; background: rgba(126, 228, 255, .16); color: var(--gpd-ac); font-size: 11px; font-weight: 800; }
+#page-futures .gpd-root .gpd-howfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#page-futures .gpd-root .gpd-howfoot a { color: var(--gpd-ac); cursor: pointer; font-size: 12.5px; }
+#page-futures .gpd-root .gpd-howfoot button { background: var(--gpd-tx); color: #1f232b; border: 0; border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700; }
+
+/* Variant B: live ticker tape */
+#page-futures .gpd-root .gpd-tape { position: relative; display: flex; align-items: stretch; border-radius: 18px; overflow: hidden;
+  background: linear-gradient(90deg, rgba(126, 228, 255, .10), rgba(48, 55, 68, .75) 30%, rgba(48, 55, 68, .75) 75%, rgba(216, 180, 106, .10));
+  border: 1px solid rgba(126, 228, 255, .16); box-shadow: 0 10px 30px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .05); backdrop-filter: blur(14px); }
+#page-futures .gpd-root .gpd-tape::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(126, 228, 255, .7), rgba(216, 180, 106, .7), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: gpdScan 5s linear infinite; }
+@keyframes gpdScan { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+#page-futures .gpd-root .gpd-tape-lead { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 12px 18px 12px 18px;
+  border-right: 1px solid rgba(255, 255, 255, .07); background: rgba(20, 24, 31, .35); }
+#page-futures .gpd-root .gpd-tape-lead > b.gpd-wm { font-size: 26px; }
+#page-futures .gpd-root .gpd-tape-lead { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 10px; row-gap: 8px; }
+#page-futures .gpd-root .gpd-tape-st { grid-column: 1 / -1; display: flex; gap: 6px; }
+#page-futures .gpd-root .gpd-tape-st > span { padding: 4px 9px; font-size: 11.5px; border-radius: 10px; }
+#page-futures .gpd-root .gpd-tape-win { flex: 1 1 auto; min-width: 0; overflow: hidden; display: flex; align-items: center;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 5%, #000 92%, transparent); mask: linear-gradient(90deg, transparent, #000 5%, #000 92%, transparent); }
+#page-futures .gpd-root .gpd-tape-run { display: flex; gap: 8px; padding: 0 8px; width: max-content; animation: gpdTape 70s linear infinite; }
+#page-futures .gpd-root .gpd-tape:hover .gpd-tape-run { animation-play-state: paused; }
+@keyframes gpdTape { to { transform: translateX(-50%); } }
+#page-futures .gpd-root .gpd-tk { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; padding: 8px 12px; border-radius: 12px; font-size: 13px;
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .06); color: var(--gpd-tx); transition: background .15s, border-color .15s, transform .15s; }
+#page-futures .gpd-root .gpd-tk:hover { background: rgba(126, 228, 255, .08); border-color: rgba(126, 228, 255, .3); transform: translateY(-1px); }
+#page-futures .gpd-root .gpd-tk .coin-ico, #page-futures .gpd-root .gpd-tk img { width: 20px !important; height: 20px !important; font-size: 8px; }
+#page-futures .gpd-root .gpd-tkn { font-weight: 800; }
+#page-futures .gpd-root .gpd-tk > span:last-child { font-size: 12px; font-weight: 700; }
+#page-futures .gpd-root .gpd-head-b .gpd-bar { flex-wrap: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  #page-futures .gpd-root .gpd-wm, #page-futures .gpd-root .gpd-ha-top::before, #page-futures .gpd-root .gpd-ha-top::after,
+  #page-futures .gpd-root .gpd-tape::after, #page-futures .gpd-root .gpd-how.fresh { animation: none; }
+  #page-futures .gpd-root .gpd-tape-win { overflow-x: auto; } #page-futures .gpd-root .gpd-tape-run { animation: none; }
+}
+@media (max-width: 1100px) { #page-futures .gpd-root .gpd-ha-stats > span:nth-child(3) { display: none; } }
+@media (max-width: 760px) {
+  #page-futures .gpd-root .gpd-head { margin-top: 0; }
+  #page-futures .gpd-root .gpd-head-a .gpd-ha-top { flex-wrap: wrap; gap: 10px; padding: 12px 12px 12px 14px; border-radius: 18px; }
+  #page-futures .gpd-root .gpd-wm { font-size: 26px; }
+  #page-futures .gpd-root .gpd-ha-title { flex: 1 1 auto; }
+  #page-futures .gpd-root .gpd-ha-stats { order: 3; flex: 1 1 100%; }
+  #page-futures .gpd-root .gpd-ha-stats > span { flex: 1; text-align: center; padding: 5px 6px; font-size: 11.5px; }
+  #page-futures .gpd-root .gpd-ha-stats > span:nth-child(3) { display: block; }
+  #page-futures .gpd-root .gpd-ha-tools { margin-left: 0; }
+  #page-futures .gpd-root .gpd-ha-tools .gpd-search { display: none; }
+  #page-futures .gpd-root .gpd-how span { display: none; }
+  #page-futures .gpd-root .gpd-how { padding: 7px; }
+  #page-futures .gpd-root .gpd-howpop { width: min(320px, 86vw); }
+  #page-futures .gpd-root .gpd-head-a .gpd-bar { flex-wrap: wrap; }
+  #page-futures .gpd-root .gpd-head-a .gpd-bar::after { content: none; }
+  #page-futures .gpd-root .gpd-tape { flex-direction: column; }
+  #page-futures .gpd-root .gpd-tape-lead { border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, .07); padding: 10px 12px; }
+  #page-futures .gpd-root .gpd-tape-win { padding: 8px 0; }
+  #page-futures .gpd-root .gpd-head-b .gpd-bar { flex-wrap: wrap; }
+  #page-futures .gpd-root .gpd-head-b .gpd-bar .gpd-search { flex: 1 1 auto; order: 2; }
+  #page-futures .gpd-root .gpd-head-b .gpd-bar .gpd-howw { order: 3; }
+}
+#page-futures .gpd-root .gpd-head-a .gpd-bar > .gpd-search { display: none; }
+@media (max-width: 760px) { #page-futures .gpd-root .gpd-head-a .gpd-bar > .gpd-search { display: flex; flex: 1 1 100%; width: auto; } }

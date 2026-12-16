@@ -507,3 +507,8 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
   #page-futures .gpd-root .gpd-tape-st, #page-futures .gpd-root .gpd-tape-st :is(b, span, .num) { font-size: 12px !important; }
   #page-futures .gpd-root .gpd-head-b .gpd-tape-st .gpd-sp svg { width: 12px; height: 12px; }
 }
+
+/* ===== List grows in steps: "Show more" at the end of the table (16.12) ===== */
+#page-futures .gpd-root .gpd-more { display: flex; align-items: center; justify-content: center; width: 100%; margin: 10px 0 4px; padding: 11px 14px; border-radius: 12px;
+  background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .07); color: var(--gpd-mu); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+#page-futures .gpd-root .gpd-more:hover { color: var(--gpd-tx); border-color: rgba(126, 228, 255, .3); }

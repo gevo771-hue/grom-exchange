@@ -5280,6 +5280,7 @@
   }
   .spot-pair-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:8px;position:sticky;bottom:0;background:#252d3a}
   .spot-pair-actions button{min-height:44px;padding:8px;border:1px solid #89bedc44;border-radius:8px;color:#b6e5f4;background:#31425a;font-size:12px;font-weight:600}
+  .spot-pair-actions.spa-one{grid-template-columns:1fr}
   .spot-pair-actions button:focus-visible{outline:2px solid #8ee7ff;outline-offset:-3px}
   .spot-pair-empty,.wl-empty{padding:18px 10px;color:#adbbcc;font-size:13px;font-weight:500}
   .wl-empty small{display:block;margin-top:6px}
@@ -14197,9 +14198,10 @@ function initDeskPairPicker(cfg) {
       try { px = Number(priceForPair(s)); } catch (_) { px = NaN; }
       var label = cfg.formatLabel ? cfg.formatLabel(s) : s;
       var extra = cfg.formatExtra ? cfg.formatExtra(s) : '';
-      return '<button type="button" class="spot-pair-item" data-sym="' + s + '"><span>' + label + extra + '</span><span class="mono">' + (Number.isFinite(px) && px > 0 ? ('$' + marketFmt(px)) : '—') + '</span></button>';
+      var icon = cfg.formatIcon ? cfg.formatIcon(s, label) : '';
+      return '<button type="button" class="spot-pair-item" data-sym="' + s + '">' + icon + '<span class="spi-nm">' + label + extra + '</span><span class="mono">' + (Number.isFinite(px) && px > 0 ? ('$' + marketFmt(px)) : '—') + '</span></button>';
     }).join('') + (clipped
-      ? '<div class="spot-pair-actions"><button type="button" data-pair-search>Search all ' + options.length + ' markets</button><button type="button" data-pair-more>Show more (+' + (shown.length - cap) + ')</button></div>'
+      ? '<div class="spot-pair-actions spa-one"><button type="button" data-pair-more>Show more · ' + (shown.length - cap) + '</button></div>'
       : (!shown.length ? '<div class="spot-pair-empty" role="status">No matching markets</div>' : ''));
 
   }
@@ -14291,6 +14293,13 @@ function getFuturesPairOptions() {
   }
   var syms = rows.map(function (r) { return r.sym; }).filter(Boolean);
   if (typeof isTradeSpot === 'function' && isTradeSpot()) return syms;
+  /* Perps: the same markets as the Perps showcase (one entry per asset, with a live price), so every count matches (16.12). */
+  try {
+    if (window.gromPerpsDiscover && typeof window.gromPerpsDiscover.markets === 'function') {
+      var one = window.gromPerpsDiscover.markets().map(function (r) { return r.sym; }).filter(Boolean);
+      if (one.length) syms = one;
+    }
+  } catch (_) {}
   return syms.slice().sort(function (a, b) { return a.localeCompare(b); });
 }
 
@@ -14318,6 +14327,10 @@ function initFuturesPairPicker() {
         }
       }
       return false;
+    },
+    formatIcon: function (s, label) {
+      try { if (window.gromPerpsDiscover && typeof window.gromPerpsDiscover.logo === 'function') return window.gromPerpsDiscover.logo(s, String(label || '').replace(/USD[TC]?$/, '')); } catch (_) {}
+      return '';
     },
     onSelect: function (sym) { setFuturesPair(sym, { warn: true }); }
   });
@@ -14696,13 +14709,16 @@ function updateQuoteRows() {
       ? gromHlPriceForPair(sym, row.dataset.coin, isTradeSpot() ? 'spot' : 'perp')
       : NaN;
     var pxEl = row.querySelector('.px');
-    if (pxEl) pxEl.textContent = Number.isFinite(px) && px > 0 ? ('$' + futuresListPriceFmt(px)) : '—';
+    /* Write only what changed: same-text writes every tick made the whole list re-layout on phones (16.12). */
+    var setTxt = function (el, v) { if (el.textContent !== v) el.textContent = v; };
+    if (pxEl) setTxt(pxEl, Number.isFinite(px) && px > 0 ? ('$' + futuresListPriceFmt(px)) : '—');
     var chgEl = row.querySelector('.chg');
     if (chgEl) {
       /* Must use HL 24h — gromLiveChangeForPair is OTC and forced +0.00% here. */
       var chg = futuresChg24ForPair(sym, row.dataset.coin, isTradeSpot() ? 'spot' : 'perp');
-      chgEl.textContent = Number.isFinite(chg) ? ((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') : '—';
-      chgEl.className = 'chg ' + (Number.isFinite(chg) ? (chg >= 0 ? 'up' : 'down') : '');
+      setTxt(chgEl, Number.isFinite(chg) ? ((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') : '—');
+      var chgCls = 'chg ' + (Number.isFinite(chg) ? (chg >= 0 ? 'up' : 'down') : '');
+      if (chgEl.className !== chgCls) chgEl.className = chgCls;
     }
     var payEl = row.querySelector('.pay');
     if (payEl) {
@@ -14715,7 +14731,7 @@ function updateQuoteRows() {
             break;
           }
         }
-        payEl.textContent = vol >= 1e6 ? (vol / 1e6).toFixed(1) + 'M' : vol >= 1e3 ? (vol / 1e3).toFixed(0) + 'K' : (vol > 0 ? String(Math.round(vol)) : '—');
+        setTxt(payEl, vol >= 1e6 ? (vol / 1e6).toFixed(1) + 'M' : vol >= 1e3 ? (vol / 1e3).toFixed(0) + 'K' : (vol > 0 ? String(Math.round(vol)) : '—'));
         payEl.style.color = '';
         payEl.classList.remove('fut-max-lev');
         payEl.classList.add('fut-vol');
@@ -14739,7 +14755,7 @@ function updateQuoteRows() {
             if (fp) lev = Number(fp.maxLeverage) || 0;
           }
         } catch (_) {}
-        payEl.textContent = lev > 0 ? (lev + '×') : '—';
+        setTxt(payEl, lev > 0 ? (lev + '×') : '—');
         payEl.style.color = '';
         payEl.classList.remove('fut-vol');
         payEl.classList.add('fut-max-lev');

@@ -476,3 +476,52 @@ html.gpk #page-futures h1.page-title > * { align-self: center; }
   html.gpk #page-futures #futList .wl-item[data-pair] .chg { line-height: 14px; }
   html.gpk #page-futures #futList .wl-item[data-pair]::after { align-self: center; justify-self: center; line-height: 14px; }
 }
+
+/* Phone back arrow: the hidden label made a second grid row and lifted the arrow 4px above the row centre (16.12). */
+@media (max-width: 760px) {
+  html.gpk #page-futures h1.page-title .gpd-back { position: relative !important; }
+  html.gpk #page-futures h1.page-title .gpd-back::before { position: absolute !important; inset: 0 !important; margin: auto !important; }
+}
+
+/* Narrow phones: back, pair, PERPS/SPOT and AI fit on one line; a long pair name shortens with an ellipsis (16.12). */
+@media (max-width: 760px) {
+  html.gpk #page-futures h1.page-title .spot-pair-wrap { flex: 0 1 auto !important; min-width: 0 !important; }
+  html.gpk #page-futures h1.page-title .spot-pair-btn { flex: 0 1 auto !important; max-width: 100% !important; min-width: 0 !important; overflow: hidden !important; }
+  html.gpk #page-futures h1.page-title #futPairTitle { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  html.gpk #page-futures h1.page-title > #tradeModeSwitch, html.gpk #page-futures h1.page-title > .grom-ai-launcher, html.gpk #page-futures h1.page-title > .gpd-back { flex-shrink: 0 !important; }
+}
+@media (max-width: 440px) {
+  html.gpk #page-futures h1.page-title > .gpd-back { margin-right: 0 !important; }
+  html.gpk #page-futures #tradeModeSwitch > button { min-width: 0 !important; padding-left: 6px !important; padding-right: 6px !important; letter-spacing: .04em !important; }
+  html.gpk #page-futures h1.page-title > .grom-ai-launcher { width: 38px !important; height: 38px !important; min-width: 38px !important; }
+}
+@media (max-width: 380px) {
+  html.gpk #page-futures #tradeModeSwitch > button { min-width: 0 !important; padding-left: 7px !important; padding-right: 7px !important; }
+  html.gpk #page-futures h1.page-title > .grom-ai-launcher { width: 38px !important; height: 38px !important; min-width: 38px !important; }
+}
+
+/* Phone stats strip: all five cells fit, the funding timer is no longer cut at the right edge (16.12). */
+@media (max-width: 440px) {
+  html.gpk #page-futures .gpk-stats .gpk-st { flex: 1 1 auto !important; min-width: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+  html.gpk #page-futures .gpk-stats .gpk-st-hi { padding-left: 0 !important; }
+  html.gpk #page-futures .gpk-stats .gpk-st-fund { padding-right: 0 !important; }
+  html.gpk #page-futures .gpk-stats .gpk-st-fund i[data-k="next"] { font-size: 9px !important; }
+}
+
+/* ===== Pair picker on the trade screen: logos, calm type, rows centred (16.12) ===== */
+html.gpk #page-futures #futPairPop { padding: 8px !important; border-radius: 14px !important; background: #1d232d !important; border: 1px solid rgba(255, 255, 255, .08) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .45) !important; }
+html.gpk #page-futures #futPairPop .spot-pair-search { height: 38px !important; padding: 0 12px !important; border-radius: 10px !important; font-size: 13px !important; font-weight: 500 !important;
+  background: rgba(255, 255, 255, .04) !important; border: 1px solid rgba(255, 255, 255, .09) !important; box-shadow: none !important; }
+html.gpk #page-futures #futPairPop .spot-pair-search:focus { border-color: rgba(126, 228, 255, .45) !important; outline: none !important; }
+html.gpk #page-futures #futPairPop .spot-pair-list { margin-top: 6px; }
+html.gpk #page-futures #futPairPop .spot-pair-item { display: flex !important; align-items: center !important; gap: 10px !important; min-height: 40px !important; height: 40px !important;
+  padding: 0 10px !important; border-radius: 9px !important; font-size: 13px !important; font-weight: 500 !important; line-height: 1 !important; }
+html.gpk #page-futures #futPairPop .spot-pair-item .gpd-logo { --gpd-ls: 22px; flex: 0 0 22px; }
+html.gpk #page-futures #futPairPop .spot-pair-item .spi-nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; color: rgba(242, 245, 248, .92); }
+html.gpk #page-futures #futPairPop .spot-pair-item .mono { flex: 0 0 auto; font-family: inherit !important; font-variant-numeric: tabular-nums; font-size: 12.5px !important; font-weight: 500 !important; color: rgba(242, 245, 248, .78); }
+html.gpk #page-futures #futPairPop .spot-pair-item:hover { background: rgba(126, 228, 255, .07) !important; }
+html.gpk #page-futures #futPairPop .spot-pair-actions { background: #1d232d !important; padding-top: 6px !important; }
+html.gpk #page-futures #futPairPop .spot-pair-actions button { min-height: 36px !important; border-radius: 10px !important; font-size: 12.5px !important; font-weight: 500 !important;
+  background: rgba(255, 255, 255, .03) !important; border: 1px solid rgba(255, 255, 255, .08) !important; color: rgba(242, 245, 248, .7) !important; }
+html.gpk #page-futures #futPairPop .spot-pair-actions button:hover { color: #fff !important; border-color: rgba(126, 228, 255, .35) !important; }

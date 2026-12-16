@@ -12,7 +12,7 @@
       sub: 'Акции, крипта, индексы и сырьё круглосуточно, с плечом до {lev}×. Каждая сделка подписывается в вашем кошельке.',
       kMarkets: 'рынков', kVol: 'объём за 24ч', kLev: 'макс. плечо',
       what: 'Что такое фьючерсы?', search: 'Найти рынок…',
-      overview: 'Обзор', all: 'Все', fav: 'Избранное', stock: 'Акции и ETF', crypto: 'Крипта', index: 'Индексы', commodity: 'Сырьё', fx: 'Валюты', preipo: 'Pre-IPO',
+      overview: 'Обзор', all: 'Все', fav: 'Избранное', stock: 'Акции и ETF', crypto: 'Крипта', index: 'Индексы', commodity: 'Сырьё', fx: 'Валюты', preipo: 'Pre-IPO', perShare: 'за акцию', perBn: 'оценка, $ млрд',
       featured: 'Подборка', gainers: 'Лидеры роста', losers: 'Лидеры падения', viewAll: 'Все',
       earnings: 'Ближайшие отчёты', earnHint: 'Торгуйте акцию фьючерсом или сделайте прогноз на отчёт',
       beat: 'Выше прогноза', forecast: 'Прогноз',
@@ -37,7 +37,7 @@
       sub: 'Trade stocks, crypto, indices and commodities around the clock, with up to {lev}× leverage. Every trade is signed in your own wallet.',
       kMarkets: 'markets', kVol: '24h volume', kLev: 'max leverage',
       what: 'What are perps?', search: 'Find a market…',
-      overview: 'Overview', all: 'All', fav: 'Watchlist', stock: 'Stocks & ETFs', crypto: 'Crypto', index: 'Indices', commodity: 'Commodities', fx: 'FX', preipo: 'Pre-IPO',
+      overview: 'Overview', all: 'All', fav: 'Watchlist', stock: 'Stocks & ETFs', crypto: 'Crypto', index: 'Indices', commodity: 'Commodities', fx: 'FX', preipo: 'Pre-IPO', perShare: 'per share', perBn: 'valuation, $B',
       featured: 'Featured', gainers: 'Top gainers', losers: 'Top losers', viewAll: 'View all',
       earnings: 'Upcoming earnings', earnHint: 'Trade the stock as a perp, or forecast the report',
       beat: 'Beats', forecast: 'Forecast',
@@ -70,6 +70,23 @@
   var NAMES = { XYZ100: 'Nasdaq 100', SP500: 'S&P 500', JP225: 'Nikkei 225', KR200: 'KOSPI 200', NIFTY: 'Nifty 50', GOLD: 'Gold', SILVER: 'Silver', CL: 'WTI Oil', BRENTOIL: 'Brent Oil', NATGAS: 'Natural Gas', COPPER: 'Copper', PLATINUM: 'Platinum', PALLADIUM: 'Palladium', HO: 'Heating Oil', EUR: 'Euro', JPY: 'Japanese Yen', GBP: 'British Pound', ANT: 'Anthropic', ANTH: 'Anthropic', OAI: 'OpenAI', BTCD: 'BTC dominance', OTHERS: 'Altcoins index', TOTAL2: 'Crypto ex-BTC', '2Y': 'US 2Y yield', '10Y': 'US 10Y yield', '30Y': 'US 30Y yield', SKHX: 'SK hynix', SMSN: 'Samsung',
     MU: 'Micron', AMD: 'AMD', GOOGL: 'Alphabet', META: 'Meta', AMZN: 'Amazon', TSLA: 'Tesla', AAPL: 'Apple', MSTR: 'Strategy', ORCL: 'Oracle', IREN: 'IREN', NBIS: 'Nebius', CRCL: 'Circle', CRWV: 'CoreWeave', INTC: 'Intel', MRVL: 'Marvell', MSFT: 'Microsoft', RKLB: 'Rocket Lab', TSM: 'TSMC', NET: 'Cloudflare', COIN: 'Coinbase', AVGO: 'Broadcom', ARM: 'Arm', BE: 'Bloom Energy', HIMS: 'Hims & Hers', PLTR: 'Palantir', HOOD: 'Robinhood', WDC: 'Western Digital', NFLX: 'Netflix', MRNA: 'Moderna', DELL: 'Dell', PANW: 'Palo Alto Networks', LLY: 'Eli Lilly', TTWO: 'Take-Two', CRWD: 'CrowdStrike', COST: 'Costco', BABA: 'Alibaba', GME: 'GameStop', BMNR: 'BitMine', QCOM: 'Qualcomm', NOK: 'Nokia', ASML: 'ASML', DKNG: 'DraftKings', RIVN: 'Rivian', NOW: 'ServiceNow', IBM: 'IBM', EBAY: 'eBay', AMAT: 'Applied Materials', BX: 'Blackstone', RDDT: 'Reddit', APP: 'AppLovin', WULF: 'TeraWulf', GLW: 'Corning', CRDO: 'Credo', ACN: 'Accenture', LRCX: 'Lam Research', ZM: 'Zoom', CIFR: 'Cipher Mining', COHR: 'Coherent', SMCI: 'Supermicro', IONQ: 'IonQ', RBLX: 'Roblox', CVX: 'Chevron', SOFI: 'SoFi', STX: 'Seagate', MELI: 'MercadoLibre', VST: 'Vistra', TER: 'Teradyne', SNOW: 'Snowflake', CIEN: 'Ciena', SNDK: 'SanDisk', GEV: 'GE Vernova', KIOXIA: 'Kioxia', SOFTBANK: 'SoftBank', XIAOMI: 'Xiaomi', HYUNDAI: 'Hyundai', RELIANCE: 'Reliance', UNITREE: 'Unitree Robotics', MINIMAX: 'MiniMax', ZHIPU: 'Zhipu AI',
     SOXL: 'Semis 3× Bull ETF', SOXS: 'Semis 3× Bear ETF', TQQQ: 'Nasdaq 3× ETF', SMH: 'Semiconductor ETF', TLT: '20Y Treasury ETF', GDX: 'Gold Miners ETF', EWY: 'South Korea ETF', EWJ: 'Japan ETF', EWZ: 'Brazil ETF', EWT: 'Taiwan ETF', XLE: 'Energy ETF', KRE: 'Regional Banks ETF', XBI: 'Biotech ETF', IGV: 'Software ETF', NVDL: 'NVIDIA 2× ETF', MAGS: 'Magnificent 7 ETF', URNM: 'Uranium Miners ETF' };
+  /* Pre-IPO contracts quote in different units: a price per share, or $1 of price per $1B of company value.
+     The note under the name says which, with the company value the price implies. */
+  var PREIPO_UNIT = { 'XYZ:ANT': 'share', 'PARA:ANTH': 'share', 'IO:ANTH': 'bn', 'IO:OAI': 'bn' };
+  var ANT_SHARES = 13086672593;
+  function preIpoNote(coin, px) {
+    var u = PREIPO_UNIT[String(coin || '').toUpperCase()];
+    px = Number(px);
+    if (!u || !(px > 0)) return '';
+    var v = u === 'share' ? px * ANT_SHARES : px * 1e9;
+    var val = v >= 1e12 ? '$' + (v / 1e12).toFixed(2) + 'T' : '$' + Math.round(v / 1e9) + 'B';
+    return t(u === 'share' ? 'perShare' : 'perBn') + ' · ≈' + val;
+  }
+  function noteOf(r) { return r.kind === 'preipo' ? preIpoNote(r.coin, r.px) : ''; }
+  function subOf(r) {
+    var n = noteOf(r);
+    return esc(r.name) + (n ? '<span class="gpd-note"> · ' + esc(n) + '</span>' : '');
+  }
   var KINDS = ['stock', 'crypto', 'index', 'commodity', 'fx', 'preipo'];
 
   var STEP = 60;
@@ -230,21 +247,21 @@
 
   function card(r) {
     return '<article class="gpd-card" data-open="' + esc(r.sym) + '" tabindex="0">'
-      + '<header>' + ico(r) + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></div>' + star(r) + '</header>'
+      + '<header>' + ico(r) + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + subOf(r) + '</small></div>' + star(r) + '</header>'
       + sparkSlot(r, 240, 70)
       + '<footer><div><b class="num" data-px="' + r.px + '">' + fmtPx(r.px) + '</b> ' + fmtChg(r.chg) + '</div>' + levBadge(r) + '</footer>' + sides(r) + '</article>';
   }
   function moverRow(r) {
     var abs = r.chg != null ? r.px - r.px / (1 + r.chg / 100) : null;
     return '<div class="gpd-row" data-open="' + esc(r.sym) + '" tabindex="0">' + ico(r)
-      + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></div>'
+      + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + subOf(r) + '</small></div>'
       + sparkSlot(r, 96, 30)
       + '<div class="gpd-r"><b class="num" data-px="' + r.px + '">' + fmtPx(r.px) + '</b><small>' + (abs != null ? '<span class="' + (abs >= 0 ? 'gpd-up' : 'gpd-dn') + '">' + (abs >= 0 ? '+' : '−') + fmtPx(Math.abs(abs)).replace('$', '$') + '</span> ' : '') + fmtChg(r.chg) + '</small></div></div>';
   }
   function earnCard(e, r) {
     var d = new Date(e.ends), dd = d.toLocaleDateString(lang() === 'ru' ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'short' });
     return '<article class="gpd-card gpd-earn" data-open="' + esc(r.sym) + '" tabindex="0">'
-      + '<header>' + ico(r) + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></div>' + star(r) + '</header>'
+      + '<header>' + ico(r) + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + subOf(r) + '</small></div>' + star(r) + '</header>'
       + sparkSlot(r, 240, 56)
       + '<footer><div><b class="num" data-px="' + r.px + '">' + fmtPx(r.px) + '</b> ' + fmtChg(r.chg) + '</div>' + levBadge(r) + '</footer>'
       + '<button type="button" class="gpd-earn-bar" data-event="' + esc(e.id) + '"><span class="gpd-earn-d">' + esc(dd) + '</span><span>' + '<b>' + e.yes + '%</b> ' + esc(t('beat').toLowerCase()) + ' →</span></button>' + sides(r) + '</article>';
@@ -398,8 +415,8 @@
   /* The full list is drawn in steps of 60 rows: more come as you scroll down (16.12). */
   function moreBtn(n) { state.total = n; return n > state.limit ? '<button type="button" class="gpd-more" data-more>' + esc(t('more')) + ' · ' + (n - state.limit) + '</button>' : ''; }
   function trow(r) {
-    return '<div class="gpd-tr" role="row" data-open="' + esc(r.sym) + '" tabindex="0">' + star(r) + '<span class="gpd-mk">' + ico(r) + '<span class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></span></span>'
-      + '<span class="num">' + fmtPx(r.px) + '</span><span class="num">' + fmtChg(r.chg) + '</span><span class="num gpd-mu">' + fmtUsd(r.vol) + '</span><span>' + levBadge(r) + '</span><span class="gpd-tsides">' + sides(r) + '</span></div>';
+    return '<div class="gpd-tr" role="row" data-open="' + esc(r.sym) + '" tabindex="0">' + star(r) + '<span class="gpd-mk">' + ico(r) + '<span class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + subOf(r) + '</small></span></span>'
+      + '<span class="num">' + fmtPx(r.px) + '</span><span class="num">' + fmtChg(r.chg) + '</span><span class="num gpd-mu">' + fmtUsd(r.vol) + '</span><span>' + levBadge(r) + '</span><span class="gpd-tsides">' + sides(r) + '</span>' + (noteOf(r) ? '<span class="gpd-tnote">' + esc(noteOf(r).charAt(0).toUpperCase() + noteOf(r).slice(1)) + '</span>' : '') + '</div>';
   }
   function more() {
     if (!state.root || !(state.total > state.limit)) return;
@@ -588,5 +605,5 @@
       window.futuresRowIcoHtml = gpdIco;
     }
   } catch (_) {}
-  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, markets: markets, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
+  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, markets: markets, preIpoNote: preIpoNote, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
 })();

@@ -20870,6 +20870,11 @@ function gromIsTradfi(p) {
   return !!(p.hip3 || p.tradfi || t === 'hip3' || t === 'tradfi' || t === 'stock' || t === 'etf' || /^xyz:/i.test(String(p.coin || p.sym || '')));
 }
 /* Markets list: the same round logo as the Perps market list (one source, centred). */
+function marketRowNote(p, fallback) {
+  var d = window.gromPerpsDiscover, n = '';
+  if (p && p.coin && d && typeof d.preIpoNote === 'function') { try { n = d.preIpoNote(p.coin, p.price); } catch (_) {} }
+  return n ? String(n).replace(/[&<>"']/g, '') : fallback;
+}
 function marketRowIcoHtml(p) {
   var d = window.gromPerpsDiscover;
   if (p && p.coin && d && typeof d.logo === 'function') {
@@ -21177,7 +21182,7 @@ function renderMarketsEnhanced() {
     var hasChg = p.chg != null && Number.isFinite(Number(p.chg));
     var chg = hasChg ? Number(p.chg) : NaN;
     var sparkHtml = marketTrendHtml(chg);
-    return '<div class="mkt-row" data-sym="' + p.sym + '" data-coin="' + (p.coin || '') + '" data-vol="' + (p.dayNtlVlm || '') + '" role="button" tabindex="0" onclick="openSpotPair(\'' + p.sym + '\')"><div class="star ' + (p.fav ? 'on' : '') + '" onclick="event.stopPropagation();toggleFav(\'' + p.sym + '\')">★</div><div class="name">' + marketRowIcoHtml(p) + '<span class="pair-copy"><span class="pair-symbol">' + (p.name || p.sym) + '</span><span class="pair-meta">' + p.sym + ' · ' + typeLbl + lev + '</span></span></div><div class="mono" data-mkt-price style="text-align:right;color:var(--silver1);font-weight:600">' + (hasPx ? ('$' + marketFmt(p.price)) : '—') + '</div><div data-mkt-chg style="text-align:right" class="' + (hasChg ? (chg >= 0 ? 'chg up' : 'chg down') : 'chg') + '">' + (hasChg ? ((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') : '—') + '</div><div class="mono" data-mkt-vol style="text-align:right;color:var(--silver4)">' + ((p.vol && p.vol !== '—') ? ('$' + p.vol) : '—') + '</div><div data-mkt-spark ' + (hasChg ? ('data-spark-chg="' + chg + '"') : '') + '>' + sparkHtml + '</div><button class="trade-btn" onclick="event.stopPropagation(); openSpotPair(\'' + p.sym + '\')">' + (typeof t === 'function' ? t('mkt_trade') : 'Trade') + '</button></div>';
+    return '<div class="mkt-row" data-sym="' + p.sym + '" data-coin="' + (p.coin || '') + '" data-vol="' + (p.dayNtlVlm || '') + '" role="button" tabindex="0" onclick="openSpotPair(\'' + p.sym + '\')"><div class="star ' + (p.fav ? 'on' : '') + '" onclick="event.stopPropagation();toggleFav(\'' + p.sym + '\')">★</div><div class="name">' + marketRowIcoHtml(p) + '<span class="pair-copy"><span class="pair-symbol">' + (p.name || p.sym) + '</span><span class="pair-meta">' + p.sym + ' · ' + marketRowNote(p, typeLbl + lev) + '</span></span></div><div class="mono" data-mkt-price style="text-align:right;color:var(--silver1);font-weight:600">' + (hasPx ? ('$' + marketFmt(p.price)) : '—') + '</div><div data-mkt-chg style="text-align:right" class="' + (hasChg ? (chg >= 0 ? 'chg up' : 'chg down') : 'chg') + '">' + (hasChg ? ((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') : '—') + '</div><div class="mono" data-mkt-vol style="text-align:right;color:var(--silver4)">' + ((p.vol && p.vol !== '—') ? ('$' + p.vol) : '—') + '</div><div data-mkt-spark ' + (hasChg ? ('data-spark-chg="' + chg + '"') : '') + '>' + sparkHtml + '</div><button class="trade-btn" onclick="event.stopPropagation(); openSpotPair(\'' + p.sym + '\')">' + (typeof t === 'function' ? t('mkt_trade') : 'Trade') + '</button></div>';
   }).join('');
   requestAnimationFrame(function () {
     gromHydrateLogos(el);

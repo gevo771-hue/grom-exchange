@@ -1339,7 +1339,8 @@
           try { sc.scrollTo({ left: on.offsetLeft - (sc.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' }); } catch (_) { sc.scrollLeft = on.offsetLeft; }
         }
       } else if (on && on.offsetLeft + on.offsetWidth > sc.clientWidth) {
-        sc.scrollLeft = on.offsetLeft - (sc.clientWidth - on.offsetWidth) / 2;
+        /* Phone: current stock first in view; wider screens: centred. */
+        sc.scrollLeft = window.innerWidth <= 760 ? on.offsetLeft - 4 : on.offsetLeft - (sc.clientWidth - on.offsetWidth) / 2;
       }
       var cnt = root.querySelector('.gs-tape-all');
       if (cnt && !cnt.querySelector('b')) cnt.querySelector('.l').insertAdjacentHTML('afterend', '<b class="num">' + nf(S.rows.length, 0) + '</b>');

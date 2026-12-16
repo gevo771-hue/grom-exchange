@@ -493,7 +493,8 @@ html.gs-lock,html.gs-lock body{overflow:hidden!important}
 @media(max-width:760px){
   #page-xstocks .gs-tape{gap:8px;margin:-8px 0 14px}
   #page-xstocks .gs-tape-all{height:42px;padding:0 11px;gap:6px}
-  #page-xstocks .gs-tape-all .l,#page-xstocks .gs-tape-all>svg:last-child{display:none}
+  #page-xstocks .gs-tape-all b,#page-xstocks .gs-tape-all>svg:last-child{display:none}
+  #page-xstocks .gs-tape-all{font-size:12.5px}
   #page-xstocks .gs-tape-sc .c{height:42px;padding:0 10px 0 6px;gap:7px;font-size:12.5px}
   #page-xstocks .gs-tape-sc .c .p{display:none}
   #page-xstocks .gs-tape-nav{display:none}

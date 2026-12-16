@@ -482,3 +482,15 @@ html.gpk #page-futures h1.page-title > * { align-self: center; }
   html.gpk #page-futures h1.page-title .gpd-back { position: relative !important; }
   html.gpk #page-futures h1.page-title .gpd-back::before { position: absolute !important; inset: 0 !important; margin: auto !important; }
 }
+
+/* Narrow phones: back, pair, PERPS/SPOT and AI fit on one line; a long pair name shortens with an ellipsis (16.12). */
+@media (max-width: 760px) {
+  html.gpk #page-futures h1.page-title .spot-pair-wrap { flex: 0 1 auto !important; min-width: 0 !important; }
+  html.gpk #page-futures h1.page-title .spot-pair-btn { max-width: 100%; min-width: 0; }
+  html.gpk #page-futures #futPairTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.gpk #page-futures h1.page-title > #tradeModeSwitch, html.gpk #page-futures h1.page-title > .grom-ai-launcher, html.gpk #page-futures h1.page-title > .gpd-back { flex-shrink: 0 !important; }
+}
+@media (max-width: 380px) {
+  html.gpk #page-futures #tradeModeSwitch > button { min-width: 0 !important; padding-left: 7px !important; padding-right: 7px !important; }
+  html.gpk #page-futures h1.page-title > .grom-ai-launcher { width: 38px !important; height: 38px !important; min-width: 38px !important; }
+}

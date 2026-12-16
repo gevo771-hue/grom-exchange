@@ -448,3 +448,18 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
   #page-futures .gpd-root .gpd-earn-bar b { font-size: 12px !important; }
   #page-futures .gpd-root .gpd-long, #page-futures .gpd-root .gpd-short { font-weight: 600 !important; }
 }
+
+/* ===== Category tabs: thin underline like PERPS/SPOT, no filled pill (16.12) ===== */
+#page-futures .gpd-root .gpd-head .gpd-chips { gap: 2px; padding: 0 0 1px; border-radius: 0; background: transparent; border: 0; box-shadow: none;
+  border-bottom: 1px solid rgba(255, 255, 255, .07); }
+#page-futures .gpd-root .gpd-head .gpd-chips button { position: relative; border: 0; border-radius: 0; padding: 9px 12px 11px 10px; background: transparent; box-shadow: none; }
+#page-futures .gpd-root .gpd-head .gpd-chips button:hover { background: transparent; color: var(--gpd-tx); }
+#page-futures .gpd-root .gpd-head .gpd-chips button.on { color: var(--gpd-tx); background: transparent; border: 0; box-shadow: none; }
+#page-futures .gpd-root .gpd-head .gpd-chips button.on::after { content: ''; position: absolute; left: 50%; bottom: 0; width: min(34px, 70%); height: 2px;
+  transform: translateX(-50%); border-radius: 2px; background: linear-gradient(90deg, #7ee4ff, #36c2ee); box-shadow: 0 0 8px rgba(126, 228, 255, .65); }
+#page-futures .gpd-root .gpd-head .gpd-chips button.on .gpd-ico { color: #7ee4ff; }
+#page-futures .gpd-root .gpd-head .gpd-chips button.on[data-k="fav"] .gpd-ico { color: #d8b46a; }
+#page-futures .gpd-root .gpd-head .gpd-chips button.on i { background: rgba(126, 228, 255, .14); color: #bff2ff; }
+@media (max-width: 760px) {
+  #page-futures .gpd-root .gpd-head .gpd-chips button { padding: 8px 9px 10px 8px; }
+}

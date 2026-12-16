@@ -49,7 +49,7 @@ html.gpk #page-futures .bo-hud-top .bo-chip-row button.active { background: rgba
 html.gpk #page-futures .gpk-stats { display: flex; gap: 0; padding: 0 16px 12px; overflow-x: auto; scrollbar-width: none;
   -webkit-mask: linear-gradient(90deg, #000 92%, transparent); mask: linear-gradient(90deg, #000 92%, transparent); }
 html.gpk #page-futures .gpk-stats::-webkit-scrollbar { display: none; }
-html.gpk #page-futures .gpk-st { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; padding: 0 16px; border-left: 1px solid var(--gk-line); white-space: nowrap; }
+html.gpk #page-futures .gpk-st { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; padding: 0 13px; border-left: 1px solid var(--gk-line); white-space: nowrap; }
 html.gpk #page-futures .gpk-st:first-child { padding-left: 0; border-left: 0; }
 html.gpk #page-futures .gpk-st:last-child { padding-right: 28px; }
 html.gpk #page-futures .gpk-st small { font-size: 10.5px; font-weight: 600; color: var(--gk-mu2); letter-spacing: .02em; }
@@ -94,8 +94,8 @@ html.gpk #page-futures #futList .wl-item[data-pair]::after { content: '☆'; gri
 html.gpk #page-futures #futList .wl-item[data-pair]:hover::after { opacity: 1; }
 html.gpk #page-futures #futList .wl-item[data-gpk-fav="1"]::after { content: '★'; color: var(--gk-gold); opacity: 1; }
 html.gpk #page-futures #futList .wl-item .nm { grid-area: nm; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px !important; font-weight: 800 !important; color: var(--gk-tx) !important; }
-html.gpk #page-futures #futList .wl-item .chg { grid-area: chg; margin: 0 !important; font-size: 11px !important; min-width: 0; padding-right: 58px;
-  background: var(--gpk-sp, none) no-repeat right center / 54px 16px; }
+html.gpk #page-futures #futList .wl-item .chg { grid-area: chg; margin: 0 !important; font-size: 11px !important; min-width: 0; display: flex !important; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+html.gpk #page-futures #futList .wl-item .chg::after { content: ''; flex: 0 0 34px; height: 13px; background: var(--gpk-sp, none) no-repeat center / 100% 100%; opacity: .95; }
 html.gpk #page-futures #futList .wl-item .px { grid-area: px; font-size: 12px !important; color: var(--gk-tx) !important; font-weight: 600; }
 html.gpk #page-futures #futList .wl-item .pay { grid-area: pay; justify-self: end; font-size: 10.5px !important; color: var(--gk-ac) !important; background: rgba(126, 228, 255, .10); border-radius: 6px; padding: 1px 5px; min-width: 0 !important; }
 html.gpk #page-futures #futList .wl-item:hover { background: rgba(255, 255, 255, .045) !important; }

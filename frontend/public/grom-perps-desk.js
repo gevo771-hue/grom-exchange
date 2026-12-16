@@ -414,7 +414,7 @@
     var body = document.getElementById('futPositionsBody'); if (!body) return;
     var row = body.querySelector('.pos-row');
     var txt = body.textContent || '';
-    var empty = body.children.length <= 1 && row && !row.querySelector('button, .pos-cell, [data-close]') && /no open positions|нет открытых позиций|нет позиций/i.test(txt);
+    var empty = body.children.length <= 1 && row && !row.querySelector('button, .pos-cell, [data-close]') && /no open positions|no positions|позици[йи][^.]{0,20}нет|нет[^.]{0,20}позици/i.test(txt);
     if (!empty || body.querySelector('.gpk-empty')) return;
     var tab = $('#futTabPills button.active'), idx = tab ? Array.prototype.indexOf.call(tab.parentNode.children, tab) : 0;
     if (idx !== 0) return;

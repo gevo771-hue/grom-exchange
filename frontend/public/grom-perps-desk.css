@@ -443,3 +443,36 @@ html.gpk #page-futures .gpk-levq button { white-space: nowrap; }
 html.gpk #page-futures .bo-asset-ico .coin-ico { width: 100% !important; height: 100% !important; }
 html.gpk #page-futures .gpk-levq { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.55fr) !important; }
 html.gpk #page-futures .gpk-levq button { padding-left: 2px !important; padding-right: 2px !important; overflow: hidden; }
+
+/* ===== 16.12 owner: stats row without a frame, evenly spread; back arrow drawn, not a font glyph ===== */
+html.gpk #page-futures .gpk-stats { background: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 4px 0 !important; }
+html.gpk #page-futures .gpk-st { justify-content: center; }
+/* «Mark» and «Lev» cells are hidden, so the visible row runs from 24h high to funding */
+html.gpk #page-futures .gpk-st-hi { justify-content: start; padding-left: 0 !important; border-left: 0 !important; }
+html.gpk #page-futures .gpk-st-fund, html.gpk.gpk-spot #page-futures .gpk-st-vol { justify-content: end; padding-right: 0 !important; }
+@media (max-width: 760px) {
+  html.gpk #page-futures .gpk-stats { margin: 2px 16px 8px !important; -webkit-mask-image: none !important; mask-image: none !important; }
+  html.gpk #page-futures .spot-pair-wrap { flex-shrink: 0 !important; }
+  html.gpk #page-futures .gpd-back { align-self: center; line-height: 0 !important; }
+  html.gpk #page-futures .gpd-back::before { content: '' !important; display: block; width: 16px; height: 16px; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5'/%3E%3Cpath d='M11 6l-6 6 6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5'/%3E%3Cpath d='M11 6l-6 6 6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
+}
+@media (max-width: 380px) {
+  html.gpk #page-futures .gpk-stats { margin: 2px 10px 8px !important; }
+}
+
+/* ===== 16.12 owner: pair selector content dead-centre in its frame (a stray grid row pushed it off) ===== */
+html.gpk #page-futures .spot-pair-btn { display: inline-flex !important; align-items: center !important; gap: 7px !important; }
+html.gpk #page-futures .spot-pair-btn > .gpk-pair-ico, html.gpk #page-futures .spot-pair-btn::after { flex: 0 0 auto; align-self: center; }
+html.gpk #page-futures .spot-pair-btn::after { margin-left: -2px; }
+html.gpk #page-futures #futPairTitle { display: block; line-height: 1 !important; }
+html.gpk #page-futures h1.page-title > * { align-self: center; }
+
+/* ===== 16.12 owner (phone): market rows grow to fit both lines, content centred in the row frame ===== */
+@media (max-width: 760px) {
+  html.gpk #page-futures #futList .wl-item[data-pair] { height: auto !important; min-height: 50px !important; padding: 8px 10px !important; box-sizing: border-box;
+    grid-template-rows: auto auto !important; align-content: center !important; row-gap: 3px !important; }
+  html.gpk #page-futures #futList .wl-item[data-pair] .chg { line-height: 14px; }
+  html.gpk #page-futures #futList .wl-item[data-pair]::after { align-self: center; justify-self: center; line-height: 14px; }
+}

@@ -118,9 +118,10 @@
       window.gromHL.candleSnapshot(cc, '1h', Date.now() - 24 * 3600000, Date.now()).then(function (k) {
         var hi = 0, lo = Infinity;
         (k || []).forEach(function (x) { var a = Number(x.h), b = Number(x.l); if (a > hi) hi = a; if (b > 0 && b < lo) lo = b; });
-        hl24[c] = { at: Date.now(), hi: hi || NaN, lo: lo < Infinity ? lo : NaN };
-      }).catch(function () { hl24[c] = { at: Date.now() }; });
-    } catch (_) { hl24[c] = { at: Date.now() }; }
+        /* No candles yet (trade data still loading): try again in about 10 s, not in 5 min (16.12). */
+        hl24[c] = hi ? { at: Date.now(), hi: hi, lo: lo < Infinity ? lo : NaN } : { at: Date.now() - 290000 };
+      }).catch(function () { hl24[c] = { at: Date.now() - 290000 }; });
+    } catch (_) { hl24[c] = { at: Date.now() - 290000 }; }
     return hl24[c];
   }
 
@@ -501,9 +502,25 @@
           toggleFav(baseOf(String(n.dataset.coin || coinOf(n.dataset.pair)).toUpperCase())); decorateList();
         }
       }, true);
+      /* A pair picked further down the page: bring its chart and title into view, on phone and PC (16.12). */
+      list.addEventListener('click', function (e) {
+        if (!e.target.closest('.wl-item[data-pair]')) return;
+        setTimeout(function () {
+          var h = pg.querySelector('h1.page-title') || pg;
+          if (h.getBoundingClientRect().top >= 0) return;
+          var main = document.querySelector('main');
+          if (window.GROM_MOBILE && main) { try { main.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) { main.scrollTop = 0; } }
+          try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) { window.scrollTo(0, 0); }
+        }, 60);
+      });
     }
     var pb = document.getElementById('futPositionsBody');
     if (pb) new MutationObserver(function () { try { paintEmpty(); } catch (_) {} }).observe(pb, { childList: true, subtree: true });
+    /* PERPS / SPOT: the other mode opens at its top (16.12). */
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest || !e.target.closest('#tradeModeSwitch [data-trade-mode]')) return;
+      setTimeout(function () { if (typeof window.gromResetScroll === 'function') window.gromResetScroll(); else window.scrollTo(0, 0); }, 30);
+    });
     pg.addEventListener('click', function (e) {
       if (e.target.closest('[data-gpk-ten]')) { startTen(); return; }
       var lv = e.target.closest('.gpk-levq [data-lv], .gpk-marks [data-lv]'); if (lv) { setLev(Number(lv.dataset.lv)); return; }

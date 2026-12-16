@@ -475,3 +475,20 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
 @media (max-width: 380px) {
   .gpd-root .gpd-tr { grid-template-columns: 24px minmax(0, 1fr) 80px 58px; gap: 6px; }
 }
+
+/* ===== Phone showcase: lighter, smaller type everywhere in the header and the list (16.12) ===== */
+@media (max-width: 760px) {
+  #page-futures .gpd-root .gpd-head-b .gpd-tape-lead > b.gpd-wm, #page-futures .gpd-root .gpd-wm { font-size: 20px !important; font-weight: 650 !important; letter-spacing: -.01em; }
+  #page-futures .gpd-root .gpd-tape-st, #page-futures .gpd-root .gpd-tape-st :is(b, span, .num) { font-size: 13px !important; font-weight: 500 !important; }
+  #page-futures .gpd-root .gpd-head-b .gpd-tk { font-size: 12.5px !important; }
+  #page-futures .gpd-root .gpd-head-b .gpd-tk :is(.gpd-tkn, .gpd-tkp, b, span) { font-size: 12.5px !important; font-weight: 500 !important; }
+  #page-futures .gpd-root .gpd-head-b .gpd-tk .gpd-tkn { color: rgba(242, 245, 248, .72); }
+  #page-futures .gpd-root .gpd-head .gpd-chips button { font-size: 13px; font-weight: 500 !important; }
+  #page-futures .gpd-root .gpd-head .gpd-chips button.on { font-weight: 600 !important; }
+  #page-futures .gpd-root .gpd-tr .gpd-nm b { font-size: 14px !important; font-weight: 600 !important; }
+  #page-futures .gpd-root .gpd-tr .gpd-nm small { font-size: 11.5px; }
+  #page-futures .gpd-root .gpd-tr .num, #page-futures .gpd-root .gpd-tr > :nth-child(3), #page-futures .gpd-root .gpd-tr > :nth-child(4) { font-size: 13.5px !important; font-weight: 500 !important; }
+  #page-futures .gpd-root .gpd-tr > :nth-child(4) .num, #page-futures .gpd-root .gpd-tr > :nth-child(4) { font-size: 13px !important; }
+  #page-futures .gpd-root .gpd-sides .gpd-long, #page-futures .gpd-root .gpd-sides .gpd-short { font-size: 12px !important; font-weight: 500 !important; }
+  #page-futures .gpd-root :is(.gpd-card, .gpd-row) .num { font-size: 13.5px !important; font-weight: 500 !important; }
+}

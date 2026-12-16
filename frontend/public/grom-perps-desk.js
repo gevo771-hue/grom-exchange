@@ -385,6 +385,23 @@
     }
   }
   var io = null;
+  function paintPair() {
+    var btn = document.getElementById('futPairBtn'); if (!btn) return;
+    var p = pair(), c = String(coinOf(p) || '').toUpperCase(), b = baseOf(c) || '';
+    var ico = btn.querySelector('.gpk-pair-ico');
+    if (!ico) { ico = document.createElement('span'); ico.className = 'gpk-pair-ico'; ico.setAttribute('aria-hidden', 'true'); btn.insertBefore(ico, btn.firstChild); }
+    var sub = btn.querySelector('.gpk-pair-sub');
+    if (!sub) { sub = document.createElement('span'); sub.className = 'gpk-pair-sub'; btn.appendChild(sub); }
+    var ru = !/^en/i.test(document.documentElement.lang || 'ru');
+    var txt = isSpot() ? (ru ? 'Спот' : 'Spot') : ((ru ? 'Бессрочный · до ' : 'Perpetual · up to ') + maxLev(c) + '×');
+    if (sub.textContent !== txt) sub.textContent = txt;
+    if (ico.dataset.p === p) return;
+    ico.dataset.p = p;
+    ico.style.setProperty('--gpk-h', String(hue(b)));
+    ico.textContent = b.replace(/^K(?=[A-Z]{2})/, '').slice(0, 2);
+    ico.style.removeProperty('--gpk-lg'); ico.removeAttribute('data-gpk-lg');
+    if (c) resolveLogo(c, function (u) { if (ico.dataset.p !== p || !u) return; ico.style.setProperty('--gpk-lg', 'url("' + u + '")'); ico.setAttribute('data-gpk-lg', '1'); });
+  }
   function decorateList() {
     var host = document.getElementById('futList'); if (!host) return;
     var f = favs();
@@ -457,6 +474,7 @@
     try { paintLev(); } catch (e) { console.warn('[GROM desk] lev', e); }
     try { paintLines(); } catch (e) { console.warn('[GROM desk] lines', e); }
     try { decorateList(); } catch (e) { console.warn('[GROM desk] list', e); }
+    try { paintPair(); } catch (e) { console.warn('[GROM desk] pair', e); }
     try { paintEmpty(); } catch (e) { console.warn('[GROM desk] empty', e); }
   }
   function mount() {

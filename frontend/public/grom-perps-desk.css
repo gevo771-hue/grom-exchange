@@ -28,9 +28,6 @@ html.gpk #page-futures .bo-panel-v2 { padding: 14px !important; gap: 12px !impor
 
 /* page title row: pair picker + perps/spot */
 html.gpk #page-futures h1.page-title { gap: 12px; }
-html.gpk #page-futures .spot-pair-btn { border-radius: 14px !important; padding: 6px 14px !important; background: var(--gk-card) !important; border: 1px solid var(--gk-line) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); transition: border-color .15s, box-shadow .15s; }
-html.gpk #page-futures .spot-pair-btn:hover { border-color: rgba(126, 228, 255, .35) !important; box-shadow: 0 0 0 3px rgba(126, 228, 255, .08); }
 html.gpk #page-futures .trade-mode-switch { border-radius: 12px !important; background: rgba(20, 24, 31, .55) !important; border: 1px solid var(--gk-line) !important; padding: 3px !important; }
 html.gpk #page-futures .trade-mode-switch button { border-radius: 9px !important; }
 html.gpk #page-futures .trade-mode-switch button.active { background: linear-gradient(180deg, #8eeaff, #36c2ee) !important; color: #04141c !important; box-shadow: 0 4px 14px rgba(54, 194, 238, .3); }
@@ -294,3 +291,31 @@ html.gpk #page-futures .bo-hud-top .bo-chip-row { gap: 0 !important; }
 html.gpk #page-futures .bo-hud-top .bo-chip-row button { padding: 6px 10px 8px !important; }
 html.gpk #page-futures #futTabPills { gap: 6px !important; }
 html.gpk #page-futures #futTabPills button { padding: 8px 10px !important; }
+
+/* ---------- top bar: market selector + perps/spot ---------- */
+html.gpk #page-futures h1.page-title { align-items: center !important; gap: 18px !important; }
+html.gpk #page-futures .spot-pair-btn {
+  display: grid !important; grid-template-columns: auto auto 22px; grid-template-areas: "ico t ch" "ico s ch"; align-items: center; column-gap: 12px; row-gap: 1px;
+  padding: 6px 10px 6px 6px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 16px !important;
+  font-size: 0 !important; line-height: 1 !important; cursor: pointer; transition: background .15s;
+}
+html.gpk #page-futures .spot-pair-btn:hover, html.gpk #page-futures .spot-pair-btn[aria-expanded="true"] { background: rgba(255, 255, 255, .05) !important; }
+html.gpk #page-futures .spot-pair-btn::after {
+  content: ''; grid-area: ch; width: 22px; height: 22px; border-radius: 50%; background-color: rgba(255, 255, 255, .07);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa7b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: center; background-size: 14px; transition: transform .2s, background-color .15s;
+}
+html.gpk #page-futures .spot-pair-btn:hover::after { background-color: rgba(126, 228, 255, .16); }
+html.gpk #page-futures .spot-pair-btn[aria-expanded="true"]::after { transform: rotate(180deg); }
+html.gpk #page-futures .gpk-pair-ico {
+  grid-area: ico; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 800 13px/1 inherit; color: #fff;
+  background: linear-gradient(140deg, hsl(var(--gpk-h, 200) 72% 58%), hsl(calc(var(--gpk-h, 200) + 50) 68% 38%));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 6px 18px rgba(0, 0, 0, .35);
+}
+html.gpk #page-futures .gpk-pair-ico[data-gpk-lg] { font-size: 0; background: var(--gpk-lg) center / cover no-repeat, radial-gradient(circle at 35% 30%, #fff, #e3e8ee); }
+html.gpk #page-futures #futPairTitle { grid-area: t; font-size: 24px !important; font-weight: 800 !important; letter-spacing: -.02em; color: var(--gk-tx); line-height: 1.1 !important; text-align: left; }
+html.gpk #page-futures .gpk-pair-sub { grid-area: s; font-size: 11.5px; font-weight: 600; color: var(--gk-mu); letter-spacing: .01em; text-align: left; white-space: nowrap; }
+html.gpk #page-futures .trade-mode-switch { position: relative; padding-left: 18px !important; }
+html.gpk #page-futures .trade-mode-switch::before { content: ''; position: absolute; left: 0; top: 50%; width: 1px; height: 26px; transform: translateY(-50%); background: var(--gk-line); }
+html.gpk #page-futures .trade-mode-switch button { font-size: 12.5px !important; padding: 10px 12px !important; }
+html.gpk #page-futures .gpd-back { border-radius: 12px !important; }

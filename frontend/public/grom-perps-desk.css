@@ -434,3 +434,9 @@ html.gpk #page-futures .gpk-levq button { white-space: nowrap; }
   html.gpk #page-futures h1.page-title { gap: 6px !important; }
   html.gpk #page-futures #futPrice { font-size: 16px !important; }
 }
+@media (max-width: 380px) {
+  html.gpk #page-futures .gpk-stats { -webkit-mask-image: none !important; mask-image: none !important; }
+  html.gpk #page-futures .trade-mode-switch { margin-left: 4px !important; }
+  html.gpk #page-futures .spot-pair-btn { padding: 0 7px 0 4px !important; column-gap: 5px !important; }
+  html.gpk #page-futures #futPairTitle { font-size: 13px !important; }
+}

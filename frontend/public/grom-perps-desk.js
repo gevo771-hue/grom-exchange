@@ -144,7 +144,7 @@
     var f = Number(x.funding);
     var set = function (k, v, cls) { var b = el.querySelector('[data-k="' + k + '"]'); if (!b) return; if (b.textContent !== v) b.textContent = v; if (cls != null) b.className = cls; };
     set('mark', fmtPx(mk));
-    var px24 = function (v) { return isFinite(v) && v >= 1000 ? '$' + Math.round(v).toLocaleString('en-US') : fmtPx(v); };
+    var px24 = function (v) { if (!(v > 0)) return '—'; if (v >= 1000) return '$' + Math.round(v).toLocaleString('en-US'); return '$' + Number(v.toPrecision(5)).toString(); };
     set('hi', px24(h.hi)); set('lo', px24(h.lo));
     set('vol', fmtBig(Number(x.dayNtlVlm)));
     set('oi', fmtBig(Number(x.openInterest) * mk));
@@ -320,6 +320,7 @@
       var vals = [1];
       if (mx > 1) [0.25, 0.5, 0.75].forEach(function (f) { var n = mx <= 5 ? Math.round(1 + (mx - 1) * f) : nice(mx * f); if (n > 1 && n < mx && vals.indexOf(n) < 0) vals.push(n); });
       if (mx > 1) vals.push(mx);
+      vals = vals.filter(function (v, i, a) { if (i === 0 || v === mx) return true; return (v - a[i - 1]) / (mx - 1) >= 0.14 && (mx - v) / (mx - 1) >= 0.14; });
       marks.innerHTML = vals.map(function (v) { var f = mx > 1 ? (v - 1) / (mx - 1) : 0; return '<span data-lv="' + v + '" style="--f:' + f.toFixed(4) + '">' + v + '×</span>'; }).join('');
       marks.dataset.gpkMax = String(mx); marks.classList.add('gpk-marks');
       var q = $('.gpk-levq', box);

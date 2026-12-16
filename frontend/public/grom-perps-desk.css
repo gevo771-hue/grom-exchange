@@ -319,3 +319,5 @@ html.gpk #page-futures .trade-mode-switch { position: relative; padding-left: 18
 html.gpk #page-futures .trade-mode-switch::before { content: ''; position: absolute; left: 0; top: 50%; width: 1px; height: 26px; transform: translateY(-50%); background: var(--gk-line); }
 html.gpk #page-futures .trade-mode-switch button { font-size: 12.5px !important; padding: 10px 12px !important; }
 html.gpk #page-futures .gpd-back { border-radius: 12px !important; }
+html.gpk #page-futures .risk-gov .hl-fund-mini-btn { white-space: nowrap !important; font-size: 12px !important; padding-left: 8px !important; padding-right: 8px !important; }
+html.gpk #page-futures .fut-form-flags .flag-chip, html.gpk #page-futures .fut-form-flags button { white-space: nowrap !important; font-size: 11.5px !important; padding-left: 6px !important; padding-right: 6px !important; }

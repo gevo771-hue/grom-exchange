@@ -489,6 +489,6 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
   #page-futures .gpd-root .gpd-tr .gpd-nm small { font-size: 11.5px; }
   #page-futures .gpd-root .gpd-tr .num, #page-futures .gpd-root .gpd-tr > :nth-child(3), #page-futures .gpd-root .gpd-tr > :nth-child(4) { font-size: 13.5px !important; font-weight: 500 !important; }
   #page-futures .gpd-root .gpd-tr > :nth-child(4) .num, #page-futures .gpd-root .gpd-tr > :nth-child(4) { font-size: 13px !important; }
-  #page-futures .gpd-root .gpd-long, #page-futures .gpd-root .gpd-short { font-size: 12px !important; font-weight: 500 !important; }
+  #page-futures .gpd-root .gpd-sides .gpd-long, #page-futures .gpd-root .gpd-sides .gpd-short { font-size: 12px !important; font-weight: 500 !important; }
   #page-futures .gpd-root :is(.gpd-card, .gpd-row) .num { font-size: 13.5px !important; font-weight: 500 !important; }
 }

@@ -347,14 +347,18 @@
     var out = []; if (d) { out.push(ICO + d + ':' + b + '.svg'); if (d !== 'xyz') out.push(ICO + 'xyz:' + b + '.svg'); }
     out.push(ICO + b + '.svg'); return out;
   }
+  var logoWait = Object.create(null);
   function resolveLogo(c, cb) {
-    if (c in logoOk) { if (logoOk[c] !== 'busy') cb(logoOk[c]); return; }
+    if (c in logoOk && logoOk[c] !== 'busy') { cb(logoOk[c]); return; }
+    (logoWait[c] = logoWait[c] || []).push(cb);
+    if (logoOk[c] === 'busy') return;
     logoOk[c] = 'busy';
     var list = logoUrls(c), i = 0;
+    var done = function (u) { logoOk[c] = u; var w = logoWait[c] || []; delete logoWait[c]; w.forEach(function (f) { try { f(u); } catch (_) {} }); };
     (function next() {
-      if (i >= list.length) { logoOk[c] = null; cb(null); return; }
+      if (i >= list.length) { done(null); return; }
       var u = list[i++], img = new Image();
-      img.onload = function () { logoOk[c] = u; cb(u); };
+      img.onload = function () { done(u); };
       img.onerror = next; img.src = u;
     })();
   }

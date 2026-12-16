@@ -379,3 +379,18 @@ html.gpk #page-futures .bo-panel-v2 .stake-v2 .input input { font-size: 16px !im
 @media (max-width: 760px) {
   html.gpk #page-futures #futPrice { font-size: 18px !important; }
 }
+
+/* phones: lighter, neater type everywhere on the trade screen */
+@media (max-width: 760px) {
+  html.gpk #page-futures :is(b, strong, h2, h3, h4, button, .nm, .num, .mono, .pip, .fut-asset-label, .fut-perp-only) { font-weight: 600 !important; }
+  html.gpk #page-futures #futPrice, html.gpk #page-futures .big { font-weight: 650 !important; }
+  html.gpk #page-futures .fut-asset-label { font-size: 14px !important; }
+  html.gpk #page-futures h3 { font-size: 14px !important; }
+  html.gpk #page-futures .mono { font-size: 15px !important; }
+  html.gpk #page-futures .currency { font-size: 13px !important; }
+  html.gpk #page-futures .gpk-bal-top b { font-size: 16px; }
+  html.gpk #page-futures button.buy, html.gpk #page-futures button.sell { font-size: 14px !important; }
+  html.gpk #page-futures .gpk-lev-val, html.gpk #page-futures .lev-val, html.gpk #page-futures [id*="LevVal"], html.gpk #page-futures [id*="levVal"] { font-size: 14px !important; font-weight: 600 !important; }
+  html.gpk #page-futures .wl-item { font-size: 13px !important; }
+  html.gpk .mobile-dock--fut button, html.gpk .mobile-dock--fut button * { font-size: 15px !important; font-weight: 650 !important; letter-spacing: 0 !important; }
+}

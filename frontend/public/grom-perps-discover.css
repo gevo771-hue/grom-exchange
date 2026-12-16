@@ -438,3 +438,13 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
   .gpd-h1 { font-size: 22px; }
   #page-futures .gpd-root .gpd-head-b .gpd-tape-lead > b.gpd-wm, #page-futures .gpd-root .gpd-tape-lead > b.gpd-wm, #page-futures .gpd-root .gpd-wm { font-size: 22px; }
 }
+/* phones: lighter, neater type in the showcase */
+@media (max-width: 760px) {
+  #page-futures .gpd-root :is(b, strong, h2, h3, button, i, .gpd-tkn, .num) { font-weight: 600 !important; }
+  #page-futures .gpd-root .gpd-wm { font-weight: 700 !important; }
+  #page-futures .gpd-root .gpd-h2 { font-size: 16px; }
+  #page-futures .gpd-root .num { font-size: 15px; }
+  #page-futures .gpd-root .gpd-earn-bar, #page-futures .gpd-root .gpd-earn-bar span { font-size: 12px !important; }
+  #page-futures .gpd-root .gpd-earn-bar b { font-size: 12px !important; }
+  #page-futures .gpd-root .gpd-long, #page-futures .gpd-root .gpd-short { font-weight: 600 !important; }
+}

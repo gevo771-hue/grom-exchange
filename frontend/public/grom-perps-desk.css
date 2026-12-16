@@ -10,7 +10,7 @@ html.gpk #page-futures {
 
 /* ---------- layout & cards ---------- */
 @media (min-width: 1101px) {
-  html.gpk #page-futures .fut-shell { grid-template-columns: 300px minmax(0, 1fr) 316px; gap: 14px; }
+  html.gpk #page-futures .fut-shell { grid-template-columns: 288px minmax(0, 1fr) 308px; gap: 14px; }
 }
 html.gpk #page-futures aside.wl,
 html.gpk #page-futures .bo-chart-card,
@@ -50,13 +50,13 @@ html.gpk #page-futures .bo-hud-top .bo-chip-row button { border-radius: 9px !imp
 html.gpk #page-futures .bo-hud-top .bo-chip-row button.active { background: rgba(126, 228, 255, .16) !important; color: var(--gk-ac) !important; box-shadow: inset 0 0 0 1px rgba(126, 228, 255, .3); }
 
 /* stats strip */
-html.gpk #page-futures .gpk-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0 16px 14px; padding: 10px 0; border-radius: 14px;
+html.gpk #page-futures .gpk-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); margin: 0 16px 14px; padding: 10px 0; border-radius: 14px;
   background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .02)); border: 1px solid rgba(255, 255, 255, .06); }
 html.gpk #page-futures .gpk-st-mark, html.gpk #page-futures .gpk-st-maxLev { display: none !important; }
-html.gpk #page-futures .gpk-st { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 4px; padding: 0 14px; min-width: 0; overflow: hidden; white-space: nowrap; }
+html.gpk #page-futures .gpk-st { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 4px; padding: 0 10px 0 12px; min-width: 0; overflow: hidden; white-space: nowrap; }
 html.gpk #page-futures .gpk-st + .gpk-st { border-left: 1px solid rgba(255, 255, 255, .07); }
 html.gpk #page-futures .gpk-st small { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; font-weight: 600; color: var(--gk-mu2); letter-spacing: .02em; }
-html.gpk #page-futures .gpk-st b { flex: 0 0 100%; order: 3; font-size: 14px; font-weight: 750; color: var(--gk-tx); font-variant-numeric: tabular-nums; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; }
+html.gpk #page-futures .gpk-st b { flex: 0 0 100%; order: 3; font-size: 13.5px; font-weight: 750; color: var(--gk-tx); font-variant-numeric: tabular-nums; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; }
 html.gpk #page-futures .gpk-st b.up { color: var(--gk-up); }
 html.gpk #page-futures .gpk-st b.dn { color: var(--gk-dn); }
 html.gpk #page-futures .gpk-st-fund i { order: 2; flex: 0 0 auto; font-style: normal; font-size: 10px; font-weight: 700; color: var(--gk-ac); background: rgba(126, 228, 255, .10); border-radius: 6px; padding: 1px 5px; font-variant-numeric: tabular-nums; }
@@ -232,7 +232,7 @@ html.gpk #page-futures .gpk-empty-art i:nth-child(3) { height: 100%; background:
 html.gpk.gpk-spot #page-futures .gpk-tpsl, html.gpk.gpk-spot #page-futures .gpk-st-fund, html.gpk.gpk-spot #page-futures .gpk-st-oi, html.gpk.gpk-spot #page-futures .gpk-st-maxLev { display: none !important; }
 
 @media (max-width: 760px) {
-  html.gpk #page-futures .gpk-stats { margin: 0 12px 10px; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 10px; }
+  html.gpk #page-futures .gpk-stats { margin: 0 12px 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 10px; }
   html.gpk #page-futures .gpk-st:nth-child(3n+1) { border-left: 0; }
   html.gpk #page-futures #futPrice { font-size: 22px !important; }
   html.gpk #page-futures .gpk-empty { flex-wrap: wrap; }

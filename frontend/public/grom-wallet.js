@@ -20169,10 +20169,10 @@ async function gwAggRefreshExecQuote(quote, { chainId, fromSym, toSym, amtNum, a
     }
   } catch (e) {
     console.warn('[GROM] quote refresh failed', e?.message || e);
-    throw new Error('Quote refresh failed — will not sign stale calldata');
+    throw Object.assign(new Error('Quote refresh failed — will not sign stale calldata'), { code: 'QUOTE_STALE', aggAnswer: (typeof gwAggAnswerText === 'function' ? gwAggAnswerText : () => '')(name, e?.message || e) });
   }
   if (!refreshed) {
-    throw new Error('Quote refresh returned empty — will not sign stale calldata');
+    throw Object.assign(new Error('Quote refresh returned empty — will not sign stale calldata'), { code: 'QUOTE_STALE', aggAnswer: (typeof gwAggAnswerText === 'function' ? gwAggAnswerText : () => '')(name, '') });
   }
   await gwAggBuildTxIfNeeded(quote, { chainId, account });
   if (prevData && quote.transactionRequest?.data === prevData && /Kyber|Paraswap|LiFi/i.test(name)) {
@@ -21080,6 +21080,7 @@ async function gwDsRefreshRate() {
           }
           return;
         }
+        if (!quotes.length && amt > 0 && typeof gwDsReportNoRoute === 'function') gwDsReportNoRoute({ chainId, from, to, amt });
       }
     } catch (e) {
       console.warn('[GROM] meta-agg quote (UI) failed, falling back to cross-rate:', e?.message || e);
@@ -24117,8 +24118,8 @@ function gwBridgeAssertOwnEvmDest(raw, quote) {
   const dest = String(raw?.action?.toAddress || '').toLowerCase();
   const own = String(gwBridgeEvmDest() || '').toLowerCase();
   if (!own || dest !== own) {
-    throw new Error(gwTx('swap_dest_mismatch', null,
-      'The receiving address is not your connected wallet — refresh the route and try again.'));
+    throw Object.assign(new Error(gwTx('swap_dest_mismatch', null,
+      'The receiving address is not your connected wallet — refresh the route and try again.')), { code: 'DEST_MISMATCH' });
   }
 }
 
@@ -24833,6 +24834,7 @@ async function gwLifiQuote({ chainId, fromSym, toSym, amtNum, account, toChainId
   }
   if (!r.ok) {
     if (!bodyText) bodyText = await r.text().catch(() => '');
+    if (typeof gwAggNoteFail === 'function') gwAggNoteFail(cross ? 'LiFi · Bridge' : 'LiFi', { chainId: fromCid, fromSym, toSym }, r.status, bodyText);
     if (r.status === 429) {
       try { window.__gwBridgeQuoteErr = 'rate-limit'; } catch (_) {}
       try { clearTimeout(window.__gwBridgeRlClear); } catch (_) {}
@@ -25007,8 +25009,8 @@ async function gwOnChainSwapExecLifi({ chainId, fromSym, toSym, amtNum, quote, p
       toChainId: destChain,
       slippage: String(typeof gwSwapSlippageFraction === 'function' ? gwSwapSlippageFraction() : 0.005),
     });
-  } catch (_) {
-    throw new Error('LiFi bridge quote refresh failed — will not sign stale calldata');
+  } catch (e) {
+    throw Object.assign(new Error('LiFi bridge quote refresh failed — will not sign stale calldata'), { code: 'QUOTE_STALE', aggAnswer: (typeof gwAggAnswerText === 'function' ? gwAggAnswerText : () => '')('LiFi', e?.message || e) });
   }
   if (fresh?._gromStale) {
     throw new Error('LiFi bridge quote is stale — refresh the route before signing');
@@ -25362,7 +25364,7 @@ async function gwAggQuoteParaswap({ chainId, fromSym, toSym, amtNum, account }) 
       isDirectFeeTransfer: 'true',
     };
     let p = await fetch(`https://apiv5.paraswap.io/prices?${new URLSearchParams(withFee)}`, { headers: { accept: 'application/json' } });
-    if (!p.ok) return null; /* fail closed — never retry without 20 bps */
+    if (!p.ok) { if (typeof gwAggNoteHttp === 'function') gwAggNoteHttp('Paraswap', { chainId, fromSym, toSym }, p); return null; } /* fail closed — never retry without 20 bps */
     const feeOk = true;
     const pj = await p.json();
     const priceRoute = pj?.priceRoute;
@@ -25420,7 +25422,7 @@ async function gwAggQuoteKyber({ chainId, fromSym, toSym, amtNum, account }) {
     let r = await gwFetchJson(`https://aggregator-api.kyberswap.com/${slug}/api/v1/routes?${buildQs(true)}`, {
       headers: { accept: 'application/json', 'x-client-id': 'grom-exchange' },
     }, 2200);
-    if (!r.ok) return null; /* fail closed — no no-fee retry */
+    if (!r.ok) { if (typeof gwAggNoteHttp === 'function') gwAggNoteHttp('KyberSwap', { chainId, fromSym, toSym }, r); return null; } /* fail closed — no no-fee retry */
     const feeOk = true;
     const rj = await r.json();
     const data = rj?.data;
@@ -25480,7 +25482,7 @@ async function gwAggQuoteCow({ chainId, fromSym, toSym, amtNum, account }) {
         onchainOrder: false,
       }),
     });
-    if (!r.ok) return null;
+    if (!r.ok) { if (typeof gwAggNoteHttp === 'function') gwAggNoteHttp('CoWSwap', { chainId, fromSym, toSym }, r); return null; }
     const j = await r.json();
     const buyAmount = j?.quote?.buyAmount; if (!buyAmount) return null;
     return { aggregator: 'CoWSwap (MEV-safe)', tool: 'cowswap', toAmount: BigInt(buyAmount), gasUsd: 0, approvalAddress: null, transactionRequest: null, _cowQuote: j, raw: j };
@@ -25856,6 +25858,71 @@ function gwRevertBackupDrop(shownOut, backupOut) {
   } catch (_) { return 0; }
 }
 
+/* Exact aggregator answer for the admin error log (owner 16.12: «как выяснить почему котировка не прошла»):
+ * which provider, HTTP status, short text. Wallet addresses, ids and URL query strings are cut out before
+ * anything is kept, and nothing here waits on the network. */
+function gwAggScrub(s) {
+  return String(s == null ? '' : s)
+    .replace(/https?:\/\/[^\s"']+/gi, (u) => u.split('?')[0])
+    .replace(/0x[a-fA-F0-9]{40,}/g, '0x…')
+    .replace(/\b[1-9A-HJ-NP-Za-km-z]{32,}\b/g, '…')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200);
+}
+function gwAggNoteFail(name, ctx, status, text) {
+  try {
+    const list = window.__gromMetaQuoteErrors = window.__gromMetaQuoteErrors || [];
+    const st = Number(status) || null;
+    list.push({
+      at: Date.now(),
+      aggregator: String(name || '').slice(0, 32),
+      chainId: ctx?.chainId ?? null,
+      fromSym: String(ctx?.fromSym || ''),
+      toSym: String(ctx?.toSym || ''),
+      status: st,
+      err: gwAggScrub(text) || (st ? 'HTTP ' + st : 'no answer'),
+    });
+    if (list.length > 50) list.shift();
+  } catch (_) {}
+}
+/** Failed HTTP answer: read a copy of the body in the background, never in the quote's path. */
+function gwAggNoteHttp(name, ctx, res) {
+  try {
+    const status = res?.status;
+    const body = (res && typeof res.clone === 'function') ? res.clone().text() : Promise.resolve('');
+    body.then((t) => gwAggNoteFail(name, ctx, status, t), () => gwAggNoteFail(name, ctx, status, ''));
+  } catch (_) {}
+}
+/** Latest answers per aggregator for one pair (newest first, one line each, an HTTP answer beats «no quote»). */
+function gwAggAnswers(fromSym, toSym, withinMs) {
+  try {
+    const since = Date.now() - (Number(withinMs) || 20000);
+    const f = String(fromSym || '').toUpperCase();
+    const t = String(toSym || '').toUpperCase();
+    const byAgg = new Map();
+    (window.__gromMetaQuoteErrors || []).slice().reverse().forEach((e) => {
+      if (!e || e.at < since) return;
+      if (f && String(e.fromSym || '').toUpperCase() !== f) return;
+      if (t && String(e.toSym || '').toUpperCase() !== t) return;
+      const k = String(e.aggregator || '');
+      const prev = byAgg.get(k);
+      if (!prev || (prev.err === 'no quote' && e.err !== 'no quote')) {
+        byAgg.set(k, { aggregator: k, status: e.status || null, err: e.err });
+      }
+    });
+    return Array.from(byAgg.values()).slice(0, 6);
+  } catch (_) { return []; }
+}
+/** One short line: «LiFi: HTTP 404 No available quotes…» for the aggregator a refresh used. */
+function gwAggAnswerText(aggName, fallback) {
+  try {
+    const n = String(aggName || '').split(/[ ·(]/)[0].toLowerCase();
+    const hit = gwAggAnswers('', '', 30000).find((a) => n && String(a.aggregator).toLowerCase().indexOf(n) === 0);
+    if (hit) return gwAggScrub(hit.aggregator + ': ' + (hit.status ? 'HTTP ' + hit.status + ' ' : '') + hit.err);
+  } catch (_) {}
+  return gwAggScrub(fallback ? String(aggName || '') + ': ' + fallback : '');
+}
 async function gwMetaAggQuoteAll({ chainId, fromSym, toSym, amtNum, account, onPartial, firstMs, totalMs, toChainId }) {
   // Warm catalog only when tokens aren't already resolvable (curated / cached).
   try {
@@ -25908,13 +25975,11 @@ async function gwMetaAggQuoteAll({ chainId, fromSym, toSym, amtNum, account, onP
     try { onPartial?.(ranked); } catch (_) {}
     try { firstHit?.(); } catch (_) {}
   };
-  const wrap = (p, name) => Promise.resolve(p).then(take).catch((e) => {
-    window.__gromMetaQuoteErrors = window.__gromMetaQuoteErrors || [];
-    window.__gromMetaQuoteErrors.push({
-      at: Date.now(), aggregator: name, chainId, fromSym, toSym,
-      err: String(e?.message || e || 'unknown').slice(0, 240),
-    });
-    if (window.__gromMetaQuoteErrors.length > 50) window.__gromMetaQuoteErrors.shift();
+  const wrap = (p, name) => Promise.resolve(p).then((q) => {
+    if (!q && typeof gwAggNoteFail === 'function') gwAggNoteFail(name, { chainId, fromSym, toSym }, null, 'no quote');
+    take(q);
+  }).catch((e) => {
+    if (typeof gwAggNoteFail === 'function') gwAggNoteFail(name, { chainId, fromSym, toSym }, null, String(e?.message || e || 'unknown'));
   });
   const jobs = [
     wrap(withTimeout(gwAggQuoteLifi({ chainId, fromSym, toSym, amtNum, account, toChainId }), 'LiFi', 8000), 'LiFi'),
@@ -26443,7 +26508,7 @@ async function gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote, p
       tx = await buildReady(execQuote);
       const age = execQuote._refreshedAt ? (Date.now() - execQuote._refreshedAt) : 0;
       if (age > 45000) {
-        throw new Error('Quote TTL expired after refresh — will not sign stale calldata');
+        throw Object.assign(new Error('Quote TTL expired after refresh — will not sign stale calldata'), { code: 'QUOTE_STALE' });
       }
       if (!tx?.to || !tx?.data) {
         throw new Error('No executable calldata after mandatory refresh');
@@ -26567,9 +26632,9 @@ async function gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote, p
       const best = await gwDsBestChainForToken(fromSym, { prefer: execChain });
       if (best && best !== execChain) {
         const lbl = (typeof gwChainLabel === 'function') ? gwChainLabel(best) : String(best);
-        throw new Error(`Swap would revert — your ${fromSym} may be on ${lbl}. Switch network and retry`);
+        throw Object.assign(new Error(`Swap would revert — your ${fromSym} may be on ${lbl}. Switch network and retry`), { code: 'TOKEN_NOT_ON_CHAIN' });
       }
-      throw new Error('Swap would revert on-chain — try a smaller amount or another pair');
+      throw Object.assign(new Error('Swap would revert on-chain — try a smaller amount or another pair'), { code: 'SIM_REVERT', aggAnswer: String((failedAgg ? failedAgg + ': ' : '') + (sim?.err || '')).slice(0, 200) });
     }
   }
 
@@ -26938,6 +27003,30 @@ function gromIssueBaseContext(extra) {
 }
 
 /** Swap-specific snapshot (route, quote, bridge). */
+/* No aggregator gave a route: one admin record with each provider's own answer (owner 16.12). At most once
+ * per pair and network in 10 minutes and 6 per visit; sent after a short wait so the HTTP bodies are read. */
+function gwDsReportNoRoute({ chainId, from, to, amt }) {
+  try {
+    const seen = window.__gwNoRouteReported = window.__gwNoRouteReported || { n: 0, keys: Object.create(null) };
+    const key = String(chainId) + '|' + from + '|' + to;
+    if (seen.n >= 6 || (seen.keys[key] && Date.now() - seen.keys[key] < 600000)) return;
+    seen.keys[key] = Date.now();
+    seen.n += 1;
+    setTimeout(() => {
+      try {
+        const answers = gwAggAnswers(from, to, 30000);
+        const line = answers.map((a) => a.aggregator + ': ' + (a.status ? 'HTTP ' + a.status + ' ' : '') + a.err).join(' | ');
+        gromReportIssue({
+          product: 'swap',
+          action: 'quote_no_route',
+          message: (line || 'no aggregator answered').slice(0, 480),
+          detail: { from, to, amt, fromChainId: Number(chainId) || undefined, kind: 'no_route', aggAnswers: answers },
+        });
+      } catch (_) {}
+    }, 1500);
+  } catch (_) {}
+}
+
 function gromSwapIssueSnapshot(extra) {
   const d = gromIssueBaseContext(extra);
   try {
@@ -28031,11 +28120,11 @@ async function gwThorExecTron({ quote, fromSym, toSym, amtNum }) {
     if (!dest && Number(quote?._toChainId) === GW_LIFI_BTC_CHAIN_ID) dest = await gwBtcPromptAddress();
     if (!dest) throw new Error(gwTx('swap_thor_need_dest', null, 'Connect the wallet of the receiving network — the coins arrive at its address.'));
     if (String(dest).toLowerCase() !== String(t0.dest || dest).toLowerCase()) {
-      throw new Error(gwTx('swap_thor_requote', null, 'The receiving address changed — refresh the route.'));
+      throw Object.assign(new Error(gwTx('swap_thor_requote', null, 'The receiving address changed — refresh the route.')), { code: 'DEST_MISMATCH' });
     }
     // Fresh quote right before signing: vault and limit move; the server re-checks affiliate, payee and vault.
     const { ok, j: fresh } = await gwThorFetchQuote({ fromAsset: t0.fromAsset, toAsset: t0.toAsset, amount1e8: t0.amount1e8, dest, tolBps: t0.tolBps, refund: user });
-    if (!ok) throw new Error(gwTx('swap_thor_requote', null, 'THORChain route changed — refresh the route.') + (fresh?.message ? ' (' + String(fresh.message).slice(0, 120) + ')' : ''));
+    if (!ok) throw Object.assign(new Error(gwTx('swap_thor_requote', null, 'THORChain route changed — refresh the route.') + (fresh?.message ? ' (' + String(fresh.message).slice(0, 120) + ')' : '')), { code: 'QUOTE_STALE', aggAnswer: (typeof gwAggAnswerText === 'function' ? gwAggAnswerText : () => '')('THORChain', fresh?.message) });
     const fq = { _thor: fresh };
     if (!gwVerifyThorFee(fq)) throw new Error('THORChain quote without the GROM fee — not sent');
     const [memoDest, memoRefund] = String(String(fresh.memo).split(':')[2] || '').split('/');
@@ -29277,6 +29366,8 @@ async function gwDsSubmit() {
             from, to, amt,
             mode: 'onchain',
             kind,
+            aggAnswer: e?.aggAnswer || undefined,
+            aggAnswers: (!rejected && !timedOut && typeof gwAggAnswers === 'function') ? gwAggAnswers(from, to, 60000) : undefined,
             stage: classified.stage || kind,
             requestDispatched: walletRequestMayBePending,
             admin_brief: rejected

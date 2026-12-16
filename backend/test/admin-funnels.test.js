@@ -35,12 +35,15 @@ function fakeDb(rows) {
 }
 
 test('steps count everyone who got at least that far; the wallet step counts connections and trade presses', async () => {
+  // Swap order (16.12): open 0 → amount 1 → quote 2 → wallet → click 4 → done 5.
   const d = await adminFunnels(fakeDb({
     reach: [
       { product: 'swap', r: 0, w: false, n: 10 }, // opened only
-      { product: 'swap', r: 0, w: true, n: 4 }, // connected, nothing else
-      { product: 'swap', r: 2, w: true, n: 3 }, // typed an amount
-      { product: 'swap', r: 3, w: true, n: 2 }, // got a quote
+      { product: 'swap', r: 0, w: true, n: 4 }, // connected, nothing else: not past «Получили котировку»
+      { product: 'swap', r: 1, w: true, n: 3 }, // typed an amount
+      { product: 'swap', r: 1, w: false, n: 2 }, // typed an amount, no wallet
+      { product: 'swap', r: 2, w: true, n: 2 }, // got a quote, then connected
+      { product: 'swap', r: 2, w: false, n: 1 }, // got a quote, never connected
       { product: 'swap', r: 5, w: false, n: 1 }, // sent a swap (wallet implied by the press)
       { product: 'swap', r: null, w: false, n: 2 }, // only a reason event
     ],
@@ -60,7 +63,7 @@ test('steps count everyone who got at least that far; the wallet step counts con
   }), { tz: 'Europe/Kiev' });
   const swap = d.products.find((p) => p.key === 'swap');
   assert.deepEqual(swap.steps.map((s) => [s.key, s.visitors]), [
-    ['open', 22], ['wallet', 10], ['amount', 6], ['quote', 3], ['click', 1], ['done', 1],
+    ['open', 25], ['amount', 9], ['quote', 4], ['wallet', 3], ['click', 1], ['done', 1],
   ]);
   assert.equal(swap.drops.find((x) => x.key === 'quote_fail').visitors, 2);
   assert.deepEqual(swap.sources[0], { source: 'X (Twitter)', opened: 7, clicked: 1, done: 1 });
@@ -74,6 +77,27 @@ test('steps count everyone who got at least that far; the wallet step counts con
   assert.equal(fut.server.errors, 1);
   assert.equal(fut.drops.some((x) => x.key === 'deposit'), false);
   assert.ok(d.since);
+});
+
+test('the swap funnel asks for amount and quote before the wallet', () => {
+  const swap = FUNNEL_PRODUCTS.find((p) => p.key === 'swap');
+  assert.deepEqual(swap.steps.map(([k]) => k), ['open', 'amount', 'quote', 'wallet', 'click', 'done']);
+});
+
+test('a wallet step after other steps never shows more people than the step above it', async () => {
+  const d = await adminFunnels(fakeDb({
+    reach: [
+      { product: 'predict', r: 0, w: true, n: 6 }, // connected on the page, picked nothing
+      { product: 'predict', r: 1, w: true, n: 2 }, // picked an outcome, connected
+      { product: 'predict', r: 1, w: false, n: 3 },
+    ],
+    steps: [], sources: [], server: [],
+  }), { tz: 'UTC' });
+  for (const p of d.products) {
+    p.steps.forEach((s, i) => { if (i > 0) assert.ok(s.visitors <= p.steps[i - 1].visitors, `${p.key} ${s.key}`); });
+  }
+  const pr = d.products.find((p) => p.key === 'predict');
+  assert.deepEqual(pr.steps.slice(0, 3).map((s) => s.visitors), [11, 5, 2]);
 });
 
 test('every step the page can send has a place in the funnels', () => {

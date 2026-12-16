@@ -65,7 +65,7 @@ test('a reverted aggregator is skipped for that pair only, for 10 minutes', () =
 });
 
 test('the revert path tries KyberSwap and never signs a much lower backup', () => {
-  const block = between('const failedAgg = execQuote.aggregator;', "throw new Error('Swap would revert on-chain");
+  const block = between('const failedAgg = execQuote.aggregator;', "Swap would revert on-chain");
   assert.match(block, /pickSameChainBackup\(typeof gwAggQuoteKyber/);
   assert.doesNotMatch(block, /Odos/);
   assert.match(block, /gwRevertBackupDrop\(shownOut, backup\.toAmount\) > slip\) \{ repriced = backup; break; \}/);

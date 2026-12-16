@@ -4,7 +4,7 @@ import { z } from 'zod';
 import jwt from 'jsonwebtoken';
 import config from '../config/index.js';
 import { logUserActivity } from './log.js';
-import { classifyIssue } from './classify.js';
+import { classifyIssue, cleanAggAnswers, scrubAggText } from './classify.js';
 import { cleanPath, refHostOf, countryFromHeader, deviceFromUa } from '../admin/analytics.js';
 import { logSitePageview, markOwnVisitor, normalizeVisitorId } from './views.js';
 import { netHash, visitorIpForStats } from './net-hash.js';
@@ -324,6 +324,8 @@ export default function createActivityRouter({ requireAuth }) {
       });
       const detail = {
         ...(body.detail && typeof body.detail === 'object' ? body.detail : {}),
+        ...(body.detail && 'aggAnswers' in body.detail ? { aggAnswers: cleanAggAnswers(body.detail.aggAnswers) } : {}),
+        ...(body.detail && 'aggAnswer' in body.detail ? { aggAnswer: scrubAggText(body.detail.aggAnswer) || undefined } : {}),
         message: body.message || undefined,
         code: body.code != null ? body.code : undefined,
         page: body.page || undefined,

@@ -463,3 +463,15 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
 @media (max-width: 760px) {
   #page-futures .gpd-root .gpd-head .gpd-chips button { padding: 8px 9px 10px 8px; }
 }
+
+/* ===== Phone markets table: price back, header lines up with rows (16.12) ===== */
+@media (max-width: 760px) {
+  .gpd-root .gpd-tr { grid-template-columns: 26px minmax(0, 1fr) 88px 62px; gap: 8px; }
+  .gpd-root .gpd-tr > :nth-child(3) { display: block; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gpd-root .gpd-tr > :nth-child(4) { text-align: right; white-space: nowrap; }
+  .gpd-root .gpd-th { padding-top: 9px; padding-bottom: 9px; }
+  .gpd-root .gpd-th > :nth-child(3), .gpd-root .gpd-th > :nth-child(4) { justify-self: end; }
+}
+@media (max-width: 380px) {
+  .gpd-root .gpd-tr { grid-template-columns: 24px minmax(0, 1fr) 80px 58px; gap: 6px; }
+}

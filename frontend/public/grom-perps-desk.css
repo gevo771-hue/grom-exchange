@@ -408,3 +408,10 @@ html.gpk #page-futures .gpk-levq button { white-space: nowrap; }
 @media (max-width: 760px) {
   html.gpk #page-futures .gpk-levq button { padding: 6px 2px !important; font-size: 11.5px !important; min-height: 32px; }
 }
+@media (max-width: 380px) {
+  html.gpk #page-futures .gpk-st { padding: 0 5px; }
+  html.gpk #page-futures .gpk-st:first-child { padding-left: 8px; }
+  html.gpk #page-futures .gpk-st b { font-size: 11px; }
+  html.gpk #page-futures .gpk-st small { font-size: 9px; }
+  html.gpk #page-futures .gpk-st-fund i { font-size: 9px; }
+}

@@ -59,7 +59,8 @@ html.gpk #page-futures .gpk-st small { flex: 1 1 auto; min-width: 0; overflow: h
 html.gpk #page-futures .gpk-st b { flex: 0 0 100%; order: 3; font-size: 13.5px; font-weight: 750; color: var(--gk-tx); font-variant-numeric: tabular-nums; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; }
 html.gpk #page-futures .gpk-st b.up { color: var(--gk-up); }
 html.gpk #page-futures .gpk-st b.dn { color: var(--gk-dn); }
-html.gpk #page-futures .gpk-st-fund i { order: 2; flex: 0 0 auto; font-style: normal; font-size: 10px; font-weight: 700; color: var(--gk-ac); background: rgba(126, 228, 255, .10); border-radius: 6px; padding: 1px 5px; font-variant-numeric: tabular-nums; }
+html.gpk #page-futures .gpk-st-fund small { flex: 0 1 auto; }
+html.gpk #page-futures .gpk-st-fund i { order: 2; margin-left: auto; flex: 0 0 auto; font-style: normal; font-size: 10px; font-weight: 700; color: var(--gk-ac); background: rgba(126, 228, 255, .10); border-radius: 6px; padding: 1px 5px; font-variant-numeric: tabular-nums; }
 
 /* chart body */
 html.gpk #page-futures .bo-chart-body { min-height: 0 !important; border-top: 1px solid var(--gk-line); }

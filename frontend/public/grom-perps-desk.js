@@ -144,11 +144,12 @@
     var f = Number(x.funding);
     var set = function (k, v, cls) { var b = el.querySelector('[data-k="' + k + '"]'); if (!b) return; if (b.textContent !== v) b.textContent = v; if (cls != null) b.className = cls; };
     set('mark', fmtPx(mk));
-    set('hi', fmtPx(h.hi)); set('lo', fmtPx(h.lo));
+    var px24 = function (v) { return isFinite(v) && v >= 1000 ? '$' + Math.round(v).toLocaleString('en-US') : fmtPx(v); };
+    set('hi', px24(h.hi)); set('lo', px24(h.lo));
     set('vol', fmtBig(Number(x.dayNtlVlm)));
     set('oi', fmtBig(Number(x.openInterest) * mk));
     set('fund', isFinite(f) ? ((f >= 0 ? '+' : '') + f.toFixed(4) + '%') : '—', isFinite(f) ? (f >= 0 ? 'up' : 'dn') : '');
-    set('next', t('next') + ' ' + nextFundingLeft());
+    set('next', nextFundingLeft());
     set('maxLev', maxLev(c) + '×');
     var fs = el.querySelector('.gpk-st-fund'); if (fs && isFinite(f)) fs.title = f >= 0 ? t('fundUp') : t('fundDn');
   }

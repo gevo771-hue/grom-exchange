@@ -8461,6 +8461,7 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
     home: { src: '/grom-home-hero.js', ready: function () { return window.gromHomeStories; } },
     trade: { src: '/grom-hyperliquid.js', ready: function () { return window.gromHL; } },
     admin: { src: '/grom-admin.js', ready: function () { return window.gromAdmin; } },
+    perpsDiscover: { src: '/grom-perps-discover.js', ready: function () { return window.gromPerpsDiscover; } },
     charts: { src: 'https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js', ready: function () { return window.LightweightCharts; } },
   };
   var pending = Object.create(null);
@@ -8519,7 +8520,13 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
     }
     // Trade data also powers market lists, portfolio totals and history.
     if (['dashboard', 'futures', 'markets', 'wallet', 'history'].indexOf(page) !== -1) names.push('trade');
-    if (page === 'futures') names.push('charts');
+    if (page === 'futures') {
+      names.push('charts', 'perpsDiscover');
+      if (!document.getElementById('grom-perps-discover-style')) {
+        var perpsSheet = document.createElement('link');
+        perpsSheet.id = 'grom-perps-discover-style'; perpsSheet.rel = 'stylesheet'; perpsSheet.href = '/grom-perps-discover.css'; document.head.appendChild(perpsSheet);
+      }
+    }
     return Promise.all(names.map(window.gromEnsureProductModule));
   };
   /* Packs (owner 29.11): the section renders itself once its module is loaded. */

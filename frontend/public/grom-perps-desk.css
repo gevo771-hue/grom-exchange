@@ -95,7 +95,7 @@ html.gpk #page-futures #futList .wl-item[data-gpk-lg]::before { content: ''; bac
 html.gpk #page-futures #futList .wl-item[data-pair]::after { content: '☆'; grid-area: st; justify-self: center; font-size: 13px; line-height: 1; color: rgba(255, 255, 255, .3); opacity: 0; transition: opacity .15s, color .15s; }
 html.gpk #page-futures #futList .wl-item[data-pair]:hover::after { opacity: 1; }
 html.gpk #page-futures #futList .wl-item[data-gpk-fav="1"]::after { content: '★'; color: var(--gk-gold); opacity: 1; }
-html.gpk #page-futures #futList .wl-item .nm { grid-area: nm; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px !important; font-weight: 800 !important; color: var(--gk-tx) !important; }
+html.gpk #page-futures #futList .wl-item .nm { grid-area: nm; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px !important; font-weight: 700 !important; color: var(--gk-tx) !important; }
 html.gpk #page-futures #futList .wl-item .chg { grid-area: chg; margin: 0 !important; font-size: 11px !important; min-width: 0; display: flex !important; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
 html.gpk #page-futures #futList .wl-item .chg::after { content: ''; flex: 0 0 48px; height: 14px; background: var(--gpk-sp, none) no-repeat center / 100% 100%; opacity: .95; }
 html.gpk #page-futures #futList .wl-item .px { grid-area: px; justify-self: end; font-size: 12px !important; color: var(--gk-tx) !important; font-weight: 600; }
@@ -399,4 +399,8 @@ html.gpk #page-futures .bo-panel-v2 .stake-v2 .input input { font-size: 16px !im
   html.gpk #page-futures#page-futures .fut-asset-label { font-size: 14px !important; }
   html.gpk #page-futures#page-futures h3 { font-size: 14px !important; }
   html.gpk body .mobile-dock button.buy, html.gpk body .mobile-dock button.sell, html.gpk body .mobile-dock button.buy *, html.gpk body .mobile-dock button.sell * { font-weight: 650 !important; font-size: 15px !important; }
+}
+@media (max-width: 760px) {
+  html.gpk #page-futures #futList .wl-item .nm { font-weight: 600 !important; }
+  html.gpk #page-futures#page-futures .card-head h3 { font-weight: 600 !important; }
 }

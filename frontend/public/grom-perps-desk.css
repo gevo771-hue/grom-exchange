@@ -490,6 +490,10 @@ html.gpk #page-futures h1.page-title > * { align-self: center; }
   html.gpk #page-futures h1.page-title #futPairTitle { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
   html.gpk #page-futures h1.page-title > #tradeModeSwitch, html.gpk #page-futures h1.page-title > .grom-ai-launcher, html.gpk #page-futures h1.page-title > .gpd-back { flex-shrink: 0 !important; }
 }
+@media (max-width: 440px) {
+  html.gpk #page-futures h1.page-title > .gpd-back { margin-right: 0 !important; }
+  html.gpk #page-futures #tradeModeSwitch > button { min-width: 0 !important; padding-left: 9px !important; padding-right: 9px !important; }
+}
 @media (max-width: 380px) {
   html.gpk #page-futures #tradeModeSwitch > button { min-width: 0 !important; padding-left: 7px !important; padding-right: 7px !important; }
   html.gpk #page-futures h1.page-title > .grom-ai-launcher { width: 38px !important; height: 38px !important; min-width: 38px !important; }

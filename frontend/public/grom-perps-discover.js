@@ -446,7 +446,7 @@
       if (state.chipView !== state.view) {
         state.chipView = state.view;
         var on = ch.querySelector('button.on');
-        if (on) { var l = on.offsetLeft - ch.offsetLeft, r = l + on.offsetWidth; if (l < ch.scrollLeft) ch.scrollLeft = Math.max(0, l - 8); else if (r > ch.scrollLeft + ch.clientWidth) ch.scrollLeft = r - ch.clientWidth + 8; }
+        if (on) { var l = on.getBoundingClientRect().left - ch.getBoundingClientRect().left + ch.scrollLeft, r = l + on.offsetWidth; if (l < ch.scrollLeft) ch.scrollLeft = Math.max(0, l - 8); else if (r > ch.scrollLeft + ch.clientWidth) ch.scrollLeft = r - ch.clientWidth + 8; }
       }
     }
     fitRails(); watchMore();

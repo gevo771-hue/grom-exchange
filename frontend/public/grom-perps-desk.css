@@ -447,10 +447,11 @@ html.gpk #page-futures .gpk-levq button { padding-left: 2px !important; padding-
 /* ===== 16.12 owner: stats row without a frame, evenly spread; back arrow drawn, not a font glyph ===== */
 html.gpk #page-futures .gpk-stats { background: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 4px 0 !important; }
 html.gpk #page-futures .gpk-st { justify-content: center; }
-html.gpk #page-futures .gpk-st:first-child { justify-content: start; padding-left: 0 !important; }
-html.gpk #page-futures .gpk-st:last-child { justify-content: end; padding-right: 0 !important; }
+/* «Mark» and «Lev» cells are hidden, so the visible row runs from 24h high to funding */
+html.gpk #page-futures .gpk-st-hi { justify-content: start; padding-left: 0 !important; border-left: 0 !important; }
+html.gpk #page-futures .gpk-st-fund, html.gpk.gpk-spot #page-futures .gpk-st-vol { justify-content: end; padding-right: 0 !important; }
 @media (max-width: 760px) {
-  html.gpk #page-futures .gpk-stats { margin: 2px 14px 8px !important; -webkit-mask-image: none !important; mask-image: none !important; }
+  html.gpk #page-futures .gpk-stats { margin: 2px 16px 8px !important; -webkit-mask-image: none !important; mask-image: none !important; }
   html.gpk #page-futures .spot-pair-wrap { flex-shrink: 0 !important; }
   html.gpk #page-futures .gpd-back { align-self: center; line-height: 0 !important; }
   html.gpk #page-futures .gpd-back::before { content: '' !important; display: block; width: 16px; height: 16px; background: currentColor;

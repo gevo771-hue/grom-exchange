@@ -354,3 +354,11 @@ html.gpk #page-futures .gpd-back { white-space: nowrap !important; flex-shrink: 
   html.gpk #page-futures .gpk-st { padding: 0 8px; column-gap: 4px; }
   html.gpk #page-futures .gpk-stats { padding: 6px 0; -webkit-mask-image: none; mask-image: none; }
 }
+@media (max-width: 760px) {
+  /* funding timer sits next to its label on phones, so the row fits */
+  html.gpk #page-futures .gpk-st-fund small { grid-column: 1; grid-row: 1; }
+  html.gpk #page-futures .gpk-st-fund i { grid-column: 2; grid-row: 1; font-size: 9.5px; }
+  html.gpk #page-futures .gpk-st-fund b { grid-column: 1 / -1; grid-row: 2; }
+  html.gpk #page-futures .gpk-st { padding: 0 7px; }
+  html.gpk #page-futures .gpk-st b { font-size: 11.5px; }
+}

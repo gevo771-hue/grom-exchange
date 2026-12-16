@@ -423,3 +423,9 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
 #page-futures .gpd-root .gpd-tk .gpd-logo { --gpd-ls: 22px; }
 #page-futures .gpd-root .gpd-logo { --gpd-ls: 32px; }
 #futAssetIco .gpd-logo, #boAssetIco .gpd-logo { --gpd-ls: 28px; }
+@media (max-width: 760px) {
+  /* price column fixed so the sparklines line up row to row */
+  .gpd-row { grid-template-columns: 32px minmax(0, 1fr) 58px 84px; gap: 8px; }
+  .gpd-row > :last-child { text-align: right; }
+  .gpd-earn-bar { font-size: 11.5px; padding: 7px 8px; gap: 6px; }
+}

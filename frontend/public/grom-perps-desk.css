@@ -236,3 +236,6 @@ html.gpk.gpk-spot #page-futures .gpk-tpsl, html.gpk.gpk-spot #page-futures .gpk-
   html.gpk #page-futures .gpk-empty { flex-wrap: wrap; }
   html.gpk #page-futures .gpk-empty button { width: 100%; }
 }
+html.gpk #page-futures .pos-row:has(> .gpk-empty) { display: block !important; grid-template-columns: none !important; padding: 0 !important; background: none !important; border: 0 !important; }
+html.gpk #page-futures .fut-positions-card:has(.gpk-empty) .pos-table-head { display: none !important; }
+html.gpk #page-futures .gpk-empty { max-width: 560px; margin: 0 auto; padding: 28px 16px; }

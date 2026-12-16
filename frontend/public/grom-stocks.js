@@ -1259,7 +1259,7 @@
       + '</div></div>'
       + '<div class="gs-mbar"><button type="button" class="gs-cta b" style="margin:0" data-mb="buy">' + esc(t('tp_buy_x', { sym: r.s })) + '</button><button type="button" class="gs-cta s" style="margin:0" data-mb="sell">' + esc(t('sell')) + '</button></div>';
     bindBack();
-    bindTape(r.s, keep);
+    bindTape(r.s, keep, price > 0 ? { p: price, c: r.c } : null);
     root.querySelectorAll('[data-go]').forEach(function (e) { e.addEventListener('click', function () { go(e.getAttribute('data-go')); }); });
     root.querySelectorAll('[data-copy]').forEach(function (b) {
       b.addEventListener('click', function (e) { e.stopPropagation(); try { navigator.clipboard.writeText(b.getAttribute('data-copy')); } catch (_) {} toast(t('copied')); });
@@ -1296,7 +1296,9 @@
     function byCap(a, b) { return (b.mc || 0) - (a.mc || 0) || (b.v || 0) - (a.v || 0) || (a.s < b.s ? -1 : 1); }
     return rows.filter(function (x) { return S.fav[x.s]; }).sort(byCap).concat(rows.filter(function (x) { return !S.fav[x.s]; }).sort(byCap));
   }
-  function tapeChip(x, cur) {
+  function tapeChip(x, cur, live) {
+    /* The open stock shows the same live price and change as the page header. */
+    if (x.s === cur && live) x = { s: x.s, n: x.n, l: x.l, p: live.p, f: x.f, c: live.c != null ? live.c : x.c };
     return '<button type="button" class="c' + (x.s === cur ? ' on' : '') + '" data-tgo="' + esc(x.s) + '"' + (x.s === cur ? ' aria-current="page"' : '') + ' title="' + esc(x.n || x.s) + '">'
       + logo(x.s, 26, x.l) + '<span class="t">' + esc(x.s) + '</span><span class="p num">' + px(priceOf(x)) + '</span><span class="ch num ' + cls(x.c) + '">' + pct(x.c) + '</span></button>';
   }
@@ -1312,7 +1314,7 @@
     var sc = root && root.querySelector('#gsTapeSc');
     return sc && sc.querySelector('[data-tgo]') ? { x: sc.scrollLeft, n: sc.querySelectorAll('[data-tgo]').length } : null;
   }
-  function bindTape(cur, keep) {
+  function bindTape(cur, keep, live) {
     var sc = root && root.querySelector('#gsTapeSc'); if (!sc) return;
     var wrap = sc.parentNode, items = [], shown = 0;
     function navState() {
@@ -1323,7 +1325,7 @@
     function more(upTo) {
       var want = Math.min(items.length, Math.max(shown + TAPE_PAGE, upTo || 0));
       if (want <= shown) return;
-      sc.insertAdjacentHTML('beforeend', items.slice(shown, want).map(function (x) { return tapeChip(x, cur); }).join(''));
+      sc.insertAdjacentHTML('beforeend', items.slice(shown, want).map(function (x) { return tapeChip(x, cur, live); }).join(''));
       shown = want;
     }
     function fill() {

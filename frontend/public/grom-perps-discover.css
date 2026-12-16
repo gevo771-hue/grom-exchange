@@ -177,3 +177,8 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
   .gpd-bar { position: static; }
   .gpd-r small > span:first-child { display: none; }
 }
+@media (max-width: 760px) {
+  .gpd-h2 { flex-wrap: wrap; row-gap: 2px; }
+  .gpd-h2 small { flex: 1 0 100%; order: 3; }
+  .gpd-earn-bar { font-size: 12px; padding: 8px; }
+}

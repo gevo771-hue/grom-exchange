@@ -220,7 +220,7 @@
       + '<header>' + ico(r) + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></div>' + star(r) + '</header>'
       + sparkSlot(r, 240, 56)
       + '<footer><div><b class="num" data-px="' + r.px + '">' + fmtPx(r.px) + '</b> ' + fmtChg(r.chg) + '</div>' + levBadge(r) + '</footer>'
-      + '<button type="button" class="gpd-earn-bar" data-event="' + esc(e.id) + '"><span class="gpd-earn-d">' + esc(dd) + '</span><span>' + esc(t('beat')) + ' <b>' + e.yes + '%</b> →</span></button>' + sides(r) + '</article>';
+      + '<button type="button" class="gpd-earn-bar" data-event="' + esc(e.id) + '"><span class="gpd-earn-d">' + esc(dd) + '</span><span>' + '<b>' + e.yes + '%</b> ' + esc(t('beat').toLowerCase()) + ' →</span></button>' + sides(r) + '</article>';
   }
 
   function chips(all) {

@@ -468,3 +468,11 @@ html.gpk #page-futures .spot-pair-btn > .gpk-pair-ico, html.gpk #page-futures .s
 html.gpk #page-futures .spot-pair-btn::after { margin-left: -2px; }
 html.gpk #page-futures #futPairTitle { display: block; line-height: 1 !important; }
 html.gpk #page-futures h1.page-title > * { align-self: center; }
+
+/* ===== 16.12 owner (phone): market rows grow to fit both lines, content centred in the row frame ===== */
+@media (max-width: 760px) {
+  html.gpk #page-futures #futList .wl-item[data-pair] { height: auto !important; min-height: 50px !important; padding: 8px 10px !important; box-sizing: border-box;
+    grid-template-rows: auto auto !important; align-content: center !important; row-gap: 3px !important; }
+  html.gpk #page-futures #futList .wl-item[data-pair] .chg { line-height: 14px; }
+  html.gpk #page-futures #futList .wl-item[data-pair]::after { align-self: center; justify-self: center; line-height: 14px; }
+}

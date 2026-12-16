@@ -502,6 +502,17 @@
           toggleFav(baseOf(String(n.dataset.coin || coinOf(n.dataset.pair)).toUpperCase())); decorateList();
         }
       }, true);
+      /* A pair picked further down the page: bring its chart and title into view, on phone and PC (16.12). */
+      list.addEventListener('click', function (e) {
+        if (!e.target.closest('.wl-item[data-pair]')) return;
+        setTimeout(function () {
+          var h = pg.querySelector('h1.page-title') || pg;
+          if (h.getBoundingClientRect().top >= 0) return;
+          var main = document.querySelector('main');
+          if (window.GROM_MOBILE && main) { try { main.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) { main.scrollTop = 0; } }
+          try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) { window.scrollTo(0, 0); }
+        }, 60);
+      });
     }
     var pb = document.getElementById('futPositionsBody');
     if (pb) new MutationObserver(function () { try { paintEmpty(); } catch (_) {} }).observe(pb, { childList: true, subtree: true });

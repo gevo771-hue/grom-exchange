@@ -53,7 +53,7 @@ test('the saved quick period is filled once before the first load; «Всё вр
 
 test('the page sets the period before loading, and the panel script does not reload the lists again', () => {
   const refreshAll = index.slice(index.indexOf('async function boffRefreshAll()'), index.indexOf('async function boffRefreshAll()') + 400);
-  assert.ok(refreshAll.indexOf('boffEnsureDefaultPeriod()') < refreshAll.indexOf('loadBoffUsers()'));
+  assert.ok(refreshAll.indexOf('boffEnsureDefaultPeriod()') < refreshAll.indexOf('loadBoffUsers'));
   assert.match(read('../../frontend/public/grom-admin.js'), /!f\.value && !t\.value && !window\.__boffPeriodSet/);
 });
 

@@ -5,9 +5,13 @@
 import { query } from '../db/pool.js';
 import { logUserActivity } from './log.js';
 import logger from '../utils/logger.js';
+import { bgJob } from '../utils/loop-watch.js';
 
 const HL_API = 'https://api.hyperliquid.xyz';
-const SYNC_TTL_MS = 25_000;
+/* 16.12: was 25 s and awaited by every admin stats/feed request, so an open admin ran 48 Hyperliquid
+ * requests and up to one DB lookup per fill every 30 s. Now it runs at most every 2 minutes, in the
+ * background (kickHlFillsSync), with one lookup per user. */
+const SYNC_TTL_MS = 120_000;
 const MAX_USERS = 48;
 const MAX_FILLS = 50;
 const CONCURRENCY = 6;
@@ -111,7 +115,7 @@ export async function syncHlFillsIntoActivity(opts = {}) {
     return { skipped: true, ageMs: now - _lastSyncAt };
   }
 
-  _inflight = (async () => {
+  _inflight = bgJob('сделки Hyperliquid для админки', async () => {
     try {
       const maxUsers = Math.min(80, Number(opts.maxUsers) || MAX_USERS);
       const maxFills = Math.min(100, Number(opts.maxFills) || MAX_FILLS);
@@ -142,10 +146,25 @@ export async function syncHlFillsIntoActivity(opts = {}) {
         }
         if (!Array.isArray(fills) || !fills.length) return;
 
-        for (const f of fills.slice(0, maxFills)) {
+        const recent = fills.slice(0, maxFills);
+        const tidOf = (f) => (f.tid != null ? String(f.tid) : String(f.hash || f.oid || ''));
+        /* One lookup per user for fills already logged, instead of one per fill. */
+        let known = new Set();
+        try {
+          const hashes = recent.map((f) => 'hl:' + tidOf(f)).filter((h) => h !== 'hl:');
+          if (hashes.length) {
+            const { rows } = await query(
+              `SELECT tx_hash FROM user_activity WHERE tx_hash = ANY($1::text[])`,
+              [hashes]
+            );
+            known = new Set(rows.map((r) => r.tx_hash));
+          }
+        } catch (_) { /* fall back to logUserActivity's own check */ }
+
+        for (const f of recent) {
           const coin = String(f.coin || '');
-          const tid = f.tid != null ? String(f.tid) : String(f.hash || f.oid || '');
-          if (!tid) continue;
+          const tid = tidOf(f);
+          if (!tid || known.has('hl:' + tid)) continue;
           const spot = isSpotCoin(coin);
           const sideBuy = String(f.side || '').toUpperCase() === 'B'
             || /buy/i.test(String(f.dir || ''));
@@ -188,13 +207,22 @@ export async function syncHlFillsIntoActivity(opts = {}) {
       return { ok: true, users: users.length, wrote };
     } catch (err) {
       logger.warn({ err: err.message }, 'syncHlFillsIntoActivity failed');
+      _lastSyncAt = Date.now(); // a failing upstream is retried on the next TTL, not every admin poll
       return { ok: false, error: err.message };
     } finally {
       _inflight = null;
     }
-  })();
+  });
 
   return _inflight;
+}
+
+/** Start a sync in the background if one is due; admin requests never wait for it. */
+export function kickHlFillsSync() {
+  try {
+    const p = syncHlFillsIntoActivity();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch (_) { /* ignore */ }
 }
 
 export default syncHlFillsIntoActivity;

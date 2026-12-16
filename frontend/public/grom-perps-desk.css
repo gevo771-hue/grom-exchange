@@ -461,3 +461,10 @@ html.gpk #page-futures .gpk-st-fund, html.gpk.gpk-spot #page-futures .gpk-st-vol
 @media (max-width: 380px) {
   html.gpk #page-futures .gpk-stats { margin: 2px 10px 8px !important; }
 }
+
+/* ===== 16.12 owner: pair selector content dead-centre in its frame (a stray grid row pushed it off) ===== */
+html.gpk #page-futures .spot-pair-btn { display: inline-flex !important; align-items: center !important; gap: 7px !important; }
+html.gpk #page-futures .spot-pair-btn > .gpk-pair-ico, html.gpk #page-futures .spot-pair-btn::after { flex: 0 0 auto; align-self: center; }
+html.gpk #page-futures .spot-pair-btn::after { margin-left: -2px; }
+html.gpk #page-futures #futPairTitle { display: block; line-height: 1 !important; }
+html.gpk #page-futures h1.page-title > * { align-self: center; }

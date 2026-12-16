@@ -8,6 +8,7 @@ import config from '../config/index.js';
 import { queryNoJit as query } from '../db/pool.js';
 import { clientIp, logAdminAudit, auditRowToEntry } from './audit.js';
 import { kickHlFillsSync } from '../activity/hl-fills-sync.js';
+import { limitQuery } from '../utils/limit-query.js';
 import { healthView, issueDiagnostics } from '../activity/diagnostics.js';
 import { enrichTradeFacts, addActivitySearch } from '../activity/trade-facts.js';
 import { userRecordEvidence, visibleWalletSql, seenWalletsCte, walletAppSelectSql, walletAppEvidence } from './user-evidence.js';
@@ -19,6 +20,9 @@ import { adminFunnels } from './funnels.js';
  * tab or a quick period switch does not run the heavy queries again. «Обновить» within 30 s shows the
  * same figures. */
 const ADMIN_CACHE_TTL_MS = 30_000;
+/* 16.12: the analytics and funnels reports run their ~25 queries two at a time (shared), so Postgres does not take
+ * the whole CPU and visitors are not answered up to ~1 s late while the admin is open. */
+const reportQuery = limitQuery(query, 2);
 const adminCache = new Map();
 function adminCached(kind, q, fn) {
   const key = kind + '|' + String(q.from || '') + '|' + String(q.to || '') + '|' + String(q.tz || 'UTC');
@@ -488,7 +492,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
   r.get('/analytics', async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
-      res.json(await adminCached('analytics', req.query, async () => adminAnalytics(query, {
+      res.json(await adminCached('analytics', req.query, async () => adminAnalytics(reportQuery, {
         from: String(req.query.from || ''),
         to: String(req.query.to || ''),
         tz: String(req.query.tz || 'UTC'),
@@ -501,7 +505,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
   r.get('/funnels', async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
-      res.json(await adminCached('funnels', req.query, async () => adminFunnels(query, {
+      res.json(await adminCached('funnels', req.query, async () => adminFunnels(reportQuery, {
         from: String(req.query.from || ''),
         to: String(req.query.to || ''),
         tz: String(req.query.tz || 'UTC'),

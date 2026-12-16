@@ -13729,6 +13729,11 @@ function setFuturesPair(sym, opts) {
   scheduleDeskChartDraw('futChart');
   // Real-time futures: subscribe + pull funding/liquidations for the new contract.
   if (typeof subscribeFuturesContract === 'function') subscribeFuturesContract(futDeskState.pair);
+  // Leverage slider follows the new market's own limit on every pick, not only watchlist clicks (16.12).
+  try {
+    if (!(typeof isTradeSpot === 'function' && isTradeSpot())
+      && window.gromHL && typeof window.gromHL.syncLeverageCap === 'function') window.gromHL.syncLeverageCap();
+  } catch (_) {}
 }
 window.setFuturesPair = setFuturesPair;
 

@@ -146,3 +146,12 @@
   .gpd-tr > :nth-child(7) { display: block; grid-column: 1 / -1; }
   .gpd-tr > :nth-child(3) { display: none; }
 }
+.gpd-bar { flex-wrap: nowrap; background: rgba(55, 61, 74, .92); border-radius: 16px; padding: 8px; margin: 0 -8px 8px; }
+.gpd-search { width: 210px; flex: 0 0 210px; }
+.gpd-sub a { color: var(--gpd-ac); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.gpd-earn-bar { white-space: nowrap; }
+.gpd-earn-d { color: var(--gpd-mu); }
+@media (max-width: 760px) {
+  .gpd-bar { flex-wrap: wrap; margin: 0 0 8px; }
+  .gpd-search { flex: 1 1 100%; width: auto; }
+}

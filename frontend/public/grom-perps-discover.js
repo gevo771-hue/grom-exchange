@@ -15,7 +15,7 @@
       overview: 'Обзор', all: 'Все', fav: 'Избранное', stock: 'Акции и ETF', crypto: 'Крипта', index: 'Индексы', commodity: 'Сырьё', fx: 'Валюты', preipo: 'Pre-IPO',
       featured: 'Подборка', gainers: 'Лидеры роста', losers: 'Лидеры падения', viewAll: 'Все',
       earnings: 'Ближайшие отчёты', earnHint: 'Торгуйте акцию фьючерсом или сделайте прогноз на отчёт',
-      beat: 'превысит', forecast: 'Прогноз',
+      beat: 'Отчёт выше ожиданий', forecast: 'Прогноз',
       active: 'Самые торгуемые', loading: 'Загружаем рынки…', empty: 'Ничего не нашлось',
       colMarket: 'Рынок', colPrice: 'Цена', colChg: '24ч', colVol: 'Объём 24ч', colLev: 'Плечо', trade: 'Торговать',
       back: 'Все рынки', toTrade: 'К торговле', long: 'Long', short: 'Short', levHint: 'Максимальное плечо на этом рынке',
@@ -40,7 +40,7 @@
       overview: 'Overview', all: 'All', fav: 'Watchlist', stock: 'Stocks & ETFs', crypto: 'Crypto', index: 'Indices', commodity: 'Commodities', fx: 'FX', preipo: 'Pre-IPO',
       featured: 'Featured', gainers: 'Top gainers', losers: 'Top losers', viewAll: 'View all',
       earnings: 'Upcoming earnings', earnHint: 'Trade the stock as a perp, or forecast the report',
-      beat: 'beat', forecast: 'Forecast',
+      beat: 'Beats estimates', forecast: 'Forecast',
       active: 'Most traded', loading: 'Loading markets…', empty: 'Nothing found',
       colMarket: 'Market', colPrice: 'Price', colChg: '24h', colVol: '24h volume', colLev: 'Leverage', trade: 'Trade',
       back: 'All markets', toTrade: 'Trade', long: 'Long', short: 'Short', levHint: 'Maximum leverage on this market',
@@ -67,7 +67,9 @@
   var INDEX = { XYZ100: 1, SP500: 1, JP225: 1, KR200: 1, NIFTY: 1, OTHERS: 1, TOTAL2: 1, BTCD: 1, BVIV: 1, '2Y': 1, '10Y': 1, '30Y': 1 };
   var FX = { EUR: 1, JPY: 1, GBP: 1 };
   var PREIPO = { ANT: 1, ANTH: 1, OAI: 1 };
-  var NAMES = { XYZ100: 'Nasdaq 100', SP500: 'S&P 500', JP225: 'Nikkei 225', KR200: 'KOSPI 200', NIFTY: 'Nifty 50', GOLD: 'Gold', SILVER: 'Silver', CL: 'WTI Oil', BRENTOIL: 'Brent Oil', NATGAS: 'Natural Gas', COPPER: 'Copper', PLATINUM: 'Platinum', PALLADIUM: 'Palladium', HO: 'Heating Oil', EUR: 'Euro', JPY: 'Japanese Yen', GBP: 'British Pound', ANT: 'Anthropic', ANTH: 'Anthropic', OAI: 'OpenAI', BTCD: 'BTC dominance', OTHERS: 'Altcoins index', TOTAL2: 'Crypto ex-BTC', '2Y': 'US 2Y yield', '10Y': 'US 10Y yield', '30Y': 'US 30Y yield', SKHX: 'SK hynix', SMSN: 'Samsung' };
+  var NAMES = { XYZ100: 'Nasdaq 100', SP500: 'S&P 500', JP225: 'Nikkei 225', KR200: 'KOSPI 200', NIFTY: 'Nifty 50', GOLD: 'Gold', SILVER: 'Silver', CL: 'WTI Oil', BRENTOIL: 'Brent Oil', NATGAS: 'Natural Gas', COPPER: 'Copper', PLATINUM: 'Platinum', PALLADIUM: 'Palladium', HO: 'Heating Oil', EUR: 'Euro', JPY: 'Japanese Yen', GBP: 'British Pound', ANT: 'Anthropic', ANTH: 'Anthropic', OAI: 'OpenAI', BTCD: 'BTC dominance', OTHERS: 'Altcoins index', TOTAL2: 'Crypto ex-BTC', '2Y': 'US 2Y yield', '10Y': 'US 10Y yield', '30Y': 'US 30Y yield', SKHX: 'SK hynix', SMSN: 'Samsung',
+    MU: 'Micron', AMD: 'AMD', GOOGL: 'Alphabet', META: 'Meta', AMZN: 'Amazon', TSLA: 'Tesla', AAPL: 'Apple', MSTR: 'Strategy', ORCL: 'Oracle', IREN: 'IREN', NBIS: 'Nebius', CRCL: 'Circle', CRWV: 'CoreWeave', INTC: 'Intel', MRVL: 'Marvell', MSFT: 'Microsoft', RKLB: 'Rocket Lab', TSM: 'TSMC', NET: 'Cloudflare', COIN: 'Coinbase', AVGO: 'Broadcom', ARM: 'Arm', BE: 'Bloom Energy', HIMS: 'Hims & Hers', PLTR: 'Palantir', HOOD: 'Robinhood', WDC: 'Western Digital', NFLX: 'Netflix', MRNA: 'Moderna', DELL: 'Dell', PANW: 'Palo Alto Networks', LLY: 'Eli Lilly', TTWO: 'Take-Two', CRWD: 'CrowdStrike', COST: 'Costco', BABA: 'Alibaba', GME: 'GameStop', BMNR: 'BitMine', QCOM: 'Qualcomm', NOK: 'Nokia', ASML: 'ASML', DKNG: 'DraftKings', RIVN: 'Rivian', NOW: 'ServiceNow', IBM: 'IBM', EBAY: 'eBay', AMAT: 'Applied Materials', BX: 'Blackstone', RDDT: 'Reddit', APP: 'AppLovin', WULF: 'TeraWulf', GLW: 'Corning', CRDO: 'Credo', ACN: 'Accenture', LRCX: 'Lam Research', ZM: 'Zoom', CIFR: 'Cipher Mining', COHR: 'Coherent', SMCI: 'Supermicro', IONQ: 'IonQ', RBLX: 'Roblox', CVX: 'Chevron', SOFI: 'SoFi', STX: 'Seagate', MELI: 'MercadoLibre', VST: 'Vistra', TER: 'Teradyne', SNOW: 'Snowflake', CIEN: 'Ciena', SNDK: 'SanDisk', GEV: 'GE Vernova', KIOXIA: 'Kioxia', SOFTBANK: 'SoftBank', XIAOMI: 'Xiaomi', HYUNDAI: 'Hyundai', RELIANCE: 'Reliance', UNITREE: 'Unitree Robotics', MINIMAX: 'MiniMax', ZHIPU: 'Zhipu AI',
+    SOXL: 'Semis 3× Bull ETF', SOXS: 'Semis 3× Bear ETF', TQQQ: 'Nasdaq 3× ETF', SMH: 'Semiconductor ETF', TLT: '20Y Treasury ETF', GDX: 'Gold Miners ETF', EWY: 'South Korea ETF', EWJ: 'Japan ETF', EWZ: 'Brazil ETF', EWT: 'Taiwan ETF', XLE: 'Energy ETF', KRE: 'Regional Banks ETF', XBI: 'Biotech ETF', IGV: 'Software ETF', NVDL: 'NVIDIA 2× ETF', MAGS: 'Magnificent 7 ETF', URNM: 'Uranium Miners ETF' };
   var KINDS = ['stock', 'crypto', 'index', 'commodity', 'fx', 'preipo'];
 
   var state = { view: 'overview', q: '', root: null, timer: 0, spark: Object.create(null), earn: null, earnAt: 0, mode: 'discover' };
@@ -89,6 +91,8 @@
   }
   function nameOf(base, kind) {
     if (NAMES[base]) return NAMES[base];
+    var xs = (window.GROM_XSTOCKS || []).filter(function (x) { return x && x.sym === base; })[0];
+    if (xs && xs.name && kind !== 'crypto') return xs.name;
     try {
       var it = window.gromGetInstrument && window.gromGetInstrument(base);
       if (it && it.name && (kind !== 'crypto' || it.type === 'crypto')) return it.name;
@@ -216,7 +220,7 @@
       + '<header>' + ico(r) + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></div>' + star(r) + '</header>'
       + sparkSlot(r, 240, 56)
       + '<footer><div><b class="num" data-px="' + r.px + '">' + fmtPx(r.px) + '</b> ' + fmtChg(r.chg) + '</div>' + levBadge(r) + '</footer>'
-      + '<button type="button" class="gpd-earn-bar" data-event="' + esc(e.id) + '"><span>📅 ' + esc(dd) + '</span><span>' + esc(t('forecast')) + ': <b>' + e.yes + '%</b> ' + esc(t('beat')) + ' →</span></button></article>';
+      + '<button type="button" class="gpd-earn-bar" data-event="' + esc(e.id) + '"><span class="gpd-earn-d">' + esc(dd) + '</span><span>' + esc(t('beat')) + ' <b>' + e.yes + '%</b> →</span></button></article>';
   }
 
   function chips(all) {
@@ -233,13 +237,13 @@
     var vol = all.reduce(function (s, r) { return s + r.vol; }, 0);
     var lev = all.reduce(function (s, r) { return Math.max(s, r.lev); }, 0);
     return '<div class="gpd-hero"><div><div class="gpd-eyebrow"><span class="gpd-live" title="' + esc(t('live')) + '"></span>' + esc(t('eyebrow')) + '</div><h1 class="gpd-h1">' + esc(t('title')) + '</h1>'
-      + '<p class="gpd-sub">' + esc(t('sub').replace('{lev}', lev)) + '</p></div>'
+      + '<p class="gpd-sub">' + esc(t('sub').replace('{lev}', lev)) + ' <a data-go="what">' + esc(t('what')) + ' →</a></p></div>'
       + '<div class="gpd-kpis"><div class="gpd-kpi"><b>' + all.length + '</b><span>' + esc(t('kMarkets')) + '</span></div>'
       + '<div class="gpd-kpi"><b>' + fmtUsd(vol) + '</b><span>' + esc(t('kVol')) + '</span></div>'
       + '<div class="gpd-kpi"><b>' + lev + '×</b><span>' + esc(t('kLev')) + '</span></div></div></div>'
       + '<div class="gpd-bar">' + chips(all)
       + '<label class="gpd-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="search" placeholder="' + esc(t('search')) + '" value="' + esc(state.q) + '" data-q></label>'
-      + '<button type="button" class="gpd-ghost" data-go="what">ⓘ ' + esc(t('what')) + '</button></div>' + hint();
+      + '</div>' + hint();
   }
 
   function hint() {
@@ -265,7 +269,8 @@
     var liquid = all.filter(function (r) { return r.chg != null && r.vol >= 500000; });
     var up = liquid.slice().sort(function (a, b) { return b.chg - a.chg; }).slice(0, 5);
     var dn = liquid.slice().sort(function (a, b) { return a.chg - b.chg; }).slice(0, 5);
-    var active = all.slice(0, 8);
+    var featSet = {}; feat.forEach(function (r) { featSet[r.base] = 1; });
+    var active = all.filter(function (r) { return !featSet[r.base]; }).slice(0, 8);
     loadSparks(feat.concat(up, dn, active));
     var html = '<section class="gpd-sec"><h2 class="gpd-h2">' + esc(t('featured')) + '</h2><div class="gpd-rail">' + feat.map(card).join('') + '</div></section>'
       + '<section class="gpd-movers"><div class="gpd-panel"><h2 class="gpd-h2">' + esc(t('gainers')) + '<button type="button" data-view="all" data-sort="up">' + esc(t('viewAll')) + '</button></h2>' + up.map(moverRow).join('') + '</div>'

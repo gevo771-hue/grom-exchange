@@ -8461,6 +8461,8 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
     home: { src: '/grom-home-hero.js', ready: function () { return window.gromHomeStories; } },
     trade: { src: '/grom-hyperliquid.js', ready: function () { return window.gromHL; } },
     admin: { src: '/grom-admin.js', ready: function () { return window.gromAdmin; } },
+    perpsDiscover: { src: '/grom-perps-discover.js', ready: function () { return window.gromPerpsDiscover; } },
+    perpsDesk: { src: '/grom-perps-desk.js', ready: function () { return window.gromPerpsDesk; } },
     charts: { src: 'https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js', ready: function () { return window.LightweightCharts; } },
   };
   var pending = Object.create(null);
@@ -8519,7 +8521,17 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
     }
     // Trade data also powers market lists, portfolio totals and history.
     if (['dashboard', 'futures', 'markets', 'wallet', 'history'].indexOf(page) !== -1) names.push('trade');
-    if (page === 'futures') names.push('charts');
+    if (page === 'futures') {
+      names.push('charts', 'perpsDiscover', 'perpsDesk');
+      if (!document.getElementById('grom-perps-discover-style')) {
+        var perpsSheet = document.createElement('link');
+        perpsSheet.id = 'grom-perps-discover-style'; perpsSheet.rel = 'stylesheet'; perpsSheet.href = '/grom-perps-discover.css'; document.head.appendChild(perpsSheet);
+      }
+      if (!document.getElementById('grom-perps-desk-style')) {
+        var deskSheet = document.createElement('link');
+        deskSheet.id = 'grom-perps-desk-style'; deskSheet.rel = 'stylesheet'; deskSheet.href = '/grom-perps-desk.css'; document.head.appendChild(deskSheet);
+      }
+    }
     return Promise.all(names.map(window.gromEnsureProductModule));
   };
   /* Packs (owner 29.11): the section renders itself once its module is loaded. */
@@ -13722,6 +13734,11 @@ function setFuturesPair(sym, opts) {
   scheduleDeskChartDraw('futChart');
   // Real-time futures: subscribe + pull funding/liquidations for the new contract.
   if (typeof subscribeFuturesContract === 'function') subscribeFuturesContract(futDeskState.pair);
+  // Leverage slider follows the new market's own limit on every pick, not only watchlist clicks (16.12).
+  try {
+    if (!(typeof isTradeSpot === 'function' && isTradeSpot())
+      && window.gromHL && typeof window.gromHL.syncLeverageCap === 'function') window.gromHL.syncLeverageCap();
+  } catch (_) {}
 }
 window.setFuturesPair = setFuturesPair;
 
@@ -21376,6 +21393,10 @@ window.submitFuturesOrder = async function (side) {
       toast('Size needs ~$' + needMargin.toFixed(2) + ' margin · HL has $' + hlUsd.toFixed(2) + ' — lower size or use % presets', 'warn');
       return;
     }
+    var tpsl = null;
+    if (!spotMode && !reduceOnly && window.gromPerpsDesk && typeof window.gromPerpsDesk.tpsl === 'function') {
+      try { tpsl = window.gromPerpsDesk.tpsl(side, price); } catch (tpErr) { toast(tpErr.message || String(tpErr), 'warn'); return; }
+    }
     try {
       var out = await window.gromHL.placeOrder({
         side: side,
@@ -21388,6 +21409,8 @@ window.submitFuturesOrder = async function (side) {
         price: price,
         type: type,
         spot: spotMode,
+        tp: tpsl && tpsl.tp,
+        sl: tpsl && tpsl.sl,
       });
       ff('done');
       if (out && out.spot) {

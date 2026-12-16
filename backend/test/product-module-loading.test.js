@@ -21,7 +21,7 @@ function fixture() {
   });
   context.window = context;
   vm.runInContext(loader, context);
-  const exports = { trade: 'gromHL', predict: 'gromPredict', charts: 'LightweightCharts', stocks: 'gromStocks' };
+  const exports = { trade: 'gromHL', predict: 'gromPredict', charts: 'LightweightCharts', stocks: 'gromStocks', perpsDiscover: 'gromPerpsDiscover', perpsDesk: 'gromPerpsDesk' };
   function finish(name, api = {}) {
     context[exports[name]] = api;
     scripts.findLast(s => s.id === 'grom-product-' + name && !s.removed).onload();
@@ -57,11 +57,12 @@ test('direct Trade entry and concurrent balance requests share one download per 
   const balance = c.gromEnsureProductModule('trade');
   const history = c.gromLoadPageModules('history');
   assert.equal(balance, c.gromEnsureProductModule('trade'));
-  assert.deepEqual(scripts.map(x => x.id), ['grom-product-trade', 'grom-product-charts']);
-  const hl = { balancesSnapshot() {} }; finish('trade', hl); finish('charts');
+  assert.deepEqual(scripts.map(x => x.id), ['grom-perps-discover-style', 'grom-perps-desk-style',
+    'grom-product-trade', 'grom-product-charts', 'grom-product-perpsDiscover', 'grom-product-perpsDesk']);
+  const hl = { balancesSnapshot() {} }; finish('trade', hl); finish('charts'); finish('perpsDiscover'); finish('perpsDesk');
   await Promise.all([route, history]); assert.equal(await balance, hl);
   for (const page of ['markets', 'dashboard', 'wallet', 'futures']) await c.gromLoadPageModules(page);
-  assert.equal(scripts.length, 2);
+  assert.equal(scripts.length, 6);
 });
 test('Predictions request only their module, and a failed download can be retried', async () => {
   const { context: c, scripts, finish } = fixture();

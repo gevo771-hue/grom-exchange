@@ -2034,7 +2034,7 @@
     return { resp, coin: asset.name, mid, order, leverage: 1, spot: true };
   }
 
-  async function placeOrder({ side, pair, size, leverage, reduceOnly, postOnly, isCross, price, type, spot }) {
+  async function placeOrder({ side, pair, size, leverage, reduceOnly, postOnly, isCross, price, type, spot, tp, sl }) {
     const wantSpot = spot === true || isSpotMode();
     if (wantSpot) {
       return placeSpotOrder({ side, pair, size, reduceOnly, postOnly, price, type });
@@ -2094,6 +2094,28 @@
       orders: [order],
       grouping: 'na',
     };
+    /* Optional take-profit / stop-loss: reduce-only market triggers on the opposite side,
+       sent in the same request so Hyperliquid links them to this entry. */
+    const tpslLeg = (trigger, kind) => {
+      const tpx = Number(trigger);
+      if (!Number.isFinite(tpx) || tpx <= 0) return null;
+      const limitPx = isBuy ? tpx * 0.9 : tpx * 1.1;
+      return {
+        a: asset.id,
+        b: !isBuy,
+        p: formatPx(limitPx, asset.szDecimals, false),
+        s: formatSz(size, asset.szDecimals),
+        r: true,
+        t: { trigger: { isMarket: true, triggerPx: formatPx(tpx, asset.szDecimals, false), tpsl: kind } },
+      };
+    };
+    if (!reduceOnly) {
+      const legs = [tpslLeg(tp, 'tp'), tpslLeg(sl, 'sl')].filter(Boolean);
+      if (legs.length) {
+        orderReq.orders = orderReq.orders.concat(legs);
+        orderReq.grouping = 'normalTpsl';
+      }
+    }
     if (useBuilder) {
       orderReq.builder = {
         b: cfg.builder,
@@ -2876,10 +2898,39 @@
     if (!spot) syncLeverageCap();
   }
 
+  /* This market's own leverage limit. Was ctx-only with a 40× fallback, so a pair whose ctx key
+     didn't match (bare HIP-3 name, or a pick that skipped the watchlist click) let 25× through on 10× stocks (16.12). */
+  function maxLeverageForPair(pair, coin) {
+    const pick = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+    let max = pick(window.__hlCtx && window.__hlCtx[coin] && window.__hlCtx[coin].maxLeverage);
+    if (!max) {
+      try {
+        const map = _meta?.assetByCoin || window.__hlAssetByCoin;
+        max = pick(map && map.get && map.get(coin) && map.get(coin).maxLeverage);
+      } catch (_) {}
+    }
+    if (!max) {
+      const list = Array.isArray(window.__hlMarkets) ? window.__hlMarkets : [];
+      const want = String(pair || '').toUpperCase();
+      const base = want.split('/')[0];
+      let hit = list.find((m) => String(m.sym || '').toUpperCase() === want);
+      if (!hit && base) {
+        hit = list
+          .filter((m) => { const c = String(m.coin || '').toUpperCase(); return c === base || c.endsWith(':' + base); })
+          .sort((a, b) => (b.dayNtlVlm || 0) - (a.dayNtlVlm || 0))[0];
+      }
+      if (hit) {
+        const c = String(hit.coin || '').toUpperCase();
+        max = pick(hit.maxLeverage) || pick(window.__hlCtx && window.__hlCtx[c] && window.__hlCtx[c].maxLeverage);
+      }
+    }
+    return max || 40;
+  }
+
   function syncLeverageCap() {
     const pair = window.futDeskState?.pair || 'BTC/USDT';
     const coin = coinFromPair(pair);
-    const max = Number(window.__hlCtx[coin]?.maxLeverage || 40);
+    const max = maxLeverageForPair(pair, coin);
     const range = document.getElementById('levRange');
     if (range) {
       range.max = String(max);

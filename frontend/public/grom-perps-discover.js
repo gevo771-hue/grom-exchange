@@ -1,0 +1,531 @@
+/* GROM · Perps discover (mockup, 16.12). A market showcase in front of the trade desk.
+ * Reads the live Hyperliquid data the trade module already loads (window.__hlMarkets,
+ * __hlMids, __hlCtx) and the earnings markets from /api/market/predict. Opening a
+ * market hands over to the existing desk via setFuturesPair(); the desk is untouched. */
+(function () {
+  'use strict';
+  if (window.gromPerpsDiscover) return;
+
+  var TX = {
+    ru: {
+      eyebrow: 'PERPS · 24/7', title: 'Perps',
+      sub: 'Акции, крипта, индексы и сырьё круглосуточно, с плечом до {lev}×. Каждая сделка подписывается в вашем кошельке.',
+      kMarkets: 'рынков', kVol: 'объём за 24ч', kLev: 'макс. плечо',
+      what: 'Что такое фьючерсы?', search: 'Найти рынок…',
+      overview: 'Обзор', all: 'Все', fav: 'Избранное', stock: 'Акции и ETF', crypto: 'Крипта', index: 'Индексы', commodity: 'Сырьё', fx: 'Валюты', preipo: 'Pre-IPO',
+      featured: 'Подборка', gainers: 'Лидеры роста', losers: 'Лидеры падения', viewAll: 'Все',
+      earnings: 'Ближайшие отчёты', earnHint: 'Торгуйте акцию фьючерсом или сделайте прогноз на отчёт',
+      beat: 'Выше прогноза', forecast: 'Прогноз',
+      active: 'Самые торгуемые', loading: 'Загружаем рынки…', empty: 'Ничего не нашлось',
+      colMarket: 'Рынок', colPrice: 'Цена', colChg: '24ч', colVol: 'Объём 24ч', colLev: 'Плечо', trade: 'Торговать',
+      back: 'Все рынки', toTrade: 'К торговле', long: 'Long', short: 'Short', levHint: 'Максимальное плечо на этом рынке',
+      hintTitle: 'Первый раз здесь? Три шага:', hint1: 'Выберите рынок', hint2: 'Long, если ждёте роста, Short, если падения', hint3: 'Подтвердите сделку в своём кошельке', hintOk: 'Понятно', how: 'Как торговать', howMore: 'Подробнее о фьючерсах', perps247: 'Фьючерсы 24/7', inDay: 'за 24ч', upTo: 'плечо до', mkts: 'рынков', maxLev: 'макс. плечо',
+      live: 'Цены в реальном времени',
+      whatTitle: 'Что такое фьючерсы',
+      whatP1: 'Бессрочный фьючерс (перп) — это контракт на цену актива без даты окончания. Вы открываете Long, если ждёте роста, или Short, если ждёте падения, и можете взять плечо.',
+      whatP2: 'На GROM фьючерсы работают через Hyperliquid. Деньги остаются на вашем счёте, GROM их не хранит: каждый ордер подписывается в вашем кошельке. Регистрация и KYC не нужны.',
+      faq: 'Частые вопросы',
+      q1: 'Чем Long отличается от Short?', a1: 'Long зарабатывает, когда цена растёт, Short — когда падает. Убыток в обоих случаях ограничен залогом позиции.',
+      q2: 'Что такое плечо?', a2: 'Плечо умножает размер позиции на ваш залог. При плече 10× залог $10 даёт позицию $100, но и цена ликвидации становится ближе. Максимальное плечо зависит от рынка и указано на карточке.',
+      q3: 'Что такое ликвидация?', a3: 'Если цена уходит против позиции и залога не хватает, позиция закрывается автоматически. Цена ликвидации видна в форме до сделки.',
+      q4: 'Что такое ставка финансирования?', a4: 'Раз в час Long и Short платят друг другу небольшую сумму, чтобы цена контракта держалась рядом с ценой актива. Ставка видна на экране рынка.',
+      q5: 'Можно ли торговать акциями ночью и в выходные?', a5: 'Да, фьючерсы на акции и индексы торгуются 24/7. Когда биржа закрыта, цена может двигаться сильнее обычного.',
+      q6: 'Сколько стоит сделка?', a6: 'Комиссия Hyperliquid и комиссия GROM. Точная сумма показана в форме перед подтверждением в кошельке.'
+    },
+    en: {
+      eyebrow: 'PERPS · 24/7', title: 'Perps',
+      sub: 'Trade stocks, crypto, indices and commodities around the clock, with up to {lev}× leverage. Every trade is signed in your own wallet.',
+      kMarkets: 'markets', kVol: '24h volume', kLev: 'max leverage',
+      what: 'What are perps?', search: 'Find a market…',
+      overview: 'Overview', all: 'All', fav: 'Watchlist', stock: 'Stocks & ETFs', crypto: 'Crypto', index: 'Indices', commodity: 'Commodities', fx: 'FX', preipo: 'Pre-IPO',
+      featured: 'Featured', gainers: 'Top gainers', losers: 'Top losers', viewAll: 'View all',
+      earnings: 'Upcoming earnings', earnHint: 'Trade the stock as a perp, or forecast the report',
+      beat: 'Beats', forecast: 'Forecast',
+      active: 'Most traded', loading: 'Loading markets…', empty: 'Nothing found',
+      colMarket: 'Market', colPrice: 'Price', colChg: '24h', colVol: '24h volume', colLev: 'Leverage', trade: 'Trade',
+      back: 'All markets', toTrade: 'Trade', long: 'Long', short: 'Short', levHint: 'Maximum leverage on this market',
+      hintTitle: 'New here? Three steps:', hint1: 'Pick a market', hint2: 'Long if you expect a rise, Short if you expect a fall', hint3: 'Confirm the trade in your wallet', hintOk: 'Got it', how: 'How it works', howMore: 'More about perps', perps247: 'Perps 24/7', inDay: '24h volume', upTo: 'leverage up to', mkts: 'markets', maxLev: 'max leverage',
+      live: 'Live prices',
+      whatTitle: 'What are perps',
+      whatP1: 'A perpetual future (perp) is a contract on an asset’s price with no expiry date. Go Long if you expect the price to rise, or Short if you expect it to fall, with optional leverage.',
+      whatP2: 'On GROM, perps run on Hyperliquid. Your funds stay in your own account and GROM never holds them: every order is signed in your wallet. No sign-up, no KYC.',
+      faq: 'FAQ',
+      q1: 'Long vs Short?', a1: 'A Long profits when the price rises, a Short when it falls. In both cases the loss is limited to the position’s margin.',
+      q2: 'What is leverage?', a2: 'Leverage multiplies your position size. At 10×, $10 of margin opens a $100 position, and the liquidation price moves closer. Each market’s maximum is on its card.',
+      q3: 'What is liquidation?', a3: 'If the price moves against you and the margin runs out, the position closes automatically. You see the liquidation price before you trade.',
+      q4: 'What is the funding rate?', a4: 'Every hour Longs and Shorts pay each other a small amount that keeps the contract close to the asset’s price. The rate is shown on the market screen.',
+      q5: 'Can I trade stocks at night and on weekends?', a5: 'Yes, stock and index perps trade 24/7. While the exchange is closed, prices can move more than usual.',
+      q6: 'What does a trade cost?', a6: 'The Hyperliquid fee plus the GROM fee. The exact amount is shown before you confirm in your wallet.'
+    }
+  };
+  function lang() { try { var l = localStorage.getItem('grom_lang') || ''; return l.split('-')[0]; } catch (_) { return 'en'; } }
+  function t(k) { var d = TX[lang()] || TX.en; return d[k] != null ? d[k] : TX.en[k]; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* HIP-3 bases by kind. Everything else on a HIP-3 dex is a stock or an ETF. */
+  var COMMODITY = { GOLD: 1, SILVER: 1, PLATINUM: 1, PALLADIUM: 1, COPPER: 1, ALUMINIUM: 1, CL: 1, BRENTOIL: 1, WTI: 1, HO: 1, NATGAS: 1 };
+  var INDEX = { XYZ100: 1, SP500: 1, JP225: 1, KR200: 1, NIFTY: 1, OTHERS: 1, TOTAL2: 1, BTCD: 1, BVIV: 1, '2Y': 1, '10Y': 1, '30Y': 1 };
+  var FX = { EUR: 1, JPY: 1, GBP: 1 };
+  var PREIPO = { ANT: 1, ANTH: 1, OAI: 1 };
+  var NAMES = { XYZ100: 'Nasdaq 100', SP500: 'S&P 500', JP225: 'Nikkei 225', KR200: 'KOSPI 200', NIFTY: 'Nifty 50', GOLD: 'Gold', SILVER: 'Silver', CL: 'WTI Oil', BRENTOIL: 'Brent Oil', NATGAS: 'Natural Gas', COPPER: 'Copper', PLATINUM: 'Platinum', PALLADIUM: 'Palladium', HO: 'Heating Oil', EUR: 'Euro', JPY: 'Japanese Yen', GBP: 'British Pound', ANT: 'Anthropic', ANTH: 'Anthropic', OAI: 'OpenAI', BTCD: 'BTC dominance', OTHERS: 'Altcoins index', TOTAL2: 'Crypto ex-BTC', '2Y': 'US 2Y yield', '10Y': 'US 10Y yield', '30Y': 'US 30Y yield', SKHX: 'SK hynix', SMSN: 'Samsung',
+    MU: 'Micron', AMD: 'AMD', GOOGL: 'Alphabet', META: 'Meta', AMZN: 'Amazon', TSLA: 'Tesla', AAPL: 'Apple', MSTR: 'Strategy', ORCL: 'Oracle', IREN: 'IREN', NBIS: 'Nebius', CRCL: 'Circle', CRWV: 'CoreWeave', INTC: 'Intel', MRVL: 'Marvell', MSFT: 'Microsoft', RKLB: 'Rocket Lab', TSM: 'TSMC', NET: 'Cloudflare', COIN: 'Coinbase', AVGO: 'Broadcom', ARM: 'Arm', BE: 'Bloom Energy', HIMS: 'Hims & Hers', PLTR: 'Palantir', HOOD: 'Robinhood', WDC: 'Western Digital', NFLX: 'Netflix', MRNA: 'Moderna', DELL: 'Dell', PANW: 'Palo Alto Networks', LLY: 'Eli Lilly', TTWO: 'Take-Two', CRWD: 'CrowdStrike', COST: 'Costco', BABA: 'Alibaba', GME: 'GameStop', BMNR: 'BitMine', QCOM: 'Qualcomm', NOK: 'Nokia', ASML: 'ASML', DKNG: 'DraftKings', RIVN: 'Rivian', NOW: 'ServiceNow', IBM: 'IBM', EBAY: 'eBay', AMAT: 'Applied Materials', BX: 'Blackstone', RDDT: 'Reddit', APP: 'AppLovin', WULF: 'TeraWulf', GLW: 'Corning', CRDO: 'Credo', ACN: 'Accenture', LRCX: 'Lam Research', ZM: 'Zoom', CIFR: 'Cipher Mining', COHR: 'Coherent', SMCI: 'Supermicro', IONQ: 'IonQ', RBLX: 'Roblox', CVX: 'Chevron', SOFI: 'SoFi', STX: 'Seagate', MELI: 'MercadoLibre', VST: 'Vistra', TER: 'Teradyne', SNOW: 'Snowflake', CIEN: 'Ciena', SNDK: 'SanDisk', GEV: 'GE Vernova', KIOXIA: 'Kioxia', SOFTBANK: 'SoftBank', XIAOMI: 'Xiaomi', HYUNDAI: 'Hyundai', RELIANCE: 'Reliance', UNITREE: 'Unitree Robotics', MINIMAX: 'MiniMax', ZHIPU: 'Zhipu AI',
+    SOXL: 'Semis 3× Bull ETF', SOXS: 'Semis 3× Bear ETF', TQQQ: 'Nasdaq 3× ETF', SMH: 'Semiconductor ETF', TLT: '20Y Treasury ETF', GDX: 'Gold Miners ETF', EWY: 'South Korea ETF', EWJ: 'Japan ETF', EWZ: 'Brazil ETF', EWT: 'Taiwan ETF', XLE: 'Energy ETF', KRE: 'Regional Banks ETF', XBI: 'Biotech ETF', IGV: 'Software ETF', NVDL: 'NVIDIA 2× ETF', MAGS: 'Magnificent 7 ETF', URNM: 'Uranium Miners ETF' };
+  var KINDS = ['stock', 'crypto', 'index', 'commodity', 'fx', 'preipo'];
+
+  var state = { view: 'overview', q: '', root: null, timer: 0, spark: Object.create(null), earn: null, earnAt: 0, mode: 'discover', how: false, head: (function () { try { return localStorage.getItem('grom_perps_head') === 'a' ? 'a' : 'b'; } catch (_) { return 'b'; } })() };
+
+  function favs() { try { return JSON.parse(localStorage.getItem('grom_perps_fav') || '[]'); } catch (_) { return []; } }
+  function toggleFav(base) {
+    var f = favs(), i = f.indexOf(base);
+    if (i >= 0) f.splice(i, 1); else f.push(base);
+    try { localStorage.setItem('grom_perps_fav', JSON.stringify(f)); } catch (_) {}
+  }
+
+  function kindOf(m, base) {
+    if (!m.hip3) return 'crypto';
+    if (PREIPO[base]) return 'preipo';
+    if (COMMODITY[base]) return 'commodity';
+    if (INDEX[base]) return 'index';
+    if (FX[base]) return 'fx';
+    return 'stock';
+  }
+  function nameOf(base, kind) {
+    if (NAMES[base]) return NAMES[base];
+    var xs = (window.GROM_XSTOCKS || []).filter(function (x) { return x && x.sym === base; })[0];
+    if (xs && xs.name && kind !== 'crypto') return xs.name;
+    try {
+      var it = window.gromGetInstrument && window.gromGetInstrument(base);
+      if (it && it.name && (kind !== 'crypto' || it.type === 'crypto')) return it.name;
+    } catch (_) {}
+    return base;
+  }
+
+  /* One row per base asset: the most traded listing wins (e.g. NVDA on two dexes). */
+  function markets() {
+    var src = window.__hlMarkets || [];
+    if (window.gromHL && typeof window.gromHL.filterListedMarkets === 'function') src = window.gromHL.filterListedMarkets(src, { mode: 'perp' });
+    var mids = window.__hlMids || {}, ctx = window.__hlCtx || {};
+    var byBase = Object.create(null);
+    src.forEach(function (m) {
+      if (!m || m.spot) return;
+      var coin = String(m.coin || '').toUpperCase();
+      var base = coin.indexOf(':') >= 0 ? coin.split(':').pop() : coin;
+      var px = Number(mids[coin] || (ctx[coin] && ctx[coin].markPx) || 0);
+      if (!(px > 0)) return;
+      var c = ctx[coin] || {};
+      var prev = Number(c.prevDayPx || 0);
+      var chg = prev > 0 ? (px / prev - 1) * 100 : (Number.isFinite(Number(m.chg24)) ? Number(m.chg24) : null);
+      var row = { sym: m.sym, coin: coin, base: base, kind: kindOf(m, base), px: px, chg: chg, vol: Number(c.dayNtlVlm || m.dayNtlVlm || 0), lev: Number(m.maxLeverage || c.maxLeverage || 1), pre: !!m.prelaunch, m: m };
+      row.name = nameOf(base, row.kind);
+      var old = byBase[base];
+      if (!old || row.vol > old.vol) byBase[base] = row;
+    });
+    return Object.keys(byBase).map(function (k) { return byBase[k]; }).sort(function (a, b) { return b.vol - a.vol; });
+  }
+
+  function fmtPx(v) {
+    if (typeof window.futuresListPriceFmt === 'function') return '$' + window.futuresListPriceFmt(v);
+    var a = Math.abs(v); return '$' + Number(v).toLocaleString('en-US', { maximumFractionDigits: a >= 20 ? 2 : a >= 1 ? 4 : 6 });
+  }
+  function fmtChg(v) { if (v == null || !Number.isFinite(v)) return '<span class="gpd-mu">—</span>'; return '<span class="' + (v >= 0 ? 'gpd-up' : 'gpd-dn') + '">' + (v >= 0 ? '+' : '') + v.toFixed(2) + '%</span>'; }
+  function fmtUsd(v) {
+    v = Number(v) || 0;
+    if (v >= 1e9) return '$' + (v / 1e9).toFixed(2) + 'B';
+    if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
+    if (v >= 1e3) return '$' + (v / 1e3).toFixed(0) + 'K';
+    return '$' + v.toFixed(0);
+  }
+  /* Market logos: Hyperliquid's own icon set (covers crypto, stocks, indices, commodities),
+     then the same ticker on the main xyz dex, then the plain ticker, then a gradient monogram. */
+  var HL_ICO = 'https://app.hyperliquid.xyz/coins/';
+  function logoCoin(x) {
+    var c = String(x || '');
+    if (c.indexOf('/') > 0) {
+      try { if (window.gromHL && typeof window.gromHL.coinFromPair === 'function') c = window.gromHL.coinFromPair(c) || c.split('/')[0]; else c = c.split('/')[0]; } catch (_) { c = c.split('/')[0]; }
+    }
+    return c;
+  }
+  function logoSrcs(coin) {
+    var p = coin.split(':'), base = (p[1] || p[0]).replace(/[^A-Za-z0-9._-]/g, ''), dex = p[1] ? p[0].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    var out = [];
+    if (dex) { out.push(HL_ICO + dex + ':' + base + '.svg'); if (dex !== 'xyz') out.push(HL_ICO + 'xyz:' + base + '.svg'); }
+    out.push(HL_ICO + base + '.svg');
+    return out;
+  }
+  function monoHue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+  function logoHtml(x, label) {
+    var coin = logoCoin(x), base = (coin.split(':')[1] || coin.split(':')[0] || '?');
+    var txt = String(label || base).replace(/^[kK](?=[A-Z])/, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
+    var src = logoSrcs(coin), h = monoHue(base);
+    return '<span class="gpd-logo" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i><img src="' + esc(src[0]) + '" data-alt="' + esc(src.slice(1).join(' ')) + '" alt="" loading="lazy" decoding="async" onload="this.parentNode.classList.add(\'ok\')" onerror="window.__gpdLogoErr&&window.__gpdLogoErr(this)"></span>';
+  }
+  window.__gpdLogoErr = function (img) {
+    var rest = (img.getAttribute('data-alt') || '').split(' ').filter(Boolean);
+    if (rest.length) { img.setAttribute('data-alt', rest.slice(1).join(' ')); img.src = rest[0]; }
+    else { img.remove(); }
+  };
+  function ico(r) { return logoHtml(r.coin || r.sym, r.base); }
+  function levBadge(r) { return '<span class="gpd-lev" title="' + esc(t('levHint')) + '">' + r.lev + '×</span>'; }
+  function sides(r) {
+    return '<div class="gpd-sides"><button type="button" class="gpd-long" data-open="' + esc(r.sym) + '" data-side="buy">▲ ' + esc(t('long')) + '</button>'
+      + '<button type="button" class="gpd-short" data-open="' + esc(r.sym) + '" data-side="sell">▼ ' + esc(t('short')) + '</button></div>';
+  }
+  function star(r) { var on = favs().indexOf(r.base) >= 0; return '<button type="button" class="gpd-star' + (on ? ' on' : '') + '" data-fav="' + esc(r.base) + '" aria-pressed="' + on + '" aria-label="' + esc(t('fav')) + '">' + (on ? '★' : '☆') + '</button>'; }
+
+  /* Real 24h line from hourly candles, cached for five minutes. */
+  function sparkSvg(r, w, h) {
+    var s = state.spark[r.coin];
+    if (!s || !s.pts || s.pts.length < 2) return '<div class="gpd-spark gpd-spark-wait" data-spark="' + esc(r.coin) + '"></div>';
+    var min = Math.min.apply(null, s.pts), max = Math.max.apply(null, s.pts), up = s.pts[s.pts.length - 1] >= s.pts[0];
+    var d = s.pts.map(function (v, i) { return (i ? 'L' : 'M') + (i * w / (s.pts.length - 1)).toFixed(1) + ' ' + (h - 4 - (v - min) / ((max - min) || 1) * (h - 8)).toFixed(1); }).join(' ');
+    var col = up ? 'var(--gpd-up)' : 'var(--gpd-dn)', id = 'gpdg' + r.base.replace(/\W/g, '');
+    return '<svg class="gpd-spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".28"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>'
+      + '<path d="' + d + ' L' + w + ' ' + h + ' L0 ' + h + 'Z" fill="url(#' + id + ')"/><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  function loadSparks(rows) {
+    if (!window.gromHL || typeof window.gromHL.candleSnapshot !== 'function') return;
+    rows.forEach(function (r, i) {
+      var s = state.spark[r.coin];
+      if (s && (s.busy || Date.now() - s.at < 300000)) return;
+      state.spark[r.coin] = { busy: true, at: Date.now(), pts: s && s.pts };
+      setTimeout(function () {
+        var coin = window.gromHL.candleCoinForPair ? window.gromHL.candleCoinForPair(r.sym, false) : r.coin;
+        window.gromHL.candleSnapshot(coin, '1h', Date.now() - 24 * 3600000, Date.now()).then(function (c) {
+          state.spark[r.coin] = { at: Date.now(), pts: c.map(function (k) { return Number(k.c); }).filter(function (v) { return v > 0; }) };
+          paintSpark(r);
+        }).catch(function () { state.spark[r.coin] = { at: Date.now(), pts: [] }; });
+      }, i * 180);
+    });
+  }
+  function paintSpark(r) {
+    if (!state.root) return;
+    state.root.querySelectorAll('[data-spark="' + r.coin + '"]').forEach(function (el) {
+      var w = Number(el.dataset.w) || 240, h = Number(el.dataset.h) || 64;
+      var tmp = document.createElement('div'); tmp.innerHTML = sparkSvg(r, w, h);
+      var svg = tmp.firstChild; if (svg && svg.tagName && svg.tagName.toLowerCase() === 'svg') { el.replaceWith(svg); }
+    });
+  }
+  function sparkSlot(r, w, h) { var html = sparkSvg(r, w, h); return html.indexOf('gpd-spark-wait') >= 0 ? html.replace('data-spark=', 'data-w="' + w + '" data-h="' + h + '" data-spark=') : html; }
+
+  /* Earnings: the predictions catalog has "beat quarterly earnings" markets; keep the ones whose ticker has a perp. */
+  function loadEarnings(byBase) {
+    if (state.earn && Date.now() - state.earnAt < 600000) return Promise.resolve(state.earn);
+    state.earnAt = Date.now();
+    return fetch('/api/market/predict?q=' + encodeURIComponent('quarterly earnings') + '&limit=40&lang=' + encodeURIComponent(lang()), { credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : { markets: [] }; })
+      .then(function (d) {
+        var now = Date.now(), seen = {};
+        state.earn = (d.markets || []).filter(function (m) { return /earnings/i.test(m.slug || '') && m.match && m.endsAt && Date.parse(m.endsAt) > now; })
+          .map(function (m) {
+            var tk = (String(m.q || '').match(/\(([A-Z]{1,6})\)/) || [])[1] || (String(m.slug || '').match(/^([a-z]{1,6})-quarterly-earnings/) || [])[1];
+            tk = String(tk || '').toUpperCase();
+            return { tk: tk, id: m.eventId || String(m.id || '').replace(/^pm_/, ''), ends: m.endsAt, yes: Number(m.match.pa) };
+          })
+          .filter(function (e) { if (!e.tk || seen[e.tk]) return false; seen[e.tk] = 1; return true; })
+          .sort(function (a, b) { return Date.parse(a.ends) - Date.parse(b.ends); });
+        return state.earn;
+      }).catch(function () { state.earn = []; return state.earn; });
+  }
+
+  function card(r) {
+    return '<article class="gpd-card" data-open="' + esc(r.sym) + '" tabindex="0">'
+      + '<header>' + ico(r) + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></div>' + star(r) + '</header>'
+      + sparkSlot(r, 240, 70)
+      + '<footer><div><b class="num" data-px="' + r.px + '">' + fmtPx(r.px) + '</b> ' + fmtChg(r.chg) + '</div>' + levBadge(r) + '</footer>' + sides(r) + '</article>';
+  }
+  function moverRow(r) {
+    var abs = r.chg != null ? r.px - r.px / (1 + r.chg / 100) : null;
+    return '<div class="gpd-row" data-open="' + esc(r.sym) + '" tabindex="0">' + ico(r)
+      + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></div>'
+      + sparkSlot(r, 96, 30)
+      + '<div class="gpd-r"><b class="num" data-px="' + r.px + '">' + fmtPx(r.px) + '</b><small>' + (abs != null ? '<span class="' + (abs >= 0 ? 'gpd-up' : 'gpd-dn') + '">' + (abs >= 0 ? '+' : '−') + fmtPx(Math.abs(abs)).replace('$', '$') + '</span> ' : '') + fmtChg(r.chg) + '</small></div></div>';
+  }
+  function earnCard(e, r) {
+    var d = new Date(e.ends), dd = d.toLocaleDateString(lang() === 'ru' ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'short' });
+    return '<article class="gpd-card gpd-earn" data-open="' + esc(r.sym) + '" tabindex="0">'
+      + '<header>' + ico(r) + '<div class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></div>' + star(r) + '</header>'
+      + sparkSlot(r, 240, 56)
+      + '<footer><div><b class="num" data-px="' + r.px + '">' + fmtPx(r.px) + '</b> ' + fmtChg(r.chg) + '</div>' + levBadge(r) + '</footer>'
+      + '<button type="button" class="gpd-earn-bar" data-event="' + esc(e.id) + '"><span class="gpd-earn-d">' + esc(dd) + '</span><span>' + '<b>' + e.yes + '%</b> ' + esc(t('beat').toLowerCase()) + ' →</span></button>' + sides(r) + '</article>';
+  }
+
+  var ICON = {
+    overview: '<path d="M12 3l2.2 5.3L20 9.2l-4.4 3.9 1.3 5.7L12 16l-4.9 2.8 1.3-5.7L4 9.2l5.8-.9z"/>',
+    all: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    fav: '<path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4 7.2 18.9l.9-5.4-3.9-3.8 5.4-.8z"/>',
+    stock: '<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>',
+    crypto: '<circle cx="12" cy="12" r="8"/><path d="M10 8h3.2a2 2 0 010 4H10h3.6a2 2 0 010 4H10V8zM11 6.5V8m0 8v1.5"/>',
+    index: '<path d="M4 17l5-5 3.5 3.5L20 8M15 8h5v5"/>',
+    commodity: '<path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 01-11 0c0-3 2.5-6 5.5-10z"/>',
+    fx: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
+    preipo: '<path d="M13.5 4.5c3 0 6 3 6 6-2 3-5 5-7.5 6l-4.5-4.5c1-2.5 3-5.5 6-7.5zM8 16l-3 3M7 13l-2.5.5M11 17l-.5 2.5"/><circle cx="14.5" cy="9.5" r="1.4"/>'
+  };
+  function icon(k, cls) { return '<svg class="' + (cls || 'gpd-ico') + '" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON[k] || '') + '</svg>'; }
+  function rail(inner) {
+    return '<div class="gpd-railw"><button type="button" class="gpd-arw l" data-arw="-1" aria-label="‹" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>'
+      + '<div class="gpd-rail">' + inner + '</div>'
+      + '<button type="button" class="gpd-arw r" data-arw="1" aria-label="›" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>';
+  }
+  /* Whole cards only: the rail shows as many full cards as fit, arrows page through the rest (16.12). */
+  function fitRails() {
+    if (!state.root) return;
+    state.root.querySelectorAll('.gpd-railw').forEach(function (w) {
+      var r = w.querySelector('.gpd-rail'); if (!r) return;
+      var cw = r.clientWidth; if (!cw) return;
+      var n = window.innerWidth < 760 ? 0 : Math.max(2, Math.floor((cw + 12) / (236 + 12)));
+      if (n) r.style.setProperty('--gpd-n', n); else r.style.removeProperty('--gpd-n');
+      arrows(w);
+    });
+  }
+  function arrows(w) {
+    var r = w.querySelector('.gpd-rail'); if (!r) return;
+    var max = r.scrollWidth - r.clientWidth - 2;
+    var l = w.querySelector('.gpd-arw.l'), rr = w.querySelector('.gpd-arw.r');
+    if (l) l.hidden = r.scrollLeft <= 2;
+    if (rr) rr.hidden = r.scrollLeft >= max;
+    w.classList.toggle('more-r', r.scrollLeft < max);
+    w.classList.toggle('more-l', r.scrollLeft > 2);
+  }
+  function chips(all) {
+    var counts = { all: all.length, fav: 0 }, f = favs();
+    KINDS.forEach(function (k) { counts[k] = 0; });
+    all.forEach(function (r) { counts[r.kind]++; if (f.indexOf(r.base) >= 0) counts.fav++; });
+    var list = ['overview', 'all', 'fav'].concat(KINDS).filter(function (k) { return k === 'overview' || k === 'fav' || counts[k] > 0; });
+    return '<nav class="gpd-chips" role="tablist">' + list.map(function (k) {
+      return '<button type="button" role="tab" data-view="' + k + '" data-k="' + k + '" aria-selected="' + (state.view === k) + '" class="' + (state.view === k ? 'on' : '') + '">' + icon(k) + '<span>' + esc(t(k)) + '</span>' + (k === 'overview' ? '' : '<i>' + counts[k] + '</i>') + '</button>';
+    }).join('') + '</nav>';
+  }
+
+  function searchBox() {
+    return '<label class="gpd-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="search" placeholder="' + esc(t('search')) + '" value="' + esc(state.q) + '" data-q></label>';
+  }
+  /* Beginner steps live behind one small button: open by itself for a first visit, never a full-width banner (16.12). */
+  function howBtn() {
+    var fresh = true; try { fresh = !localStorage.getItem('grom_perps_hint_ok'); } catch (_) {}
+    return '<span class="gpd-howw"><button type="button" class="gpd-how' + (fresh ? ' fresh' : '') + '" data-how aria-expanded="' + state.how + '"><i>?</i><span>' + esc(t('how')) + '</span></button>'
+      + '<div class="gpd-howpop"' + (state.how ? '' : ' hidden') + '><b>' + esc(t('hintTitle')) + '</b><ol><li><i>1</i>' + esc(t('hint1')) + '</li><li><i>2</i>' + esc(t('hint2')) + '</li><li><i>3</i>' + esc(t('hint3')) + '</li></ol>'
+      + '<div class="gpd-howfoot"><a data-go="what">' + esc(t('howMore')) + ' →</a><button type="button" data-hint-ok>' + esc(t('hintOk')) + '</button></div></div></span>';
+  }
+  function stats(all) {
+    var vol = all.reduce(function (s, r) { return s + r.vol; }, 0);
+    var lev = all.reduce(function (s, r) { return Math.max(s, r.lev); }, 0);
+    return { n: all.length, vol: fmtUsd(vol), lev: lev };
+  }
+  function statPills(st) {
+    var I = {
+      n: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+      v: '<path d="M5 20V12M10 20V6M15 20v-9M20 20V9"/>',
+      l: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>'
+    };
+    var pill = function (k, val, lbl) {
+      return '<span class="gpd-sp gpd-sp-' + k + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + '</svg><b>' + val + '</b><small>' + esc(lbl) + '</small></span>';
+    };
+    return pill('n', st.n, t('mkts')) + pill('v', st.vol, t('inDay')) + pill('l', st.lev + '×', t('maxLev'));
+  }
+  function tapeItem(r) {
+    return '<button type="button" class="gpd-tk" data-open="' + esc(r.sym) + '" tabindex="-1">' + ico(r) + '<span class="gpd-tkn">' + esc(r.base) + '</span><b class="num gpd-tkp" data-px="' + r.px + '">' + fmtPx(r.px) + '</b>' + fmtChg(r.chg) + '</button>';
+  }
+  function hero(all) {
+    var st = stats(all);
+    if (state.head === 'b') {
+      var top = all.filter(function (r) { return r.px > 0; }).slice(0, 18).map(tapeItem).join('');
+      return '<div class="gpd-head gpd-head-b"><div class="gpd-tape">'
+        + '<div class="gpd-tape-lead"><b class="gpd-wm">' + esc(t('title')) + '</b><span class="gpd-live" title="' + esc(t('live')) + '"></span>'
+        + '<span class="gpd-tape-st">' + statPills(st) + '</span></div>'
+        + '<div class="gpd-tape-win"><div class="gpd-tape-run">' + top + top + '</div></div></div>'
+        + '<div class="gpd-bar">' + chips(all) + searchBox() + howBtn() + '</div></div>';
+    }
+    return '<div class="gpd-head gpd-head-a"><div class="gpd-ha-top">'
+      + '<h1 class="gpd-ha-title"><span class="gpd-wm">' + esc(t('title')) + '</span><span class="gpd-live" title="' + esc(t('live')) + '"></span></h1>'
+      + '<div class="gpd-ha-stats">' + statPills(st) + '</div>'
+      + '<div class="gpd-ha-tools">' + howBtn() + searchBox() + '</div></div>'
+      + '<div class="gpd-bar">' + chips(all) + searchBox() + '</div></div>';
+  }
+
+  function featuredRows(all) {
+    var pick = [], used = {};
+    function take(r) { if (r && !used[r.base]) { used[r.base] = 1; pick.push(r); } }
+    take(all.filter(function (r) { return r.base === 'BTC'; })[0]);
+    take(all.filter(function (r) { return r.kind === 'index'; })[0]);
+    all.filter(function (r) { return r.kind === 'stock'; }).slice(0, 2).forEach(take);
+    take(all.filter(function (r) { return r.kind === 'preipo'; })[0]);
+    take(all.filter(function (r) { return r.kind === 'commodity'; })[0]);
+    take(all.filter(function (r) { return r.base === 'ETH'; })[0]);
+    take(all.filter(function (r) { return r.base === 'HYPE'; })[0]);
+    return pick.slice(0, 8);
+  }
+
+  function overview(all) {
+    var feat = featuredRows(all);
+    var liquid = all.filter(function (r) { return r.chg != null && r.vol >= 500000; });
+    var up = liquid.slice().sort(function (a, b) { return b.chg - a.chg; }).slice(0, 5);
+    var dn = liquid.slice().sort(function (a, b) { return a.chg - b.chg; }).slice(0, 5);
+    var featSet = {}; feat.forEach(function (r) { featSet[r.base] = 1; });
+    var active = all.filter(function (r) { return !featSet[r.base]; }).slice(0, 8);
+    loadSparks(feat.concat(up, dn, active));
+    var html = '<section class="gpd-sec"><h2 class="gpd-h2">' + esc(t('featured')) + '</h2>' + rail(feat.map(card).join('')) + '</section>'
+      + '<section class="gpd-movers"><div class="gpd-panel"><h2 class="gpd-h2">' + esc(t('gainers')) + '<button type="button" data-view="all" data-sort="up">' + esc(t('viewAll')) + '</button></h2>' + up.map(moverRow).join('') + '</div>'
+      + '<div class="gpd-panel"><h2 class="gpd-h2">' + esc(t('losers')) + '<button type="button" data-view="all" data-sort="dn">' + esc(t('viewAll')) + '</button></h2>' + dn.map(moverRow).join('') + '</div></section>'
+      + '<section class="gpd-sec" id="gpdEarn"></section>'
+      + '<section class="gpd-sec"><h2 class="gpd-h2">' + esc(t('active')) + '<button type="button" data-view="all">' + esc(t('viewAll')) + '</button></h2>' + rail(active.map(card).join('')) + '</section>'
+      + explainer();
+    var byBase = Object.create(null); all.forEach(function (r) { byBase[r.base] = r; });
+    loadEarnings(byBase).then(function (list) {
+      var host = state.root && state.root.querySelector('#gpdEarn'); if (!host) return;
+      var rows = list.filter(function (e) { return byBase[e.tk]; }).slice(0, 8);
+      if (!rows.length) { host.remove(); return; }
+      loadSparks(rows.map(function (e) { return byBase[e.tk]; }));
+      host.innerHTML = '<h2 class="gpd-h2">' + esc(t('earnings')) + '<small>' + esc(t('earnHint')) + '</small></h2>' + rail(rows.map(function (e) { return earnCard(e, byBase[e.tk]); }).join('')); fitRails();
+    });
+    return html;
+  }
+
+  function table(all) {
+    var f = favs(), q = state.q.trim().toUpperCase();
+    var rows = all.filter(function (r) {
+      if (state.view === 'fav' && f.indexOf(r.base) < 0) return false;
+      if (KINDS.indexOf(state.view) >= 0 && r.kind !== state.view) return false;
+      return !q || r.base.indexOf(q) >= 0 || r.name.toUpperCase().indexOf(q) >= 0;
+    });
+    if (state.col) rows.sort(function (a, b) { var k = state.col; return ((b[k] || 0) - (a[k] || 0)) * (state.dir || 1); });
+    if (state.sort === 'up') rows.sort(function (a, b) { return (b.chg || 0) - (a.chg || 0); });
+    if (state.sort === 'dn') rows.sort(function (a, b) { return (a.chg || 0) - (b.chg || 0); });
+    if (!rows.length) return '<div class="gpd-empty">' + esc(t('empty')) + '</div>';
+    return '<div class="gpd-table" role="table"><div class="gpd-tr gpd-th" role="row"><span></span><span>' + esc(t('colMarket')) + '</span>' + th('px', 'colPrice') + th('chg', 'colChg') + th('vol', 'colVol') + th('lev', 'colLev') + '<span></span></div>'
+      + rows.slice(0, 120).map(function (r) {
+        return '<div class="gpd-tr" role="row" data-open="' + esc(r.sym) + '" tabindex="0">' + star(r) + '<span class="gpd-mk">' + ico(r) + '<span class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></span></span>'
+          + '<span class="num">' + fmtPx(r.px) + '</span><span class="num">' + fmtChg(r.chg) + '</span><span class="num gpd-mu">' + fmtUsd(r.vol) + '</span><span>' + levBadge(r) + '</span><span class="gpd-tsides">' + sides(r) + '</span></div>';
+      }).join('') + '</div>';
+  }
+
+  function th(k, label) { var on = state.col === k; return '<span><button type="button" class="gpd-sort' + (on ? ' on' : '') + '" data-col="' + k + '">' + esc(t(label)) + (on ? (state.dir > 0 ? ' ↓' : ' ↑') : '') + '</button></span>'; }
+  function explainer() {
+    var qs = [1, 2, 3, 4, 5, 6].map(function (i) { return '<details class="gpd-faq"><summary>' + esc(t('q' + i)) + '</summary><p>' + esc(t('a' + i)) + '</p></details>'; }).join('');
+    return '<section class="gpd-explain" id="gpdWhat"><div class="gpd-panel"><h2 class="gpd-h2">' + esc(t('whatTitle')) + '</h2><p>' + esc(t('whatP1')) + '</p><p>' + esc(t('whatP2')) + '</p></div>'
+      + '<div class="gpd-panel"><h2 class="gpd-h2">' + esc(t('faq')) + '</h2>' + qs + '</div></section>';
+  }
+
+  function render() {
+    if (!state.root || state.mode !== 'discover') return;
+    var ready = window.__gromHlQuotesReady || window.__gromHlActive;
+    var all = ready ? markets() : [];
+    if (!all.length) { state.root.innerHTML = '<div class="gpd-empty">' + esc(t('loading')) + '</div>'; return; }
+    var focus = document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-q]');
+    var body = (state.view === 'overview' && !state.q) ? overview(all) : table(all);
+    state.root.innerHTML = hero(all) + '<div class="gpd-body">' + body + '</div>';
+    fitRails();
+    if (focus) { var inp = Array.prototype.filter.call(state.root.querySelectorAll('[data-q]'), function (x) { return x.offsetParent; })[0] || state.root.querySelector('[data-q]'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
+
+  function setMode(mode) {
+    var sec = document.getElementById('page-futures'); if (!sec) return;
+    state.mode = mode;
+    sec.classList.toggle('gpd-discover', mode === 'discover');
+    document.body.classList.toggle('gpd-discover-on', mode === 'discover');
+    if (mode === 'discover') { render(); tick(); } else { clearInterval(state.timer); state.timer = 0; }
+  }
+  function tick() {
+    clearInterval(state.timer);
+    state.timer = setInterval(function () {
+      var sec = document.getElementById('page-futures');
+      if (!sec || !sec.classList.contains('active') || state.mode !== 'discover') return;
+      if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.gpd-root details')) return;
+      if (state.view === 'overview' && !state.q) {
+        /* Live refresh of prices only, so open FAQ answers and scroll stay put. */
+        var all = markets(), by = {}; all.forEach(function (r) { by[r.sym] = r; });
+        state.root.querySelectorAll('[data-open]').forEach(function (el) {
+          var r = by[el.dataset.open]; if (!r) return;
+          var b = el.querySelector('footer b.num, .gpd-r b.num, b.gpd-tkp'); if (!b) return;
+          var txt = fmtPx(r.px); if (b.textContent === txt) return;
+          var prev = Number(b.dataset.px || 0); b.textContent = txt; b.dataset.px = r.px;
+          b.classList.remove('gpd-fl-up', 'gpd-fl-dn'); void b.offsetWidth;
+          if (prev) b.classList.add(r.px >= prev ? 'gpd-fl-up' : 'gpd-fl-dn');
+        });
+      } else render();
+    }, 3000);
+  }
+
+  function openMarket(sym, side) {
+    var perp = document.querySelector('#tradeModeSwitch [data-trade-mode="perp"]');
+    if (perp && !perp.classList.contains('active')) perp.click();
+    setMode('trade');
+    try { if (typeof window.setFuturesPair === 'function') window.setFuturesPair(sym, { warn: true }); } catch (e) { console.warn('[gpd] open', e); }
+    window.scrollTo({ top: 0 });
+    if (side) setTimeout(function () {
+      var btn = document.querySelector('#page-futures .side-toggle button.' + (side === 'sell' ? 'sell' : 'buy'));
+      if (btn) btn.click();
+      /* On a phone the order form sits under the chart: bring it into view. The order itself is placed only by the user. */
+      if (btn && window.innerWidth < 760) btn.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 250);
+  }
+
+  function setHow(on) {
+    state.how = !!on;
+    state.root.querySelectorAll('.gpd-howpop').forEach(function (p) { p.hidden = !state.how; });
+    state.root.querySelectorAll('[data-how]').forEach(function (x) { x.setAttribute('aria-expanded', String(state.how)); });
+  }
+  function onClick(e) {
+    var b;
+    if ((b = e.target.closest('[data-hint-ok]'))) { try { localStorage.setItem('grom_perps_hint_ok', '1'); } catch (_) {} setHow(false); state.root.querySelectorAll('.gpd-how.fresh').forEach(function (x) { x.classList.remove('fresh'); }); return; }
+    if ((b = e.target.closest('[data-how]'))) { setHow(!state.how); return; }
+    if ((b = e.target.closest('[data-arw]'))) { var rl = b.parentNode.querySelector('.gpd-rail'); if (rl) rl.scrollBy({ left: Number(b.dataset.arw) * (rl.clientWidth + 12), behavior: 'smooth' }); return; }
+    if (state.how && !e.target.closest('.gpd-howw')) setHow(false);
+    if ((b = e.target.closest('[data-fav]'))) { e.stopPropagation(); toggleFav(b.dataset.fav); render(); return; }
+    if ((b = e.target.closest('[data-event]'))) {
+      e.stopPropagation();
+      try { history.pushState(null, '', '/predict?event=' + encodeURIComponent(b.dataset.event)); } catch (_) {}
+      if (typeof window.show === 'function') window.show('predict');
+      return;
+    }
+    if ((b = e.target.closest('[data-col]'))) { if (state.col === b.dataset.col) state.dir = -(state.dir || 1); else { state.col = b.dataset.col; state.dir = 1; } state.sort = ''; render(); return; }
+    if ((b = e.target.closest('[data-view]'))) { state.view = b.dataset.view; state.sort = b.dataset.sort || ''; state.col = ''; render(); if (b.closest('.gpd-panel, .gpd-sec')) state.root.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if ((b = e.target.closest('[data-go="what"]'))) { state.how = false; var w = state.root.querySelector('#gpdWhat'); if (!w) { state.view = 'overview'; state.q = ''; render(); w = state.root.querySelector('#gpdWhat'); } w.scrollIntoView({ behavior: 'smooth' }); return; }
+    if ((b = e.target.closest('[data-open]'))) openMarket(b.dataset.open, b.dataset.side);
+  }
+
+  function mount() {
+    var sec = document.getElementById('page-futures');
+    if (!sec) return;
+    if (!state.root || !state.root.isConnected) {
+      state.root = document.createElement('div');
+      state.root.className = 'gpd-root';
+      sec.insertBefore(state.root, sec.firstChild);
+      state.root.addEventListener('click', onClick);
+      state.root.addEventListener('scroll', function (e) { var w = e.target.closest && e.target.closest('.gpd-railw'); if (w) arrows(w); }, true);
+      window.addEventListener('resize', function () { clearTimeout(state.rz); state.rz = setTimeout(fitRails, 120); });
+      state.root.addEventListener('pointermove', function (e) { var c = e.target.closest && e.target.closest('.gpd-card'); if (!c) return; var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
+      state.root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-open]')) openMarket(e.target.dataset.open); });
+      state.root.addEventListener('input', function (e) { if (e.target.matches('[data-q]')) { state.q = e.target.value; render(); } });
+      var title = sec.querySelector('h1.page-title');
+      if (title && !title.querySelector('.gpd-back')) {
+        var back = document.createElement('button');
+        back.type = 'button'; back.className = 'gpd-back'; back.textContent = '← ' + t('back');
+        back.addEventListener('click', function () { setMode('discover'); window.scrollTo({ top: 0 }); });
+        title.insertBefore(back, title.firstChild);
+      }
+    }
+    var wantsTrade = /[?&]pair=/.test(location.search);
+    setMode(wantsTrade ? 'trade' : 'discover');
+    /* Quotes arrive after the desk boots: re-render until markets are in. */
+    var tries = 0;
+    (function wait() { if (state.mode !== 'discover') return; if (markets().length) { render(); return; } if (++tries < 40) setTimeout(wait, 500); })();
+  }
+
+  window.addEventListener('grom:route-change', function (e) { if (e.detail && e.detail.page === 'futures') mount(); else document.body.classList.remove('gpd-discover-on'); });
+  if (document.getElementById('page-futures') && document.getElementById('page-futures').classList.contains('active')) mount();
+  try {
+    if (typeof window.futuresRowIcoHtml === 'function' && !window.futuresRowIcoHtml.__gpd) {
+      var siteIco = window.futuresRowIcoHtml;
+      var gpdIco = function (sym) {
+        try {
+          var c = logoCoin(sym), hit = (window.__hlCtx && window.__hlCtx[String(c).toUpperCase()]) || (window.__hlMarkets || []).some(function (m) { return m.sym === sym; });
+          if (hit) return logoHtml(sym);
+        } catch (_) {}
+        return siteIco(sym);
+      };
+      gpdIco.__gpd = true;
+      window.futuresRowIcoHtml = gpdIco;
+    }
+  } catch (_) {}
+  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
+})();

@@ -39,7 +39,7 @@ test('the chart no longer reads the invented price bands', () => {
 });
 
 test('leverage marks follow the market limit', () => {
-  const body = fnSrc(hl, 'syncLeverageCap');
+  const body = fnSrc(hl, 'maxLeverageForPair') + ';var _meta = null;' + fnSrc(hl, 'syncLeverageCap');
   const marks = { innerHTML: '' };
   const range = { value: '25', max: '100', parentElement: { querySelector: () => marks } };
   const ctx = { window: { futDeskState: { pair: 'BTC/USDT' }, __hlCtx: { BTC: { maxLeverage: 40 } } }, document: { getElementById: () => range }, coinFromPair: () => 'BTC' };

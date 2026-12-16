@@ -3,7 +3,7 @@
    Orders are switched off in this tab while the preview is on. Reload the page to leave it. */
 (function () {
   'use strict';
-  var SHA = '440301b6ab64efb59bd7b5fca6132f8b6484e78d';
+  var SHA = '2fe3cdeef26418b15dc695a94d8e4ba65ca7f294';
   var BASE = 'https://cdn.jsdelivr.net/gh/gevo771-hue/grom-exchange@' + SHA + '/frontend/public/';
   if (!/(^|\.)grom\.exchange$/.test(location.hostname)) {
     alert('Откройте grom.exchange и нажмите закладку ещё раз.');
@@ -64,7 +64,7 @@
       range.value = String(cur);
       window.futDeskState.leverage = cur;
       var marks = range.parentElement && range.parentElement.querySelector('.lev-marks');
-      if (marks) {
+      if (marks && !window.gromPerpsDesk) {
         var m = Math.max(1, Math.round(max));
         var vals = m <= 5 ? Array.from({ length: m }, function (_, i) { return i + 1; })
           : [0, 1, 2, 3, 4].map(function (i) { return Math.round(1 + (m - 1) * i / 4); });
@@ -134,4 +134,14 @@
   };
   js.onerror = function () { note('Предпросмотр не загрузился. Попробуйте ещё раз через минуту.'); };
   document.head.appendChild(js);
+
+  /* 5. Trading-screen redesign (desk) from the branch. */
+  var dcss = document.createElement('link');
+  dcss.rel = 'stylesheet';
+  dcss.href = BASE + 'grom-perps-desk.css';
+  document.head.appendChild(dcss);
+  var djs = document.createElement('script');
+  djs.src = BASE + 'grom-perps-desk.js';
+  djs.onload = function () { try { if (window.gromPerpsDesk) window.gromPerpsDesk.mount(); } catch (_) {} };
+  document.head.appendChild(djs);
 })();

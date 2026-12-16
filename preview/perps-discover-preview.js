@@ -93,9 +93,11 @@
   badge.innerHTML = '<span style="opacity:.85">Предпросмотр · заявки отключены</span>'
     ;
   var mob = window.innerWidth < 760;
+  if (mob) badge.innerHTML = '<span>Предпросмотр</span>';
   badge.style.cssText = 'position:fixed;left:12px;bottom:' + (mob ? '84px' : '14px') + ';z-index:99999;display:flex;align-items:center;flex-wrap:wrap;gap:6px;'
     + 'background:rgba(20,24,31,.92);color:#f2f5f8;font:600 12px/1.2 system-ui,sans-serif;padding:8px 12px;'
     + 'border:1px solid rgba(216,180,106,.55);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(10px);max-width:92vw';
+  if (mob) badge.style.cssText += ';left:auto;right:8px;bottom:78px;padding:4px 9px;font-size:10.5px;border-radius:999px;pointer-events:none;opacity:.92';
   var paintBadge = function () {
     var cur = (window.gromPerpsDiscover && window.gromPerpsDiscover.head) ? window.gromPerpsDiscover.head() : 'a';
     badge.querySelectorAll('button').forEach(function (b) {

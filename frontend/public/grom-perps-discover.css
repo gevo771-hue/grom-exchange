@@ -429,3 +429,12 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
   .gpd-row > :last-child { text-align: right; }
   .gpd-earn-bar { font-size: 11.5px; padding: 7px 8px; gap: 6px; }
 }
+
+/* calm type scale: headings and figures without oversized, heavy type */
+.gpd-h1 { font-size: 26px; font-weight: 750; }
+.gpd-kpi b { font-size: 18px; font-weight: 700; }
+#page-futures .gpd-root .gpd-head-b .gpd-tape-lead > b.gpd-wm, #page-futures .gpd-root .gpd-tape-lead > b.gpd-wm, #page-futures .gpd-root .gpd-wm { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+@media (max-width: 760px) {
+  .gpd-h1 { font-size: 22px; }
+  #page-futures .gpd-root .gpd-head-b .gpd-tape-lead > b.gpd-wm, #page-futures .gpd-root .gpd-tape-lead > b.gpd-wm, #page-futures .gpd-root .gpd-wm { font-size: 22px; }
+}

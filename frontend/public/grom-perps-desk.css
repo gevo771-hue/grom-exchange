@@ -362,4 +362,20 @@ html.gpk #page-futures .gpd-back { white-space: nowrap !important; flex-shrink: 
   html.gpk #page-futures .gpk-st { padding: 0 7px; }
   html.gpk #page-futures .gpk-st b { font-size: 11.5px; }
 }
-/* phone polish v2 */
+@media (max-width: 760px) {
+  html.gpk #page-futures .gpk-stats { margin: 0 8px 8px; }
+  html.gpk #page-futures .gpk-st { padding: 0 6px; }
+  html.gpk #page-futures .gpk-st:first-child { padding-left: 9px; }
+}
+@media (max-width: 380px) {
+  /* very small phones: the row scrolls sideways, a soft fade shows there is more */
+  html.gpk #page-futures .gpk-stats { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+}
+
+/* calm type scale: no oversized, heavy numbers */
+html.gpk #page-futures #futPrice { font-size: 20px !important; font-weight: 700 !important; letter-spacing: -.01em !important; }
+html.gpk #page-futures .gpk-bal-top b { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+html.gpk #page-futures .bo-panel-v2 .stake-v2 .input input { font-size: 16px !important; font-weight: 650 !important; }
+@media (max-width: 760px) {
+  html.gpk #page-futures #futPrice { font-size: 18px !important; }
+}

@@ -499,3 +499,11 @@ html.gpk #page-futures h1.page-title > * { align-self: center; }
   html.gpk #page-futures #tradeModeSwitch > button { min-width: 0 !important; padding-left: 7px !important; padding-right: 7px !important; }
   html.gpk #page-futures h1.page-title > .grom-ai-launcher { width: 38px !important; height: 38px !important; min-width: 38px !important; }
 }
+
+/* Phone stats strip: all five cells fit, the funding timer is no longer cut at the right edge (16.12). */
+@media (max-width: 440px) {
+  html.gpk #page-futures .gpk-stats .gpk-st { flex: 1 1 auto !important; min-width: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+  html.gpk #page-futures .gpk-stats .gpk-st-hi { padding-left: 0 !important; }
+  html.gpk #page-futures .gpk-stats .gpk-st-fund { padding-right: 0 !important; }
+  html.gpk #page-futures .gpk-stats .gpk-st-fund i[data-k="next"] { font-size: 9px !important; }
+}

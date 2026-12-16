@@ -486,8 +486,8 @@ html.gpk #page-futures h1.page-title > * { align-self: center; }
 /* Narrow phones: back, pair, PERPS/SPOT and AI fit on one line; a long pair name shortens with an ellipsis (16.12). */
 @media (max-width: 760px) {
   html.gpk #page-futures h1.page-title .spot-pair-wrap { flex: 0 1 auto !important; min-width: 0 !important; }
-  html.gpk #page-futures h1.page-title .spot-pair-btn { max-width: 100%; min-width: 0; }
-  html.gpk #page-futures #futPairTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.gpk #page-futures h1.page-title .spot-pair-btn { flex: 0 1 auto !important; max-width: 100% !important; min-width: 0 !important; overflow: hidden !important; }
+  html.gpk #page-futures h1.page-title #futPairTitle { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
   html.gpk #page-futures h1.page-title > #tradeModeSwitch, html.gpk #page-futures h1.page-title > .grom-ai-launcher, html.gpk #page-futures h1.page-title > .gpd-back { flex-shrink: 0 !important; }
 }
 @media (max-width: 380px) {

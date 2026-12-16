@@ -1734,6 +1734,8 @@
   .coin-ico img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
   .mkt-row .coin-ico,
   .mkt-row .fx-pair-ico { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
+  /* Same round logos as the Perps market list (16.12). */
+  .mkt-row .gpd-logo { --gpd-ls: 32px; }
   .coin-ico.no-bg { background: rgba(37,45,58,0.4); border-color: rgba(136,192,208,.18); }
   /* Logo-over-monogram: ticker letters render instantly underneath; the real
      logo sits on top at full opacity (no fade) so a cached image appears
@@ -6639,6 +6641,7 @@
     }
     .mkt-row .name { gap: 6px; font-size: 12px; }
     .mkt-row .coin-ico, .mkt-row .fx-pair-ico { width: 28px; height: 28px; min-width: 28px; min-height: 28px; }
+    .mkt-row .gpd-logo { --gpd-ls: 28px; }
 
     /* Larger touch targets */
     .nav-item { padding: 13px 12px; min-height: 44px; }
@@ -7499,7 +7502,7 @@
           <button type="button" class="cat-pill" data-cat="tradfi" aria-pressed="false" data-i18n="ms_cat_tradfi">TradFi</button>
           <button type="button" class="cat-pill" data-cat="hip3" aria-pressed="false" data-i18n="ms_cat_hip3">HIP-3</button>
           <button type="button" class="cat-pill" data-cat="trending" aria-pressed="false" data-i18n="ms_cat_trending">Trending</button>
-          <button type="button" class="cat-pill" data-cat="prelaunch" aria-pressed="false" data-i18n="ms_cat_prelaunch">Pre-launch</button>
+          <button type="button" class="cat-pill" data-cat="preipo" aria-pressed="false">Pre-IPO</button>
         </div>
       </div>
       <div class="card markets-table">
@@ -7660,7 +7663,7 @@
             <button type="button" class="cat-pill" data-cat="tradfi">TradFi</button>
             <button type="button" class="cat-pill" data-cat="hip3">HIP-3</button>
             <button type="button" class="cat-pill" data-cat="trending">Trending</button>
-            <button type="button" class="cat-pill" data-cat="prelaunch">Pre-launch</button>
+            <button type="button" class="cat-pill" data-cat="preipo">Pre-IPO</button>
           </div>
           <div class="wl-tabs" id="futTabs" hidden>
             <button class="active" data-filter="all">All</button>
@@ -8522,6 +8525,13 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
     }
     // Trade data also powers market lists, portfolio totals and history.
     if (['dashboard', 'futures', 'markets', 'wallet', 'history'].indexOf(page) !== -1) names.push('trade');
+    if (page === 'markets') {
+      names.push('perpsDiscover');
+      if (!document.getElementById('grom-perps-discover-style')) {
+        var mktSheet = document.createElement('link');
+        mktSheet.id = 'grom-perps-discover-style'; mktSheet.rel = 'stylesheet'; mktSheet.href = '/grom-perps-discover.css'; document.head.appendChild(mktSheet);
+      }
+    }
     if (page === 'futures') {
       names.push('charts', 'perpsDiscover', 'perpsDesk');
       if (!document.getElementById('grom-perps-discover-style')) {
@@ -8533,7 +8543,13 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
         deskSheet.id = 'grom-perps-desk-style'; deskSheet.rel = 'stylesheet'; deskSheet.href = '/grom-perps-desk.css'; document.head.appendChild(deskSheet);
       }
     }
-    return Promise.all(names.map(window.gromEnsureProductModule));
+    var loaded = Promise.all(names.map(window.gromEnsureProductModule));
+    /* Markets uses the Perps logos: redraw once they are ready. */
+    if (page === 'markets') loaded.then(function () {
+      var mp = document.getElementById('page-markets');
+      if (mp && mp.classList.contains('active') && typeof renderMarketsEnhanced === 'function') renderMarketsEnhanced();
+    }).catch(function () {});
+    return loaded;
   };
   /* Packs (owner 29.11): the section renders itself once its module is loaded. */
   window.gromEnsurePacks = function () {
@@ -14483,6 +14499,7 @@ function renderFuturesList(filter) {
     /* Explicit mode — never inherit a stale Spot desk flag that wiped TradFi/HIP-3. */
     source = window.gromHL.filterListedMarkets(source, { mode: isTradeSpot() ? 'spot' : 'perp' });
   }
+  var preIpo = cat === 'preipo' ? gromPreIpoSet() : null;
   var rows = source.filter(function (row) {
     var visual = pairVisual(row.sym);
     var f = listUiState.futuresFilter;
@@ -14495,7 +14512,7 @@ function renderFuturesList(filter) {
       if (cat === 'crypto') passCat = catType === 'crypto' || (!row.hip3 && !row.prelaunch && catType !== 'hip3' && catType !== 'prelaunch');
       else if (cat === 'tradfi') passCat = !!row.tradfi || catType === 'hip3';
       else if (cat === 'hip3') passCat = !!row.hip3 || catType === 'hip3';
-      else if (cat === 'prelaunch') passCat = !!row.prelaunch || catType === 'prelaunch';
+      else if (cat === 'preipo') passCat = gromIsPreIpo(row, preIpo);
       else if (cat === 'trending') {
         passCat = (chgAbs >= 2) || (Number(row.rank) < 40 && Number(row.dayNtlVlm) > 0);
       } else {
@@ -19965,6 +19982,33 @@ function marketVolFmtLive(v) {
   if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
   return String(Math.round(n));
 }
+/* Pre-IPO tab (Anthropic, OpenAI…): one list for the Perps showcase, the trade-screen
+   contracts list and the Markets page. These markets are HIP-3 listings, not
+   "pre-launch" ones, so the old Pre-launch filter found none. The showcase keeps one
+   listing per asset (the most traded), so the same 3 rows show everywhere. */
+var GROM_PREIPO_BASES = { ANT: 1, ANTH: 1, OAI: 1 };
+var gromPreIpoCache = { at: 0, set: null };
+function gromPreIpoSet() {
+  var now = Date.now();
+  if (gromPreIpoCache.set && now - gromPreIpoCache.at < 2000) return gromPreIpoCache.set;
+  var set = null;
+  try {
+    var d = window.gromPerpsDiscover;
+    if (d && typeof d.markets === 'function') {
+      var syms = d.markets().filter(function (r) { return r.kind === 'preipo'; }).map(function (r) { return r.sym; });
+      if (syms.length) { set = Object.create(null); syms.forEach(function (x) { set[x] = 1; }); }
+    }
+  } catch (_) { set = null; }
+  gromPreIpoCache = { at: now, set: set };
+  return set;
+}
+function gromIsPreIpo(row, set) {
+  if (!row) return false;
+  if (set) return !!set[row.sym];
+  if (row.prelaunch) return true;
+  var base = String(row.coin || row.sym || '').toUpperCase().split(':').pop().split('/')[0];
+  return !!GROM_PREIPO_BASES[base];
+}
 function marketsPassHlCat(row, cat) {
   if (!cat || cat === 'all') return true;
   var catType = row.type || 'crypto';
@@ -19973,7 +20017,7 @@ function marketsPassHlCat(row, cat) {
   if (cat === 'crypto') return catType === 'crypto' || (!row.hip3 && !row.prelaunch && catType !== 'hip3' && catType !== 'prelaunch');
   if (cat === 'tradfi') return !!row.tradfi || catType === 'hip3';
   if (cat === 'hip3') return !!row.hip3 || catType === 'hip3';
-  if (cat === 'prelaunch') return !!row.prelaunch || catType === 'prelaunch';
+  if (cat === 'preipo') return gromIsPreIpo(row, gromPreIpoSet());
   // Softer than |chg|≥5 — otherwise Trending often looked empty.
   if (cat === 'trending') return (chgAbs >= 2) || (Number(row.rank) < 40 && Number(row.dayNtlVlm) > 0);
   return catType === cat;
@@ -20825,6 +20869,15 @@ function gromIsTradfi(p) {
   var t = p.type || '';
   return !!(p.hip3 || p.tradfi || t === 'hip3' || t === 'tradfi' || t === 'stock' || t === 'etf' || /^xyz:/i.test(String(p.coin || p.sym || '')));
 }
+/* Markets list: the same round logo as the Perps market list (one source, centred). */
+function marketRowIcoHtml(p) {
+  var d = window.gromPerpsDiscover;
+  if (p && p.coin && d && typeof d.logo === 'function') {
+    var base = String(p.coin).toUpperCase().split(':').pop();
+    return d.logo(p.coin, base);
+  }
+  return instrumentIcoHtmlLive(p);
+}
 function instrumentIcoHtmlLive(p) {
   if (p && gromIsTradfi(p)) {
     var tb = gromTfBase(p), sp = GROM_TF_ICON[tb];
@@ -21069,8 +21122,8 @@ function renderMarketsEnhanced() {
       emptyMsg = 'No favorites yet — tap the ★ on any market row to pin it here.';
     } else if (!window.__gromHlActive && !(window.__hlMarkets && window.__hlMarkets.length)) {
       emptyMsg = 'Loading markets…';
-    } else if (marketsCat === 'prelaunch') {
-      emptyMsg = 'No pre-launch markets right now.';
+    } else if (marketsCat === 'preipo') {
+      emptyMsg = 'No pre-IPO markets right now.';
     } else if (marketsCat === 'tradfi' || marketsCat === 'hip3') {
       emptyMsg = 'HIP-3 / TradFi markets still loading — try All, or reopen Markets in a moment.';
       try {
@@ -21124,7 +21177,7 @@ function renderMarketsEnhanced() {
     var hasChg = p.chg != null && Number.isFinite(Number(p.chg));
     var chg = hasChg ? Number(p.chg) : NaN;
     var sparkHtml = marketTrendHtml(chg);
-    return '<div class="mkt-row" data-sym="' + p.sym + '" data-coin="' + (p.coin || '') + '" data-vol="' + (p.dayNtlVlm || '') + '" role="button" tabindex="0" onclick="openSpotPair(\'' + p.sym + '\')"><div class="star ' + (p.fav ? 'on' : '') + '" onclick="event.stopPropagation();toggleFav(\'' + p.sym + '\')">★</div><div class="name">' + instrumentIcoHtmlLive(p) + '<span class="pair-copy"><span class="pair-symbol">' + (p.name || p.sym) + '</span><span class="pair-meta">' + p.sym + ' · ' + typeLbl + lev + '</span></span></div><div class="mono" data-mkt-price style="text-align:right;color:var(--silver1);font-weight:600">' + (hasPx ? ('$' + marketFmt(p.price)) : '—') + '</div><div data-mkt-chg style="text-align:right" class="' + (hasChg ? (chg >= 0 ? 'chg up' : 'chg down') : 'chg') + '">' + (hasChg ? ((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') : '—') + '</div><div class="mono" data-mkt-vol style="text-align:right;color:var(--silver4)">' + ((p.vol && p.vol !== '—') ? ('$' + p.vol) : '—') + '</div><div data-mkt-spark ' + (hasChg ? ('data-spark-chg="' + chg + '"') : '') + '>' + sparkHtml + '</div><button class="trade-btn" onclick="event.stopPropagation(); openSpotPair(\'' + p.sym + '\')">' + (typeof t === 'function' ? t('mkt_trade') : 'Trade') + '</button></div>';
+    return '<div class="mkt-row" data-sym="' + p.sym + '" data-coin="' + (p.coin || '') + '" data-vol="' + (p.dayNtlVlm || '') + '" role="button" tabindex="0" onclick="openSpotPair(\'' + p.sym + '\')"><div class="star ' + (p.fav ? 'on' : '') + '" onclick="event.stopPropagation();toggleFav(\'' + p.sym + '\')">★</div><div class="name">' + marketRowIcoHtml(p) + '<span class="pair-copy"><span class="pair-symbol">' + (p.name || p.sym) + '</span><span class="pair-meta">' + p.sym + ' · ' + typeLbl + lev + '</span></span></div><div class="mono" data-mkt-price style="text-align:right;color:var(--silver1);font-weight:600">' + (hasPx ? ('$' + marketFmt(p.price)) : '—') + '</div><div data-mkt-chg style="text-align:right" class="' + (hasChg ? (chg >= 0 ? 'chg up' : 'chg down') : 'chg') + '">' + (hasChg ? ((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') : '—') + '</div><div class="mono" data-mkt-vol style="text-align:right;color:var(--silver4)">' + ((p.vol && p.vol !== '—') ? ('$' + p.vol) : '—') + '</div><div data-mkt-spark ' + (hasChg ? ('data-spark-chg="' + chg + '"') : '') + '>' + sparkHtml + '</div><button class="trade-btn" onclick="event.stopPropagation(); openSpotPair(\'' + p.sym + '\')">' + (typeof t === 'function' ? t('mkt_trade') : 'Trade') + '</button></div>';
   }).join('');
   requestAnimationFrame(function () {
     gromHydrateLogos(el);

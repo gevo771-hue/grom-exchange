@@ -14,7 +14,7 @@ import { createPulseController, trackProbe } from './diagnostics.js';
 import { recentPauses, describePause, bgJob } from '../utils/loop-watch.js';
 
 const INTERVAL_MS = 90_000;
-const REMIND_MS = 45 * 60_1000;
+const REMIND_MS = 45 * 60_000;
 const HL_API = config.hyperliquid?.testnet ? 'https://api.hyperliquid-testnet.xyz' : 'https://api.hyperliquid.xyz';
 
 /** @type {null | { at: string, ok: boolean, checks: object[], open: number }} */

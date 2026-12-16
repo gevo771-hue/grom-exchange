@@ -442,11 +442,11 @@
     state.root.innerHTML = hero(all) + '<div class="gpd-body">' + body + '</div>';
     var ch = state.root.querySelector('.gpd-head .gpd-chips');
     if (ch) {
-      ch.scrollLeft = chX;
+      ch.style.scrollBehavior = 'auto'; ch.scrollLeft = chX; void ch.scrollLeft; ch.style.scrollBehavior = '';
       if (state.chipView !== state.view) {
         state.chipView = state.view;
         var on = ch.querySelector('button.on');
-        if (on) { var l = on.getBoundingClientRect().left - ch.getBoundingClientRect().left + ch.scrollLeft, r = l + on.offsetWidth; if (l < ch.scrollLeft) ch.scrollLeft = Math.max(0, l - 8); else if (r > ch.scrollLeft + ch.clientWidth) ch.scrollLeft = r - ch.clientWidth + 8; }
+        if (on) { var l = on.getBoundingClientRect().left - ch.getBoundingClientRect().left + ch.scrollLeft, r = l + on.offsetWidth; if (l < ch.scrollLeft) ch.scrollTo({ left: Math.max(0, l - 8), behavior: 'smooth' }); else if (r > ch.scrollLeft + ch.clientWidth) ch.scrollTo({ left: r - ch.clientWidth + 8, behavior: 'smooth' }); }
       }
     }
     fitRails(); watchMore();

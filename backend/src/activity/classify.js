@@ -165,6 +165,42 @@ const RULES = [
   },
 ];
 
+/* Swap failures judged by their own text and code only (16.12). Before, the JSON of the report (route, quote
+ * state) decided first, and these five landed in «Не получили котировку» although a quote had come. The
+ * receiving-address check is in the visitor's language, so its code and its translations are both matched. */
+const SWAP_RULES = [
+  {
+    cause: 'dest_mismatch',
+    re: /DEST_MISMATCH|receiving address is not your connected|receiving address changed|direcci[oó]n (?:de recepci[oó]n|receptora) no es tu|Адрес получения не совпадает|endere[cç]o de recebimento n[aã]o [eé]|Alamat penerima bukan|Địa chỉ nhận không phải|عنوان الاستلام ليس|收款地址不是|Alıcı adres bağlı/i,
+    summary: 'Адрес получения в маршруте не совпал с подключённым кошельком — сайт остановил своп до подписи',
+    severity: 'warn',
+  },
+  {
+    cause: 'safety_cap',
+    re: /TX_VALUE_CAP|safety cap/i,
+    summary: 'Защита сайта остановила своп: кошелёк отправил бы больше ETH, чем разрешено',
+    severity: 'error',
+  },
+  {
+    cause: 'quote_stale',
+    re: /QUOTE_STALE|stale calldata|Quote TTL expired/i,
+    summary: 'Котировка устарела перед подписью, а новую получить не удалось — сайт не стал подписывать старый маршрут',
+    severity: 'warn',
+  },
+  {
+    cause: 'token_not_on_chain',
+    re: /TOKEN_NOT_ON_CHAIN|may be on [^.]{2,40}\. Switch network|\bNo [A-Za-z0-9.$]{2,16} on this network/i,
+    summary: 'Монеты для обмена нет в выбранной сети — нужно переключить сеть',
+    severity: 'warn',
+  },
+  {
+    cause: 'sim_revert',
+    re: /SIM_REVERT|would revert on-chain/i,
+    summary: 'Проверка перед подписью: своп не пройдёт в сети (мало ликвидности или слишком большая сумма)',
+    severity: 'warn',
+  },
+];
+
 /* Browser fetch failures: Safari / iPhone says "Load failed", Chrome "Failed to fetch", Firefox "NetworkError". */
 const NETWORK_MSG_RE = /\bload failed\b|failed to fetch|networkerror|network request failed|network connection was lost/i;
 const SERVER_DOWN_MSG_RE = /временно недоступен|сервер\S* недоступ|service unavailable|bad gateway|gateway time-?out|HTTP 50[234]\b/i;
@@ -196,6 +232,7 @@ const ACTION_FORCE = {
   lifi_fee_unavailable: 'fee_unavailable',
   lifi_quote_rejected: 'route_rejected',
   quote_rate_limit: 'rate_limit',
+  quote_no_route: 'quote_fail',
   i18n_drift: 'i18n_drift',
   ui_lag: 'ui_lag',
   markets_stale: 'markets_stale',
@@ -262,7 +299,10 @@ export function classifyIssue(input = {}) {
   const msg = String(input.message || input.detail?.message || input.detail?.error || '');
   const code = input.code != null ? String(input.code) : String(input.detail?.code || '');
   const detail = input.detail && typeof input.detail === 'object' ? input.detail : {};
-  const blob = `${action} ${msg} ${code} ${JSON.stringify(detail).slice(0, 600)}`;
+  /* Aggregator answers kept for the admin are not the error itself: a 429 from one provider must not
+   * turn a revert into a rate limit. */
+  const { aggAnswer: _aggAnswer, aggAnswers: _aggAnswers, ...detailForMatch } = detail;
+  const blob = `${action} ${msg} ${code} ${JSON.stringify(detailForMatch).slice(0, 600)}`;
 
   let hit = null;
   // Explicit diagnostic actions and relay errors must not become generic swap/JS failures.
@@ -309,6 +349,7 @@ export function classifyIssue(input = {}) {
   if (!hit && /^health_/.test(action)) {
     hit = RULES.find((r) => r.cause === action) || null;
   }
+  if (!hit && product === 'swap') hit = SWAP_RULES.find((r) => r.re.test(`${msg} ${code}`)) || null;
   if (!hit) hit = RULES.find((r) => r.re.test(blob));
   if (!hit && /siwe|sign.?in|login|connect/i.test(action + product)) {
     hit = { cause: 'siwe_other', summary: 'Сбой входа / подключения кошелька' };
@@ -336,6 +377,8 @@ export function classifyIssue(input = {}) {
   if (ctx) ai_summary += ` · ${ctx}`;
   if (brief) ai_summary += ` · ${brief.slice(0, 160)}`;
   else if (msg) ai_summary += ` · «${msg.slice(0, 140)}»`;
+  const answer = pickStr(detail.aggAnswer);
+  if (answer) ai_summary += ` · ответ: ${answer.slice(0, 160)}`;
   ai_summary = ai_summary.slice(0, 480);
 
   let severity = hit.cause === 'diagnostic_probe' || hit.cause === 'user_rejected' || hit.cause === 'i18n_drift' || hit.cause === 'wallet_no_confirm'
@@ -347,6 +390,7 @@ export function classifyIssue(input = {}) {
     if (Number.isFinite(ms) && ms < 800) severity = 'info';
   }
   if (hit.cause === 'fee_unavailable') severity = 'error';
+  if (hit.severity) severity = hit.severity;
 
   return {
     cause: hit.cause,
@@ -354,5 +398,28 @@ export function classifyIssue(input = {}) {
     severity,
   };
 }
+
+/** Aggregator answers from a swap report: provider, HTTP status, short text — no wallet addresses or ids. */
+export function scrubAggText(v) {
+  return String(v == null ? '' : v)
+    .replace(/https?:\/\/[^\s"']+/gi, (u) => u.split('?')[0])
+    .replace(/0x[a-fA-F0-9]{40,}/g, '0x…')
+    .replace(/\b[1-9A-HJ-NP-Za-km-z]{32,}\b/g, '…')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200);
+}
+
+export function cleanAggAnswers(list) {
+  if (!Array.isArray(list)) return undefined;
+  const out = list.slice(0, 6).map((a) => ({
+    aggregator: String(a?.aggregator || '').slice(0, 32),
+    status: Number.isInteger(Number(a?.status)) && Number(a.status) > 0 ? Number(a.status) : null,
+    err: scrubAggText(a?.err),
+  })).filter((a) => a.aggregator || a.err);
+  return out.length ? out : undefined;
+}
+
+export { SWAP_RULES };
 
 export default classifyIssue;

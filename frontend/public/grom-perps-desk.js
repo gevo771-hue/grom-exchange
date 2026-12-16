@@ -13,7 +13,7 @@
 
   var TX = {
     ru: {
-      mark: 'Марк-цена', hi: 'Макс. 24ч', lo: 'Мин. 24ч', vol: 'Объём 24ч', oi: 'Интерес OI', fund: 'Фандинг/ч', next: 'через',
+      mark: 'Марк-цена', hi: 'Макс. 24ч', lo: 'Мин. 24ч', vol: 'Объём 24ч', oi: 'Интерес OI', fund: 'Фандинг', next: 'через',
       maxLev: 'Макс. плечо', fundUp: 'Лонги платят шортам', fundDn: 'Шорты платят лонгам',
       bal: 'Баланс фьючерсов', inPos: 'в позициях', free: 'свободно',
       tpsl: 'Тейк-профит и стоп-лосс', tpslHint: 'Закроют позицию сами при нужной цене',
@@ -30,7 +30,7 @@
       fav: 'В избранное', drag: 'Тяните линию, чтобы сдвинуть'
     },
     en: {
-      mark: 'Mark price', hi: '24h high', lo: '24h low', vol: '24h volume', oi: 'Open interest', fund: 'Funding / h', next: 'in',
+      mark: 'Mark price', hi: '24h high', lo: '24h low', vol: '24h volume', oi: 'Open interest', fund: 'Funding', next: 'in',
       maxLev: 'Max leverage', fundUp: 'Longs pay shorts', fundDn: 'Shorts pay longs',
       bal: 'Perps balance', inPos: 'in positions', free: 'free',
       tpsl: 'Take profit & stop loss', tpslHint: 'Closes the position for you at your price',

@@ -5280,6 +5280,7 @@
   }
   .spot-pair-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:8px;position:sticky;bottom:0;background:#252d3a}
   .spot-pair-actions button{min-height:44px;padding:8px;border:1px solid #89bedc44;border-radius:8px;color:#b6e5f4;background:#31425a;font-size:12px;font-weight:600}
+  .spot-pair-actions.spa-one{grid-template-columns:1fr}
   .spot-pair-actions button:focus-visible{outline:2px solid #8ee7ff;outline-offset:-3px}
   .spot-pair-empty,.wl-empty{padding:18px 10px;color:#adbbcc;font-size:13px;font-weight:500}
   .wl-empty small{display:block;margin-top:6px}
@@ -14197,9 +14198,10 @@ function initDeskPairPicker(cfg) {
       try { px = Number(priceForPair(s)); } catch (_) { px = NaN; }
       var label = cfg.formatLabel ? cfg.formatLabel(s) : s;
       var extra = cfg.formatExtra ? cfg.formatExtra(s) : '';
-      return '<button type="button" class="spot-pair-item" data-sym="' + s + '"><span>' + label + extra + '</span><span class="mono">' + (Number.isFinite(px) && px > 0 ? ('$' + marketFmt(px)) : '—') + '</span></button>';
+      var icon = cfg.formatIcon ? cfg.formatIcon(s, label) : '';
+      return '<button type="button" class="spot-pair-item" data-sym="' + s + '">' + icon + '<span class="spi-nm">' + label + extra + '</span><span class="mono">' + (Number.isFinite(px) && px > 0 ? ('$' + marketFmt(px)) : '—') + '</span></button>';
     }).join('') + (clipped
-      ? '<div class="spot-pair-actions"><button type="button" data-pair-search>Search all ' + options.length + ' markets</button><button type="button" data-pair-more>Show more (+' + (shown.length - cap) + ')</button></div>'
+      ? '<div class="spot-pair-actions spa-one"><button type="button" data-pair-more>Show more · ' + (shown.length - cap) + '</button></div>'
       : (!shown.length ? '<div class="spot-pair-empty" role="status">No matching markets</div>' : ''));
 
   }
@@ -14291,6 +14293,13 @@ function getFuturesPairOptions() {
   }
   var syms = rows.map(function (r) { return r.sym; }).filter(Boolean);
   if (typeof isTradeSpot === 'function' && isTradeSpot()) return syms;
+  /* Perps: the same markets as the Perps showcase (one entry per asset, with a live price), so every count matches (16.12). */
+  try {
+    if (window.gromPerpsDiscover && typeof window.gromPerpsDiscover.markets === 'function') {
+      var one = window.gromPerpsDiscover.markets().map(function (r) { return r.sym; }).filter(Boolean);
+      if (one.length) syms = one;
+    }
+  } catch (_) {}
   return syms.slice().sort(function (a, b) { return a.localeCompare(b); });
 }
 
@@ -14318,6 +14327,10 @@ function initFuturesPairPicker() {
         }
       }
       return false;
+    },
+    formatIcon: function (s, label) {
+      try { if (window.gromPerpsDiscover && typeof window.gromPerpsDiscover.logo === 'function') return window.gromPerpsDiscover.logo(s, String(label || '').replace(/USD[TC]?$/, '')); } catch (_) {}
+      return '';
     },
     onSelect: function (sym) { setFuturesPair(sym, { warn: true }); }
   });

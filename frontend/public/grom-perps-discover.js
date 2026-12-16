@@ -588,5 +588,5 @@
       window.futuresRowIcoHtml = gpdIco;
     }
   } catch (_) {}
-  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
+  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, markets: markets, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
 })();

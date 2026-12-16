@@ -22,6 +22,7 @@ import { gtGate } from './gt-gate.js';
 import { LOGO_CHAINS } from '../liquidity/token-logos.js';
 import { workerTask } from './pm-events-parse.js';
 import { addrMapFromLines } from './cg-coin-list.js';
+import { heavyTurn } from '../utils/heavy-gate.js';
 
 const CG_FREE = 'https://api.coingecko.com/api/v3';
 const CG_PRO = 'https://pro-api.coingecko.com/api/v3';
@@ -511,7 +512,7 @@ export function createNewListings({
 
   async function refreshList() {
     if (listing) return listing;
-    listing = (async () => {
+    const run = async () => {
       await loaded(); // diff against the saved baseline, not a new one
       const t = now();
       const w = inWorker ? await listFromWorker() : null; // null: no worker → the list is handled here, as before
@@ -556,7 +557,10 @@ export function createNewListings({
       state.listTs = t;
       await fillDecimals();
       save();
-    })().finally(() => { listing = null; });
+    };
+    /* Production (list in the worker): not at the same time as the prediction refresh — together they paused the
+       server 0.4–0.6 s every 30 min on one CPU core (16.12, utils/heavy-gate.js). Tests pass their own `get`. */
+    listing = (inWorker ? heavyTurn(run) : run()).finally(() => { listing = null; });
     return listing;
   }
 

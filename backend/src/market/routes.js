@@ -14,6 +14,7 @@ import { fetchAxelarGmpStatus } from './axelar-gmp.js';
 import { createStocksUniverse, createStockLiquidity, registerStocksRoutes, LIFI_STOCK_CHAIN_IDS, pickStockLifiTokens } from './stocks-universe.js';
 import { currentXstockMultiplier } from './xstocks-reference.js';
 import { bgJob } from '../utils/loop-watch.js';
+import { predictRefreshStart } from '../utils/heavy-gate.js';
 import { parsePmEvents, pmCardsPage, workerTask } from './pm-events-parse.js';
 import { PM_EVENTS_URL, PM_UA, fetchPmEventsPageWith, pmSeenKeys } from './pm-events-fetch.js';
 import { pmLocale, PREDICT_MAX_EVENTS, normalizePolymarket, normalizePolymarketSliced, localizePredictCard, predictTextsOnly } from './predict-normalize.js';
@@ -814,6 +815,9 @@ async function rebuildPredictCatalog(loc) {
 function schedulePredictRefresh(loc) {
   const hit = _predictCacheByLocale.get(loc);
   if (!hit || hit.refreshing || hit.expanding) return;
+  /* null while the new-listings run has the CPU (16.12, utils/heavy-gate.js): the next round picks it up. */
+  const gateDone = predictRefreshStart();
+  if (!gateDone) return;
   hit.refreshing = true;
   /* Named for the pause recorder (07.12). Top events every call (90 s); everything every 10 min. */
   const light = !!hit.data?.length && Date.now() - (_predictFullAt.get(loc) || 0) < PREDICT_FULL_EVERY_MS;
@@ -821,6 +825,7 @@ function schedulePredictRefresh(loc) {
   Promise.resolve(p)
     .catch(() => {})
     .finally(() => {
+      gateDone();
       const cur = _predictCacheByLocale.get(loc);
       if (cur) cur.refreshing = false;
     });

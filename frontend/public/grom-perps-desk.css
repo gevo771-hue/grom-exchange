@@ -415,3 +415,22 @@ html.gpk #page-futures .gpk-levq button { white-space: nowrap; }
   html.gpk #page-futures .gpk-st small { font-size: 9px; }
   html.gpk #page-futures .gpk-st-fund i { font-size: 9px; }
 }
+@media (max-width: 760px) {
+  /* token and price on one line; the PERPS badge repeats the tab above, so it goes */
+  html.gpk #page-futures .bo-hud-top .grp { flex-wrap: nowrap !important; align-items: center !important; gap: 10px !important; min-width: 0; width: 100%; }
+  html.gpk #page-futures .bo-asset { flex: 0 1 auto !important; min-width: 0; gap: 7px !important; flex-wrap: nowrap !important; }
+  html.gpk #page-futures .bo-asset .pay { display: none !important; }
+  html.gpk #page-futures .bo-asset-ico { width: 24px !important; height: 24px !important; flex: 0 0 24px !important; }
+  html.gpk #page-futures .bo-asset-ico .coin-ico { width: 24px !important; height: 24px !important; flex: 0 0 24px !important; }
+  html.gpk #page-futures .fut-asset-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: 13.5px !important; color: var(--gk-mu) !important; }
+  html.gpk #page-futures .bo-price { flex: 0 0 auto !important; flex-wrap: nowrap !important; align-items: center !important; gap: 6px !important; margin: 0 0 0 auto !important; }
+  html.gpk #page-futures #futPrice { font-size: 17px !important; white-space: nowrap; }
+  html.gpk #page-futures .bo-price .pip { font-size: 11px !important; padding: 2px 6px !important; white-space: nowrap; }
+}
+@media (max-width: 380px) {
+  html.gpk #page-futures .trade-mode-switch::before { display: none; }
+  html.gpk #page-futures .trade-mode-switch { padding-left: 0 !important; }
+  html.gpk #page-futures .trade-mode-switch button { padding: 7px 6px !important; font-size: 11px !important; }
+  html.gpk #page-futures h1.page-title { gap: 6px !important; }
+  html.gpk #page-futures #futPrice { font-size: 16px !important; }
+}

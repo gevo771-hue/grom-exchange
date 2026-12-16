@@ -418,12 +418,27 @@
     if (focus) { var inp = Array.prototype.filter.call(state.root.querySelectorAll('[data-q]'), function (x) { return x.offsetParent; })[0] || state.root.querySelector('[data-q]'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
   }
 
+  /* Page switches inside Perps start at the top. On a phone the page scrolls inside <main>, not the window (16.12). */
+  function toTop() {
+    try { if (typeof window.gromResetScroll === 'function') { window.gromResetScroll(); return; } } catch (_) {}
+    window.scrollTo(0, 0); var m = document.querySelector('main'); if (m) m.scrollTop = 0;
+  }
+  /* A new category starts at the first row of its list, not in the middle of the old one (16.12). */
+  function listTop() {
+    var bar = state.root.querySelector('.gpd-head .gpd-bar'), body = state.root.querySelector('.gpd-body');
+    if (!bar || !body) return;
+    var d = body.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
+    if (d >= 0) return;
+    if (typeof window.gromScrollTo === 'function' && typeof window.gromScrollY === 'function') window.gromScrollTo(Math.max(0, window.gromScrollY() + d));
+    else window.scrollBy(0, d);
+  }
   function setMode(mode) {
     var sec = document.getElementById('page-futures'); if (!sec) return;
     state.mode = mode;
     sec.classList.toggle('gpd-discover', mode === 'discover');
     document.body.classList.toggle('gpd-discover-on', mode === 'discover');
     if (mode === 'discover') { render(); tick(); } else { clearInterval(state.timer); state.timer = 0; }
+    if (state.mode !== state.shown) { state.shown = state.mode; toTop(); }
   }
   function tick() {
     clearInterval(state.timer);
@@ -453,7 +468,7 @@
     if (perp && !perp.classList.contains('active')) perp.click();
     setMode('trade');
     try { if (typeof window.setFuturesPair === 'function') window.setFuturesPair(sym, { warn: true }); } catch (e) { console.warn('[gpd] open', e); }
-    window.scrollTo({ top: 0 });
+    toTop(); requestAnimationFrame(toTop);
     if (side) setTimeout(function () {
       var btn = document.querySelector('#page-futures .side-toggle button.' + (side === 'sell' ? 'sell' : 'buy'));
       if (btn) btn.click();
@@ -481,7 +496,10 @@
       return;
     }
     if ((b = e.target.closest('[data-col]'))) { if (state.col === b.dataset.col) state.dir = -(state.dir || 1); else { state.col = b.dataset.col; state.dir = 1; } state.sort = ''; render(); return; }
-    if ((b = e.target.closest('[data-view]'))) { state.view = b.dataset.view; state.sort = b.dataset.sort || ''; state.col = ''; render(); if (b.closest('.gpd-panel, .gpd-sec')) state.root.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if ((b = e.target.closest('[data-view]'))) { state.view = b.dataset.view; state.sort = b.dataset.sort || ''; state.col = ''; render();
+      if (b.closest('.gpd-panel, .gpd-sec')) state.root.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      else listTop();
+      return; }
     if ((b = e.target.closest('[data-go="what"]'))) { state.how = false; var w = state.root.querySelector('#gpdWhat'); if (!w) { state.view = 'overview'; state.q = ''; render(); w = state.root.querySelector('#gpdWhat'); } w.scrollIntoView({ behavior: 'smooth' }); return; }
     if ((b = e.target.closest('[data-open]'))) openMarket(b.dataset.open, b.dataset.side);
   }
@@ -503,7 +521,7 @@
       if (title && !title.querySelector('.gpd-back')) {
         var back = document.createElement('button');
         back.type = 'button'; back.className = 'gpd-back'; back.textContent = '← ' + t('back');
-        back.addEventListener('click', function () { setMode('discover'); window.scrollTo({ top: 0 }); });
+        back.addEventListener('click', function () { setMode('discover'); toTop(); });
         title.insertBefore(back, title.firstChild);
       }
     }

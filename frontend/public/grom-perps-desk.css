@@ -440,3 +440,6 @@ html.gpk #page-futures .gpk-levq button { white-space: nowrap; }
   html.gpk #page-futures .spot-pair-btn { padding: 0 7px 0 4px !important; column-gap: 5px !important; }
   html.gpk #page-futures #futPairTitle { font-size: 13px !important; }
 }
+html.gpk #page-futures .bo-asset-ico .coin-ico { width: 100% !important; height: 100% !important; }
+html.gpk #page-futures .gpk-levq { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.55fr) !important; }
+html.gpk #page-futures .gpk-levq button { padding-left: 2px !important; padding-right: 2px !important; overflow: hidden; }

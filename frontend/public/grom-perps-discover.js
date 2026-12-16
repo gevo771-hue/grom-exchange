@@ -19,7 +19,7 @@
       active: 'Самые торгуемые', loading: 'Загружаем рынки…', empty: 'Ничего не нашлось',
       colMarket: 'Рынок', colPrice: 'Цена', colChg: '24ч', colVol: 'Объём 24ч', colLev: 'Плечо', trade: 'Торговать',
       back: 'Все рынки', toTrade: 'К торговле', long: 'Long', short: 'Short', levHint: 'Максимальное плечо на этом рынке',
-      hintTitle: 'Первый раз здесь? Три шага:', hint1: 'Выберите рынок', hint2: 'Long, если ждёте роста, Short, если падения', hint3: 'Подтвердите сделку в своём кошельке', hintOk: 'Понятно', how: 'Как торговать', howMore: 'Подробнее о фьючерсах', perps247: 'Фьючерсы 24/7', inDay: 'за 24ч', upTo: 'плечо до', mkts: 'рынков',
+      hintTitle: 'Первый раз здесь? Три шага:', hint1: 'Выберите рынок', hint2: 'Long, если ждёте роста, Short, если падения', hint3: 'Подтвердите сделку в своём кошельке', hintOk: 'Понятно', how: 'Как торговать', howMore: 'Подробнее о фьючерсах', perps247: 'Фьючерсы 24/7', inDay: 'за 24ч', upTo: 'плечо до', mkts: 'рынков', maxLev: 'макс. плечо',
       live: 'Цены в реальном времени',
       whatTitle: 'Что такое фьючерсы',
       whatP1: 'Бессрочный фьючерс (перп) — это контракт на цену актива без даты окончания. Вы открываете Long, если ждёте роста, или Short, если ждёте падения, и можете взять плечо.',
@@ -44,7 +44,7 @@
       active: 'Most traded', loading: 'Loading markets…', empty: 'Nothing found',
       colMarket: 'Market', colPrice: 'Price', colChg: '24h', colVol: '24h volume', colLev: 'Leverage', trade: 'Trade',
       back: 'All markets', toTrade: 'Trade', long: 'Long', short: 'Short', levHint: 'Maximum leverage on this market',
-      hintTitle: 'New here? Three steps:', hint1: 'Pick a market', hint2: 'Long if you expect a rise, Short if you expect a fall', hint3: 'Confirm the trade in your wallet', hintOk: 'Got it', how: 'How it works', howMore: 'More about perps', perps247: 'Perps 24/7', inDay: '24h volume', upTo: 'leverage up to', mkts: 'markets',
+      hintTitle: 'New here? Three steps:', hint1: 'Pick a market', hint2: 'Long if you expect a rise, Short if you expect a fall', hint3: 'Confirm the trade in your wallet', hintOk: 'Got it', how: 'How it works', howMore: 'More about perps', perps247: 'Perps 24/7', inDay: '24h volume', upTo: 'leverage up to', mkts: 'markets', maxLev: 'max leverage',
       live: 'Live prices',
       whatTitle: 'What are perps',
       whatP1: 'A perpetual future (perp) is a contract on an asset’s price with no expiry date. Go Long if you expect the price to rise, or Short if you expect it to fall, with optional leverage.',
@@ -223,13 +223,50 @@
       + '<button type="button" class="gpd-earn-bar" data-event="' + esc(e.id) + '"><span class="gpd-earn-d">' + esc(dd) + '</span><span>' + '<b>' + e.yes + '%</b> ' + esc(t('beat').toLowerCase()) + ' →</span></button>' + sides(r) + '</article>';
   }
 
+  var ICON = {
+    overview: '<path d="M12 3l2.2 5.3L20 9.2l-4.4 3.9 1.3 5.7L12 16l-4.9 2.8 1.3-5.7L4 9.2l5.8-.9z"/>',
+    all: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    fav: '<path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4 7.2 18.9l.9-5.4-3.9-3.8 5.4-.8z"/>',
+    stock: '<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>',
+    crypto: '<circle cx="12" cy="12" r="8"/><path d="M10 8h3.2a2 2 0 010 4H10h3.6a2 2 0 010 4H10V8zM11 6.5V8m0 8v1.5"/>',
+    index: '<path d="M4 17l5-5 3.5 3.5L20 8M15 8h5v5"/>',
+    commodity: '<path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 01-11 0c0-3 2.5-6 5.5-10z"/>',
+    fx: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
+    preipo: '<path d="M13.5 4.5c3 0 6 3 6 6-2 3-5 5-7.5 6l-4.5-4.5c1-2.5 3-5.5 6-7.5zM8 16l-3 3M7 13l-2.5.5M11 17l-.5 2.5"/><circle cx="14.5" cy="9.5" r="1.4"/>'
+  };
+  function icon(k, cls) { return '<svg class="' + (cls || 'gpd-ico') + '" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON[k] || '') + '</svg>'; }
+  function rail(inner) {
+    return '<div class="gpd-railw"><button type="button" class="gpd-arw l" data-arw="-1" aria-label="‹" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>'
+      + '<div class="gpd-rail">' + inner + '</div>'
+      + '<button type="button" class="gpd-arw r" data-arw="1" aria-label="›" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>';
+  }
+  /* Whole cards only: the rail shows as many full cards as fit, arrows page through the rest (16.12). */
+  function fitRails() {
+    if (!state.root) return;
+    state.root.querySelectorAll('.gpd-railw').forEach(function (w) {
+      var r = w.querySelector('.gpd-rail'); if (!r) return;
+      var cw = r.clientWidth; if (!cw) return;
+      var n = window.innerWidth < 760 ? 0 : Math.max(2, Math.floor((cw + 12) / (236 + 12)));
+      if (n) r.style.setProperty('--gpd-n', n); else r.style.removeProperty('--gpd-n');
+      arrows(w);
+    });
+  }
+  function arrows(w) {
+    var r = w.querySelector('.gpd-rail'); if (!r) return;
+    var max = r.scrollWidth - r.clientWidth - 2;
+    var l = w.querySelector('.gpd-arw.l'), rr = w.querySelector('.gpd-arw.r');
+    if (l) l.hidden = r.scrollLeft <= 2;
+    if (rr) rr.hidden = r.scrollLeft >= max;
+    w.classList.toggle('more-r', r.scrollLeft < max);
+    w.classList.toggle('more-l', r.scrollLeft > 2);
+  }
   function chips(all) {
     var counts = { all: all.length, fav: 0 }, f = favs();
     KINDS.forEach(function (k) { counts[k] = 0; });
     all.forEach(function (r) { counts[r.kind]++; if (f.indexOf(r.base) >= 0) counts.fav++; });
     var list = ['overview', 'all', 'fav'].concat(KINDS).filter(function (k) { return k === 'overview' || k === 'fav' || counts[k] > 0; });
     return '<nav class="gpd-chips" role="tablist">' + list.map(function (k) {
-      return '<button type="button" role="tab" data-view="' + k + '" aria-selected="' + (state.view === k) + '" class="' + (state.view === k ? 'on' : '') + '">' + esc(t(k)) + (k === 'overview' ? '' : ' <i>' + counts[k] + '</i>') + '</button>';
+      return '<button type="button" role="tab" data-view="' + k + '" data-k="' + k + '" aria-selected="' + (state.view === k) + '" class="' + (state.view === k ? 'on' : '') + '">' + icon(k) + '<span>' + esc(t(k)) + '</span>' + (k === 'overview' ? '' : '<i>' + counts[k] + '</i>') + '</button>';
     }).join('') + '</nav>';
   }
 
@@ -248,6 +285,17 @@
     var lev = all.reduce(function (s, r) { return Math.max(s, r.lev); }, 0);
     return { n: all.length, vol: fmtUsd(vol), lev: lev };
   }
+  function statPills(st) {
+    var I = {
+      n: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+      v: '<path d="M5 20V12M10 20V6M15 20v-9M20 20V9"/>',
+      l: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>'
+    };
+    var pill = function (k, val, lbl) {
+      return '<span class="gpd-sp gpd-sp-' + k + '"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + '</svg><b>' + val + '</b><small>' + esc(lbl) + '</small></span>';
+    };
+    return pill('n', st.n, t('mkts')) + pill('v', st.vol, t('inDay')) + pill('l', st.lev + '×', t('maxLev'));
+  }
   function tapeItem(r) {
     return '<button type="button" class="gpd-tk" data-open="' + esc(r.sym) + '" tabindex="-1">' + ico(r) + '<span class="gpd-tkn">' + esc(r.base) + '</span><b class="num gpd-tkp" data-px="' + r.px + '">' + fmtPx(r.px) + '</b>' + fmtChg(r.chg) + '</button>';
   }
@@ -257,13 +305,13 @@
       var top = all.filter(function (r) { return r.px > 0; }).slice(0, 18).map(tapeItem).join('');
       return '<div class="gpd-head gpd-head-b"><div class="gpd-tape">'
         + '<div class="gpd-tape-lead"><b class="gpd-wm">' + esc(t('title')) + '</b><span class="gpd-247"><span class="gpd-live" title="' + esc(t('live')) + '"></span>24/7</span>'
-        + '<span class="gpd-tape-st"><span><b>' + st.n + '</b> ' + esc(t('mkts')) + '</span><span><b>' + st.vol + '</b> ' + esc(t('inDay')) + '</span><span>' + esc(t('upTo')) + ' <b>' + st.lev + '×</b></span></span></div>'
+        + '<span class="gpd-tape-st">' + statPills(st) + '</span></div>'
         + '<div class="gpd-tape-win"><div class="gpd-tape-run">' + top + top + '</div></div></div>'
         + '<div class="gpd-bar">' + chips(all) + searchBox() + howBtn() + '</div></div>';
     }
     return '<div class="gpd-head gpd-head-a"><div class="gpd-ha-top">'
       + '<h1 class="gpd-ha-title"><span class="gpd-wm">' + esc(t('title')) + '</span><span class="gpd-247"><span class="gpd-live" title="' + esc(t('live')) + '"></span>24/7</span></h1>'
-      + '<div class="gpd-ha-stats"><span><b>' + st.n + '</b> ' + esc(t('mkts')) + '</span><span><b>' + st.vol + '</b> ' + esc(t('inDay')) + '</span><span>' + esc(t('upTo')) + ' <b>' + st.lev + '×</b></span></div>'
+      + '<div class="gpd-ha-stats">' + statPills(st) + '</div>'
       + '<div class="gpd-ha-tools">' + howBtn() + searchBox() + '</div></div>'
       + '<div class="gpd-bar">' + chips(all) + searchBox() + '</div></div>';
   }
@@ -289,11 +337,11 @@
     var featSet = {}; feat.forEach(function (r) { featSet[r.base] = 1; });
     var active = all.filter(function (r) { return !featSet[r.base]; }).slice(0, 8);
     loadSparks(feat.concat(up, dn, active));
-    var html = '<section class="gpd-sec"><h2 class="gpd-h2">' + esc(t('featured')) + '</h2><div class="gpd-rail">' + feat.map(card).join('') + '</div></section>'
+    var html = '<section class="gpd-sec"><h2 class="gpd-h2">' + esc(t('featured')) + '</h2>' + rail(feat.map(card).join('')) + '</section>'
       + '<section class="gpd-movers"><div class="gpd-panel"><h2 class="gpd-h2">' + esc(t('gainers')) + '<button type="button" data-view="all" data-sort="up">' + esc(t('viewAll')) + '</button></h2>' + up.map(moverRow).join('') + '</div>'
       + '<div class="gpd-panel"><h2 class="gpd-h2">' + esc(t('losers')) + '<button type="button" data-view="all" data-sort="dn">' + esc(t('viewAll')) + '</button></h2>' + dn.map(moverRow).join('') + '</div></section>'
       + '<section class="gpd-sec" id="gpdEarn"></section>'
-      + '<section class="gpd-sec"><h2 class="gpd-h2">' + esc(t('active')) + '<button type="button" data-view="all">' + esc(t('viewAll')) + '</button></h2><div class="gpd-rail">' + active.map(card).join('') + '</div></section>'
+      + '<section class="gpd-sec"><h2 class="gpd-h2">' + esc(t('active')) + '<button type="button" data-view="all">' + esc(t('viewAll')) + '</button></h2>' + rail(active.map(card).join('')) + '</section>'
       + explainer();
     var byBase = Object.create(null); all.forEach(function (r) { byBase[r.base] = r; });
     loadEarnings(byBase).then(function (list) {
@@ -301,7 +349,7 @@
       var rows = list.filter(function (e) { return byBase[e.tk]; }).slice(0, 8);
       if (!rows.length) { host.remove(); return; }
       loadSparks(rows.map(function (e) { return byBase[e.tk]; }));
-      host.innerHTML = '<h2 class="gpd-h2">' + esc(t('earnings')) + '<small>' + esc(t('earnHint')) + '</small></h2><div class="gpd-rail">' + rows.map(function (e) { return earnCard(e, byBase[e.tk]); }).join('') + '</div>';
+      host.innerHTML = '<h2 class="gpd-h2">' + esc(t('earnings')) + '<small>' + esc(t('earnHint')) + '</small></h2>' + rail(rows.map(function (e) { return earnCard(e, byBase[e.tk]); }).join('')); fitRails();
     });
     return html;
   }
@@ -339,6 +387,7 @@
     var focus = document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-q]');
     var body = (state.view === 'overview' && !state.q) ? overview(all) : table(all);
     state.root.innerHTML = hero(all) + '<div class="gpd-body">' + body + '</div>';
+    fitRails();
     if (focus) { var inp = Array.prototype.filter.call(state.root.querySelectorAll('[data-q]'), function (x) { return x.offsetParent; })[0] || state.root.querySelector('[data-q]'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
   }
 
@@ -393,6 +442,7 @@
     var b;
     if ((b = e.target.closest('[data-hint-ok]'))) { try { localStorage.setItem('grom_perps_hint_ok', '1'); } catch (_) {} setHow(false); state.root.querySelectorAll('.gpd-how.fresh').forEach(function (x) { x.classList.remove('fresh'); }); return; }
     if ((b = e.target.closest('[data-how]'))) { setHow(!state.how); return; }
+    if ((b = e.target.closest('[data-arw]'))) { var rl = b.parentNode.querySelector('.gpd-rail'); if (rl) rl.scrollBy({ left: Number(b.dataset.arw) * (rl.clientWidth + 12), behavior: 'smooth' }); return; }
     if (state.how && !e.target.closest('.gpd-howw')) setHow(false);
     if ((b = e.target.closest('[data-fav]'))) { e.stopPropagation(); toggleFav(b.dataset.fav); render(); return; }
     if ((b = e.target.closest('[data-event]'))) {
@@ -415,6 +465,8 @@
       state.root.className = 'gpd-root';
       sec.insertBefore(state.root, sec.firstChild);
       state.root.addEventListener('click', onClick);
+      state.root.addEventListener('scroll', function (e) { var w = e.target.closest && e.target.closest('.gpd-railw'); if (w) arrows(w); }, true);
+      window.addEventListener('resize', function () { clearTimeout(state.rz); state.rz = setTimeout(fitRails, 120); });
       state.root.addEventListener('pointermove', function (e) { var c = e.target.closest && e.target.closest('.gpd-card'); if (!c) return; var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
       state.root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-open]')) openMarket(e.target.dataset.open); });
       state.root.addEventListener('input', function (e) { if (e.target.matches('[data-q]')) { state.q = e.target.value; render(); } });

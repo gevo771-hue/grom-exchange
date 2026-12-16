@@ -411,6 +411,7 @@
     var all = ready ? markets() : [];
     if (!all.length) { state.root.innerHTML = '<div class="gpd-empty">' + esc(t('loading')) + '</div>'; return; }
     var focus = document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-q]');
+    state.n = all.length;
     var body = (state.view === 'overview' && !state.q) ? overview(all) : table(all);
     state.root.innerHTML = hero(all) + '<div class="gpd-body">' + body + '</div>';
     fitRails();
@@ -433,6 +434,8 @@
       if (state.view === 'overview' && !state.q) {
         /* Live refresh of prices only, so open FAQ answers and scroll stay put. */
         var all = markets(), by = {}; all.forEach(function (r) { by[r.sym] = r; });
+        /* Stock, index and other markets arrive after crypto: redraw once when the set grows (16.12). */
+        if (all.length !== state.n) { render(); return; }
         state.root.querySelectorAll('[data-open]').forEach(function (el) {
           var r = by[el.dataset.open]; if (!r) return;
           var b = el.querySelector('footer b.num, .gpd-r b.num, b.gpd-tkp'); if (!b) return;

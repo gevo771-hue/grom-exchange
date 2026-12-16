@@ -118,9 +118,10 @@
       window.gromHL.candleSnapshot(cc, '1h', Date.now() - 24 * 3600000, Date.now()).then(function (k) {
         var hi = 0, lo = Infinity;
         (k || []).forEach(function (x) { var a = Number(x.h), b = Number(x.l); if (a > hi) hi = a; if (b > 0 && b < lo) lo = b; });
-        hl24[c] = { at: Date.now(), hi: hi || NaN, lo: lo < Infinity ? lo : NaN };
-      }).catch(function () { hl24[c] = { at: Date.now() }; });
-    } catch (_) { hl24[c] = { at: Date.now() }; }
+        /* No candles yet (trade data still loading): try again in about 10 s, not in 5 min (16.12). */
+        hl24[c] = hi ? { at: Date.now(), hi: hi, lo: lo < Infinity ? lo : NaN } : { at: Date.now() - 290000 };
+      }).catch(function () { hl24[c] = { at: Date.now() - 290000 }; });
+    } catch (_) { hl24[c] = { at: Date.now() - 290000 }; }
     return hl24[c];
   }
 

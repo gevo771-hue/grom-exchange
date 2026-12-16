@@ -7,12 +7,33 @@ import config from '../config/index.js';
 /* Admin reads run without JIT (see queryNoJit) — the page sends ~25 queries at once. */
 import { queryNoJit as query } from '../db/pool.js';
 import { clientIp, logAdminAudit, auditRowToEntry } from './audit.js';
-import { syncHlFillsIntoActivity } from '../activity/hl-fills-sync.js';
+import { kickHlFillsSync } from '../activity/hl-fills-sync.js';
 import { healthView, issueDiagnostics } from '../activity/diagnostics.js';
 import { enrichTradeFacts, addActivitySearch } from '../activity/trade-facts.js';
 import { userRecordEvidence, visibleWalletSql, seenWalletsCte, walletAppSelectSql, walletAppEvidence } from './user-evidence.js';
 import { adminAnalytics, trafficFeatures, notOwnSql } from './analytics.js';
 import { adminFunnels } from './funnels.js';
+
+/* 16.12: «сделай так что бы админка не мешала ничему». Analytics (~1.4 s of DB work) and funnels are
+ * kept for 30 s per period, and the same request in flight is shared, so reopening the admin, a second
+ * tab or a quick period switch does not run the heavy queries again. «Обновить» within 30 s shows the
+ * same figures. */
+const ADMIN_CACHE_TTL_MS = 30_000;
+const adminCache = new Map();
+function adminCached(kind, q, fn) {
+  const key = kind + '|' + String(q.from || '') + '|' + String(q.to || '') + '|' + String(q.tz || 'UTC');
+  const now = Date.now();
+  const hit = adminCache.get(key);
+  if (hit && now - hit.at < ADMIN_CACHE_TTL_MS) return hit.promise;
+  const promise = Promise.resolve().then(fn);
+  adminCache.set(key, { at: now, promise });
+  promise.catch(() => { if (adminCache.get(key)?.promise === promise) adminCache.delete(key); });
+  if (adminCache.size > 40) {
+    for (const [k, v] of adminCache) if (now - v.at >= ADMIN_CACHE_TTL_MS) adminCache.delete(k);
+  }
+  return promise;
+}
+export function _adminCacheForTests() { return { adminCached, adminCache, ADMIN_CACHE_TTL_MS }; }
 import { adminEpoch, clampFrom } from './epoch.js';
 import { registerAiAdminRoutes } from '../ai/admin-routes.js';
 import { registerReferralAdminRoutes } from '../referral/admin-routes.js';
@@ -467,12 +488,12 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
   r.get('/analytics', async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
-      res.json(await adminAnalytics(query, {
+      res.json(await adminCached('analytics', req.query, async () => adminAnalytics(query, {
         from: String(req.query.from || ''),
         to: String(req.query.to || ''),
         tz: String(req.query.tz || 'UTC'),
         epoch: await adminEpoch(),
-      }));
+      })));
     } catch (err) { next(err); }
   });
 
@@ -480,18 +501,19 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
   r.get('/funnels', async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
-      res.json(await adminFunnels(query, {
+      res.json(await adminCached('funnels', req.query, async () => adminFunnels(query, {
         from: String(req.query.from || ''),
         to: String(req.query.to || ''),
         tz: String(req.query.tz || 'UTC'),
         epoch: await adminEpoch(),
-      }));
+      })));
     } catch (err) { next(err); }
   });
 
   r.get('/activity/stats', async (req, res, next) => {
     try {
-      try { await syncHlFillsIntoActivity(); } catch (_) {}
+      /* 16.12: the Hyperliquid fills sync runs in the background; the admin no longer waits for it. */
+      kickHlFillsSync();
       const from = clampFrom(parseDateParam(req.query.from), await adminEpoch());
       const to = parseDateParam(req.query.to, true);
       const hasRange = !!(from || to);
@@ -598,7 +620,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       /* Spot/Perp CLOB fills live on Hyperliquid — pull into user_activity so
        * admin «Спот» is not empty when client EIP-712 never logged the fill. */
       if (!product || product === 'spot' || product === 'futures') {
-        try { await syncHlFillsIntoActivity(); } catch (_) {}
+        kickHlFillsSync(); // 16.12: background, at most every 2 min; the feed reads what is already saved
       }
 
       const params = [];

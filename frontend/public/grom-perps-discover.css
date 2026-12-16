@@ -405,3 +405,21 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
   #page-futures .gpd-root .gpd-head-b .gpd-tape-st > span.gpd-sp { padding: 0 8px; }
   #page-futures .gpd-root .gpd-head-b .gpd-tk { padding: 4px 16px; font-size: 13.5px; }
 }
+
+/* ===== Market logos (16.12): one round badge everywhere ===== */
+.gpd-logo { --gpd-ls: 32px; position: relative; display: inline-grid; place-items: center; flex: 0 0 var(--gpd-ls); width: var(--gpd-ls); height: var(--gpd-ls);
+  border-radius: 50%; overflow: hidden; isolation: isolate; vertical-align: middle;
+  background: linear-gradient(140deg, hsl(var(--gpd-h, 200) 72% 58%), hsl(calc(var(--gpd-h, 200) + 50) 68% 38%));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 3px 10px rgba(0, 0, 0, .32); }
+.gpd-logo > i { font-style: normal; font-weight: 800; font-size: calc(var(--gpd-ls) * .36); letter-spacing: -.02em; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  font-family: inherit; line-height: 1; }
+.gpd-logo::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 2;
+  background: radial-gradient(120% 80% at 30% 0%, rgba(255, 255, 255, .22), transparent 55%); }
+.gpd-logo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; z-index: 1; }
+.gpd-logo.ok { background: radial-gradient(circle at 35% 30%, #ffffff, #e3e8ee); }
+.gpd-logo.ok > i { display: none; }
+.gpd-logo.ok > img { opacity: 1; }
+.gpd-logo.ok::after { background: none; }
+#page-futures .gpd-root .gpd-tk .gpd-logo { --gpd-ls: 22px; }
+#page-futures .gpd-root .gpd-logo { --gpd-ls: 32px; }
+#futAssetIco .gpd-logo, #boAssetIco .gpd-logo { --gpd-ls: 28px; }

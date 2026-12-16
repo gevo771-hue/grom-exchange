@@ -135,10 +135,36 @@
     if (v >= 1e3) return '$' + (v / 1e3).toFixed(0) + 'K';
     return '$' + v.toFixed(0);
   }
-  function ico(r) {
-    try { if (typeof window.futuresRowIcoHtml === 'function') return window.futuresRowIcoHtml(r.sym); } catch (_) {}
-    return '<span class="coin-ico">' + esc(r.base.slice(0, 3)) + '</span>';
+  /* Market logos: Hyperliquid's own icon set (covers crypto, stocks, indices, commodities),
+     then the same ticker on the main xyz dex, then the plain ticker, then a gradient monogram. */
+  var HL_ICO = 'https://app.hyperliquid.xyz/coins/';
+  function logoCoin(x) {
+    var c = String(x || '');
+    if (c.indexOf('/') > 0) {
+      try { if (window.gromHL && typeof window.gromHL.coinFromPair === 'function') c = window.gromHL.coinFromPair(c) || c.split('/')[0]; else c = c.split('/')[0]; } catch (_) { c = c.split('/')[0]; }
+    }
+    return c;
   }
+  function logoSrcs(coin) {
+    var p = coin.split(':'), base = (p[1] || p[0]).replace(/[^A-Za-z0-9._-]/g, ''), dex = p[1] ? p[0].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    var out = [];
+    if (dex) { out.push(HL_ICO + dex + ':' + base + '.svg'); if (dex !== 'xyz') out.push(HL_ICO + 'xyz:' + base + '.svg'); }
+    out.push(HL_ICO + base + '.svg');
+    return out;
+  }
+  function monoHue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+  function logoHtml(x, label) {
+    var coin = logoCoin(x), base = (coin.split(':')[1] || coin.split(':')[0] || '?');
+    var txt = String(label || base).replace(/^[kK](?=[A-Z])/, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
+    var src = logoSrcs(coin), h = monoHue(base);
+    return '<span class="gpd-logo" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i><img src="' + esc(src[0]) + '" data-alt="' + esc(src.slice(1).join(' ')) + '" alt="" loading="lazy" decoding="async" onload="this.parentNode.classList.add(\'ok\')" onerror="window.__gpdLogoErr&&window.__gpdLogoErr(this)"></span>';
+  }
+  window.__gpdLogoErr = function (img) {
+    var rest = (img.getAttribute('data-alt') || '').split(' ').filter(Boolean);
+    if (rest.length) { img.setAttribute('data-alt', rest.slice(1).join(' ')); img.src = rest[0]; }
+    else { img.remove(); }
+  };
+  function ico(r) { return logoHtml(r.coin || r.sym, r.base); }
   function levBadge(r) { return '<span class="gpd-lev" title="' + esc(t('levHint')) + '">' + r.lev + '×</span>'; }
   function sides(r) {
     return '<div class="gpd-sides"><button type="button" class="gpd-long" data-open="' + esc(r.sym) + '" data-side="buy">▲ ' + esc(t('long')) + '</button>'
@@ -487,5 +513,19 @@
 
   window.addEventListener('grom:route-change', function (e) { if (e.detail && e.detail.page === 'futures') mount(); else document.body.classList.remove('gpd-discover-on'); });
   if (document.getElementById('page-futures') && document.getElementById('page-futures').classList.contains('active')) mount();
-  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
+  try {
+    if (typeof window.futuresRowIcoHtml === 'function' && !window.futuresRowIcoHtml.__gpd) {
+      var siteIco = window.futuresRowIcoHtml;
+      var gpdIco = function (sym) {
+        try {
+          var c = logoCoin(sym), hit = (window.__hlCtx && window.__hlCtx[String(c).toUpperCase()]) || (window.__hlMarkets || []).some(function (m) { return m.sym === sym; });
+          if (hit) return logoHtml(sym);
+        } catch (_) {}
+        return siteIco(sym);
+      };
+      gpdIco.__gpd = true;
+      window.futuresRowIcoHtml = gpdIco;
+    }
+  } catch (_) {}
+  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
 })();

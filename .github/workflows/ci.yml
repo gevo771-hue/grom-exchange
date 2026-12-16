@@ -35,7 +35,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        # Official image via the AWS public mirror: Docker Hub rate-limits anonymous pulls from GitHub runners (429).
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_USER: grom
           POSTGRES_PASSWORD: grom_ci_password
@@ -49,7 +50,7 @@ jobs:
           --health-retries 5
 
       redis:
-        image: redis:7-alpine
+        image: public.ecr.aws/docker/library/redis:7-alpine
         ports:
           - 63790:6379
         options: >-

@@ -3,7 +3,7 @@
    Orders are switched off in this tab while the preview is on. Reload the page to leave it. */
 (function () {
   'use strict';
-  var SHA = '0aec2cd179764fa9bb2818bcfa98169d2f37e100';
+  var SHA = '6edc875fa227c16990a3a2bcb1b6c634d76d25e7';
   var BASE = 'https://cdn.jsdelivr.net/gh/gevo771-hue/grom-exchange@' + SHA + '/frontend/public/';
   if (!/(^|\.)grom\.exchange$/.test(location.hostname)) {
     alert('Откройте grom.exchange и нажмите закладку ещё раз.');

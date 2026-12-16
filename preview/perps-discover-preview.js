@@ -3,7 +3,7 @@
    Orders are switched off in this tab while the preview is on. Reload the page to leave it. */
 (function () {
   'use strict';
-  var SHA = 'e1a590f2f8524903b4470c2b7c68508b9cff492f';
+  var SHA = '07a2ba8702306d9845cd0cf1f697cc547634cbf5';
   var BASE = 'https://cdn.jsdelivr.net/gh/gevo771-hue/grom-exchange@' + SHA + '/frontend/public/';
   if (!/(^|\.)grom\.exchange$/.test(location.hostname)) {
     alert('Откройте grom.exchange и нажмите закладку ещё раз.');
@@ -87,14 +87,31 @@
     if (ev.target.closest && ev.target.closest('#page-futures [data-pair]')) setTimeout(capLev, 120);
   });
 
-  /* 3. Preview badge. */
+  /* 3. Preview badge, bottom-left so it never covers the site menu, with the header switch. */
   var badge = document.createElement('div');
-  badge.textContent = 'Предпросмотр витрины · заявки отключены · сайт не изменён';
-  badge.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;'
-    + 'background:#d8b46a;color:#111;font:600 12px/1.2 system-ui,sans-serif;padding:6px 12px;'
-    + 'border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;'
-    + 'max-width:94vw;overflow:hidden;text-overflow:ellipsis';
+  badge.id = 'gpdPreviewBadge';
+  badge.innerHTML = '<span style="opacity:.85">Предпросмотр · заявки отключены</span>'
+    + '<span style="display:inline-flex;gap:4px;margin-left:8px">'
+    + '<button type="button" data-h="a">Шапка A</button><button type="button" data-h="b">Шапка B</button></span>';
+  var mob = window.innerWidth < 760;
+  badge.style.cssText = 'position:fixed;left:12px;bottom:' + (mob ? '84px' : '14px') + ';z-index:99999;display:flex;align-items:center;flex-wrap:wrap;gap:6px;'
+    + 'background:rgba(20,24,31,.92);color:#f2f5f8;font:600 12px/1.2 system-ui,sans-serif;padding:7px 8px 7px 12px;'
+    + 'border:1px solid rgba(216,180,106,.55);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(10px);max-width:92vw';
+  var paintBadge = function () {
+    var cur = (window.gromPerpsDiscover && window.gromPerpsDiscover.head) ? window.gromPerpsDiscover.head() : 'a';
+    badge.querySelectorAll('button').forEach(function (b) {
+      var on = b.dataset.h === cur;
+      b.style.cssText = 'border:0;border-radius:9px;padding:5px 9px;font:700 12px system-ui,sans-serif;cursor:pointer;'
+        + (on ? 'background:#d8b46a;color:#111' : 'background:rgba(255,255,255,.08);color:#f2f5f8');
+    });
+  };
+  badge.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || !window.gromPerpsDiscover) return;
+    try { window.gromPerpsDiscover.show(); } catch (_) {}
+    window.gromPerpsDiscover.setHead(b.dataset.h); paintBadge(); window.scrollTo({ top: 0 });
+  });
   document.body.appendChild(badge);
+  paintBadge();
 
   /* 4. Showcase CSS + JS from the branch. */
   var css = document.createElement('link');
@@ -112,7 +129,7 @@
         show('futures');
       }
       setTimeout(function () {
-        try { if (window.gromPerpsDiscover && window.gromPerpsDiscover.show) window.gromPerpsDiscover.show(); } catch (_) {}
+        try { if (window.gromPerpsDiscover && window.gromPerpsDiscover.show) window.gromPerpsDiscover.show(); paintBadge(); } catch (_) {}
       }, 300);
     } catch (e) { note('Предпросмотр не загрузился: ' + e.message); }
   };

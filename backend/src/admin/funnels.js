@@ -20,7 +20,8 @@ export const FUNNEL_STEP_KEYS = ['wallet', 'amount', 'quote', 'click', 'done', '
 export const FUNNEL_PRODUCTS = [
   {
     key: 'swap', label: 'Своп', pages: ['dashboard'], activity: ['swap'],
-    steps: [['open', 'Открыли своп'], ['wallet', 'Кошелёк подключён'], ['amount', 'Ввели сумму'], ['quote', 'Получили котировку'], ['click', 'Нажали «Обменять»'], ['done', 'Своп отправлен']],
+    /* Owner 16.12: amount and quote come before the wallet — a quote shows without a connected wallet. */
+    steps: [['open', 'Открыли своп'], ['amount', 'Ввели сумму'], ['quote', 'Получили котировку'], ['wallet', 'Кошелёк подключён'], ['click', 'Нажали «Обменять»'], ['done', 'Своп отправлен']],
     drops: ['quote_fail', 'cancel', 'noconfirm', 'nofunds', 'fail'],
   },
   {
@@ -103,7 +104,8 @@ function stepExpr() {
 /**
  * SQL: rank of a main step within its product (0 = opened); reasons get NULL. Steps count everyone who got at least
  * that far. «Кошелёк подключён» is apart: the order of picking and connecting differs, so it counts those who
- * connected or pressed the trade button (which needs a wallet).
+ * connected or pressed the trade button (which needs a wallet), among those who reached the step before it,
+ * so the wallet step is never larger than the one above it.
  */
 function rankExpr() {
   const parts = [];
@@ -176,7 +178,11 @@ export async function adminFunnels(query, { from = '', to = '', tz = 'UTC', epoc
     const opened = reach.reduce((s, r) => s + num(r.n), 0);
     const stepCount = Object.fromEntries(stepsR.rows.filter((r) => r.product === p.key).map((r) => [r.step, num(r.n)]));
     const clickAt = p.steps.findIndex(([k]) => k === 'click');
-    const withWallet = reach.reduce((s, r) => s + (r.w === true || (r.r != null && num(r.r) >= clickAt) ? num(r.n) : 0), 0);
+    const walletAt = p.steps.findIndex(([k]) => k === 'wallet');
+    const before = walletAt > 1 ? walletAt - 1 : 0;
+    const reached = (r, i) => r.r != null && num(r.r) >= i;
+    const withWallet = reach.reduce((s, r) => s
+      + ((r.w === true || reached(r, clickAt)) && (before === 0 || reached(r, before)) ? num(r.n) : 0), 0);
     const steps = p.steps.map(([key, label], i) => ({ key, label, visitors: i === 0 ? opened : key === 'wallet' ? withWallet : atLeast(i) }));
     const drops = [...p.drops, ...(p.extra || [])]
       .map((key) => ({ key, label: DROP_LABELS[key], visitors: stepCount[key] || 0, side: (p.extra || []).includes(key) }))

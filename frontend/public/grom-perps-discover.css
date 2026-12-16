@@ -492,3 +492,18 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
   #page-futures .gpd-root .gpd-sides .gpd-long, #page-futures .gpd-root .gpd-sides .gpd-short { font-size: 12px !important; font-weight: 500 !important; }
   #page-futures .gpd-root :is(.gpd-card, .gpd-row) .num { font-size: 13.5px !important; font-weight: 500 !important; }
 }
+
+/* ===== Phone showcase header: stats on the title line, top right (16.12) ===== */
+@media (max-width: 760px) {
+  #page-futures .gpd-root .gpd-head-b .gpd-tape-lead { grid-template-columns: auto auto minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 0; }
+  #page-futures .gpd-root .gpd-head-b .gpd-tape-lead > .gpd-live { align-self: center; margin: 0 0 0 -2px; }
+  #page-futures .gpd-root .gpd-head-b .gpd-tape-st { grid-column: 3; grid-row: 1; justify-self: end; justify-content: flex-end; flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+  #page-futures .gpd-root .gpd-head-b .gpd-tape-st > span.gpd-sp { padding: 0 7px; gap: 4px; }
+  #page-futures .gpd-root .gpd-head-b .gpd-tape-st > span.gpd-sp:last-child { padding-right: 0; }
+  #page-futures .gpd-root .gpd-head-b .gpd-tape-st .gpd-sp svg { width: 13px; height: 13px; }
+}
+@media (max-width: 380px) {
+  #page-futures .gpd-root .gpd-head-b .gpd-tape-st > span.gpd-sp { padding: 0 5px; gap: 3px; }
+  #page-futures .gpd-root .gpd-tape-st, #page-futures .gpd-root .gpd-tape-st :is(b, span, .num) { font-size: 12px !important; }
+  #page-futures .gpd-root .gpd-head-b .gpd-tape-st .gpd-sp svg { width: 12px; height: 12px; }
+}

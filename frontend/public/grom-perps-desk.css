@@ -476,3 +476,9 @@ html.gpk #page-futures h1.page-title > * { align-self: center; }
   html.gpk #page-futures #futList .wl-item[data-pair] .chg { line-height: 14px; }
   html.gpk #page-futures #futList .wl-item[data-pair]::after { align-self: center; justify-self: center; line-height: 14px; }
 }
+
+/* Phone back arrow: the hidden label made a second grid row and lifted the arrow 4px above the row centre (16.12). */
+@media (max-width: 760px) {
+  html.gpk #page-futures h1.page-title .gpd-back { position: relative !important; }
+  html.gpk #page-futures h1.page-title .gpd-back::before { position: absolute !important; inset: 0 !important; margin: auto !important; }
+}

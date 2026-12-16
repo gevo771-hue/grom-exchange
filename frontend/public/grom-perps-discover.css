@@ -158,3 +158,15 @@
 .gpd-sort { background: none; border: 0; color: inherit; padding: 0; font-size: 12px; }
 .gpd-sort:hover, .gpd-sort.on { color: var(--gpd-tx); }
 .gpd-earn-bar > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+/* The desk's sticky Long/Short dock belongs to the trade view, not the showcase. */
+body.gpd-discover-on .mobile-dock--fut { display: none !important; }
+@media (max-width: 760px) {
+  .gpd-hint { display: block; position: relative; padding: 12px 14px; }
+  .gpd-hint > b { display: block; margin: 0 70px 8px 0; }
+  .gpd-hint ol { display: grid; gap: 6px; }
+  .gpd-hint li { align-items: flex-start; }
+  .gpd-hint li i { flex: 0 0 20px; }
+  .gpd-hint button { position: absolute; top: 9px; right: 10px; padding: 4px 10px; }
+  .gpd-kpi span { font-size: 11px; }
+  .gpd-h1 { font-size: 26px; }
+}

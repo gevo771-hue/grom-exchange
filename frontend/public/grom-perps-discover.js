@@ -329,6 +329,7 @@
     var sec = document.getElementById('page-futures'); if (!sec) return;
     state.mode = mode;
     sec.classList.toggle('gpd-discover', mode === 'discover');
+    document.body.classList.toggle('gpd-discover-on', mode === 'discover');
     if (mode === 'discover') { render(); tick(); } else { clearInterval(state.timer); state.timer = 0; }
   }
   function tick() {
@@ -408,7 +409,7 @@
     (function wait() { if (state.mode !== 'discover') return; if (markets().length) { render(); return; } if (++tries < 40) setTimeout(wait, 500); })();
   }
 
-  window.addEventListener('grom:route-change', function (e) { if (e.detail && e.detail.page === 'futures') mount(); });
+  window.addEventListener('grom:route-change', function (e) { if (e.detail && e.detail.page === 'futures') mount(); else document.body.classList.remove('gpd-discover-on'); });
   if (document.getElementById('page-futures') && document.getElementById('page-futures').classList.contains('active')) mount();
   window.gromPerpsDiscover = { mount: mount, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
 })();

@@ -16,7 +16,7 @@
       featured: 'Подборка', gainers: 'Лидеры роста', losers: 'Лидеры падения', viewAll: 'Все',
       earnings: 'Ближайшие отчёты', earnHint: 'Торгуйте акцию фьючерсом или сделайте прогноз на отчёт',
       beat: 'Выше прогноза', forecast: 'Прогноз',
-      active: 'Самые торгуемые', loading: 'Загружаем рынки…', empty: 'Ничего не нашлось',
+      active: 'Самые торгуемые', loading: 'Загружаем рынки…', empty: 'Ничего не нашлось', more: 'Показать ещё',
       colMarket: 'Рынок', colPrice: 'Цена', colChg: '24ч', colVol: 'Объём 24ч', colLev: 'Плечо', trade: 'Торговать',
       back: 'Все рынки', toTrade: 'К торговле', long: 'Long', short: 'Short', levHint: 'Максимальное плечо на этом рынке',
       hintTitle: 'Первый раз здесь? Три шага:', hint1: 'Выберите рынок', hint2: 'Long, если ждёте роста, Short, если падения', hint3: 'Подтвердите сделку в своём кошельке', hintOk: 'Понятно', how: 'Как торговать', howMore: 'Подробнее о фьючерсах', perps247: 'Фьючерсы 24/7', inDay: 'за 24ч', upTo: 'плечо до', mkts: 'рынков', maxLev: 'макс. плечо',
@@ -41,7 +41,7 @@
       featured: 'Featured', gainers: 'Top gainers', losers: 'Top losers', viewAll: 'View all',
       earnings: 'Upcoming earnings', earnHint: 'Trade the stock as a perp, or forecast the report',
       beat: 'Beats', forecast: 'Forecast',
-      active: 'Most traded', loading: 'Loading markets…', empty: 'Nothing found',
+      active: 'Most traded', loading: 'Loading markets…', empty: 'Nothing found', more: 'Show more',
       colMarket: 'Market', colPrice: 'Price', colChg: '24h', colVol: '24h volume', colLev: 'Leverage', trade: 'Trade',
       back: 'All markets', toTrade: 'Trade', long: 'Long', short: 'Short', levHint: 'Maximum leverage on this market',
       hintTitle: 'New here? Three steps:', hint1: 'Pick a market', hint2: 'Long if you expect a rise, Short if you expect a fall', hint3: 'Confirm the trade in your wallet', hintOk: 'Got it', how: 'How it works', howMore: 'More about perps', perps247: 'Perps 24/7', inDay: '24h volume', upTo: 'leverage up to', mkts: 'markets', maxLev: 'max leverage',
@@ -72,7 +72,8 @@
     SOXL: 'Semis 3× Bull ETF', SOXS: 'Semis 3× Bear ETF', TQQQ: 'Nasdaq 3× ETF', SMH: 'Semiconductor ETF', TLT: '20Y Treasury ETF', GDX: 'Gold Miners ETF', EWY: 'South Korea ETF', EWJ: 'Japan ETF', EWZ: 'Brazil ETF', EWT: 'Taiwan ETF', XLE: 'Energy ETF', KRE: 'Regional Banks ETF', XBI: 'Biotech ETF', IGV: 'Software ETF', NVDL: 'NVIDIA 2× ETF', MAGS: 'Magnificent 7 ETF', URNM: 'Uranium Miners ETF' };
   var KINDS = ['stock', 'crypto', 'index', 'commodity', 'fx', 'preipo'];
 
-  var state = { view: 'overview', q: '', root: null, timer: 0, spark: Object.create(null), earn: null, earnAt: 0, mode: 'discover', how: false, head: (function () { try { return localStorage.getItem('grom_perps_head') === 'a' ? 'a' : 'b'; } catch (_) { return 'b'; } })() };
+  var STEP = 60;
+  var state = { view: 'overview', q: '', limit: STEP, root: null, timer: 0, spark: Object.create(null), earn: null, earnAt: 0, mode: 'discover', how: false, head: (function () { try { return localStorage.getItem('grom_perps_head') === 'a' ? 'a' : 'b'; } catch (_) { return 'b'; } })() };
 
   function favs() { try { return JSON.parse(localStorage.getItem('grom_perps_fav') || '[]'); } catch (_) { return []; } }
   function toggleFav(base) {
@@ -392,10 +393,33 @@
     if (state.sort === 'dn') rows.sort(function (a, b) { return (a.chg || 0) - (b.chg || 0); });
     if (!rows.length) return '<div class="gpd-empty">' + esc(t('empty')) + '</div>';
     return '<div class="gpd-table" role="table"><div class="gpd-tr gpd-th" role="row"><span></span><span>' + esc(t('colMarket')) + '</span>' + th('px', 'colPrice') + th('chg', 'colChg') + th('vol', 'colVol') + th('lev', 'colLev') + '<span></span></div>'
-      + rows.slice(0, 120).map(function (r) {
-        return '<div class="gpd-tr" role="row" data-open="' + esc(r.sym) + '" tabindex="0">' + star(r) + '<span class="gpd-mk">' + ico(r) + '<span class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></span></span>'
-          + '<span class="num">' + fmtPx(r.px) + '</span><span class="num">' + fmtChg(r.chg) + '</span><span class="num gpd-mu">' + fmtUsd(r.vol) + '</span><span>' + levBadge(r) + '</span><span class="gpd-tsides">' + sides(r) + '</span></div>';
-      }).join('') + '</div>';
+      + rows.slice(0, state.limit).map(trow).join('') + '</div>' + moreBtn(rows.length);
+  }
+  /* The full list is drawn in steps of 60 rows: more come as you scroll down (16.12). */
+  function moreBtn(n) { state.total = n; return n > state.limit ? '<button type="button" class="gpd-more" data-more>' + esc(t('more')) + ' · ' + (n - state.limit) + '</button>' : ''; }
+  function trow(r) {
+    return '<div class="gpd-tr" role="row" data-open="' + esc(r.sym) + '" tabindex="0">' + star(r) + '<span class="gpd-mk">' + ico(r) + '<span class="gpd-nm"><b>' + esc(r.base) + '</b><small>' + esc(r.name) + '</small></span></span>'
+      + '<span class="num">' + fmtPx(r.px) + '</span><span class="num">' + fmtChg(r.chg) + '</span><span class="num gpd-mu">' + fmtUsd(r.vol) + '</span><span>' + levBadge(r) + '</span><span class="gpd-tsides">' + sides(r) + '</span></div>';
+  }
+  function more() {
+    if (!state.root || !(state.total > state.limit)) return;
+    state.limit += STEP; render();
+  }
+  function watchMore() {
+    if (state.io) state.io.disconnect();
+    var b = state.root && state.root.querySelector('[data-more]'); if (!b || !('IntersectionObserver' in window)) return;
+    state.io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) more(); }, { rootMargin: '600px 0px' });
+    state.io.observe(b);
+  }
+  /* Live prices in the list: only the changed price and % cells are rewritten, the rows and logos stay (16.12). */
+  function liveRows(by) {
+    state.root.querySelectorAll('.gpd-tr[data-open]').forEach(function (el) {
+      var r = by[el.dataset.open]; if (!r) return;
+      var px = el.children[2], ch = el.children[3]; if (!px || !ch) return;
+      var a = fmtPx(r.px); if (px.textContent !== a) { var prev = Number(px.dataset.px || 0); px.textContent = a; px.classList.remove('gpd-fl-up', 'gpd-fl-dn'); void px.offsetWidth; if (prev) px.classList.add(r.px >= prev ? 'gpd-fl-up' : 'gpd-fl-dn'); }
+      px.dataset.px = r.px;
+      var c = fmtChg(r.chg); if (ch.innerHTML !== c) ch.innerHTML = c;
+    });
   }
 
   function th(k, label) { var on = state.col === k; return '<span><button type="button" class="gpd-sort' + (on ? ' on' : '') + '" data-col="' + k + '">' + esc(t(label)) + (on ? (state.dir > 0 ? ' ↓' : ' ↑') : '') + '</button></span>'; }
@@ -414,7 +438,7 @@
     state.n = all.length;
     var body = (state.view === 'overview' && !state.q) ? overview(all) : table(all);
     state.root.innerHTML = hero(all) + '<div class="gpd-body">' + body + '</div>';
-    fitRails();
+    fitRails(); watchMore();
     if (focus) { var inp = Array.prototype.filter.call(state.root.querySelectorAll('[data-q]'), function (x) { return x.offsetParent; })[0] || state.root.querySelector('[data-q]'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
   }
 
@@ -459,7 +483,11 @@
           b.classList.remove('gpd-fl-up', 'gpd-fl-dn'); void b.offsetWidth;
           if (prev) b.classList.add(r.px >= prev ? 'gpd-fl-up' : 'gpd-fl-dn');
         });
-      } else render();
+      } else {
+        var all2 = markets(), by2 = {}; all2.forEach(function (r) { by2[r.sym] = r; });
+        if (all2.length !== state.n) { render(); return; }
+        liveRows(by2);
+      }
     }, 3000);
   }
 
@@ -496,7 +524,8 @@
       return;
     }
     if ((b = e.target.closest('[data-col]'))) { if (state.col === b.dataset.col) state.dir = -(state.dir || 1); else { state.col = b.dataset.col; state.dir = 1; } state.sort = ''; render(); return; }
-    if ((b = e.target.closest('[data-view]'))) { state.view = b.dataset.view; state.sort = b.dataset.sort || ''; state.col = ''; render();
+    if ((b = e.target.closest('[data-more]'))) { more(); return; }
+    if ((b = e.target.closest('[data-view]'))) { state.limit = STEP; state.view = b.dataset.view; state.sort = b.dataset.sort || ''; state.col = ''; render();
       if (b.closest('.gpd-panel, .gpd-sec')) state.root.scrollIntoView({ block: 'start', behavior: 'smooth' });
       else listTop();
       return; }
@@ -516,7 +545,7 @@
       window.addEventListener('resize', function () { clearTimeout(state.rz); state.rz = setTimeout(fitRails, 120); });
       state.root.addEventListener('pointermove', function (e) { var c = e.target.closest && e.target.closest('.gpd-card'); if (!c) return; var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
       state.root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-open]')) openMarket(e.target.dataset.open); });
-      state.root.addEventListener('input', function (e) { if (e.target.matches('[data-q]')) { state.q = e.target.value; render(); } });
+      state.root.addEventListener('input', function (e) { if (e.target.matches('[data-q]')) { state.q = e.target.value; state.limit = STEP; render(); } });
       var title = sec.querySelector('h1.page-title');
       if (title && !title.querySelector('.gpd-back')) {
         var back = document.createElement('button');

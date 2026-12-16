@@ -516,6 +516,11 @@
     }
     var pb = document.getElementById('futPositionsBody');
     if (pb) new MutationObserver(function () { try { paintEmpty(); } catch (_) {} }).observe(pb, { childList: true, subtree: true });
+    /* PERPS / SPOT: the other mode opens at its top (16.12). */
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest || !e.target.closest('#tradeModeSwitch [data-trade-mode]')) return;
+      setTimeout(function () { if (typeof window.gromResetScroll === 'function') window.gromResetScroll(); else window.scrollTo(0, 0); }, 30);
+    });
     pg.addEventListener('click', function (e) {
       if (e.target.closest('[data-gpk-ten]')) { startTen(); return; }
       var lv = e.target.closest('.gpk-levq [data-lv], .gpk-marks [data-lv]'); if (lv) { setLev(Number(lv.dataset.lv)); return; }

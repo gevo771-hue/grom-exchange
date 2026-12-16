@@ -421,6 +421,10 @@
       '</option>'
     );
   }
+  /* Product funnel step (admin «Сделки», 16.12): anonymous, once per browser session. */
+  function funnel(step) {
+    try { if (typeof window.gromFunnel === 'function') window.gromFunnel('earn', step); } catch (_) {}
+  }
   async function orderForm(side) {
     const id = ++state.generation,
       box = page.querySelector('.earn-order'),
@@ -443,6 +447,7 @@
     if (id !== state.generation || !sameAccount(owner) || !active()) return;
     state.assets = assets;
     state.side = side;
+    funnel('amount');
     let other = '';
     if (side === 'deposit')
       other = '<option value="custom">' + t('Other token by address', 'Другой токен по адресу') + '</option>';
@@ -507,6 +512,7 @@
       mod.validateEarnQuote(order, quote);
       if (id !== state.generation) return;
       state.review = { order, quote };
+      funnel('quote');
       const amount = currency(quote.lifi.estimate.toAmountMin, quote.output.decimals);
       area.innerHTML =
         '<p>' +
@@ -520,7 +526,7 @@
         '</small>' +
         button('confirm', t('Confirm in wallet', 'Подтвердить в кошельке'), 'primary');
     } catch (e) {
-      if (id === state.generation) area.textContent = e.message;
+      if (id === state.generation) { funnel('quote_fail'); area.textContent = e.message; }
     }
   }
   /* Admin «Продукты» / «Лента» (owner 06.12: «нет Earn»): one record per sent deposit / withdrawal, never blocking. */
@@ -564,6 +570,7 @@
     const form = page.querySelector('.earn-order-form');
     Array.from(form.elements).forEach((el) => (el.disabled = true));
     area.textContent = t('Waiting for wallet…', 'Ожидаем кошелёк…');
+    funnel('click');
     try {
       const { submitEarnOrder } = await import('/grom-earn-order.js');
       const hash = await submitEarnOrder(
@@ -576,6 +583,7 @@
       if (!/^0x[\da-f]{64}$/i.test(hash))
         throw Error(t('No transaction hash returned', 'Не получен хеш транзакции'));
       logEarn(reviewed, hash);
+      funnel('done');
       const source = reviewed.quote.input.chainId;
       const url = window.gromEarnWallet.explorer(source, hash);
       area.innerHTML =
@@ -594,6 +602,8 @@
           : '<code>' + esc(hash) + '</code>') +
         button('positions', t('My positions', 'Мои позиции'));
     } catch (e) {
+      const m = String((e && e.message) || '');
+      funnel(/reject|denied|cancel/i.test(m) || e?.code === 4001 ? 'cancel' : /insufficient|exceeds balance/i.test(m) ? 'nofunds' : 'fail');
       area.textContent = e.message;
     } finally {
       state.busy = false;

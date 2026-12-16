@@ -3302,6 +3302,24 @@
   #page-backoffice .gadm-prod b{display:block;font-size:18px;color:var(--silver1);margin-top:2px;font-variant-numeric:tabular-nums}
   #page-backoffice .gadm-prod em{font-style:normal;color:var(--danger)}
   #page-backoffice .gadm-panel > .card{margin-top:0;margin-bottom:12px}
+  #page-backoffice .gadm-fx{margin-bottom:12px}
+  #page-backoffice .gadm-fx-table{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+  #page-backoffice .gadm-fx-head,#page-backoffice .gadm-fx-row{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:2px 10px;align-items:center}
+  #page-backoffice .gadm-fx-head{font-size:11px;color:var(--silver5);font-weight:600;padding:0 10px 2px}
+  #page-backoffice .gadm-fx-head span:not(:first-child),#page-backoffice .gadm-fx-row .v{text-align:right}
+  #page-backoffice .gadm-fx-row{appearance:none;width:100%;border:1px solid transparent;background:rgba(48,54,66,.35);border-radius:9px;padding:8px 10px;font:inherit;color:var(--silver2);cursor:pointer;text-align:left}
+  #page-backoffice .gadm-fx-row:hover{border-color:rgba(200,212,232,.12)}
+  #page-backoffice .gadm-fx-row.on{border-color:rgba(77,158,255,.55);background:rgba(77,158,255,.08)}
+  #page-backoffice .gadm-fx-row .p{font-size:13px;font-weight:700;color:var(--silver1);min-width:0;line-height:1.25;overflow-wrap:anywhere}
+  #page-backoffice .gadm-fx-row .v{font-size:14px;font-weight:700;color:var(--silver1);font-variant-numeric:tabular-nums;white-space:nowrap}
+  #page-backoffice .gadm-fx-row .v small{display:block;font-size:10.5px;font-weight:500;color:var(--silver5)}
+  #page-backoffice .gadm-fx-row .bar{grid-column:1/-1;height:4px;border-radius:2px;background:rgba(200,212,232,.06);overflow:hidden}
+  #page-backoffice .gadm-fx-row .bar span{display:block;height:100%;background:var(--accent);border-radius:2px}
+  #page-backoffice .gadm-fx-row .loss{grid-column:1/-1;font-size:11px;color:var(--silver4);line-height:1.4}
+  #page-backoffice .gadm-fx-h{font-size:12px;font-weight:700;color:var(--silver3);margin:4px 0 8px}
+  #page-backoffice .gadm-fx-detail > div > .gadm-fx-h:not(:first-child){margin-top:16px}
+  #page-backoffice .gadm-fx-srv{font-size:12px;color:var(--silver2);margin-bottom:8px;line-height:1.45}
+  #page-backoffice .gadm-fx-detail{margin-bottom:0}
   #page-backoffice .gadm-ai-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
   #page-backoffice .gadm-ai-row{border-top:1px solid rgba(200,212,232,.06);padding:10px 0;font-size:12.5px;color:var(--silver2);line-height:1.5}
   #page-backoffice .gadm-ai-row:first-child{border-top:0}
@@ -7946,6 +7964,21 @@
         </div>
 
         <div class="gadm-panel" data-panel="trades" role="tabpanel" hidden>
+          <div class="card gadm-card gadm-fx">
+            <div class="card-head"><h3>Воронки по продуктам</h3><span class="gadm-legend">где люди останавливаются по пути к сделке</span></div>
+            <div class="gadm-body">
+              <div id="gadmFxTable" class="gadm-fx-table"><div class="gadm-empty">Загружаем…</div></div>
+              <div class="gadm-cols gadm-fx-detail">
+                <div><h4 class="gadm-fx-h">Шаги · <span id="gadmFxTitle"></span></h4><div id="gadmFxSteps"></div></div>
+                <div>
+                  <h4 class="gadm-fx-h">Почему не дошли</h4><div id="gadmFxDrops"></div>
+                  <h4 class="gadm-fx-h">Сделки на сервере</h4><div id="gadmFxServer" class="gadm-fx-srv"></div><div id="gadmFxCauses"></div>
+                  <h4 class="gadm-fx-h">Откуда пришли</h4><div id="gadmFxSources"></div>
+                </div>
+              </div>
+              <div class="gadm-foot" id="gadmFxFoot"></div>
+            </div>
+          </div>
           <div class="gadm-kpis" id="gadmTradeKpis"></div>
           <div class="gadm-cols">
             <div class="card gadm-card"><div class="card-head"><h3>Популярные пары</h3></div><div id="gadmPairs" class="gadm-body"></div></div>
@@ -17223,6 +17256,8 @@ var GROM_XSTOCKS = [
         if (!gwxConnected()) { gwxOpenConnect(); return; }
         actionBusy = true; controlsBusy(true);
         confirmBtn.textContent = tx('px_signing', 'Confirm in wallet…');
+        var pf = function (step) { try { if (live && typeof window.gromFunnel === 'function') window.gromFunnel('predict', step); } catch (_) {} };
+        pf('click');
         try {
           if (live && window.gromPredict && typeof window.gromPredict.getStatus === 'function') {
             var st0 = await window.gromPredict.getStatus({ force: true });
@@ -17232,11 +17267,13 @@ var GROM_XSTOCKS = [
               actionBusy = false; controlsBusy(false);
               confirmBtn.textContent = opts.confirmLabel;
               if (fundWrap) fundWrap.style.display = '';
+              pf('nofunds');
               notify(tx('px_pm_need_poly_funds', 'Fund pUSD on Polygon to trade.'), 'warn');
               return;
             }
           }
           await opts.onConfirmAsync(v);
+          pf('done');
           closeModal();
         } catch (e) {
           notify((e && e.message) || tx('px_swap_fail', 'Trade failed'), 'error');
@@ -19036,6 +19073,8 @@ var GROM_XSTOCKS = [
       }
     } catch (_) {}
     var canLive = !!(tokenId && predictReady && builderOn);
+    /* Product funnel (admin «Сделки», 16.12): an outcome picked, and whether it can be traded for real. */
+    try { if (typeof window.gromFunnel === 'function') { window.gromFunnel('predict', 'amount'); if (!canLive) window.gromFunnel('predict', 'notlive'); } } catch (_) {}
     var modeTag = canLive
       ? ' · LIVE'
       : (!tokenId
@@ -21302,6 +21341,9 @@ window.submitFuturesOrder = async function (side) {
   var spotMode = !!(window.futDeskState && futDeskState.tradeMode === 'spot');
 
   if (window.__gromHlActive && window.gromHL && typeof window.gromHL.placeOrder === 'function') {
+    /* Product funnel (admin «Сделки», 16.12). */
+    var ff = function (step) { try { if (typeof window.gromFunnel === 'function') window.gromFunnel('futures', step); } catch (_) {} };
+    ff('click');
     if (type === 'stop') {
       toast('Stop orders on Hyperliquid are coming next — use Market or Limit', 'info');
       return;
@@ -21324,11 +21366,13 @@ window.submitFuturesOrder = async function (side) {
       var tip = arbUsd >= 5
         ? 'Deposit Arb USDC to Hyperliquid first (button above)'
         : ('HL needs ≥ $5 USDC deposit · wallet Arb has $' + arbUsd.toFixed(2) + ' — swap to add more, then Deposit');
+      ff('nofunds');
       toast(tip, 'warn');
       if (window.gromHL.showFundGuide) window.gromHL.showFundGuide(true);
       return;
     }
     if (!reduceOnly && needMargin > 0 && hlUsd > 0 && needMargin > hlUsd * 0.98) {
+      ff('nomargin');
       toast('Size needs ~$' + needMargin.toFixed(2) + ' margin · HL has $' + hlUsd.toFixed(2) + ' — lower size or use % presets', 'warn');
       return;
     }
@@ -21345,6 +21389,7 @@ window.submitFuturesOrder = async function (side) {
         type: type,
         spot: spotMode,
       });
+      ff('done');
       if (out && out.spot) {
         toast((side === 'buy' ? 'Bought ' : 'Sold ') + out.coin + ' · ' + size, 'success');
       } else {
@@ -21358,6 +21403,7 @@ window.submitFuturesOrder = async function (side) {
       return;
     } catch (e) {
       var msg = (e && e.message) || 'Hyperliquid order failed';
+      if (e && e.code === 'HL_NO_MARGIN') ff('nomargin');
       if (e && e.code === 'HL_NO_MARGIN' && window.gromHL && typeof window.gromHL.showFundGuide === 'function') {
         window.gromHL.showFundGuide(true);
       }
@@ -22328,6 +22374,37 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
       gromSendView({ page: 'evt:' + step, visitor_id: gromVisitorId() });
     } catch (_) {}
   };
+  /* Product funnels (owner 16.12 «Это сделай на все продукты»): how far a visitor gets in each product and where
+   * they stop. Anonymous: only the product and the step, once per browser session each (evt:f:<product>:<step>). */
+  var GROM_FUNNEL_STEPS = ['wallet', 'amount', 'quote', 'click', 'done', 'quote_fail', 'cancel', 'noconfirm', 'nofunds', 'nomargin', 'notlive', 'fail', 'deposit'];
+  var GROM_FUNNEL_PRODUCTS = {
+    swap: 'swap', dashboard: 'swap', stocks: 'stocks', xstocks: 'stocks', predict: 'predict',
+    futures: 'futures', spot: 'futures', earn: 'earn', gacha: 'gacha', packs: 'gacha',
+  };
+  window.gromFunnelProductOf = function (pageOrProduct) {
+    return GROM_FUNNEL_PRODUCTS[String(pageOrProduct || '')] || null;
+  };
+  window.gromFunnel = function (product, step) {
+    try {
+      product = window.gromFunnelProductOf(product);
+      step = String(step || '');
+      if (!product || GROM_FUNNEL_STEPS.indexOf(step) < 0) return;
+      if ((location.hash || '').indexOf('backoffice') >= 0) return;
+      var key = 'grom_f_' + product + '_' + step;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+      gromSendView({ page: 'evt:f:' + product + ':' + step, visitor_id: gromVisitorId() });
+    } catch (_) {}
+  };
+  function gromFunnelWalletHere() {
+    try {
+      var product = window.gromFunnelProductOf(window.__gromLastViewPage);
+      if (!product) return;
+      var on = typeof window.gwIsWalletUiConnected === 'function' && window.gwIsWalletUiConnected();
+      if (on) window.gromFunnel(product, 'wallet');
+    } catch (_) {}
+  }
+  document.addEventListener('grom:wallet-connected', function () { setTimeout(gromFunnelWalletHere, 0); });
   /* Owner 06.12 (traffic looked like bots): the first real interaction of a browser session — a tap, click, key or
    * mouse wheel (not a scroll, the page scrolls itself) — is reported once, so one-page visits without any interaction can be told apart in the admin. */
   (function () {
@@ -22351,9 +22428,13 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
   window.addEventListener('grom:wallet-connected', function () { window.gromTrackFunnel('wallet'); });
   document.addEventListener('input', function (ev) {
     var t = ev && ev.target;
+    if (t && t.id === 'futSizeInput') {
+      if (Number(String(t.value || '').replace(',', '.')) > 0) window.gromFunnel('futures', 'amount');
+      return;
+    }
     if (!t || (t.id !== 'gwDsAmt' && t.id !== 'gwDsSimAmt')) return;
     var v = Number(String(t.value || '').replace(',', '.'));
-    if (v > 0) window.gromTrackFunnel('quote');
+    if (v > 0) { window.gromTrackFunnel('quote'); window.gromFunnel('swap', 'amount'); }
   }, true);
   window.gromTrackPageView = function (page) {
     try {
@@ -22364,6 +22445,8 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
        * a new «просмотр» — 89 for 2 visitors of Фьючерсы. A view is a move to another section or a new load. */
       if (window.__gromLastViewPage === page) return;
       window.__gromLastViewPage = page;
+      /* Opening a product with the wallet already connected is that product's «кошелёк подключён». */
+      try { setTimeout(gromFunnelWalletHere, 1500); } catch (_) {}
       var entry = gromEntrySource();
       if (entry) {
         entry.page = page;

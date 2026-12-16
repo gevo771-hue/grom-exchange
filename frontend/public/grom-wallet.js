@@ -19193,6 +19193,7 @@ try { window.gwDsResetSubmitState = gwDsResetSubmitState; } catch (_) {}
 /** Keep the executable-quote flag and CTA state in sync. */
 function gwDsSetQuoteExecReady(ready, reason) {
   window.__gwDsQuoteExecReady = !!ready;
+  if (ready) { try { if (typeof window.gromFunnel === 'function') window.gromFunnel('swap', 'quote'); } catch (_) {} }
   window.__gwDsQuoteExecReason = reason || '';
   try { gwDsSyncCtaState(); } catch (_) {}
 }
@@ -19572,6 +19573,8 @@ function gwUxCta() {
   gwUxOrderBtnShort(short && short.kind === 'balance' ? short.sym : (zero && amtNow > 0 ? zero.sym : null));
   cta.classList.toggle('gw-ux-nofunds-cta', !!short);
   if (fundsKey && !zero && (!short || short.kind === 'fee') && amtNow > 0 && window.__gwDsFromBal) gwUxScheduleFeeCheck();
+  /* Product funnel: the swap stopped at the balance (admin «Сделки», 16.12). */
+  if ((short || (zero && amtNow > 0)) && typeof window.gromFunnel === 'function') { try { window.gromFunnel('swap', 'nofunds'); } catch (_) {} }
   if (short) {
     cta.textContent = gwUxShortLabel(short.sym, short.kind === 'fee'); cta.disabled = true; cta.dataset.uxAction = '';
     cta.classList.remove('not-ready'); cta.title = ''; gwUxProgress(); return true;
@@ -26804,6 +26807,10 @@ function gwTxLogPush(entry) {
       || (e.kind === 'hl-spot' ? 'spot' : null)
       || (e.kind === 'hl-perp' ? 'futures' : null)
       || (e.kind === 'spot' || e.fromSym ? 'swap' : 'other');
+    /* Product funnel «сделка отправлена» (admin «Сделки», 16.12). */
+    if (!/^(error|failed|fail|rejected|cancel)/i.test(String(e.status || ''))) {
+      try { if (typeof window.gromFunnel === 'function') window.gromFunnel(product, 'done'); } catch (_) {}
+    }
     let wallet = '';
     try {
       const keys = (typeof gwActiveWalletKeys === 'function') ? gwActiveWalletKeys() : [];
@@ -27014,6 +27021,19 @@ function gromReportIssue(opts) {
       : 45000;
     if (window.__gromIssueDedupe[key] && now - window.__gromIssueDedupe[key] < dedupeMs) return;
     window.__gromIssueDedupe[key] = now;
+
+    /* Product funnel: where a deal attempt stopped (admin «Сделки», 16.12). Site health reports are not deals. */
+    try {
+      if (typeof window.gromFunnel === 'function' && !/health|ui_lag|slow|stale|stuck|catalog|runtime|i18n|probe|demo/i.test(action)) {
+        const code = o.code != null ? o.code : o.err?.code;
+        let step = 'fail';
+        if (/no_confirm/i.test(action)) step = 'noconfirm';
+        else if (/reject|cancel|denied/i.test(action) || String(code) === '4001' || /user (rejected|denied|cancel)|rejected the request|request rejected/i.test(message)) step = 'cancel';
+        else if (/quote|lifi_|fee_unavailable|route/i.test(action)) step = 'quote_fail';
+        else if (/insufficient|not enough|exceeds balance/i.test(message)) step = 'nofunds';
+        window.gromFunnel(product, step);
+      }
+    } catch (_) {}
 
     let detailBase = Object.assign({}, o.detail || {});
     if (product === 'swap') detailBase = gromSwapIssueSnapshot(detailBase);
@@ -28810,6 +28830,7 @@ async function gwDsSubmit() {
   const amtStr = (typeof gwDsReadSwapAmtStr === 'function') ? gwDsReadSwapAmtStr() : String(document.getElementById('gwDsAmt')?.value || '');
   const amt  = Number(amtStr);
   if (!(amt > 0) || !amtStr) { gwToast('Enter an amount', 'warn'); return; }
+  try { if (typeof window.gromFunnel === 'function') window.gromFunnel('swap', 'click'); } catch (_) {}
   try {
     const fromU = String(from || '').toUpperCase();
     if (/^(ETH|BNB|AVAX|MATIC|ARB)$/.test(fromU)) {

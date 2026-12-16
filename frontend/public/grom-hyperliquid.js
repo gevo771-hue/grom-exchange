@@ -3226,6 +3226,14 @@
   placeOrder = hlHoldTab(placeOrder);
   placeSpotOrder = hlHoldTab(placeSpotOrder);
   depositArbUsdcToHl = hlHoldTab(depositArbUsdcToHl);
+  /* Product funnel (admin «Сделки», 16.12): a deposit to the trading account went through. */
+  depositArbUsdcToHl = (function (fn) {
+    return async function (...args) {
+      const out = await fn.apply(this, args);
+      try { if (typeof window.gromFunnel === 'function') window.gromFunnel('futures', 'deposit'); } catch (_) {}
+      return out;
+    };
+  })(depositArbUsdcToHl);
   withdrawToWallet = hlHoldTab(withdrawToWallet);
   transferFunds = hlHoldTab(transferFunds);
   try { window.gwRegisterReloadGuard?.(() => hlWalletBusy > 0); } catch (_) {}

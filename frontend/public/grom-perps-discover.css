@@ -159,7 +159,7 @@
 .gpd-sort:hover, .gpd-sort.on { color: var(--gpd-tx); }
 .gpd-earn-bar > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 /* The desk's sticky Long/Short dock belongs to the trade view, not the showcase. */
-body.gpd-discover-on .mobile-dock--fut { display: none !important; }
+body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--fut { display: none !important; }
 @media (max-width: 760px) {
   .gpd-hint { display: block; position: relative; padding: 12px 14px; }
   .gpd-hint > b { display: block; margin: 0 70px 8px 0; }

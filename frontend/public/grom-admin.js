@@ -901,15 +901,17 @@
     if (status && !state.data) status.textContent = 'Загружаем статистику…';
     try {
       if (typeof window.gromApiFetch !== 'function') throw new Error('api');
-      /* Product funnels load beside the analytics; a failure there leaves the rest of the panel working. */
-      var fxP = window.gromApiFetch('/api/admin/funnels' + qs).catch(function () { return null; });
-      var data = await window.gromApiFetch('/api/admin/analytics' + qs);
+      /* 16.12: the analytics and the funnels take their turn in the admin load queue (index.html boffQueue)
+       * instead of going out together with the lists, which paused the 1-CPU server for ~0.6 s.
+       * A failure in the funnels leaves the rest of the panel working. */
+      var inTurn = typeof window.boffQueue === 'function' ? window.boffQueue : function (fn) { return fn(); };
+      var data = await inTurn(function () { return window.gromApiFetch('/api/admin/analytics' + qs); });
       if (!data || !data.overview) throw new Error('empty');
       state.data = data;
       state.loadedKey = key;
       if (status) status.textContent = '';
       render(data);
-      var fx = await fxP;
+      var fx = await inTurn(function () { return window.gromApiFetch('/api/admin/funnels' + qs); }).catch(function () { return null; });
       state.funnels = fx;
       renderFunnels(fx);
     } catch (e) {

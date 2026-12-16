@@ -2825,6 +2825,7 @@
       /* Keep the user's All/Crypto/TradFi pill — never yank them back to All on meta refresh. */
       if (!window.listUiState.futuresFilter) window.listUiState.futuresFilter = 'all';
       if (!window.listUiState.futuresCat) window.listUiState.futuresCat = 'all';
+      if (window.listUiState.futuresCat === 'prelaunch') window.listUiState.futuresCat = 'preipo';
     }
     const futCats = document.getElementById('futCats');
     if (futCats) {
@@ -2832,12 +2833,12 @@
         futCats.hidden = true;
       } else {
         futCats.hidden = false;
-        const allowed = { all: 1, crypto: 1, tradfi: 1, hip3: 1, trending: 1, prelaunch: 1 };
+        const allowed = { all: 1, crypto: 1, tradfi: 1, hip3: 1, trending: 1, preipo: 1 };
         [
           ['tradfi', 'TradFi'],
           ['hip3', 'HIP-3'],
           ['trending', 'Trending'],
-          ['prelaunch', 'Pre-launch'],
+          ['preipo', 'Pre-IPO'],
         ].forEach(([id, label]) => {
           if (!futCats.querySelector('button[data-cat="' + id + '"]')) {
             const b = document.createElement('button');

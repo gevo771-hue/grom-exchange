@@ -341,7 +341,7 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
 #page-futures .gpd-root .gpd-railw .gpd-rail { --gpd-n: 5; grid-auto-columns: calc((100% - (var(--gpd-n) - 1) * 12px) / var(--gpd-n)); scroll-snap-type: x mandatory;
   scrollbar-width: none; padding-bottom: 2px; }
 #page-futures .gpd-root .gpd-railw .gpd-rail::-webkit-scrollbar { display: none; }
-#page-futures .gpd-root .gpd-railw::before, #page-futures .gpd-root .gpd-railw::after { content: ''; position: absolute; top: 0; bottom: 0; width: 56px; z-index: 2;
+#page-futures .gpd-root .gpd-railw::before, #page-futures .gpd-root .gpd-railw::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22px; z-index: 2;
   pointer-events: none; opacity: 0; transition: opacity .2s; }
 #page-futures .gpd-root .gpd-railw::before { left: 0; background: linear-gradient(90deg, rgba(38, 43, 53, .95), transparent); border-radius: 18px 0 0 18px; }
 #page-futures .gpd-root .gpd-railw::after { right: 0; background: linear-gradient(270deg, rgba(38, 43, 53, .95), transparent); border-radius: 0 18px 18px 0; }

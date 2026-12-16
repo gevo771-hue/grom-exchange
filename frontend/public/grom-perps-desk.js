@@ -14,6 +14,7 @@
   var TX = {
     ru: {
       mark: 'Марк-цена', hi: 'Макс. 24ч', lo: 'Мин. 24ч', vol: 'Объём 24ч', oi: 'Интерес OI', fund: 'Фандинг', next: 'через',
+      hiS: 'Макс', loS: 'Мин', volS: 'Объём', oiS: 'OI', fundS: 'Фандинг', markS: 'Марк', maxLevS: 'Плечо',
       maxLev: 'Макс. плечо', fundUp: 'Лонги платят шортам', fundDn: 'Шорты платят лонгам',
       bal: 'Баланс фьючерсов', inPos: 'в позициях', free: 'свободно',
       tpsl: 'Тейк-профит и стоп-лосс', tpslHint: 'Закроют позицию сами при нужной цене',
@@ -31,6 +32,7 @@
     },
     en: {
       mark: 'Mark price', hi: '24h high', lo: '24h low', vol: '24h volume', oi: 'Open interest', fund: 'Funding', next: 'in',
+      hiS: 'High', loS: 'Low', volS: 'Vol', oiS: 'OI', fundS: 'Funding', markS: 'Mark', maxLevS: 'Lev',
       maxLev: 'Max leverage', fundUp: 'Longs pay shorts', fundDn: 'Shorts pay longs',
       bal: 'Perps balance', inPos: 'in positions', free: 'free',
       tpsl: 'Take profit & stop loss', tpslHint: 'Closes the position for you at your price',
@@ -135,7 +137,7 @@
     if (!el) {
       el = document.createElement('div'); el.className = 'gpk-stats';
       el.innerHTML = ['mark', 'hi', 'lo', 'vol', 'oi', 'fund', 'maxLev'].map(function (k) {
-        return '<div class="gpk-st gpk-st-' + k + '"><small>' + esc(t(k)) + '</small><b data-k="' + k + '">—</b>' + (k === 'fund' ? '<i data-k="next"></i>' : '') + '</div>';
+        return '<div class="gpk-st gpk-st-' + k + '"><small><span class="gpk-l">' + esc(t(k)) + '</span><span class="gpk-s">' + esc(t(k + 'S')) + '</span></small><b data-k="' + k + '">—</b>' + (k === 'fund' ? '<i data-k="next"></i>' : '') + '</div>';
       }).join('');
       hud.insertAdjacentElement('afterend', el);
     }

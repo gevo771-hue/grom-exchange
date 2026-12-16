@@ -2034,7 +2034,7 @@
     return { resp, coin: asset.name, mid, order, leverage: 1, spot: true };
   }
 
-  async function placeOrder({ side, pair, size, leverage, reduceOnly, postOnly, isCross, price, type, spot }) {
+  async function placeOrder({ side, pair, size, leverage, reduceOnly, postOnly, isCross, price, type, spot, tp, sl }) {
     const wantSpot = spot === true || isSpotMode();
     if (wantSpot) {
       return placeSpotOrder({ side, pair, size, reduceOnly, postOnly, price, type });
@@ -2094,6 +2094,28 @@
       orders: [order],
       grouping: 'na',
     };
+    /* Optional take-profit / stop-loss: reduce-only market triggers on the opposite side,
+       sent in the same request so Hyperliquid links them to this entry. */
+    const tpslLeg = (trigger, kind) => {
+      const tpx = Number(trigger);
+      if (!Number.isFinite(tpx) || tpx <= 0) return null;
+      const limitPx = isBuy ? tpx * 0.9 : tpx * 1.1;
+      return {
+        a: asset.id,
+        b: !isBuy,
+        p: formatPx(limitPx, asset.szDecimals, false),
+        s: formatSz(size, asset.szDecimals),
+        r: true,
+        t: { trigger: { isMarket: true, triggerPx: formatPx(tpx, asset.szDecimals, false), tpsl: kind } },
+      };
+    };
+    if (!reduceOnly) {
+      const legs = [tpslLeg(tp, 'tp'), tpslLeg(sl, 'sl')].filter(Boolean);
+      if (legs.length) {
+        orderReq.orders = orderReq.orders.concat(legs);
+        orderReq.grouping = 'normalTpsl';
+      }
+    }
     if (useBuilder) {
       orderReq.builder = {
         b: cfg.builder,

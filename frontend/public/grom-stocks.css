@@ -141,6 +141,12 @@
 #page-xstocks .gs-ref{font-size:12.5px;color:var(--gs-mu);margin:4px 0 14px}
 #page-xstocks .gs-ref b{color:#dfe5ee;font-weight:700}
 #page-xstocks .gs-dacts{display:flex;gap:8px;flex:none;align-self:flex-start}
+#page-xstocks .gs-dhead{margin-bottom:16px}
+#page-xstocks .gs-dpx{flex:none;margin-left:auto;padding:0 6px 0 12px;text-align:right;min-width:0}
+#page-xstocks .gs-dpx .gs-px{justify-content:flex-end;gap:8px;flex-wrap:nowrap}
+#page-xstocks .gs-dpx .gs-px b{font-size:22px;font-weight:700;line-height:1.15}
+#page-xstocks .gs-dpx .gs-ref{margin:4px 0 0;font-size:12px;white-space:nowrap}
+#page-xstocks .gs-dhead .gs-dacts{align-self:center}
 #page-xstocks .gs-ghost.gs-ic{height:36px;padding:0 12px}
 #page-xstocks .gs-ghost.gs-ic svg{width:16px;height:16px}
 #page-xstocks .gs-sec{padding:18px;margin-bottom:16px}
@@ -370,6 +376,11 @@ html.gs-lock,html.gs-lock body{overflow:hidden!important}
   #page-xstocks .gs-px b{font-size:24px}
   #page-xstocks .gs-chg{font-size:11px;padding:2px 6px}
   #page-xstocks .gs-ref{font-size:12px;margin-bottom:12px}
+  #page-xstocks .gs-dhead{flex-wrap:wrap;row-gap:10px}
+  #page-xstocks .gs-dpx{order:3;flex:1 0 100%;margin:0;padding:0;text-align:left;display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;row-gap:3px}
+  #page-xstocks .gs-dpx .gs-px{justify-content:flex-start}
+  #page-xstocks .gs-dpx .gs-px b{font-size:20px}
+  #page-xstocks .gs-dpx .gs-ref{margin:0;font-size:11.5px;white-space:normal}
   #page-xstocks .gs-chart{height:230px}
   #page-xstocks .gs-sec{padding:14px}
   #page-xstocks .gs-ntbl .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}

@@ -171,3 +171,9 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
   .gpd-kpi span { font-size: 11px; }
   .gpd-h1 { font-size: 26px; }
 }
+@media (max-width: 900px) {
+  /* The desk reserves room for its dock; the showcase has none. */
+  body.gpd-discover-on:has(#page-futures.active) { padding-bottom: 0 !important; }
+  .gpd-bar { position: static; }
+  .gpd-r small > span:first-child { display: none; }
+}

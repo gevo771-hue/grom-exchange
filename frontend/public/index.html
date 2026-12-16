@@ -14696,13 +14696,16 @@ function updateQuoteRows() {
       ? gromHlPriceForPair(sym, row.dataset.coin, isTradeSpot() ? 'spot' : 'perp')
       : NaN;
     var pxEl = row.querySelector('.px');
-    if (pxEl) pxEl.textContent = Number.isFinite(px) && px > 0 ? ('$' + futuresListPriceFmt(px)) : '—';
+    /* Write only what changed: same-text writes every tick made the whole list re-layout on phones (16.12). */
+    var setTxt = function (el, v) { if (el.textContent !== v) el.textContent = v; };
+    if (pxEl) setTxt(pxEl, Number.isFinite(px) && px > 0 ? ('$' + futuresListPriceFmt(px)) : '—');
     var chgEl = row.querySelector('.chg');
     if (chgEl) {
       /* Must use HL 24h — gromLiveChangeForPair is OTC and forced +0.00% here. */
       var chg = futuresChg24ForPair(sym, row.dataset.coin, isTradeSpot() ? 'spot' : 'perp');
-      chgEl.textContent = Number.isFinite(chg) ? ((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') : '—';
-      chgEl.className = 'chg ' + (Number.isFinite(chg) ? (chg >= 0 ? 'up' : 'down') : '');
+      setTxt(chgEl, Number.isFinite(chg) ? ((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') : '—');
+      var chgCls = 'chg ' + (Number.isFinite(chg) ? (chg >= 0 ? 'up' : 'down') : '');
+      if (chgEl.className !== chgCls) chgEl.className = chgCls;
     }
     var payEl = row.querySelector('.pay');
     if (payEl) {
@@ -14715,7 +14718,7 @@ function updateQuoteRows() {
             break;
           }
         }
-        payEl.textContent = vol >= 1e6 ? (vol / 1e6).toFixed(1) + 'M' : vol >= 1e3 ? (vol / 1e3).toFixed(0) + 'K' : (vol > 0 ? String(Math.round(vol)) : '—');
+        setTxt(payEl, vol >= 1e6 ? (vol / 1e6).toFixed(1) + 'M' : vol >= 1e3 ? (vol / 1e3).toFixed(0) + 'K' : (vol > 0 ? String(Math.round(vol)) : '—'));
         payEl.style.color = '';
         payEl.classList.remove('fut-max-lev');
         payEl.classList.add('fut-vol');
@@ -14739,7 +14742,7 @@ function updateQuoteRows() {
             if (fp) lev = Number(fp.maxLeverage) || 0;
           }
         } catch (_) {}
-        payEl.textContent = lev > 0 ? (lev + '×') : '—';
+        setTxt(payEl, lev > 0 ? (lev + '×') : '—');
         payEl.style.color = '';
         payEl.classList.remove('fut-vol');
         payEl.classList.add('fut-max-lev');

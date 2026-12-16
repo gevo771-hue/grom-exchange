@@ -437,7 +437,18 @@
     var focus = document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-q]');
     state.n = all.length;
     var body = (state.view === 'overview' && !state.q) ? overview(all) : table(all);
+    /* Keep the category strip where it was scrolled; move it only to bring a newly picked tab into view (16.12). */
+    var oldCh = state.root.querySelector('.gpd-head .gpd-chips'), chX = oldCh ? oldCh.scrollLeft : 0;
     state.root.innerHTML = hero(all) + '<div class="gpd-body">' + body + '</div>';
+    var ch = state.root.querySelector('.gpd-head .gpd-chips');
+    if (ch) {
+      ch.scrollLeft = chX;
+      if (state.chipView !== state.view) {
+        state.chipView = state.view;
+        var on = ch.querySelector('button.on');
+        if (on) { var l = on.offsetLeft - ch.offsetLeft, r = l + on.offsetWidth; if (l < ch.scrollLeft) ch.scrollLeft = Math.max(0, l - 8); else if (r > ch.scrollLeft + ch.clientWidth) ch.scrollLeft = r - ch.clientWidth + 8; }
+      }
+    }
     fitRails(); watchMore();
     if (focus) { var inp = Array.prototype.filter.call(state.root.querySelectorAll('[data-q]'), function (x) { return x.offsetParent; })[0] || state.root.querySelector('[data-q]'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
   }

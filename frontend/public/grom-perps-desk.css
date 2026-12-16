@@ -394,3 +394,9 @@ html.gpk #page-futures .bo-panel-v2 .stake-v2 .input input { font-size: 16px !im
   html.gpk #page-futures .wl-item { font-size: 13px !important; }
   html.gpk .mobile-dock--fut button, html.gpk .mobile-dock--fut button * { font-size: 15px !important; font-weight: 650 !important; letter-spacing: 0 !important; }
 }
+@media (max-width: 760px) {
+  html.gpk #page-futures#page-futures :is(.fut-asset-label, .nm, .pip, h3, .cl) { font-weight: 600 !important; }
+  html.gpk #page-futures#page-futures .fut-asset-label { font-size: 14px !important; }
+  html.gpk #page-futures#page-futures h3 { font-size: 14px !important; }
+  html.gpk body .mobile-dock button.buy, html.gpk body .mobile-dock button.sell, html.gpk body .mobile-dock button.buy *, html.gpk body .mobile-dock button.sell * { font-weight: 650 !important; font-size: 15px !important; }
+}

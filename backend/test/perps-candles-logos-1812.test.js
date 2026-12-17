@@ -78,7 +78,7 @@ test('natural gas gets its vector badge once no picture is found', () => {
   const now = Date.now();
   const { d, ls } = discoverHarness({
     grom_logo_res_v1: JSON.stringify({ 'XYZ:NATGAS': { u: '', t: now }, 'XYZ:TCNT': { u: '', t: now } }),
-    grom_logo_miss_v: '2',
+    grom_logo_miss_v: '3',
   });
   const gas = d.logo('xyz:NATGAS', 'NATGAS');
   assert.match(gas, /class="gpd-logo gpd-tf"/);
@@ -96,12 +96,12 @@ test('remembered "no picture" results are dropped once so the new sources are tr
   const kept = JSON.parse(ls.grom_logo_res_v1);
   assert.equal(kept['XYZ:TCNT'], undefined);
   assert.ok(kept.BTC);
-  assert.equal(ls.grom_logo_miss_v, '2');
+  assert.equal(ls.grom_logo_miss_v, '3');
 });
 
 test('logo sources: exchange-ticker picture for Tencent/Xiaomi, no stock-route request for commodities', () => {
   const src = read('frontend/public/grom-perps-discover.js');
-  assert.match(src, /var TF_ALIAS_X = \{ TCNT: '0700\.HK', XIAOMI: '1810\.HK' \};/);
+  assert.match(src, /var TF_ALIAS_X = \{ TCNT: '0700\.HK', XIAOMI: '1810\.HK',/);
   assert.match(src, /if \(al\) out\.push\(FMP_ICO \+ encodeURIComponent\(al\) \+ '\.png'\);/);
   assert.match(src, /!tfIcon\('x:' \+ base\.toUpperCase\(\)\)\) out\.push\(STOCK_ICO/);
   assert.match(src, /logoRes\[k\] = \{ u: '', t: Date\.now\(\) \}; logoSave\(\); tfPaint\(k\);/);

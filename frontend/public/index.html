@@ -5318,22 +5318,18 @@
       padding: 11px 10px;
       font-size: 15px;
     }
-    /* Phone: the list ends above the visible bottom edge (Safari toolbar, home bar);
-       Long/Short dock hides while the list is open, so the last rows and Show more stay reachable. */
+    /* Phone: the list's height is set in px by fitPairList() so it ends above the Long/Short bar
+       and the visible bottom (Safari toolbar, home bar); the pop itself never clips the list,
+       so the list's real scroll end shows Show more instead of hiding it under the clip. */
     .spot-pair-pop:not([hidden]) {
-      display: flex;
-      flex-direction: column;
-      max-height: calc(min(100dvh, var(--gp-vvh, 100dvh)) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 104px);
+      max-height: none;
+      overflow: visible;
     }
-    .spot-pair-pop .spot-pair-search { flex: 0 0 auto; }
     .spot-pair-pop .spot-pair-list,
     #page-futures #futPairList {
-      flex: 1 1 auto;
-      min-height: 0;
-      max-height: none;
+      max-height: calc(min(100dvh, var(--gp-vvh, 100dvh)) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 250px);
+      overscroll-behavior-y: contain;
     }
-    body.spot-pair-open .mobile-dock,
-    body.spot-pair-open:has(#page-futures.active) .mobile-dock { display: none !important; }
   }
   .spot-chart-shell {
     display: grid;
@@ -14199,12 +14195,38 @@ function initDeskPairPicker(cfg) {
       if (h > 0) document.documentElement.style.setProperty('--gp-vvh', Math.round(h) + 'px');
     } catch (_) {}
   }
-  if (window.visualViewport && !window.__gpPairVvh) {
-    window.__gpPairVvh = 1;
-    window.visualViewport.addEventListener('resize', function () {
-      if (document.body.classList.contains('spot-pair-open')) syncPairVvh();
-    });
+  /* Phone: give the open list an exact px height, ending above the Long/Short bar and the visible
+     bottom. Flex/max-height on the pop is not enough on iOS: the clipped list hid Show more past its scroll end. */
+  function fitPairList() {
+    try {
+      if (!list || !list.style) return;
+      if (pop.hidden || !(window.innerWidth <= 640)) { list.style.maxHeight = ''; return; }
+      syncPairVvh();
+      var vv = window.visualViewport;
+      var bottom = vv && vv.height > 0 ? (vv.offsetTop || 0) + vv.height : window.innerHeight;
+      document.querySelectorAll('.mobile-dock').forEach(function (dock) {
+        var r = dock.getBoundingClientRect();
+        if (r.height > 0 && r.top > 0 && r.top < bottom && getComputedStyle(dock).display !== 'none') bottom = r.top;
+      });
+      var top = list.getBoundingClientRect().top;
+      var avail = Math.floor(bottom - top - 20);
+      if (avail > 0) list.style.maxHeight = Math.max(160, avail) + 'px';
+    } catch (_) {}
   }
+  if (!window.__gpPairFitWired) {
+    window.__gpPairFitWired = 1;
+    window.__gpPairFits = [];
+    var refit = function () { window.__gpPairFits.forEach(function (fn) { fn(); }); };
+    try {
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', refit);
+        window.visualViewport.addEventListener('scroll', refit);
+      }
+      window.addEventListener('resize', refit);
+      window.addEventListener('orientationchange', function () { setTimeout(refit, 250); });
+    } catch (_) {}
+  }
+  window.__gpPairFits.push(fitPairList);
   function setOpen(open) {
     closeAll();
     pop.hidden = !open;
@@ -14215,8 +14237,11 @@ function initDeskPairPicker(cfg) {
     document.body.classList.toggle('desk-pair-open', lock);
     document.body.classList.toggle('spot-pair-open', lock);
     if (lock) syncPairVvh();
+    if (!open) fitPairList();
     if (open) {
       try { render(inp.value); } catch (err) { console.warn('[GROM] pair pop render', err); }
+      fitPairList();
+      setTimeout(fitPairList, 60);
       setTimeout(function () {
         try { inp.focus({ preventScroll: true }); } catch (_) {
           try { inp.focus(); } catch (__) {}

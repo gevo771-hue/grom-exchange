@@ -544,6 +544,8 @@
       assetByCoin.set(coin, {
         id: assetId,
         name: coin,
+        /* Hyperliquid's own spelling (kFLOKI, xyz:SKHY): candleSnapshot is case-sensitive. */
+        hlName: String(u.name),
         szDecimals,
         maxLeverage,
         dex: dexName || '',
@@ -568,6 +570,7 @@
       markets.push({
         sym: pairFromCoin(coin),
         coin,
+        hlName: String(u.name),
         type: prelaunch ? 'prelaunch' : (isHip3 ? 'hip3' : 'crypto'),
         dex: dexName || '',
         fundingBase: funding,
@@ -659,6 +662,7 @@
         assetByCoin.set(coin, {
           id: m.assetId,
           name: coin,
+          hlName: m.hlName || '',
           szDecimals: m.szDecimals != null ? Number(m.szDecimals) : 4,
           maxLeverage: Number(m.maxLeverage) || 20,
           dex: m.dex || '',
@@ -3259,7 +3263,14 @@
       return coin;
     }
     let coin = coinFromPair(p);
-    // candleSnapshot is case-sensitive: meta stores XYZ:SKHY, API wants xyz:SKHY
+    // candleSnapshot is case-sensitive: the site keys markets in capitals (KFLOKI, XYZ:SKHY),
+    // Hyperliquid wants its own spelling (kFLOKI, xyz:SKHY). KFLOKI answered 500 on every
+    // load of the perps list (17.12).
+    try {
+      const map = _meta?.assetByCoin || window.__hlAssetByCoin;
+      const rec = map && map.get(coin.toUpperCase());
+      if (rec && rec.hlName) return rec.hlName;
+    } catch (_) {}
     if (coin.includes(':')) {
       const i = coin.indexOf(':');
       coin = coin.slice(0, i).toLowerCase() + ':' + coin.slice(i + 1);

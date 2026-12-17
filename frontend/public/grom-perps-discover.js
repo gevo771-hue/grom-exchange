@@ -198,6 +198,7 @@
     var els = document.querySelectorAll('.gpd-logo[data-lk="' + k.replace(/["\\]/g, '') + '"]');
     for (var i = 0; i < els.length; i++) {
       var el = els[i], img = el.querySelector('img');
+      el.classList.toggle('dk', !!r.d);
       if (el.classList.contains('ok') && img && img.getAttribute('src') === r.u) continue;
       if (img) img.remove();
       el.insertAdjacentHTML('beforeend', logoImgHtml(r.u, true));
@@ -217,6 +218,30 @@
     im.src = u;
     return p;
   }
+  /* Some stock logos are white marks on a transparent background (AppLovin): invisible on the
+     white badge. Sample the picture once (same-origin route) and give that badge a dark background. */
+  function logoTone(u) {
+    if (u.indexOf(STOCK_ICO) !== 0) return Promise.resolve(0);
+    var kept = logoKeep[u] && logoKeep[u].im;
+    if (!kept || !kept.complete || !kept.naturalWidth) {
+      delete logoReady[u]; delete logoKeep[u];
+      return logoLoad(u).then(function (ok) { return ok && logoKeep[u] && logoKeep[u].im.naturalWidth ? logoTone(u) : 0; });
+    }
+    var sample = function (src) {
+      try {
+        var n = 24, c = document.createElement('canvas'); c.width = n; c.height = n;
+        var x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(src, 0, 0, n, n);
+        var d = x.getImageData(0, 0, n, n).data, op = 0, lum = 0;
+        for (var i = 0; i < d.length; i += 4) if (d[i + 3] > 48) { op++; lum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; }
+        return op >= 6 && op / (n * n) < 0.92 && lum / op > 212 ? 1 : 0;
+      } catch (_) { return 0; }
+    };
+    if (typeof createImageBitmap === 'function') {
+      return createImageBitmap(kept).then(function (bmp) { var t = sample(bmp); try { bmp.close(); } catch (_) {} return t; }, function () { return sample(kept); });
+    }
+    return Promise.resolve(sample(kept));
+  }
   function logoResolve(k) {
     var known = logoKnown(k);
     var list = known && known.u ? [known.u] : logoSrcs(k);
@@ -229,8 +254,13 @@
       var u = list[i++];
       return logoLoad(u).then(function (ok) {
         if (!ok) return next();
-        if (!logoRes[k] || logoRes[k].u !== u) { logoRes[k] = { u: u, t: Date.now() }; logoSave(); }
-        logoPaint(k);
+        var old = logoRes[k];
+        if (old && old.u === u && old.d != null) { logoPaint(k); return; }
+        return logoTone(u).then(function (dk) {
+          logoRes[k] = { u: u, t: old && old.u === u ? old.t : Date.now(), d: dk };
+          logoSave();
+          logoPaint(k);
+        });
       });
     }
     return next();
@@ -266,7 +296,7 @@
     var k = logoKey(coin), h = monoHue(base), r = logoKnown(k), ready = !!(r && r.u && logoReady[r.u]);
     if (!ready) logoWant(k, true);
     var img = r && r.u ? logoImgHtml(r.u, ready) : '';
-    return '<span class="gpd-logo' + (ready ? ' ok' : '') + '" data-lk="' + esc(k) + '" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i>' + img + '</span>';
+    return '<span class="gpd-logo' + (ready ? ' ok' : '') + (r && r.d ? ' dk' : '') + '" data-lk="' + esc(k) + '" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i>' + img + '</span>';
   }
   window.__gpdLogoOk = function (img) {
     var box = img.parentNode, k = box && box.getAttribute('data-lk'), u = img.getAttribute('src');

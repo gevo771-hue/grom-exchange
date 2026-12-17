@@ -4,6 +4,44 @@
 <meta charset="UTF-8" />
 <base href="/" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content" />
+<script id="grom-asset-heal">
+/* Stale page guard (17.12): a phone can reopen a tab from an old cached page whose
+ * hashed CSS/JS are gone after a deploy, so the site paints unstyled until a manual
+ * refresh. If a hashed same-origin script or stylesheet fails while the page loads
+ * and the file really is missing (404, not an ad blocker), reload from the network:
+ * a plain reload first, a cache-busted URL the second time, at most twice in 5 min.
+ * Has an id so the build keeps it inline (it must not depend on a hashed file). */
+(function () {
+  var K = 'grom_asset_heal', busy = false;
+  function heal() {
+    if (busy) return;
+    var n = 0, now = Date.now();
+    try {
+      var s = JSON.parse(sessionStorage.getItem(K) || '{}');
+      if (now - (s.t || 0) < 300000) n = s.n || 0;
+      if (n >= 2) return;
+      sessionStorage.setItem(K, JSON.stringify({ n: n + 1, t: now }));
+    } catch (_) { return; }
+    busy = true;
+    try { document.documentElement.style.visibility = 'hidden'; } catch (_) {}
+    if (n === 0) { location.reload(); return; }
+    var q = (location.search ? location.search + '&' : '?') + 'nocache=' + now;
+    location.replace(location.pathname + q + location.hash);
+  }
+  window.addEventListener('error', function (e) {
+    var t = e && e.target;
+    if (!t || busy || document.readyState === 'complete') return;
+    var u = t.tagName === 'SCRIPT' ? t.src : (t.tagName === 'LINK' && /stylesheet/i.test(t.rel) ? t.href : '');
+    if (!u || u.indexOf(location.origin + '/') !== 0) return;
+    if (!/\/[\w-]+\.[a-f0-9]{8}\.(?:js|css)(?:[?#]|$)/.test(u)) return;
+    try {
+      fetch(u, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+        if (r.status === 404) heal();
+      }).catch(function () {});
+    } catch (_) {}
+  }, true);
+})();
+</script>
 <link rel="dns-prefetch" href="https://verify.walletconnect.org" />
 <link rel="preconnect" href="https://verify.walletconnect.org" crossorigin />
 <script>

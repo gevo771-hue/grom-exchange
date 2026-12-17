@@ -810,6 +810,14 @@
     },
   };
 
+  /* Empty «Just pulled» row (17.12). */
+  var PULLS_EMPTY = {
+    en: 'New pulls will show up here.', ru: 'Здесь появятся новые карты.', es: 'Aquí aparecerán las nuevas cartas.',
+    tr: 'Yeni kartlar burada görünecek.', pt: 'As novas cartas aparecerão aqui.', vi: 'Thẻ mới sẽ xuất hiện ở đây.',
+    id: 'Kartu baru akan muncul di sini.', zh: '新抽到的卡牌会显示在这里。', ar: 'ستظهر البطاقات الجديدة هنا.', hi: 'नए कार्ड यहाँ दिखेंगे।',
+  };
+  Object.keys(PULLS_EMPTY).forEach(function (l) { if (I18N[l]) I18N[l].pulls_empty = PULLS_EMPTY[l]; });
+
   function lang() {
     var l = '';
     try { l = typeof window.getGromLang === 'function' ? window.getGromLang() : (localStorage.getItem('grom_lang') || ''); } catch (_) {}
@@ -887,7 +895,7 @@
   var S = {
     cat: (function () { /* /gacha/pokemon (SEO page, 02.12) opens that tab once. */
       try { var c = sessionStorage.getItem('gp_cat') || ''; sessionStorage.removeItem('gp_cat'); return CATS.indexOf(c) > 0 ? c : 'all'; } catch (_) { return 'all'; }
-    })(), view: 'shop', packs: null, nets: [], network: 'mainnet', err: false, feed: [],
+    })(), view: 'shop', packs: null, nets: [], network: 'mainnet', err: false, feed: [], feedReady: false,
     spot: null, detail: null, data: {}, net: null, flow: null, mine: null, sound: true,
   };
   try { S.net = localStorage.getItem('grom_packs_net') || null; if (/^\d+$/.test(S.net || '')) S.net = Number(S.net); } catch (_) {}
@@ -986,7 +994,7 @@
     var pick = open.filter(function (p) { return p.price === 50 && p.category === 'pokemon'; })[0] || open.filter(function (p) { return p.price >= 50; })[0] || open[0];
     return pick ? pick.code : null;
   }
-  function loadFeed() { return apiGet('/feed').then(function (j) { S.feed = j.items || []; }).catch(function () {}); }
+  function loadFeed() { return apiGet('/feed').then(function (j) { S.feed = j.items || []; }).catch(function () {}).then(function () { S.feedReady = true; }); }
   function loadPack(code) {
     if (S.data[code] && Date.now() - S.data[code].at < 60000) return Promise.resolve(S.data[code]);
     return apiGet('/pack/' + encodeURIComponent(code)).then(function (j) {
@@ -1107,9 +1115,16 @@
     });
     return stories;
   }
+  /* Grey placeholders in the size of the real blocks while the data loads (17.12), so the page does not jump. */
+  function sk(cls, w) { return '<i class="gp-sk' + (cls ? ' ' + cls : '') + '"' + (w ? ' style="width:' + w + '"' : '') + '></i>'; }
+  function heroSkel() {
+    return '<div class="gp-sto-pane on gp-sto-skel" aria-hidden="true"><div class="gp-sto-l">' + sk('gp-sk-eb') + sk('gp-sk-h', '82%') + sk('gp-sk-h', '58%')
+      + sk('gp-sk-p', '74%') + sk('gp-sk-p', '52%') + '<div class="gp-sto-btns">' + sk('gp-sk-cta') + sk('gp-sk-ghost') + '</div></div>'
+      + '<div class="gp-sto-r">' + sk('gp-sk-art') + '</div></div>';
+  }
   function heroHtml() {
     var list = storyList();
-    if (!list.length) return '<section class="gp-sto gp-sto-empty" aria-busy="true"><div class="gp-sto-bg"></div></section>';
+    if (!list.length) return '<section class="gp-sto gp-sto-empty paused" aria-busy="true"><div class="gp-sto-bg"></div>' + (S.err ? '' : heroSkel()) + '</section>';
     if (S.slide == null || S.slide >= list.length) S.slide = 0;
     var nextI = (S.slide + 1) % list.length;
     var panes = list.map(function (st, i) {
@@ -1149,6 +1164,8 @@
     pauseStories.t = setTimeout(function () { var h = root && root.querySelector('.gp-sto'); if (h && !REDUCED) h.classList.remove('paused'); }, ms);
   }
   function payRowHtml() {
+    if (!S.packs && !S.err) return '<section class="gp-payline" aria-hidden="true"><div class="gp-pay-row"><span class="gp-pay-l">' + esc(t('pay_with')) + '</span>'
+      + ['84px', '104px', '146px', '96px', '120px'].map(function (w) { return '<span class="gp-chip gp-chip-sk">' + sk('', w) + '</span>'; }).join('') + '</div></section>';
     if (!S.nets.length) return '';
     var chips = S.nets.map(function (n) {
       return '<span class="gp-chip' + (n.ready ? '' : ' off') + '"><img src="' + esc(chainIcon(n.key)) + '" alt="" loading="lazy">' + esc(n.name) + ' <em>' + esc(n.token) + '</em></span>';
@@ -1156,7 +1173,12 @@
     return '<section class="gp-payline"><div class="gp-pay-row"><span class="gp-pay-l">' + esc(t('pay_with')) + '</span>' + chips + (S.network === 'devnet' ? '<span class="gp-test">' + esc(t('test_net')) + '</span>' : '') + '</div></section>';
   }
   function pullsHtml() {
-    if (!S.feed.length) return '';
+    var head = '<div class="gp-pulls-h"><span class="gp-live" aria-hidden="true"></span>' + esc(t('pulls')) + '</div>';
+    if (!S.feedReady) {
+      var ph = new Array(9).join('<div class="gp-pull gp-pull-sk">' + sk('gp-sk-img') + '<div class="gp-pull-t">' + sk('gp-sk-t', '132px') + sk('gp-sk-t', '88px') + '</div></div>');
+      return '<section class="gp-pulls" aria-label="' + esc(t('pulls')) + '" aria-busy="true">' + head + '<div class="gp-pulls-row">' + ph + '</div></section>';
+    }
+    if (!S.feed.length) return '<section class="gp-pulls" aria-label="' + esc(t('pulls')) + '">' + head + '<div class="gp-pulls-empty">' + esc(t('pulls_empty')) + '</div></section>';
     var row = S.feed.map(function (w) {
       var p = packBy(w.pack);
       var m = p ? mult(w.value, p.price) : '';
@@ -1165,7 +1187,7 @@
         + '<div class="gp-pull-t"><div class="gp-pull-n" title="' + esc(cardName(w.name)) + '">' + esc(cardName(w.name)) + '</div>'
         + '<div class="gp-pull-m"><b class="num">' + esc(usd(w.value)) + '</b>' + (m ? '<span class="gp-x ' + (up ? 'up' : '') + '">' + esc(m) + '</span>' : '') + '<span>' + esc(ago(w.at)) + '</span></div></div></div>';
     }).join('');
-    return '<section class="gp-pulls" aria-label="' + esc(t('pulls')) + '"><div class="gp-pulls-h"><span class="gp-live" aria-hidden="true"></span>' + esc(t('pulls')) + '</div><div class="gp-pulls-row">' + row + '</div></section>';
+    return '<section class="gp-pulls" aria-label="' + esc(t('pulls')) + '">' + head + '<div class="gp-pulls-row">' + row + '</div></section>';
   }
   function mineBtnHtml() {
     var n = (S.mine || []).filter(function (x) { return x.status !== 'sold'; }).length;
@@ -1175,6 +1197,8 @@
     var count = {};
     (S.packs || []).forEach(function (p) { var c = catOf(p); count[c] = (count[c] || 0) + 1; });
     count.all = (S.packs || []).length;
+    if (!S.packs && !S.err) return '<nav class="gp-tabs" aria-label="Categories" aria-busy="true">'
+      + ['64px', '104px', '112px', '86px', '96px', '128px'].map(function (w) { return '<span class="gp-tab gp-tab-sk" aria-hidden="true">' + sk('', w) + '</span>'; }).join('') + mineBtnHtml() + '</nav>';
     return '<nav class="gp-tabs" aria-label="Categories">' + CATS.filter(function (c) { return count[c]; }).map(function (c) {
       var on = S.view === 'shop' && S.cat === c;
       return '<button type="button" class="gp-tab" data-act="cat" data-cat="' + c + '" aria-pressed="' + on + '"><span class="gp-tab-ic c-' + c + '">' + ICONS[c] + '</span>' + esc(t('cat_' + c)) + '</button>';
@@ -2150,6 +2174,14 @@
     var sec = document.getElementById('page-packs');
     return !!(sec && root && sec.contains(root) && sec.classList.contains('active'));
   }
+  /* New feed: swap «Just pulled» in place; the banner is redrawn only when its set of stories changes. */
+  function refreshFeed() {
+    if (!root || S.view === 'mine') return;
+    var s = root.querySelector('.gp-pulls');
+    if (s) s.outerHTML = pullsHtml();
+    var hero = root.querySelector('.gp-sto');
+    if (hero && hero.querySelectorAll('.gp-sto-pane:not(.gp-sto-skel)').length !== storyList().length) hero.outerHTML = heroHtml();
+  }
   var bound = false;
   function bindGlobal() {
     if (bound) return; bound = true;
@@ -2166,10 +2198,7 @@
     document.addEventListener('keydown', onKey);
     setInterval(function () {
       if (!isActive() || document.visibilityState === 'hidden' || modalEl) return;
-      loadFeed().then(function () {
-        var s = root && root.querySelector('.gp-pulls');
-        if (s) s.outerHTML = pullsHtml();
-      });
+      loadFeed().then(refreshFeed);
     }, 30000);
     setInterval(function () { if (isActive() && !modalEl) loadCatalog().then(function () { if (!modalEl) render(); }); }, 180000);
     /* Stories advance when their progress bar fills (CSS animation); hover, a tap or a swipe pauses them. */
@@ -2198,9 +2227,17 @@
       mount.waited = true;
       window.gromWalletReady.then(function () { loadMine().then(function () { if (isActive() && !modalEl) render(); }); });
     }
-    Promise.all([S.packs ? null : loadCatalog(), loadFeed(), loadMine()]).then(function () {
+    /* Each block shows as soon as its own data comes (17.12): the catalog draws the page, the feed fills «Just pulled». */
+    var cat = S.packs ? Promise.resolve() : loadCatalog().then(function () { if (!S.net) S.net = pickNet(); if (isActive() && !modalEl) render(); });
+    var feed = loadFeed().then(function () { if (isActive() && !modalEl) refreshFeed(); });
+    var mine = loadMine().then(function () {
+      if (!isActive() || modalEl) return;
+      if (S.view === 'mine') { render(); return; }
+      var b = root && root.querySelector('.gp-mine-btn');
+      if (b) b.outerHTML = mineBtnHtml();
+    });
+    Promise.all([cat, feed, mine]).then(function () {
       if (!S.net) S.net = pickNet();
-      if (!modalEl) render();
       var q = '';
       try { q = new URLSearchParams(location.search).get('pack') || ''; } catch (_) {}
       /* A pack picked on the Main page banner or the landing strip (grom-packs-strip.js). */

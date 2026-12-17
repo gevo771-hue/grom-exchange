@@ -10,6 +10,7 @@
  */
 import express from 'express';
 import axios from 'axios';
+import rateLimit from 'express-rate-limit';
 import config from '../config/index.js';
 
 const HL_API = 'https://api.hyperliquid.xyz';
@@ -63,6 +64,117 @@ export function hlCoinSpelling(coin) {
 
 /** Test hook: seed / clear the info cache. */
 export function _hlInfoCacheForTest() { return infoCache; }
+
+/*
+ * 24h sparklines for many markets in one request (18.12). The perps list asked for every
+ * market's hourly candles one by one, about 36 calls staggered by 180 ms: the small charts
+ * appeared ~7 s after the list. Closes are cached here for 5 minutes per market and shared by
+ * every visitor; a failed market is retried after a minute, a 429 keeps the last good line.
+ */
+const SPARK_TTL_MS = 5 * 60_000;
+const SPARK_ERR_TTL_MS = 60_000;
+const SPARK_MAX_COINS = 80;
+const SPARK_CONCURRENCY = 6;
+const SPARK_CACHE_MAX = 1500;
+const SPARK_COIN = /^[A-Za-z0-9@:._-]{1,40}$/;
+const sparkCache = new Map(); // coin -> { at, pts, err }
+const sparkInflight = new Map();
+
+function sparkCacheSet(coin, entry) {
+  sparkCache.delete(coin);
+  sparkCache.set(coin, entry);
+  while (sparkCache.size > SPARK_CACHE_MAX) {
+    const oldest = sparkCache.keys().next();
+    if (oldest.done) break;
+    sparkCache.delete(oldest.value);
+  }
+}
+
+export async function loadSpark(coin) {
+  const hit = sparkCache.get(coin);
+  if (hit && Date.now() - hit.at < (hit.err ? SPARK_ERR_TTL_MS : SPARK_TTL_MS)) return hit.pts;
+  if (sparkInflight.has(coin)) return sparkInflight.get(coin);
+  const ask = () => {
+    const now = Date.now();
+    return axios.post(hlBase() + '/info', {
+      type: 'candleSnapshot',
+      req: { coin, interval: '1h', startTime: now - 24 * 3_600_000, endTime: now },
+    }, {
+      timeout: 8000,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      validateStatus: () => true,
+    }).catch(() => ({ status: 0, data: null }));
+  };
+  const p = (async () => {
+    try {
+      let up = await ask();
+      /* One quick retry for a busy moment (429 / 5xx / network), not for an unknown market. */
+      if (up.status === 0 || up.status === 429 || up.status >= 500) {
+        await new Promise((r) => setTimeout(r, 500));
+        up = await ask();
+      }
+      if (up.status === 200 && Array.isArray(up.data)) {
+        const pts = up.data.map((k) => Number(k && k.c)).filter((v) => v > 0);
+        sparkCacheSet(coin, { at: Date.now(), pts });
+        return pts;
+      }
+      if (hit && !hit.err) return hit.pts;
+      sparkCacheSet(coin, { at: Date.now(), pts: [], err: true });
+      return [];
+    } catch (_) {
+      if (hit && !hit.err) return hit.pts;
+      sparkCacheSet(coin, { at: Date.now(), pts: [], err: true });
+      return [];
+    } finally {
+      sparkInflight.delete(coin);
+    }
+  })();
+  sparkInflight.set(coin, p);
+  return p;
+}
+
+/** Perp names from the meta already cached here (main and HIP-3 dexes), in capitals, and
+ *  which dexes that covers ('' = main). */
+function knownHlCoins() {
+  const known = new Set();
+  const dexes = new Set();
+  for (const [k, hit] of infoCache) {
+    const m = /^(?:meta|metaAndAssetCtxs)\|(.*)$/.exec(k);
+    if (!m) continue;
+    const data = hit && hit.data;
+    const uni = Array.isArray(data) ? data[0] && data[0].universe : data && data.universe;
+    if (!Array.isArray(uni)) continue;
+    dexes.add(String(m[1] || '').toLowerCase());
+    uni.forEach((u) => { if (u && u.name) known.add(String(u.name).toUpperCase()); });
+  }
+  return { known, dexes };
+}
+
+/** coins → { coin: [closes] }, at most 80 markets, 6 upstream calls at a time. Only listed
+ *  markets are asked for once the meta is cached, so made-up names cost no upstream calls. */
+export async function loadSparks(list) {
+  const { known, dexes } = knownHlCoins();
+  const listed = (c) => {
+    const dex = c.includes(':') ? c.split(':')[0].toLowerCase() : '';
+    return !dexes.has(dex) || known.has(c.toUpperCase());
+  };
+  const coins = [...new Set((Array.isArray(list) ? list : []).map(String).filter((c) => SPARK_COIN.test(c)))]
+    .filter(listed)
+    .slice(0, SPARK_MAX_COINS);
+  const out = {};
+  let i = 0;
+  async function worker() {
+    while (i < coins.length) {
+      const c = coins[i++];
+      out[c] = await loadSpark(hlCoinSpelling(c));
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(SPARK_CONCURRENCY, coins.length) }, worker));
+  return out;
+}
+
+/** Test hook. */
+export function _hlSparkCacheForTest() { return sparkCache; }
 
 function hlBase() {
   return config.hyperliquid?.testnet ? HL_TESTNET_API : HL_API;
@@ -162,6 +274,19 @@ export function createHlFuturesRouter() {
         .set('x-grom-hl-cache', 'miss')
         .set('x-grom-hl-observed-at', new Date(observedAt).toISOString())
         .json(upstream.data);
+    } catch (e) {
+      res.status(502).json({ error: String(e?.message || e) });
+    }
+  });
+
+  // Sparklines for the perps list (see loadSparks)
+  const sparksLimiter = typeof rateLimit === 'function'
+    ? rateLimit({ windowMs: 60_000, max: 90, standardHeaders: true, legacyHeaders: false, validate: { trustProxy: false } })
+    : (_req, _res, next) => next();
+  r.post('/sparks', sparksLimiter, async (req, res) => {
+    try {
+      const sparks = await loadSparks(req.body && req.body.coins);
+      res.set('cache-control', 'no-store').json({ at: Date.now(), sparks });
     } catch (e) {
       res.status(502).json({ error: String(e?.message || e) });
     }

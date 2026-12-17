@@ -758,9 +758,9 @@ html.gp-locked,html.gp-locked body{overflow:hidden!important}
 :is(#page-packs,#gp-portal) .gp-sk-img{width:38px;height:54px;border-radius:5px}
 :is(#page-packs,#gp-portal) .gp-sk-t{max-width:100%;height:9px}
 :is(#page-packs,#gp-portal) .gp-pulls-empty{display:flex;align-items:center;justify-content:center;height:68px;margin:0 16px;border-radius:13px;border:1px dashed var(--line);font-size:12.5px;color:var(--mu);text-align:center}
-:is(#page-packs,#gp-portal) .gp-chip-sk{padding:0 12px;pointer-events:none}
+:is(#page-packs,#gp-portal) .gp-chip-sk{justify-content:center;padding:0 12px;pointer-events:none}
 :is(#page-packs,#gp-portal) .gp-chip-sk .gp-sk{height:8px}
-:is(#page-packs,#gp-portal) .gp-tab-sk{pointer-events:none}
+:is(#page-packs,#gp-portal) .gp-tab-sk{justify-content:center;pointer-events:none}
 :is(#page-packs,#gp-portal) .gp-tab-sk .gp-sk{height:10px}
 :is(#page-packs,#gp-portal) .gp-sto-skel .gp-sto-l{gap:14px}
 :is(#page-packs,#gp-portal) .gp-sk-eb{width:84px;height:26px;border-radius:999px}

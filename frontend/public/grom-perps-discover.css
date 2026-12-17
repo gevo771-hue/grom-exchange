@@ -419,6 +419,8 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
 .gpd-logo.ok { background: radial-gradient(circle at 35% 30%, #ffffff, #e3e8ee); }
 .gpd-logo.ok > i { display: none; }
 .gpd-logo.ok > img { opacity: 1; }
+/* Stock and ETF pictures from our stock logo route are square marks: fit them inside the round badge (17.12). */
+.gpd-logo > img.gpd-pad { inset: 15%; width: 70%; height: 70%; object-fit: contain; }
 .gpd-logo.ok::after { background: none; }
 #page-futures .gpd-root .gpd-tk .gpd-logo { --gpd-ls: 22px; }
 #page-futures .gpd-root .gpd-logo { --gpd-ls: 32px; }

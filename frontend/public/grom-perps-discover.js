@@ -154,8 +154,16 @@
     return '$' + v.toFixed(0);
   }
   /* Market logos: Hyperliquid's own icon set (covers crypto, stocks, indices, commodities),
-     then the same ticker on the main xyz dex, then the plain ticker, then a gradient monogram. */
+     then the same ticker on the main xyz dex, then the plain ticker, then (k-tokens) the ticker
+     without the k, then (HIP-3 stocks/ETFs) our stock logo route, then a gradient monogram.
+     17.12: which picture works is found once in the background and remembered (localStorage),
+     every picture is preloaded, so lists and the contract search draw real logos at once instead
+     of letters first, and a market with no logo makes no requests at all. */
   var HL_ICO = 'https://app.hyperliquid.xyz/coins/';
+  var STOCK_ICO = '/api/market/stocks/logo/';
+  var LOGO_KEY = 'grom_logo_res_v1', LOGO_HIT_TTL = 3 * 864e5, LOGO_MISS_TTL = 864e5;
+  var logoRes = {}, logoReady = {}, logoKeep = {}, logoBusy = {}, logoQ = [], logoRun = 0, logoSaveT = 0;
+  try { logoRes = JSON.parse(localStorage.getItem(LOGO_KEY) || '{}') || {}; } catch (_) { logoRes = {}; }
   function logoCoin(x) {
     var c = String(x || '');
     if (c.indexOf('/') > 0) {
@@ -168,19 +176,109 @@
     var out = [];
     if (dex) { out.push(HL_ICO + dex + ':' + base + '.svg'); if (dex !== 'xyz') out.push(HL_ICO + 'xyz:' + base + '.svg'); }
     out.push(HL_ICO + base + '.svg');
+    /* kPEPE, kBONK…: Hyperliquid lists 1000× tokens with a k; the picture is the token's own. */
+    if (/^[kK][A-Z0-9]{3,}$/.test(base)) out.push(HL_ICO + base.slice(1).toUpperCase() + '.svg');
+    if (dex && /^[A-Z0-9.]{1,10}$/i.test(base)) out.push(STOCK_ICO + encodeURIComponent(base.toUpperCase()) + '.png');
     return out;
+  }
+  function logoKey(coin) { return String(coin || '').toUpperCase(); }
+  function logoKnown(k) { var r = logoRes[k]; return r && typeof r.u === 'string' && (Date.now() - (r.t || 0)) < (r.u ? LOGO_HIT_TTL : LOGO_MISS_TTL) ? r : null; }
+  function logoSave() {
+    clearTimeout(logoSaveT);
+    logoSaveT = setTimeout(function () { try { localStorage.setItem(LOGO_KEY, JSON.stringify(logoRes)); } catch (_) {} }, 800);
+  }
+  function logoImgHtml(u, ready) {
+    var pad = u.indexOf(STOCK_ICO) === 0 ? ' class="gpd-pad"' : '';
+    return '<img' + pad + ' src="' + esc(u) + '" alt=""' + (ready ? '' : ' onload="window.__gpdLogoOk&&window.__gpdLogoOk(this)" onerror="window.__gpdLogoErr&&window.__gpdLogoErr(this)"') + '>';
+  }
+  /* Draw a found picture into every badge of that market already on screen (no list re-render). */
+  function logoPaint(k) {
+    var r = logoRes[k];
+    if (!r || !r.u || !logoReady[r.u]) return;
+    var els = document.querySelectorAll('.gpd-logo[data-lk="' + k.replace(/["\\]/g, '') + '"]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i], img = el.querySelector('img');
+      if (el.classList.contains('ok') && img && img.getAttribute('src') === r.u) continue;
+      if (img) img.remove();
+      el.insertAdjacentHTML('beforeend', logoImgHtml(r.u, true));
+      el.classList.add('ok');
+    }
+  }
+  function logoLoad(u) {
+    if (logoReady[u]) return Promise.resolve(true);
+    if (logoKeep[u] && logoKeep[u].p) return logoKeep[u].p;
+    var im = new Image();
+    var p = new Promise(function (res) {
+      im.onload = function () { logoReady[u] = true; res(true); };
+      im.onerror = function () { delete logoKeep[u]; res(false); };
+    });
+    logoKeep[u] = { im: im, p: p };
+    im.decoding = 'async';
+    im.src = u;
+    return p;
+  }
+  function logoResolve(k) {
+    var known = logoKnown(k);
+    var list = known && known.u ? [known.u] : logoSrcs(k);
+    var i = 0;
+    function next() {
+      if (i >= list.length) {
+        if (known && known.u) { known = null; list = logoSrcs(k); i = 0; return next(); }
+        logoRes[k] = { u: '', t: Date.now() }; logoSave(); return Promise.resolve();
+      }
+      var u = list[i++];
+      return logoLoad(u).then(function (ok) {
+        if (!ok) return next();
+        if (!logoRes[k] || logoRes[k].u !== u) { logoRes[k] = { u: u, t: Date.now() }; logoSave(); }
+        logoPaint(k);
+      });
+    }
+    return next();
+  }
+  function logoPump() {
+    while (logoRun < 8 && logoQ.length) {
+      var k = logoQ.shift();
+      logoRun++;
+      logoResolve(k).then(null, function () {}).then(function () { logoRun--; logoPump(); });
+    }
+  }
+  function logoWant(k, first) {
+    if (!k || logoBusy[k]) return;
+    var r = logoKnown(k);
+    if (r && (!r.u || logoReady[r.u])) return;
+    logoBusy[k] = 1;
+    if (first) logoQ.unshift(k); else logoQ.push(k);
+    logoPump();
+  }
+  /* All markets at once, in the order the contract search lists them, right after the quotes arrive. */
+  var logoWarmed = 0;
+  function warmLogos() {
+    var ms = markets();
+    if (!ms.length || logoWarmed >= ms.length) return;
+    logoWarmed = ms.length;
+    ms.slice().sort(function (a, b) { return String(a.sym).localeCompare(String(b.sym)); })
+      .forEach(function (m) { logoWant(logoKey(m.coin)); });
   }
   function monoHue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
   function logoHtml(x, label) {
     var coin = logoCoin(x), base = (coin.split(':')[1] || coin.split(':')[0] || '?');
     var txt = String(label || base).replace(/^[kK](?=[A-Z])/, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
-    var src = logoSrcs(coin), h = monoHue(base);
-    return '<span class="gpd-logo" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i><img src="' + esc(src[0]) + '" data-alt="' + esc(src.slice(1).join(' ')) + '" alt="" loading="lazy" decoding="async" onload="this.parentNode.classList.add(\'ok\')" onerror="window.__gpdLogoErr&&window.__gpdLogoErr(this)"></span>';
+    var k = logoKey(coin), h = monoHue(base), r = logoKnown(k), ready = !!(r && r.u && logoReady[r.u]);
+    if (!ready) logoWant(k, true);
+    var img = r && r.u ? logoImgHtml(r.u, ready) : '';
+    return '<span class="gpd-logo' + (ready ? ' ok' : '') + '" data-lk="' + esc(k) + '" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i>' + img + '</span>';
   }
+  window.__gpdLogoOk = function (img) {
+    var box = img.parentNode, k = box && box.getAttribute('data-lk'), u = img.getAttribute('src');
+    logoReady[u] = true;
+    if (box) box.classList.add('ok');
+    if (k) logoPaint(k);
+  };
   window.__gpdLogoErr = function (img) {
-    var rest = (img.getAttribute('data-alt') || '').split(' ').filter(Boolean);
-    if (rest.length) { img.setAttribute('data-alt', rest.slice(1).join(' ')); img.src = rest[0]; }
-    else { img.remove(); }
+    var box = img.parentNode, k = box && box.getAttribute('data-lk');
+    img.remove();
+    if (box) box.classList.remove('ok');
+    if (k && logoRes[k] && logoRes[k].u === img.getAttribute('src')) { delete logoRes[k]; delete logoBusy[k]; logoSave(); logoWant(k, true); }
   };
   function ico(r) { return logoHtml(r.coin || r.sym, r.base); }
   function levBadge(r) { return '<span class="gpd-lev" title="' + esc(t('levHint')) + '">' + r.lev + '×</span>'; }
@@ -582,6 +680,9 @@
         title.insertBefore(back, title.firstChild);
       }
     }
+    /* Logos: start finding and preloading them as soon as the quotes are in, in either mode (17.12). */
+    var wt = 0;
+    (function warm() { if (markets().length) { warmLogos(); if (++wt < 4) setTimeout(warm, 6000); return; } if (++wt < 80) setTimeout(warm, 400); })();
     var wantsTrade = /[?&]pair=/.test(location.search);
     setMode(wantsTrade ? 'trade' : 'discover');
     /* Quotes arrive after the desk boots: re-render until markets are in. */
@@ -605,5 +706,5 @@
       window.futuresRowIcoHtml = gpdIco;
     }
   } catch (_) {}
-  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, markets: markets, preIpoNote: preIpoNote, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
+  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, warmLogos: warmLogos, markets: markets, preIpoNote: preIpoNote, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
 })();

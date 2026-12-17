@@ -3195,7 +3195,7 @@
   .boff-help{margin:8px 14px;font-size:11px;color:var(--silver4);line-height:1.5}
   .boff-help summary{cursor:pointer;min-height:22px}
   .boff-help p{margin:4px 0 8px}
-  #boffHealthGrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding:0 12px 10px}
+  #boffHealthGrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding:0 12px 10px;align-items:start}
   .boff-health-chip{padding:7px 8px;border-radius:7px;border:1px solid rgba(136,192,208,.1);background:rgba(12,23,37,.16);min-width:0;overflow-wrap:anywhere}
   .boff-health-name{font-size:10px;font-weight:600;color:var(--silver3);display:flex;gap:5px;align-items:center}
   .boff-health-name:before{content:'';flex:0 0 5px;height:5px;border-radius:50%;background:var(--success)}
@@ -3203,6 +3203,15 @@
   .boff-health-chip.err .boff-health-name:before{background:var(--danger)}
   .boff-health-message{font-size:11px;line-height:1.35;margin-top:4px;color:var(--silver2)}
   .boff-health-age{font-size:10px;line-height:1.35;margin-top:4px;color:var(--silver4)}
+  .boff-health-more{margin-top:4px;font-size:10px;line-height:1.35;color:var(--silver3)}
+  .boff-health-more summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:18px;color:var(--silver3)}
+  .boff-health-more summary::-webkit-details-marker{display:none}
+  .boff-health-more summary:before{content:'';width:0;height:0;border-left:4px solid currentColor;border-top:3px solid transparent;border-bottom:3px solid transparent;transition:transform .15s}
+  .boff-health-more[open] summary:before{transform:rotate(90deg)}
+  .boff-health-more ul{margin:4px 0 0;padding:0 0 0 12px;color:var(--silver2)}
+  .boff-health-more li{margin:2px 0}
+  #boffHealthGrid{grid-auto-flow:row dense}
+  .boff-health-chip:has(.boff-health-more[open]){grid-column:1/-1}
   .boff-list-status{min-height:16px;margin:0 14px 4px;font-size:11px;color:var(--silver4);line-height:16px}
   .boff-list-status[data-error="true"]{color:var(--warn)}
   .boff-event-card{margin:0;padding:10px 14px;border-top:1px solid rgba(136,192,208,.1);overflow-wrap:anywhere}
@@ -22142,9 +22151,22 @@ function boffHealthChipHtml(c) {
   var label = ({ db: 'PostgreSQL', redis: 'Redis', prices: 'Цены', hl: 'Hyperliquid', hip3: 'HIP-3', xstocks: 'Акции', eventloop: 'Event-loop', memory: 'Память',
     lifi: 'Своп · LI.FI', squid: 'Своп · Squid', jupiter: 'Своп · Jupiter', predict: 'Прогнозы', gacha: 'Gacha', earn: 'Earn' })[c.id] || c.id;
   var age = c.observed_at ? Math.max(0, Math.round((Date.now() - new Date(c.observed_at).getTime()) / 1000)) : null;
+  /* Owner 17.12: a long message (Event-loop pause with every request and job) made one card a tall column and
+     stretched the whole row. The card keeps the first part («пауза 391 мс в 19:11:23»); the rest opens on tap. */
+  var msg = String(c.message || '');
+  var parts = msg.split(' · ');
+  var head = msg;
+  var rest = [];
+  if (msg.length > 70 && parts.length > 1) {
+    head = parts[0].replace(/^Event-loop:\s*/, '');
+    head = head.charAt(0).toUpperCase() + head.slice(1);
+    rest = parts.slice(1);
+  }
   return '<div class="boff-health-chip ' + (ok ? 'ok' : sev === 'warn' ? 'warn' : 'err') + '">'
     + '<div class="boff-health-name">' + boffMonitorEsc(label) + '</div>'
-    + '<div class="boff-health-message">' + boffMonitorEsc(c.message || '') + '</div>'
+    + '<div class="boff-health-message">' + boffMonitorEsc(head) + '</div>'
+    + (rest.length ? '<details class="boff-health-more"><summary>Подробнее</summary><ul>'
+      + rest.map(function (r) { return '<li>' + boffMonitorEsc(r) + '</li>'; }).join('') + '</ul></details>' : '')
     + '<div class="boff-health-age">' + (cached ? 'Кэш' : 'Проверено') + (age != null ? ' · ' + age + 'с назад' : '')
     + (c.consecutive_failures ? ' · сбоев подряд: ' + Number(c.consecutive_failures) : '')
     + (c.recovered ? ' · восстановилось' : '') + '</div></div>';

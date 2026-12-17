@@ -1,3 +1,5 @@
+import { chainName as knownChainName } from '../admin/analytics.js';
+
 /** Presentation only: client reports describe intent; confirmed ledger rows establish revenue. */
 const PRODUCTS = new Set(['swap', 'spot', 'futures', 'predict', 'xstocks']);
 const CHAINS = { 1: ['Ethereum', 'etherscan.io'], 10: ['Optimism', 'optimistic.etherscan.io'],
@@ -12,7 +14,13 @@ export function decimalAmount(v) {
     && Number.isFinite(Number(s)) && Number(s) >= 0 ? s : null;
 }
 const chainId = v => Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : null;
-const chainName = (id, label) => CHAINS[id]?.[0] || text(label, 60) || (id ? `Сеть ${id}` : 'Сеть не записана');
+/* Owner 17.12: «Сеть 4663» → «Robinhood Chain» — every chain GROM swaps on has a name (analytics.js CHAIN_NAMES). */
+const chainName = (id, label) => {
+  if (CHAINS[id]) return CHAINS[id][0];
+  const known = id ? knownChainName(id) : null;
+  if (known && !/^Сеть \d/.test(known)) return known;
+  return text(label, 60) || (id ? `Сеть ${id}` : 'Сеть не записана');
+};
 function txEvidence(row, d, cid) {
   const hash = text(row.tx_hash || d.txHash, 150);
   if (/^0x[a-f\d]{64}$/i.test(hash)) return { hash, url: CHAINS[cid]?.[1] && cid !== 1151111081099710 ? `https://${CHAINS[cid][1]}/tx/${hash}` : null };
@@ -88,8 +96,12 @@ export function tradeFacts(row, fills = []) {
     bridging: 'Межсетевой перевод', completed: 'Клиент сообщил завершение', filled: 'Сообщение об исполнении',
     lifi_done: 'Завершено · подтверждено LiFi', lifi_failed: 'Сбой · по данным LiFi', done: 'Завершено',
     open: 'Ордер размещён', error: 'Сообщение об ошибке', failed: 'Сообщение о сбое', cancelled: 'Отмена', rejected: 'Отказ', refunded: 'Возврат', partial: 'Частичное исполнение' };
-  const trade = { pair_label: row.product === 'predict' ? 'Рынок / исход' : 'Пара / инструмент',
-    pair: row.product === 'predict' ? [text(d.market, 180), text(d.outcome, 100)].filter(Boolean).join(' · ') || null : hl ? (instrument || (from && to ? `${from} / ${to}` : null)) : (from && to ? `${from} → ${to}` : from || null),
+  /* Owner 17.12: the same coin sent to another chain (ETH Ethereum → ETH Robinhood Chain) is a bridge, not a swap. */
+  const bridge = ['swap', 'spot'].includes(row.product) && !hl && !!from && !!to && from.toUpperCase() === to.toUpperCase()
+    && !!cid && !!dest && dest !== cid;
+  const trade = { kind: bridge ? 'bridge' : null,
+    pair_label: bridge ? 'Монета' : row.product === 'predict' ? 'Рынок / исход' : 'Пара / инструмент',
+    pair: bridge ? from : row.product === 'predict' ? [text(d.market, 180), text(d.outcome, 100)].filter(Boolean).join(' · ') || null : hl ? (instrument || (from && to ? `${from} / ${to}` : null)) : (from && to ? `${from} → ${to}` : from || null),
     amount: amount == null ? null : { value: amount, asset: unit, label: amountLabel },
     chain_id: cid, network: hl ? 'Hyperliquid' : chainName(cid, d.fromChainLabel || d.chainLabel || d.chain)
       + (dest && dest !== cid ? ' → ' + chainName(dest, d.toChainLabel) : ''),
@@ -154,5 +166,5 @@ export function addActivitySearch(filters, params, raw) {
   if (!search) return;
   params.push(search);
   filters.push(`strpos(lower(concat_ws(' ', wallet_address, action, asset, amount::text, tx_hash,
-    detail->>'from', detail->>'to', detail->>'amt', detail->>'amount', detail->>'txHash', detail->>'contract', detail->>'coin', detail->>'market', detail->>'outcome', detail->>'message')), lower($${params.length})) > 0`);
+    detail->>'from', detail->>'to', detail->>'amt', detail->>'amount', detail->>'txHash', detail->>'contract', detail->>'coin', detail->>'market', detail->>'outcome', detail->>'message', detail->>'country')), lower($${params.length})) > 0`);
 }

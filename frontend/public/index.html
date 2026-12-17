@@ -8019,7 +8019,7 @@
             <button class="mini-btn" onclick="loadBoffFeed()">Обновить</button>
           </div>
         </div>
-        <input id="boffFeedSearch" class="set-input boff-monitor-search" type="search" aria-label="Поиск операций" placeholder="Кошелёк, пара, инструмент, хеш или ошибка" oninput="boffSearchActivity('feed')" />
+        <input id="boffFeedSearch" class="set-input boff-monitor-search" type="search" aria-label="Поиск операций" placeholder="Кошелёк, пара, хеш, страна или ошибка" oninput="boffSearchActivity('feed')" />
         <div id="boffFeedStatus" class="boff-list-status" role="status" aria-live="polite"></div>
         <div id="boffFeedList">
           <div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div><div></div><div></div></div>
@@ -22070,7 +22070,15 @@ function boffTradeHtml(trade) {
   if (!trade) return '';
   var a = trade.amount;
   var fee = trade.commission || {};
-  var feeValue = fee.status === 'confirmed' && fee.amount_usd != null ? '$' + fee.amount_usd : (fee.label || 'Нет подтверждённых данных');
+  /* Owner 17.12: $0.022177777777777775 → $0.0222 (the exact figure stays in the LiFi record). */
+  function feeUsd(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return '$' + v;
+    if (n >= 1) return '$' + n.toFixed(2);
+    if (n >= 0.0001 || n === 0) return '$' + String(Number(n.toFixed(4)));
+    return '$' + String(Number(n.toPrecision(2)));
+  }
+  var feeValue = fee.status === 'confirmed' && fee.amount_usd != null ? feeUsd(fee.amount_usd) : (fee.label || 'Нет подтверждённых данных');
   function fact(label, value, cls) { return '<div class="boff-fact ' + (cls || '') + '"><span>' + boffMonitorEsc(label) + '</span><strong>' + boffMonitorEsc(value) + '</strong></div>'; }
   return '<div class="boff-trade-grid">'
     + fact(trade.pair_label || 'Пара / инструмент', trade.pair || 'Не записаны')
@@ -22084,7 +22092,8 @@ function boffEventDetailsHtml(ev) {
   var fields = [{ label: 'Действие', value: ev.action }, { label: 'Кошелёк', value: ev.wallet },
     { label: 'Приложение кошелька', value: d.walletLabel }, { label: 'Версия', value: ev.app_version || d.appVer },
     { label: 'Этап', value: trade.stage || d.stage }, { label: 'ID операции', value: d.opId },
-    { label: 'Код причины', value: ev.cause }, { label: 'Источник данных', value: ev.evidence_label }]
+    { label: 'Код причины', value: ev.cause }, { label: 'Источник данных', value: ev.evidence_label },
+    { label: 'Страна', value: /^[A-Z]{2}$/.test(String(ev.country || d.country || '')) ? (ev.country || d.country) : null }]
     .concat(trade.fields || []);
   if (trade.commission) fields.push({ label: 'Учёт комиссии', value: trade.commission.evidence });
   var html = fields.filter(function (f) { return f.value != null && f.value !== ''; }).map(function (f) {
@@ -22199,15 +22208,21 @@ window.loadBoffHealth = loadBoffHealth;
 
 /* Owner 12.12: a swap the server could not confirm (no hash, or a hash that is not on chain) is not shown as «Своп». */
 function boffFeedTitle(ev) {
+  /* Owner 17.12: the same coin sent to another chain is a bridge (ETH Ethereum → ETH Robinhood Chain), not «Своп». */
+  var bridge = ev.trade && ev.trade.kind === 'bridge';
   if (ev.product === 'swap' && ev.action === 'swap' && ev.trade && ev.trade.verified === false) {
-    return ev.trade.tx ? 'Своп не подтверждён сетью' : 'Запрос котировки (без транзакции)';
+    return ev.trade.tx ? (bridge ? 'Бридж не подтверждён сетью' : 'Своп не подтверждён сетью') : 'Запрос котировки (без транзакции)';
   }
+  if (bridge && ev.action === 'swap') return 'Бридж';
   return boffActionRu(ev.product, ev.action);
 }
 function boffFeedRowHtml(ev) {
-  return '<article class="boff-event-card"><div class="boff-event-top"><span class="boff-chip">' + boffMonitorEsc(ev.product_label || ev.product) + '</span><time>' + boffMonitorEsc(boffFmtTime(ev.at)) + '</time></div>'
+  var chip = ev.trade && ev.trade.kind === 'bridge' ? 'Бридж' : (ev.product_label || ev.product);
+  /* Owner 17.12: country from Cloudflare, saved with the record (older records have none). */
+  var country = /^[A-Z]{2}$/.test(String(ev.country || '')) ? ev.country : '';
+  return '<article class="boff-event-card"><div class="boff-event-top"><span class="boff-chip">' + boffMonitorEsc(chip) + '</span><time>' + boffMonitorEsc(boffFmtTime(ev.at)) + '</time></div>'
     + '<div class="boff-event-title">' + boffMonitorEsc(boffFeedTitle(ev)) + '</div>'
-    + '<div class="boff-event-meta"><span>' + boffMonitorEsc(boffShortAddr(ev.wallet)) + '</span><span>Статус в записи: ' + boffMonitorEsc(ev.status || 'не записан') + '</span></div>'
+    + '<div class="boff-event-meta"><span>' + boffMonitorEsc(boffShortAddr(ev.wallet)) + '</span>' + (country ? '<span>Страна: ' + boffMonitorEsc(country) + '</span>' : '') + '<span>Статус в записи: ' + boffMonitorEsc(ev.status || 'не записан') + '</span></div>'
     + (ev.trade ? boffTradeHtml(ev.trade) : '<div class="boff-evidence">' + boffMonitorEsc(boffDetailText(ev)) + '</div>')
     + boffEventDetailsHtml(ev) + '</article>';
 }

@@ -717,6 +717,8 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
           product_label: PRODUCT_LABELS[e.product] || e.product,
           action: e.action,
           detail: e.detail,
+          /* Owner 17.12: Cloudflare country code saved with the record (two letters, no IP); older records have none. */
+          country: /^[A-Z]{2}$/.test(String(e.detail?.country || '')) ? e.detail.country : null,
           trade: e.trade,
           tx_hash: e.tx_hash,
           amount: e.amount != null ? Number(e.amount) : null,

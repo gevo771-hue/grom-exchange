@@ -10,9 +10,75 @@
  * refresh. If a hashed same-origin script or stylesheet fails while the page loads
  * and the file really is missing (404, not an ad blocker), reload from the network:
  * a plain reload first, a cache-busted URL the second time, at most twice in 5 min.
- * Has an id so the build keeps it inline (it must not depend on a hashed file). */
+ * Has an id so the build keeps it inline (it must not depend on a hashed file).
+ *
+ * Reload cover (17.12, later): a reload or a page hop that starts while the stylesheets
+ * are still downloading makes iPhone Safari and Chrome drop them and show the raw page
+ * (huge logos, the menu as a bare list) until the next page arrives, 5–10 s on a phone
+ * network. gromCoverPage() puts the GROM splash over the page first: its styles are
+ * inline (#grom-route-boot-css, #grom-authed-critical), so it needs no download.
+ * gromFreshReload() also refreshes the browser's saved copy of this address before
+ * reloading, so the next visit does not open the same old page again. */
 (function () {
   var K = 'grom_asset_heal', busy = false;
+  var root = document.documentElement;
+  /* True while a same-origin stylesheet of this page is still downloading. */
+  function stylesPending() {
+    try {
+      var links = document.querySelectorAll('link[rel~="stylesheet"]');
+      for (var i = 0; i < links.length; i++) {
+        var l = links[i];
+        if (l.href && l.href.indexOf(location.origin + '/') === 0 && !l.disabled && !l.sheet) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+  function cover() {
+    try { root.classList.add('grom-reloading'); } catch (_) {}
+    try { if (typeof window.gromShowSplash === 'function') window.gromShowSplash(); } catch (_) {}
+  }
+  /* bust = load a cache-busted address instead of a plain reload. One reload per page:
+   * the missing-file guard below and the version check share it, so a stale page that
+   * trips both still reloads once, under the splash. */
+  var reloading = false;
+  function freshReload(bust) {
+    if (reloading) return;
+    reloading = true;
+    cover();
+    var done = false;
+    function go() {
+      if (done) return;
+      done = true;
+      if (!bust) { location.reload(); return; }
+      var q = (location.search ? location.search + '&' : '?') + 'nocache=' + Date.now();
+      location.replace(location.pathname + q + location.hash);
+    }
+    try {
+      fetch(location.pathname + location.search, { cache: 'reload', credentials: 'same-origin' }).then(go, go);
+    } catch (_) { go(); }
+    setTimeout(go, 2500);
+  }
+  window.gromStylesPending = stylesPending;
+  window.gromCoverPage = cover;
+  window.gromFreshReload = freshReload;
+  /* A page restored from the back/forward cache must not keep the cover. */
+  window.addEventListener('pageshow', function (e) {
+    if (e && e.persisted) { try { root.classList.remove('grom-reloading'); } catch (_) {} }
+  });
+  /* ?nocache= has done its job (this page is fresh): drop it from the address and refresh
+   * the saved copy of the clean address, which the next visit opens. */
+  try {
+    if (/[?&]nocache=/.test(location.search) && window.URLSearchParams && history.replaceState) {
+      var sp = new URLSearchParams(location.search);
+      sp.delete('nocache');
+      var qs = sp.toString();
+      var clean = location.pathname + (qs ? '?' + qs : '');
+      history.replaceState(history.state, '', clean + location.hash);
+      window.addEventListener('load', function () {
+        try { fetch(clean, { cache: 'reload', credentials: 'same-origin' }).catch(function () {}); } catch (_) {}
+      });
+    }
+  } catch (_) {}
   function heal() {
     if (busy) return;
     var n = 0, now = Date.now();
@@ -23,10 +89,7 @@
       sessionStorage.setItem(K, JSON.stringify({ n: n + 1, t: now }));
     } catch (_) { return; }
     busy = true;
-    try { document.documentElement.style.visibility = 'hidden'; } catch (_) {}
-    if (n === 0) { location.reload(); return; }
-    var q = (location.search ? location.search + '&' : '?') + 'nocache=' + now;
-    location.replace(location.pathname + q + location.hash);
+    freshReload(n !== 0);
   }
   window.addEventListener('error', function (e) {
     var t = e && e.target;
@@ -186,6 +249,8 @@
       /* Stale CF/browser cache: already reloaded for j.v but HTML still old APP_VER. */
       if (already === j.v && APP_VER !== j.v) {
         try { sessionStorage.removeItem('grom_reloaded_for'); } catch (_) {}
+        /* Splash over the page first: reloading mid-load drops the stylesheets (see #grom-asset-heal). */
+        if (typeof window.gromFreshReload === 'function') { window.gromFreshReload(true); return; }
         try {
           var bust = location.pathname + '?nocache=' + Date.now() + (location.hash || '');
           location.replace(bust);
@@ -197,7 +262,8 @@
         return;
       }
       try { sessionStorage.setItem('grom_reloaded_for', j.v); } catch (_) {}
-      location.reload();
+      if (typeof window.gromFreshReload === 'function') window.gromFreshReload(false);
+      else location.reload();
     }).catch(function () {
       if (fromGate) gwReleaseVerGate();
     });
@@ -769,8 +835,10 @@
         location.replace(hopTo);
       };
       setTimeout(window.__gromBootHop, 600);
-      /* Safety net: if the hop never happens, show the page again. */
+      /* Safety net: if the hop never happens, show the page again. Once it has started,
+       * keep the splash: the hop dropped this page's stylesheets, so it would show raw. */
       setTimeout(function () {
+        if (hopped) return;
         document.documentElement.classList.remove('grom-boot-redirect');
         try { if (typeof window.gromDismissSplash === 'function') window.gromDismissSplash(); } catch (_) {}
       }, 8000);
@@ -794,6 +862,11 @@
   html.grom-ver-pending body > :not(#gromSplash) { visibility: hidden !important; }
   /* Root → app shell redirect in progress: only the splash is painted. */
   html.grom-boot-redirect body > :not(#gromSplash) { visibility: hidden !important; }
+  /* Reload / page hop while the page loads (gromCoverPage in #grom-asset-heal): the splash
+   * covers the page, which would show without its dropped stylesheets otherwise. */
+  html.grom-reloading body > :not(#gromSplash) { visibility: hidden !important; }
+  html.grom-reloading #gromSplash { display: flex !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
+  html.grom-reloading #gromSplash .gsp-stage { visibility: visible !important; opacity: 1 !important; transform: translateY(-2vh) !important; }
   /* Prevent landing flash on refresh — overridden once JS router is ready */
   html:not(.grom-js-ready)[data-grom-route] main > .page { display: none !important; }
   html:not(.grom-js-ready)[data-grom-route="landing"] #page-landing,
@@ -6927,6 +7000,8 @@
     done = true;
     sp.classList.add('is-done');
     setTimeout(function () {
+      /* A reload cover brought the splash back meanwhile: keep it. */
+      if (root.classList.contains('grom-reloading')) return;
       try { sp.style.display = 'none'; sp.remove(); } catch (_) {}
       /* iOS home-screen app kept a stale, half-faded splash frame over static
        * areas (the header looked foggy until the next route change): make the
@@ -6956,6 +7031,16 @@
     if (ready) maybe();
   }
   window.gromDismissSplash = hide;
+  /* Reload cover (gromCoverPage): bring the splash back over the page. */
+  window.gromShowSplash = function () {
+    if (!sp) return;
+    try {
+      if (!sp.isConnected && document.body) document.body.insertBefore(sp, document.body.firstChild);
+      sp.style.display = '';
+      sp.classList.remove('is-done');
+      sp.classList.add('gsp-go');
+    } catch (_) {}
+  };
   if (cont || !img || img.complete) go();
   if (root.classList.contains('grom-boot-redirect') && typeof window.__gromBootHop === 'function') {
     requestAnimationFrame(function () { setTimeout(window.__gromBootHop, 0); });
@@ -9610,7 +9695,12 @@ function show(page) {
     if (page !== 'predict') spaParams.delete('event');
     // Keep the rendered landing visible while the app document loads.
     // A splash plus a permanent 'Opening page' notice hid usable content on Safari.
-    try { if (typeof window.gromDismissSplash === 'function') window.gromDismissSplash(); } catch (_) {}
+    // But if its stylesheets are still downloading, the hop drops them and the landing
+    // would show raw on iPhone: then the splash covers it until the app arrives.
+    try {
+      if (typeof window.gromStylesPending === 'function' && window.gromStylesPending()) window.gromCoverPage();
+      else if (typeof window.gromDismissSplash === 'function') window.gromDismissSplash();
+    } catch (_) {}
     location.replace('/app.html' + (spaParams.size ? '?' + spaParams.toString() : '') + '#' + page);
     return;
   }

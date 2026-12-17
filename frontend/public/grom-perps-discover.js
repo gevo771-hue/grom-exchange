@@ -161,9 +161,38 @@
      of letters first, and a market with no logo makes no requests at all. */
   var HL_ICO = 'https://app.hyperliquid.xyz/coins/';
   var STOCK_ICO = '/api/market/stocks/logo/';
+  /* 18.12: Asian listings the ticker-image service knows under the exchange ticker (Tencent,
+     Xiaomi had no picture anywhere); index.html's GROM_TF_ALIAS adds SK Hynix, Samsung… */
+  var FMP_ICO = 'https://financialmodelingprep.com/image-stock/';
+  var TF_ALIAS_X = { TCNT: '0700.HK', XIAOMI: '1810.HK' };
   var LOGO_KEY = 'grom_logo_res_v1', LOGO_HIT_TTL = 3 * 864e5, LOGO_MISS_TTL = 864e5;
   var logoRes = {}, logoReady = {}, logoKeep = {}, logoBusy = {}, logoQ = [], logoRun = 0, logoSaveT = 0;
   try { logoRes = JSON.parse(localStorage.getItem(LOGO_KEY) || '{}') || {}; } catch (_) { logoRes = {}; }
+  /* New sources (18.12): forget the remembered "no picture" results once, so they are looked up again. */
+  try {
+    if (localStorage.getItem('grom_logo_miss_v') !== '2') {
+      Object.keys(logoRes).forEach(function (k) { if (!logoRes[k] || !logoRes[k].u) delete logoRes[k]; });
+      localStorage.setItem(LOGO_KEY, JSON.stringify(logoRes));
+      localStorage.setItem('grom_logo_miss_v', '2');
+    }
+  } catch (_) {}
+  /* Vector badge (index.html GROM_TF_ICON) for a HIP-3 market that has no picture anywhere:
+     natural gas, copper… instead of two letters. */
+  function tfIcon(k) {
+    var p = String(k || '').split(':');
+    var I = window.GROM_TF_ICON;
+    return p[1] && I && I[p[1]] ? I[p[1]] : null;
+  }
+  function tfBadge(k, tf) {
+    return '<span class="gpd-logo gpd-tf" data-lk="' + esc(k) + '" style="background:' + tf.bg + ';color:' + tf.fg + '">'
+      + (tf.svg || '<b>' + esc(tf.t) + '</b>') + '</span>';
+  }
+  function tfPaint(k) {
+    var tf = tfIcon(k);
+    if (!tf) return;
+    var els = document.querySelectorAll('.gpd-logo[data-lk="' + k.replace(/["\\]/g, '') + '"]:not(.gpd-tf)');
+    for (var i = 0; i < els.length; i++) { try { els[i].outerHTML = tfBadge(k, tf); } catch (_) {} }
+  }
   function logoCoin(x) {
     var c = String(x || '');
     if (c.indexOf('/') > 0) {
@@ -178,7 +207,12 @@
     out.push(HL_ICO + base + '.svg');
     /* kPEPE, kBONK…: Hyperliquid lists 1000× tokens with a k; the picture is the token's own. */
     if (/^[kK][A-Z0-9]{3,}$/.test(base)) out.push(HL_ICO + base.slice(1).toUpperCase() + '.svg');
-    if (dex && /^[A-Z0-9.]{1,10}$/i.test(base)) out.push(STOCK_ICO + encodeURIComponent(base.toUpperCase()) + '.png');
+    if (dex) {
+      var B = base.toUpperCase(), al = TF_ALIAS_X[B] || (window.GROM_TF_ALIAS && window.GROM_TF_ALIAS[B]);
+      if (al) out.push(FMP_ICO + encodeURIComponent(al) + '.png');
+    }
+    /* Commodities / indices / FX with a vector badge are not stocks: no request to the stock route. */
+    if (dex && /^[A-Z0-9.]{1,10}$/i.test(base) && !tfIcon('x:' + base.toUpperCase())) out.push(STOCK_ICO + encodeURIComponent(base.toUpperCase()) + '.png');
     return out;
   }
   function logoKey(coin) { return String(coin || '').toUpperCase(); }
@@ -188,7 +222,7 @@
     logoSaveT = setTimeout(function () { try { localStorage.setItem(LOGO_KEY, JSON.stringify(logoRes)); } catch (_) {} }, 800);
   }
   function logoImgHtml(u, ready) {
-    var pad = u.indexOf(STOCK_ICO) === 0 ? ' class="gpd-pad"' : '';
+    var pad = (u.indexOf(STOCK_ICO) === 0 || u.indexOf(FMP_ICO) === 0) ? ' class="gpd-pad"' : '';
     return '<img' + pad + ' src="' + esc(u) + '" alt=""' + (ready ? '' : ' onload="window.__gpdLogoOk&&window.__gpdLogoOk(this)" onerror="window.__gpdLogoErr&&window.__gpdLogoErr(this)"') + '>';
   }
   /* Draw a found picture into every badge of that market already on screen (no list re-render). */
@@ -249,7 +283,7 @@
     function next() {
       if (i >= list.length) {
         if (known && known.u) { known = null; list = logoSrcs(k); i = 0; return next(); }
-        logoRes[k] = { u: '', t: Date.now() }; logoSave(); return Promise.resolve();
+        logoRes[k] = { u: '', t: Date.now() }; logoSave(); tfPaint(k); return Promise.resolve();
       }
       var u = list[i++];
       return logoLoad(u).then(function (ok) {
@@ -294,6 +328,7 @@
     var coin = logoCoin(x), base = (coin.split(':')[1] || coin.split(':')[0] || '?');
     var txt = String(label || base).replace(/^[kK](?=[A-Z])/, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
     var k = logoKey(coin), h = monoHue(base), r = logoKnown(k), ready = !!(r && r.u && logoReady[r.u]);
+    if (r && !r.u) { var tf = tfIcon(k); if (tf) return tfBadge(k, tf); }
     if (!ready) logoWant(k, true);
     var img = r && r.u ? logoImgHtml(r.u, ready) : '';
     return '<span class="gpd-logo' + (ready ? ' ok' : '') + (r && r.d ? ' dk' : '') + '" data-lk="' + esc(k) + '" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i>' + img + '</span>';

@@ -40,6 +40,30 @@ function infoCacheSet(key, entry) {
   }
 }
 
+/**
+ * Hyperliquid's own spelling of a main-dex perp for candleSnapshot, which is case-sensitive:
+ * pages that keyed markets in capitals asked for KFLOKI and got 500 on every load (17.12);
+ * the market is kFLOKI. Uses the meta already cached here; unknown names pass through.
+ * HIP-3 (dex:COIN) and spot (@N) names are spelled by the client.
+ */
+export function hlCoinSpelling(coin) {
+  const c = String(coin || '');
+  if (!c || c.includes(':') || c.startsWith('@')) return c;
+  const up = c.toUpperCase();
+  for (const k of ['meta|', 'metaAndAssetCtxs|']) {
+    const hit = infoCache.get(k);
+    const data = hit && hit.data;
+    const uni = Array.isArray(data) ? data[0] && data[0].universe : data && data.universe;
+    if (!Array.isArray(uni)) continue;
+    const m = uni.find((u) => u && u.name && String(u.name).toUpperCase() === up);
+    if (m) return String(m.name);
+  }
+  return c;
+}
+
+/** Test hook: seed / clear the info cache. */
+export function _hlInfoCacheForTest() { return infoCache; }
+
 function hlBase() {
   return config.hyperliquid?.testnet ? HL_TESTNET_API : HL_API;
 }
@@ -94,6 +118,9 @@ export function createHlFuturesRouter() {
   r.post('/info', async (req, res) => {
     try {
       const body = req.body ?? {};
+      if (body && body.type === 'candleSnapshot' && body.req && body.req.coin) {
+        body.req = { ...body.req, coin: hlCoinSpelling(body.req.coin) };
+      }
       const key = infoCacheKey(body);
       if (key) {
         const hit = infoCache.get(key);

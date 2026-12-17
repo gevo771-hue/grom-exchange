@@ -94,7 +94,7 @@
 :is(#page-packs,#gp-portal) .gp-mine-btn[aria-pressed="true"]{background:#eaf1fb;color:#0e1522}
 :is(#page-packs,#gp-portal) .gp-count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--frost);color:#06202a;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 :is(#page-packs,#gp-portal) .gp-pay-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
-:is(#page-packs,#gp-portal) .gp-pay-l{color:var(--mu);font-size:12.5px;font-weight:600;margin-right:2px}
+:is(#page-packs,#gp-portal) .gp-pay-l{color:var(--mu);font-size:12.5px;font-weight:600;margin-right:2px;white-space:nowrap}
 :is(#page-packs,#gp-portal) .gp-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 6px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.03);font-size:12.5px;font-weight:650;color:#dbe4f0}
 :is(#page-packs,#gp-portal) .gp-chip img{width:18px;height:18px;border-radius:50%;background:#fff1}
 :is(#page-packs,#gp-portal) .gp-chip em{font-style:normal;color:var(--mu);font-weight:600}

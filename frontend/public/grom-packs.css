@@ -750,3 +750,30 @@ html.gp-locked,html.gp-locked body{overflow:hidden!important}
 @media (max-width: 999px){ :is(#page-packs,#gp-portal) .gp-sheet .gp-d-stage{top:0;padding-top:28px;min-height:420px} }
 @media (max-width: 760px){ :is(#page-packs,#gp-portal) .gp-sheet .gp-d-stage{padding-top:22px;min-height:0} }
 :is(#page-packs,#gp-portal) .gp-sheet .gp-d-grid{padding-top:22px}
+
+/* 17.12 — grey placeholders in the size of the real blocks while the page data loads (owner: «каркас карточек»). */
+:is(#page-packs,#gp-portal) .gp-sk{display:block;flex:0 0 auto;height:10px;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.04) 0%,rgba(255,255,255,.085) 50%,rgba(255,255,255,.04) 100%);background-size:200% 100%;animation:gp-skel 1.6s linear infinite}
+:is(#page-packs,#gp-portal) .gp-pull-sk{box-shadow:none;pointer-events:none}
+:is(#page-packs,#gp-portal) .gp-pull-sk .gp-pull-t{gap:8px;flex:1 1 auto}
+:is(#page-packs,#gp-portal) .gp-sk-img{width:38px;height:54px;border-radius:5px}
+:is(#page-packs,#gp-portal) .gp-sk-t{max-width:100%;height:9px}
+:is(#page-packs,#gp-portal) .gp-pulls-empty{display:flex;align-items:center;justify-content:center;height:68px;margin:0 16px;border-radius:13px;border:1px dashed var(--line);font-size:12.5px;color:var(--mu);text-align:center}
+:is(#page-packs,#gp-portal) .gp-chip-sk{padding:0 12px;pointer-events:none}
+:is(#page-packs,#gp-portal) .gp-chip-sk .gp-sk{height:8px}
+:is(#page-packs,#gp-portal) .gp-tab-sk{pointer-events:none}
+:is(#page-packs,#gp-portal) .gp-tab-sk .gp-sk{height:10px}
+:is(#page-packs,#gp-portal) .gp-sto-skel .gp-sto-l{gap:14px}
+:is(#page-packs,#gp-portal) .gp-sk-eb{width:84px;height:26px;border-radius:999px}
+:is(#page-packs,#gp-portal) .gp-sk-h{height:26px;border-radius:8px;max-width:420px}
+:is(#page-packs,#gp-portal) .gp-sk-p{height:11px;max-width:420px}
+:is(#page-packs,#gp-portal) .gp-sto-skel .gp-sto-btns{margin-top:6px}
+:is(#page-packs,#gp-portal) .gp-sk-cta{width:150px;height:42px;border-radius:12px}
+:is(#page-packs,#gp-portal) .gp-sk-ghost{width:112px;height:42px;border-radius:12px}
+:is(#page-packs,#gp-portal) .gp-sk-art{width:100%;max-width:460px;height:210px;border-radius:18px}
+@media (max-width:820px){
+  :is(#page-packs,#gp-portal) .gp-sto-skel .gp-sto-l{gap:11px}
+  :is(#page-packs,#gp-portal) .gp-sk-h{height:21px}
+  :is(#page-packs,#gp-portal) .gp-sk-ghost{display:none}
+  :is(#page-packs,#gp-portal) .gp-sk-cta{height:40px}
+  :is(#page-packs,#gp-portal) .gp-sk-art{height:190px}
+}

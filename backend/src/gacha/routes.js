@@ -45,7 +45,64 @@ async function cached(key, ttlMs, fn) {
   cache.set(key, { ...(hit || {}), inflight });
   return inflight;
 }
-export function resetGachaCache() { cache.clear(); }
+export function resetGachaCache() { cache.clear(); feedState.value = null; feedState.at = 0; feedState.inflight = null; feedState.wantedAt = 0; }
+
+/* ---------- «Just pulled» feed: answered from memory at once, rebuilt in the background ----------
+   Building it costs the catalog plus up to 5 upstream calls (~3 s). Visitors get the last good list
+   straight away; when it is older than FEED_FRESH_MS one rebuild starts behind the answer. While someone
+   looked at it in the last FEED_WARM_MS a timer keeps it warm, so the next visitor never waits.
+   A new pull here marks it stale and starts a rebuild (owner 17.12: «Сделай кэш»). */
+export const FEED_FRESH_MS = 20_000;
+const FEED_MAX_STALE_MS = 30 * 60_000;
+const FEED_WARM_MS = 10 * 60_000;
+const FEED_TICK_MS = 30_000;
+const feedState = { value: null, at: 0, inflight: null, wantedAt: 0 };
+function rebuildFeed(build) {
+  if (feedState.inflight) return feedState.inflight;
+  feedState.inflight = (async () => {
+    try {
+      const value = await build();
+      feedState.value = value;
+      feedState.at = Date.now();
+      return value;
+    } finally {
+      feedState.inflight = null;
+    }
+  })();
+  return feedState.inflight;
+}
+/** Feed answer: fresh → as is; stale but recent → as is plus one background rebuild; none or too old → wait. */
+export async function feedFromCache(build, now = Date.now()) {
+  feedState.wantedAt = now;
+  const age = now - feedState.at;
+  if (feedState.value && age < FEED_FRESH_MS) return feedState.value;
+  if (feedState.value && age < FEED_MAX_STALE_MS) {
+    rebuildFeed(build).catch((e) => logger.warn({ err: e?.message }, '[gacha] feed refresh failed'));
+    return feedState.value;
+  }
+  try {
+    return await rebuildFeed(build);
+  } catch (e) {
+    if (feedState.value) return feedState.value;
+    throw e;
+  }
+}
+/** A pull just happened: forget that machine's winners and the feed's freshness, rebuild in the background. */
+export function feedChanged(packCode, build) {
+  if (packCode) cache.delete('win:' + packCode);
+  if (feedState.at) feedState.at = Math.min(feedState.at, Date.now() - FEED_FRESH_MS);
+  if (build && feedState.value) rebuildFeed(build).catch(() => {});
+}
+let feedTimer = null;
+function keepFeedWarm(build) {
+  if (feedTimer) return;
+  feedTimer = setInterval(() => {
+    if (!gachaEnabled() || !feedState.wantedAt || Date.now() - feedState.wantedAt > FEED_WARM_MS) return;
+    if (Date.now() - feedState.at < FEED_TICK_MS - 2_000) return;
+    rebuildFeed(build).catch(() => {});
+  }, FEED_TICK_MS);
+  if (feedTimer.unref) feedTimer.unref();
+}
 
 function imgUrl(src, w) {
   const s = String(src || '');
@@ -372,6 +429,18 @@ function cardFromOpen(b, pack, chain) {
   };
 }
 
+async function buildFeed() {
+  const cat = await catalog();
+  /* One pack per category first, then the next ones in menu order (5 upstream calls at most). */
+  const seen = new Set();
+  const picks = cat.packs.filter((p) => (seen.has(p.category) ? false : seen.add(p.category))).slice(0, 5);
+  for (const p of cat.packs) { if (picks.length >= 5) break; if (!picks.includes(p)) picks.push(p); }
+  const lists = await Promise.all(picks.map((p) => winners(p.code).then((ws) => ws.map((w) => normWinner(w, p))).catch(() => [])));
+  const items = lists.flat().filter((w) => w.name).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 14);
+  await smallCardImages(items, 256);
+  return items;
+}
+
 export function createGachaRouter() {
   const r = express.Router();
 
@@ -401,14 +470,8 @@ export function createGachaRouter() {
   }));
 
   r.get('/feed', asyncRoute(async (_req, res) => {
-    const cat = await catalog();
-    /* One pack per category first, then the next ones in menu order (5 upstream calls at most). */
-    const seen = new Set();
-    const picks = cat.packs.filter((p) => (seen.has(p.category) ? false : seen.add(p.category))).slice(0, 5);
-    for (const p of cat.packs) { if (picks.length >= 5) break; if (!picks.includes(p)) picks.push(p); }
-    const lists = await Promise.all(picks.map((p) => winners(p.code).then((ws) => ws.map((w) => normWinner(w, p))).catch(() => [])));
-    const items = lists.flat().filter((w) => w.name).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 14);
-    await smallCardImages(items, 256);
+    const items = await feedFromCache(buildFeed);
+    keepFeedWarm(buildFeed);
     res.set('Cache-Control', 'public, max-age=20');
     res.json({ items });
   }));
@@ -493,6 +556,7 @@ export function createGachaRouter() {
     await smallCardImages([card], 512, 1500);
     if (card.tokenId) {
       await markOpened(body.memo, card);
+      if (!s.openedAt) feedChanged(s.packType, buildFeed);
       if (!s.openedAt) logPack(s, 'pack_opened', { memo: body.memo, usd: card.value ?? null, extra: { rarity: card.rarity || null, card: card.name || null } });
       rememberPack(body.memo, { ...s, tokenId: card.tokenId, openedAt: Date.now() });
     }
@@ -575,6 +639,7 @@ export function createGachaRouter() {
     const card = cardFromOpen(up.body, cat.byCode[s.packType], 'solana');
     await smallCardImages([card], 512, 1500);
     await markOpened(body.memo, card);
+    if (!s.openedAt) feedChanged(s.packType, buildFeed);
     if (!s.openedAt) logPack(s, 'pack_opened', { memo: body.memo, usd: card.value ?? null, extra: { rarity: card.rarity || null, card: card.name || null } });
     rememberPack(body.memo, { ...s, nftAddress: card.nftAddress, openedAt: Date.now() });
     res.json({ card });

@@ -64,11 +64,17 @@ jobs:
               node scripts/build-frontend.mjs
               node scripts/assert-frontend-clean.mjs
 
-              docker compose up -d --build --wait --wait-timeout 300
-              # Keep existing custodial ledgers untouched during the wallet-only rollout.
-              # 027–031 remain pending until balances/transfers are reconciled and reviewed.
-              docker compose exec -T -e GROM_DEFER_LEGACY_CUSTODIAL=1 backend npm run migrate
+              # Save the hashed JS/CSS the live site serves now: compose recreates grom_frontend
+              # below, and pages already open on phones still ask for these files.
+              mkdir -p .asset-archive
+              rm -rf /tmp/grom-live-web && mkdir -p /tmp/grom-live-web
+              docker cp grom_frontend:/usr/share/nginx/html/. /tmp/grom-live-web/ 2>/dev/null || true
+              find /tmp/grom-live-web -maxdepth 1 -type f -regextype posix-extended -regex '.*/[A-Za-z0-9_-]+\.[0-9a-f]{8}\.(js|css)(\.gz)?' -exec cp -p {} .asset-archive/ \;
+              rm -rf /tmp/grom-live-web
 
+              docker compose up -d --build --wait --wait-timeout 300
+              # The recreated grom_frontend serves an empty placeholder until the copy below,
+              # so the copy comes right after compose and the migration after it.
               # Copy the new build over the live one, then prune what this build no longer has.
               # JS/CSS from earlier builds stay 14 days: a phone that reopens a tab from an old
               # cached page must still find the hashed files that page asks for (17.12: wiping
@@ -88,6 +94,10 @@ jobs:
               docker cp frontend/nginx.conf grom_frontend:/etc/nginx/conf.d/default.conf || true
               docker exec grom_frontend nginx -t
               docker exec grom_frontend nginx -s reload
+
+              # Keep existing custodial ledgers untouched during the wallet-only rollout.
+              # 027–031 remain pending until balances/transfers are reconciled and reviewed.
+              docker compose exec -T -e GROM_DEFER_LEGACY_CUSTODIAL=1 backend npm run migrate
 
               for attempt in 1 2 3 4 5 6 7 8 9 10; do
                 if curl -fsS http://127.0.0.1:4000/health >/dev/null; then

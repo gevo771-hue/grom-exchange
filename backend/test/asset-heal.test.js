@@ -31,4 +31,13 @@ test('deploy keeps JS/CSS from earlier builds instead of wiping the web root', (
   const archive = yml.indexOf('docker cp .asset-archive/. grom_frontend');
   assert.ok(archive > yml.indexOf('-newer /tmp/grom-deploy-mark'), 'archive is copied after the prune');
   assert.match(yml, /find \.asset-archive -type f -mtime \+14 -delete/);
+
+  // Files the live site serves are saved before compose recreates grom_frontend,
+  // and the new build is copied in right after compose, before the migration.
+  const seed = yml.indexOf('docker cp grom_frontend:/usr/share/nginx/html/.');
+  const up = yml.indexOf('docker compose up -d --build');
+  const copy = yml.indexOf('docker cp frontend/dist/. grom_frontend');
+  const migrate = yml.indexOf('npm run migrate');
+  assert.ok(seed > 0 && seed < up, 'live hashed files are archived before compose up');
+  assert.ok(copy > up && copy < migrate, 'dist is copied before the migration');
 });

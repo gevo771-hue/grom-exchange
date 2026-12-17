@@ -545,6 +545,12 @@
     transition: transform .5s cubic-bezier(.4, 0, .2, 1), opacity .36s ease;
   }
   #gromSplash.is-done .gsp-stage { transform: translateY(-2vh) scale(1.08); opacity: 0; }
+  /* 4K and above: the splash grows in the same steps as the rest of the UI (--gx-z), here
+   * inline so it applies before the main stylesheets load. The sprite is 1000 px wide,
+   * so the emblem stays sharp at every step. */
+  @media (min-width: 2600px) and (hover: hover) and (pointer: fine) { #gromSplash .gsp-stage { zoom: 1.4; } }
+  @media (min-width: 3400px) and (hover: hover) and (pointer: fine) { #gromSplash .gsp-stage { zoom: 1.75; } }
+  @media (min-width: 4600px) and (hover: hover) and (pointer: fine) { #gromSplash .gsp-stage { zoom: 2.3; } }
   #gromSplash:not(.gsp-go) .gsp-stage { visibility: hidden; }
   html.gsp-cont #gromSplash .gsp-stage { visibility: visible; }
   /* FX layers are centred on the emblem (sprite rows 0–780 → centre at 39% of width). */
@@ -6989,9 +6995,10 @@
   var route = root.getAttribute('data-grom-route') || '';
   var reduce = false;
   try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
-  /* Guests on the landing keep the short splash; app routes let the intro finish. */
-  var minMs = (route === 'landing' || reduce) ? 480 : 1150;
-  var capMs = (route === 'landing') ? 1500 : 2600;
+  /* The intro finishes on every page (17.12, owner: the landing's 0.48 s cut showed only
+   * the emblem — no shockwave, no GROM wordmark). Reduced motion keeps the short one. */
+  var minMs = reduce ? 480 : 1150;
+  var capMs = 2600;
   function now() { return Date.now(); }
   function hide() {
     if (done || !sp) return;

@@ -1165,7 +1165,8 @@
   }
   function payRowHtml() {
     if (!S.packs && !S.err) return '<section class="gp-payline" aria-hidden="true"><div class="gp-pay-row"><span class="gp-pay-l">' + esc(t('pay_with')) + '</span>'
-      + ['84px', '104px', '146px', '96px', '120px'].map(function (w) { return '<span class="gp-chip gp-chip-sk">' + sk('', w) + '</span>'; }).join('') + '</div></section>';
+      /* Same widths as the real chips (Base, Arbitrum, Robinhood Chain, Solana, any network), so they wrap the same way. */
+      + ['113px', '135px', '186px', '124px', '165px'].map(function (w) { return '<span class="gp-chip gp-chip-sk" style="width:' + w + '">' + sk('', '58%') + '</span>'; }).join('') + '</div></section>';
     if (!S.nets.length) return '';
     var chips = S.nets.map(function (n) {
       return '<span class="gp-chip' + (n.ready ? '' : ' off') + '"><img src="' + esc(chainIcon(n.key)) + '" alt="" loading="lazy">' + esc(n.name) + ' <em>' + esc(n.token) + '</em></span>';
@@ -1198,7 +1199,7 @@
     (S.packs || []).forEach(function (p) { var c = catOf(p); count[c] = (count[c] || 0) + 1; });
     count.all = (S.packs || []).length;
     if (!S.packs && !S.err) return '<nav class="gp-tabs" aria-label="Categories" aria-busy="true">'
-      + ['64px', '104px', '112px', '86px', '96px', '128px'].map(function (w) { return '<span class="gp-tab gp-tab-sk" aria-hidden="true">' + sk('', w) + '</span>'; }).join('') + mineBtnHtml() + '</nav>';
+      + ['76px', '123px', '128px', '104px', '118px', '152px'].map(function (w) { return '<span class="gp-tab gp-tab-sk" aria-hidden="true" style="width:' + w + '">' + sk('', '62%') + '</span>'; }).join('') + mineBtnHtml() + '</nav>';
     return '<nav class="gp-tabs" aria-label="Categories">' + CATS.filter(function (c) { return count[c]; }).map(function (c) {
       var on = S.view === 'shop' && S.cat === c;
       return '<button type="button" class="gp-tab" data-act="cat" data-cat="' + c + '" aria-pressed="' + on + '"><span class="gp-tab-ic c-' + c + '">' + ICONS[c] + '</span>' + esc(t('cat_' + c)) + '</button>';

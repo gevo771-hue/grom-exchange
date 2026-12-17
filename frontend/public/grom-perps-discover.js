@@ -69,7 +69,10 @@
   var PREIPO = { ANT: 1, ANTH: 1, OAI: 1 };
   var NAMES = { XYZ100: 'Nasdaq 100', SP500: 'S&P 500', JP225: 'Nikkei 225', KR200: 'KOSPI 200', NIFTY: 'Nifty 50', GOLD: 'Gold', SILVER: 'Silver', CL: 'WTI Oil', BRENTOIL: 'Brent Oil', NATGAS: 'Natural Gas', COPPER: 'Copper', PLATINUM: 'Platinum', PALLADIUM: 'Palladium', HO: 'Heating Oil', EUR: 'Euro', JPY: 'Japanese Yen', GBP: 'British Pound', ANT: 'Anthropic', ANTH: 'Anthropic', OAI: 'OpenAI', BTCD: 'BTC dominance', OTHERS: 'Altcoins index', TOTAL2: 'Crypto ex-BTC', '2Y': 'US 2Y yield', '10Y': 'US 10Y yield', '30Y': 'US 30Y yield', SKHX: 'SK hynix', SMSN: 'Samsung',
     MU: 'Micron', AMD: 'AMD', GOOGL: 'Alphabet', META: 'Meta', AMZN: 'Amazon', TSLA: 'Tesla', AAPL: 'Apple', MSTR: 'Strategy', ORCL: 'Oracle', IREN: 'IREN', NBIS: 'Nebius', CRCL: 'Circle', CRWV: 'CoreWeave', INTC: 'Intel', MRVL: 'Marvell', MSFT: 'Microsoft', RKLB: 'Rocket Lab', TSM: 'TSMC', NET: 'Cloudflare', COIN: 'Coinbase', AVGO: 'Broadcom', ARM: 'Arm', BE: 'Bloom Energy', HIMS: 'Hims & Hers', PLTR: 'Palantir', HOOD: 'Robinhood', WDC: 'Western Digital', NFLX: 'Netflix', MRNA: 'Moderna', DELL: 'Dell', PANW: 'Palo Alto Networks', LLY: 'Eli Lilly', TTWO: 'Take-Two', CRWD: 'CrowdStrike', COST: 'Costco', BABA: 'Alibaba', GME: 'GameStop', BMNR: 'BitMine', QCOM: 'Qualcomm', NOK: 'Nokia', ASML: 'ASML', DKNG: 'DraftKings', RIVN: 'Rivian', NOW: 'ServiceNow', IBM: 'IBM', EBAY: 'eBay', AMAT: 'Applied Materials', BX: 'Blackstone', RDDT: 'Reddit', APP: 'AppLovin', WULF: 'TeraWulf', GLW: 'Corning', CRDO: 'Credo', ACN: 'Accenture', LRCX: 'Lam Research', ZM: 'Zoom', CIFR: 'Cipher Mining', COHR: 'Coherent', SMCI: 'Supermicro', IONQ: 'IonQ', RBLX: 'Roblox', CVX: 'Chevron', SOFI: 'SoFi', STX: 'Seagate', MELI: 'MercadoLibre', VST: 'Vistra', TER: 'Teradyne', SNOW: 'Snowflake', CIEN: 'Ciena', SNDK: 'SanDisk', GEV: 'GE Vernova', KIOXIA: 'Kioxia', SOFTBANK: 'SoftBank', XIAOMI: 'Xiaomi', HYUNDAI: 'Hyundai', RELIANCE: 'Reliance', UNITREE: 'Unitree Robotics', MINIMAX: 'MiniMax', ZHIPU: 'Zhipu AI',
-    SOXL: 'Semis 3× Bull ETF', SOXS: 'Semis 3× Bear ETF', TQQQ: 'Nasdaq 3× ETF', SMH: 'Semiconductor ETF', TLT: '20Y Treasury ETF', GDX: 'Gold Miners ETF', EWY: 'South Korea ETF', EWJ: 'Japan ETF', EWZ: 'Brazil ETF', EWT: 'Taiwan ETF', XLE: 'Energy ETF', KRE: 'Regional Banks ETF', XBI: 'Biotech ETF', IGV: 'Software ETF', NVDL: 'NVIDIA 2× ETF', MAGS: 'Magnificent 7 ETF', URNM: 'Uranium Miners ETF' };
+    SOXL: 'Semis 3× Bull ETF', SOXS: 'Semis 3× Bear ETF', TQQQ: 'Nasdaq 3× ETF', SMH: 'Semiconductor ETF', TLT: '20Y Treasury ETF', GDX: 'Gold Miners ETF', EWY: 'South Korea ETF', EWJ: 'Japan ETF', EWZ: 'Brazil ETF', EWT: 'Taiwan ETF', XLE: 'Energy ETF', KRE: 'Regional Banks ETF', XBI: 'Biotech ETF',
+    /* 18.12 with their logos: names instead of a repeated ticker. */
+    TCNT: 'Tencent', TENCENT: 'Tencent', PURRDAT: 'Hyperliquid Strategies', BIRD: 'Allbirds', SHEIN: 'Shein', BVIV: 'Bitcoin volatility index',
+    PRL: 'Perle', DRV: 'Derive', TREAD: 'Tread.fi', VAR: 'Variational', HYPE2: 'HYPE²', PEOPLE: 'ConstitutionDAO', IGV: 'Software ETF', NVDL: 'NVIDIA 2× ETF', MAGS: 'Magnificent 7 ETF', URNM: 'Uranium Miners ETF' };
   /* Pre-IPO contracts quote in different units: a price per share, or $1 of price per $1B of company value.
      The note under the name says which, with the company value the price implies. */
   var PREIPO_UNIT = { 'XYZ:ANT': 'share', 'PARA:ANTH': 'share', 'IO:ANTH': 'bn', 'IO:OAI': 'bn' };
@@ -164,21 +167,50 @@
   /* 18.12: Asian listings the ticker-image service knows under the exchange ticker (Tencent,
      Xiaomi had no picture anywhere); index.html's GROM_TF_ALIAS adds SK Hynix, Samsung… */
   var FMP_ICO = 'https://financialmodelingprep.com/image-stock/';
-  var TF_ALIAS_X = { TCNT: '0700.HK', XIAOMI: '1810.HK' };
+  var TF_ALIAS_X = { TCNT: '0700.HK', XIAOMI: '1810.HK', PURRDAT: 'PURR', KRE: 'KRE', BIRD: 'BIRD' };
+  /* Markets whose own picture lives elsewhere (18.12): crypto tokens listed on HIP-3 dexes take
+     their CoinGecko logo, HYPE² the HYPE icon. Tried before anything else. */
+  var CG_IMG = 'https://coin-images.coingecko.com/coins/images/';
+  var EXTRA_ICO = {
+    'IO:PRL': CG_IMG + '102172470/large/Symbol_-_Mango_%281%29.png?1773500485',
+    'PARA:DRV': CG_IMG + '52889/large/Token_Logo.png?1734601695',
+    'PARA:TREAD': CG_IMG + '102174405/large/TREAD_token_mark_500x500_black.png?1788233589',
+    'PARA:VAR': CG_IMG + '102174412/large/Logo_Black.png?1786377569',
+    'PARA:HYPE2': HL_ICO + 'HYPE.svg'
+  };
+  /* Vector badges for markets with no picture anywhere, drawn at once (no lookups):
+     Treasury yields, the Bitcoin volatility index, Shein (pre-IPO), ConstitutionDAO. */
+  var X_ICON = (function () {
+    function t(txt, a, b, fg) { return { t: txt, bg: 'linear-gradient(135deg,' + a + ',' + b + ')', fg: fg || '#fff' }; }
+    var wave = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 14.5 6 9l3 4.5 4-8 3.5 6.5 2.5-3.5 2.5 3"/></svg>';
+    var people = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 19.2c0-3.4 2.8-6 6.2-6s6.2 2.6 6.2 6c0 .5-.4.8-.8.8H3.6c-.4 0-.8-.3-.8-.8z"/><circle cx="16.6" cy="9" r="2.6" opacity=".75"/><path d="M15.2 13.4c.5-.1 1-.2 1.5-.2 2.7 0 4.6 2 4.6 4.9 0 .4-.3.7-.7.7h-4.3c-.1-2.1-.5-4-1.1-5.4z" opacity=".75"/></svg>';
+    return {
+      '2Y': t('2Y', '#2a4a8a', '#0d1d40'), '10Y': t('10Y', '#2a4a8a', '#0d1d40'), '30Y': t('30Y', '#2a4a8a', '#0d1d40'),
+      BVIV: { svg: wave, bg: 'linear-gradient(135deg,#f7a23a,#b45f06)', fg: '#fff' },
+      SHEIN: t('S', '#1c1c1c', '#000'),
+      PEOPLE: { svg: people, bg: 'linear-gradient(135deg,#4f8cff,#1e3a8a)', fg: '#fff' }
+    };
+  })();
   var LOGO_KEY = 'grom_logo_res_v1', LOGO_HIT_TTL = 3 * 864e5, LOGO_MISS_TTL = 864e5;
   var logoRes = {}, logoReady = {}, logoKeep = {}, logoBusy = {}, logoQ = [], logoRun = 0, logoSaveT = 0;
   try { logoRes = JSON.parse(localStorage.getItem(LOGO_KEY) || '{}') || {}; } catch (_) { logoRes = {}; }
   /* New sources (18.12): forget the remembered "no picture" results once, so they are looked up again. */
   try {
-    if (localStorage.getItem('grom_logo_miss_v') !== '2') {
+    if (localStorage.getItem('grom_logo_miss_v') !== '3') {
       Object.keys(logoRes).forEach(function (k) { if (!logoRes[k] || !logoRes[k].u) delete logoRes[k]; });
       localStorage.setItem(LOGO_KEY, JSON.stringify(logoRes));
-      localStorage.setItem('grom_logo_miss_v', '2');
+      localStorage.setItem('grom_logo_miss_v', '3');
     }
   } catch (_) {}
   /* Vector badge (index.html GROM_TF_ICON) for a HIP-3 market that has no picture anywhere:
      natural gas, copper… instead of two letters. */
+  function xIcon(k) {
+    var p = String(k || '').toUpperCase().split(':');
+    return X_ICON[p[1] || p[0]] || null;
+  }
   function tfIcon(k) {
+    var x = xIcon(k);
+    if (x) return x;
     var p = String(k || '').split(':');
     var I = window.GROM_TF_ICON;
     return p[1] && I && I[p[1]] ? I[p[1]] : null;
@@ -203,6 +235,8 @@
   function logoSrcs(coin) {
     var p = coin.split(':'), base = (p[1] || p[0]).replace(/[^A-Za-z0-9._-]/g, ''), dex = p[1] ? p[0].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
     var out = [];
+    var ex = EXTRA_ICO[String(coin).toUpperCase()];
+    if (ex) out.push(ex);
     if (dex) { out.push(HL_ICO + dex + ':' + base + '.svg'); if (dex !== 'xyz') out.push(HL_ICO + 'xyz:' + base + '.svg'); }
     out.push(HL_ICO + base + '.svg');
     /* kPEPE, kBONK…: Hyperliquid lists 1000× tokens with a k; the picture is the token's own. */
@@ -307,7 +341,7 @@
     }
   }
   function logoWant(k, first) {
-    if (!k || logoBusy[k]) return;
+    if (!k || logoBusy[k] || xIcon(k)) return;
     var r = logoKnown(k);
     if (r && (!r.u || logoReady[r.u])) return;
     logoBusy[k] = 1;
@@ -328,6 +362,8 @@
     var coin = logoCoin(x), base = (coin.split(':')[1] || coin.split(':')[0] || '?');
     var txt = String(label || base).replace(/^[kK](?=[A-Z])/, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
     var k = logoKey(coin), h = monoHue(base), r = logoKnown(k), ready = !!(r && r.u && logoReady[r.u]);
+    var xi = xIcon(k);
+    if (xi) return tfBadge(k, xi);
     if (r && !r.u) { var tf = tfIcon(k); if (tf) return tfBadge(k, tf); }
     if (!ready) logoWant(k, true);
     var img = r && r.u ? logoImgHtml(r.u, ready) : '';
@@ -369,13 +405,21 @@
       var s = state.spark[r.coin];
       if (s && (s.busy || Date.now() - s.at < 300000)) return;
       state.spark[r.coin] = { busy: true, at: Date.now(), pts: s && s.pts };
-      setTimeout(function () {
+      /* 18.12: one batched request for all lines (gromHL.sparkCloses) instead of a candle call
+         per market 180 ms apart; the old path stays for an older trade module. */
+      var batch = typeof window.gromHL.sparkCloses === 'function';
+      var run = function () {
         var coin = window.gromHL.candleCoinForPair ? window.gromHL.candleCoinForPair(r.sym, false) : r.coin;
-        window.gromHL.candleSnapshot(coin, '1h', Date.now() - 24 * 3600000, Date.now()).then(function (c) {
-          state.spark[r.coin] = { at: Date.now(), pts: c.map(function (k) { return Number(k.c); }).filter(function (v) { return v > 0; }) };
+        var p = batch ? window.gromHL.sparkCloses(coin)
+          : window.gromHL.candleSnapshot(coin, '1h', Date.now() - 24 * 3600000, Date.now()).then(function (c) {
+            return c.map(function (k) { return Number(k.c); }).filter(function (v) { return v > 0; });
+          });
+        p.then(function (pts) {
+          state.spark[r.coin] = { at: Date.now(), pts: pts || [] };
           paintSpark(r);
         }).catch(function () { state.spark[r.coin] = { at: Date.now(), pts: [] }; });
-      }, i * 180);
+      };
+      if (batch) run(); else setTimeout(run, i * 180);
     });
   }
   function paintSpark(r) {

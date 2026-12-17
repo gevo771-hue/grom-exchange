@@ -379,13 +379,19 @@
     return 'url("data:image/svg+xml,' + "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + w + ' ' + h + "'%3E%3Cpath d='" + d + "' fill='none' stroke='" + col + "' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E" + '")';
   }
   function pumpSpark() {
-    while (sparkBusy < 3 && sparkQ.length) {
+    /* Batched lines (gromHL.sparkCloses) go out as one request: no need to hold to 3 at a time. */
+    var cap = window.gromHL && typeof window.gromHL.sparkCloses === 'function' ? 80 : 3;
+    while (sparkBusy < cap && sparkQ.length) {
       var job = sparkQ.shift(); sparkBusy++;
       (function (job) {
         var cc = job.c;
         try { if (window.gromHL.candleCoinForPair) cc = window.gromHL.candleCoinForPair(job.p, false) || cc; } catch (_) {}
-        window.gromHL.candleSnapshot(cc, '1h', Date.now() - 24 * 3600000, Date.now()).then(function (k) {
-          var pts = (k || []).map(function (x) { return Number(x.c); }).filter(function (v) { return v > 0; });
+        var p = typeof window.gromHL.sparkCloses === 'function' ? window.gromHL.sparkCloses(cc)
+          : window.gromHL.candleSnapshot(cc, '1h', Date.now() - 24 * 3600000, Date.now()).then(function (k) {
+            return (k || []).map(function (x) { return Number(x.c); }).filter(function (v) { return v > 0; });
+          });
+        p.then(function (pts) {
+          pts = pts || [];
           spark[job.c] = { at: Date.now(), url: pts.length > 1 ? sparkUrl(pts) : '' };
         }).catch(function () { spark[job.c] = { at: Date.now(), url: '' }; }).then(function () { sparkBusy--; decorateList(); pumpSpark(); });
       })(job);

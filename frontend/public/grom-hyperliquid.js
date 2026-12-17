@@ -3250,6 +3250,49 @@
     return Array.isArray(rows) ? rows : [];
   }
 
+  /* 24h sparkline closes for many markets in one request (/sparks, cached 5 min on the server
+     and shared by every visitor). Callers ask per coin; asks within 40 ms go out together.
+     18.12: 36 separate candle calls, 180 ms apart, drew the perps list's charts ~7 s after the
+     list. Falls back to the per-coin candle call if the batch request fails. */
+  const _sparkWait = new Map();
+  let _sparkTimer = 0;
+  function sparkCloses(coin) {
+    const c = String(coin || '');
+    if (!c) return Promise.resolve([]);
+    return new Promise((resolve) => {
+      if (!_sparkWait.has(c)) _sparkWait.set(c, []);
+      _sparkWait.get(c).push(resolve);
+      if (!_sparkTimer) _sparkTimer = setTimeout(flushSparks, 40);
+    });
+  }
+  function closesOf(rows) {
+    return (rows || []).map((k) => Number(k && k.c)).filter((v) => v > 0);
+  }
+  async function flushSparks() {
+    _sparkTimer = 0;
+    const batch = new Map(_sparkWait);
+    _sparkWait.clear();
+    const coins = [...batch.keys()];
+    for (let i = 0; i < coins.length; i += 80) {
+      const part = coins.slice(i, i + 80);
+      let got = null;
+      try {
+        const r = await fetch('/api/futures/hl/sparks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ coins: part }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (r.ok) got = (await r.json()).sparks || null;
+      } catch (_) {}
+      part.forEach((c) => {
+        const done = (pts) => batch.get(c).forEach((fn) => fn(pts));
+        if (got && Array.isArray(got[c])) return done(got[c]);
+        candleSnapshot(c, '1h', Date.now() - 24 * 3600000, Date.now()).then(closesOf, () => []).then(done);
+      });
+    }
+  }
+
   /** HL candle coin: spot uses universe `@N`, perps use BTC / xyz:TSLA (dex must be lowercase). */
   function candleCoinForPair(pair, spot) {
     const p = String(pair || '');
@@ -3333,6 +3376,7 @@
     displaySpotCoin,
     isSpotMode,
     candleSnapshot,
+    sparkCloses,
     candleCoinForPair,
     openFundSwap,
     showFundGuide,

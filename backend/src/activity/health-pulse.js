@@ -363,10 +363,11 @@ async function getJson(url, headers = {}, timeout = 8000) {
   return res.data;
 }
 
+/* 17.12: these return functions, run one after another by executeHealthPulse (see there). */
 function serviceProbes(force) {
   const liq = config.liquidity || {};
   const probes = [
-    probeService({
+    () => probeService({
       id: 'lifi', label: 'LI.FI', product: 'swap', force,
       run: async () => {
         const d = await getJson('https://li.quest/v1/chains?chainTypes=EVM', liq.lifiApiKey ? { 'x-lifi-api-key': liq.lifiApiKey } : {});
@@ -375,7 +376,7 @@ function serviceProbes(force) {
         return ruCount(n, 'сеть', 'сети', 'сетей');
       },
     }),
-    probeService({
+    () => probeService({
       id: 'squid', label: 'Squid', product: 'swap', force,
       run: async () => {
         if (!liq.squidIntegratorId) throw new Error('не задан GROM_SQUID_INTEGRATOR_ID — маршруты Squid без комиссии GROM');
@@ -385,7 +386,7 @@ function serviceProbes(force) {
         return ruCount(n, 'сеть', 'сети', 'сетей');
       },
     }),
-    probeService({
+    () => probeService({
       id: 'jupiter', label: 'Jupiter', product: 'swap', force,
       run: async () => {
         const d = await getJson('https://lite-api.jup.ag/swap/v1/quote?inputMint=So11111111111111111111111111111111111111112'
@@ -394,7 +395,7 @@ function serviceProbes(force) {
         return 'котировка SOL → USDC';
       },
     }),
-    probeService({
+    () => probeService({
       id: 'predict', label: 'Прогнозы (источник рынков)', product: 'predict', force,
       run: async () => {
         const d = await getJson('https://gamma-api.polymarket.com/events?limit=1&active=true&closed=false');
@@ -402,7 +403,7 @@ function serviceProbes(force) {
         return 'события есть';
       },
     }),
-    probeService({
+    () => probeService({
       id: 'earn', label: 'Earn', product: 'earn', force,
       run: async () => {
         const d = await getJson(LOCAL_API() + '/api/earn/filters', {}, 12000);
@@ -413,7 +414,7 @@ function serviceProbes(force) {
     }),
   ];
   if (String(process.env.GACHA_ENABLED ?? '1') !== '0') {
-    probes.push(probeService({
+    probes.push(() => probeService({
       id: 'gacha', label: 'Gacha (каталог карт)', product: 'gacha', force,
       run: async () => {
         const d = await getJson(LOCAL_API() + '/api/gacha/catalog', {}, 12000);
@@ -519,11 +520,15 @@ async function executeHealthPulse({ priceAggregator, force = false } = {}) {
     probePrices(priceAggregator),
     probeHyperliquid(force || lastSnapshot?.checks?.some(check => check.id === 'hl' && !check.ok)),
     probeHip3(force || lastSnapshot?.checks?.some(check => check.id === 'hip3' && !check.ok)),
-    probeXstocks(force || lastSnapshot?.checks?.some(check => check.id === 'xstocks' && !check.ok)),
     probeEventLoop(),
     probeMem(),
-    ...serviceProbes(force),
   ]);
+  /* 17.12: the server has one CPU. Pauses of ~400 ms came while the pulse's own service checks ran all at once
+     (GET /api/earn/filters, /api/gacha/catalog and the stocks catalog, each a big JSON built and read back on
+     the same thread, plus four outside requests) next to the stock jobs. They now run one after another. */
+  const xstocks = await probeXstocks(force || lastSnapshot?.checks?.some(check => check.id === 'xstocks' && !check.ok));
+  results.splice(5, 0, xstocks); // same card order as before: … HIP-3, Акции, Event-loop …
+  for (const probe of serviceProbes(force)) results.push(await probe());
 
   /* A slow Redis ping measured during the same process pause is that pause, not Redis (06.12: 1195 ms / 1196 ms). */
   const loop = results.find((c) => c.id === 'eventloop');

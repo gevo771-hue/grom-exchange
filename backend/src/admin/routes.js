@@ -12,7 +12,7 @@ import { limitQuery } from '../utils/limit-query.js';
 import { healthView, issueDiagnostics } from '../activity/diagnostics.js';
 import { enrichTradeFacts, addActivitySearch } from '../activity/trade-facts.js';
 import { userRecordEvidence, visibleWalletSql, seenWalletsCte, walletAppSelectSql, walletAppEvidence } from './user-evidence.js';
-import { adminAnalytics, trafficFeatures, notOwnSql } from './analytics.js';
+import { adminAnalytics, trafficFeatures, notOwnSql, countryFromHeader } from './analytics.js';
 import { adminFunnels } from './funnels.js';
 
 /* 16.12: «сделай так что бы админка не мешала ничему». Analytics (~1.4 s of DB work) and funnels are
@@ -734,6 +734,12 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
    * Live AI health pulse snapshot (DB / Redis / prices / HL / event-loop / memory).
    * Written continuously by health-pulse on the leader; failures also land in /activity/issues.
    */
+  /* 17.12: what country the server sees for this admin (Cloudflare header), without writing anything to the feed.
+     Used to check after a release that the country reaches the server; test reports no longer go into the feed. */
+  r.get('/activity/country-check', (req, res) => {
+    res.json({ country: countryFromHeader(req.headers['cf-ipcountry']) || null });
+  });
+
   r.get('/activity/health', async (_req, res) => {
     const snap = typeof getHealthSnapshot === 'function' ? getHealthSnapshot() : null;
     const view = healthView(snap);

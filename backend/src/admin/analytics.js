@@ -28,7 +28,7 @@ const GROM_FEE_RATE = 0.002;
 
 const CHAIN_NAMES = {
   1: 'Ethereum', 10: 'Optimism', 56: 'BNB Chain', 137: 'Polygon', 143: 'Monad', 196: 'X Layer', 324: 'zkSync',
-  999: 'HyperEVM', 4663: 'Robinhood Chain', 8453: 'Base', 9745: 'Plasma', 42161: 'Arbitrum', 43114: 'Avalanche',
+  999: 'HyperEVM', 4663: 'Robinhood Chain', 5042: 'Arc', 8453: 'Base', 9745: 'Plasma', 42161: 'Arbitrum', 43114: 'Avalanche',
   59144: 'Linea', 81457: 'Blast', 534352: 'Scroll', 728126428: 'TRON', 1151111081099710: 'Solana', 20000000000001: 'Bitcoin',
 };
 

@@ -5,6 +5,7 @@ import config from '../config/index.js';
 import { query } from '../db/pool.js';
 import { logUserActivity } from '../activity/log.js';
 import { cleanWalletApp } from '../activity/wallet-app.js';
+import { countryFromHeader } from '../admin/analytics.js';
 import {
   JUP_MINT_RE,
   jupFeeBpsFromConfig,
@@ -137,7 +138,8 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
           wallet: address,
           product: 'auth',
           action: isNew ? 'register' : 'connect',
-          detail: { chain_id: chainId, method: 'wallet_connect', ...(walletApp ? { wallet_app: walletApp } : {}) },
+          detail: { chain_id: chainId, method: 'wallet_connect', ...(walletApp ? { wallet_app: walletApp } : {}),
+            ...(countryFromHeader(req.headers['cf-ipcountry']) ? { country: countryFromHeader(req.headers['cf-ipcountry']) } : {}) },
           status: 'done',
         });
       }

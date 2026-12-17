@@ -12,6 +12,16 @@ import { listWalletTokens } from './wallet-tokens.js';
 import { verifyGuestTx } from './guest-tx-verify.js';
 import { cleanLogBody } from './log-clean.js';
 
+/* Owner 17.12: each record keeps the visitor's country — Cloudflare's CF-IPCountry header, two letters only.
+ * The IP address is never stored; a country sent by the browser is ignored. */
+export function withCountry(detail, headers) {
+  const out = detail && typeof detail === 'object' && !Array.isArray(detail) ? { ...detail } : {};
+  delete out.country;
+  const c = countryFromHeader(headers?.['cf-ipcountry']);
+  if (c) out.country = c;
+  return out;
+}
+
 const PRODUCTS = ['swap', 'spot', 'futures', 'predict', 'xstocks', 'gacha', 'earn', 'wallet', 'auth', 'markets', 'system', 'other'];
 
 const logSchema = z.object({
@@ -190,7 +200,7 @@ export default function createActivityRouter({ requireAuth }) {
       /* A record is a browser's message: odd shapes are refused, odd tokens / amounts are dropped and marked (12.12). */
       const clean = cleanLogBody(parsed);
       if (!clean.ok) return res.status(400).json({ error: 'validation', field: clean.error });
-      const body = clean.body;
+      const body = { ...clean.body, detail: withCountry(clean.body.detail, req.headers) };
       const authed = tryUserFromAuth(req);
       const wallet = (authed?.addr || body.wallet || '').toLowerCase() || null;
       /* A signed-in wallet writes its own History; anyone else (no sign-in, or an account with no wallet)
@@ -334,6 +344,7 @@ export default function createActivityRouter({ requireAuth }) {
         severity: classified.severity,
         ua: String(req.headers['user-agent'] || '').slice(0, 180),
         reported_at: new Date().toISOString(),
+        country: countryFromHeader(req.headers['cf-ipcountry']) || undefined,
       };
       await logUserActivity({
         userId: authed?.sub || null,

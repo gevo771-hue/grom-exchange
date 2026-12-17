@@ -22,6 +22,7 @@ import logger from '../utils/logger.js';
 import { attachReferralCode, ensureReferralCode } from '../referral/invite.js';
 import { logUserActivity } from '../activity/log.js';
 import { cleanWalletApp } from '../activity/wallet-app.js';
+import { countryFromHeader } from '../admin/analytics.js';
 import { clientIp, takeIpSlot, NEW_WALLETS_PER_IP, INVITES_PER_IP } from './ip-gate.js';
 
 const NONCE_TTL_MS = 5 * 60 * 1000;
@@ -159,6 +160,7 @@ async function completeSiweLogin({ message, signature, referralCode, req, method
       chain_id: Number(chainId),
       method: method || 'siwe',
       ...(cleanWalletApp(walletApp) ? { wallet_app: cleanWalletApp(walletApp) } : {}),
+      ...(countryFromHeader(req?.headers?.['cf-ipcountry']) ? { country: countryFromHeader(req.headers['cf-ipcountry']) } : {}),
     },
     status: 'done',
   });

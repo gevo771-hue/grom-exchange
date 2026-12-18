@@ -213,7 +213,10 @@ const EMPTY = { rows: [] };
 export function activitySql() {
   const okSql = `(COALESCE(status, '') NOT IN ('${ERROR_STATUSES.join("','")}'))`;
   const errSql = `(status IN ('${ERROR_STATUSES.join("','")}'))`;
-  const notDiag = `action NOT IN ('${DIAG_ACTIONS.join("','")}')`;
+  /* 18.12: the server's own health checks (Jupiter, LI.FI, Squid, Earn, Gacha… records with source health_pulse)
+   * are written under the product they watch, e.g. «Своп», but they are not anyone's deal: no wallet, no attempt.
+   * They stay in «Здоровье» and the AI monitor and are left out of deals, errors and funnels. */
+  const notDiag = `(action NOT IN ('${DIAG_ACTIONS.join("','")}') AND COALESCE(detail->>'source', '') <> 'health_pulse')`;
   /* Owner 06.12: a cancel in the wallet is the user's choice, and «no wallet answer in 20 s» is an unknown
    * result (the swap may land later) — neither is a site error. An unknown followed by a successful swap of the
    * same wallet within 30 min is that swap and is not counted at all. */

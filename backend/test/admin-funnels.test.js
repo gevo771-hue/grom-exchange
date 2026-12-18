@@ -119,3 +119,11 @@ test('Product Hunt visits are named as such', () => {
   assert.equal(classifySource('www.producthunt.com', null), 'Product Hunt');
   assert.equal(classifySource(null, 'producthunt'), 'Product Hunt');
 });
+
+test('server health checks are not counted as deals or deal errors (health_jupiter, 18.12)', async () => {
+  const seen = [];
+  const db = async (sql, params) => { if (/FROM user_activity/.test(sql)) seen.push(sql); return fakeDb({ reach: [], steps: [], sources: [], server: [] })(sql, params); };
+  await adminFunnels(db, { tz: 'Europe/Kyiv' });
+  assert.ok(seen.length > 0);
+  for (const sql of seen) assert.match(sql, /detail->>'source', ''\) <> 'health_pulse'/);
+});

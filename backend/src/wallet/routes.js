@@ -47,6 +47,22 @@ function explorerForTx(chainHint, txHash) {
   return `https://etherscan.io/tx/${h}`;
 }
 
+/**
+ * Which user_activity rows are deals for History: the wallet sent a transaction (it has a hash, or a sent/filled
+ * status). Failure reports (quote errors, cancels in the wallet) carry `reported_at` and stay for the admin only.
+ * A sent transaction that later failed keeps its hash, so it still shows.
+ */
+export const HISTORY_DEALS_ONLY_SQL = `(
+    (
+      tx_hash IS NOT NULL
+      OR status IN ('filled', 'completed', 'bridging', 'submitted', 'source_confirmed')
+      OR action IN ('swap', 'bridge', 'filled', 'completed', 'spot_buy', 'spot_sell', 'order')
+    )
+    AND NOT (coalesce(detail, '{}'::jsonb) ? 'reported_at')
+    AND NOT (coalesce(status,'') = 'error' AND tx_hash IS NULL)
+    AND NOT (coalesce(status,'') = 'error' AND coalesce(action,'') ILIKE '%fail%')
+  )`;
+
 /** History from on-chain/user_activity only — no custodial ledger. */
 export function buildHistoryItems({ transfers = [], spotOrders = [], swapActivity = [] } = {}) {
   const items = [];
@@ -678,6 +694,9 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
   /* Diagnostic probe rows (the same list admin analytics leaves out) are not trades: keep them out of
      the user's History, where they showed as «Swap · swap_simbolico_poc · ?» (11.12). */
   const HISTORY_NOT_DIAG = "coalesce(action,'') NOT IN ('probe', 'probe-canary', 'swap_simbolico_poc')";
+  /* Owner 19.12: History shows only deals the wallet actually sent. A failed quote or a cancel in the wallet
+     (failure reports from /api/activity/issue) stayed in History as «Swap · USDC → LUNA · error». */
+  const HISTORY_DEALS_ONLY = HISTORY_DEALS_ONLY_SQL;
 
   /**
    * Wallet-first Instant Swap history (no SIWE). Public, rate-limited, address-scoped.
@@ -695,12 +714,7 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
          FROM user_activity
          WHERE lower(wallet_address)=$1
            AND product IN ('swap', 'spot', 'futures')
-           AND (
-             tx_hash IS NOT NULL
-             OR status IN ('filled', 'completed', 'bridging', 'submitted', 'source_confirmed')
-             OR action IN ('swap', 'bridge', 'filled', 'completed', 'spot_buy', 'spot_sell', 'order')
-           )
-           AND NOT (coalesce(status,'') = 'error' AND coalesce(action,'') ILIKE '%fail%')
+           AND ${HISTORY_DEALS_ONLY}
            AND ${HISTORY_NOT_DIAG}
          ORDER BY created_at DESC
          LIMIT $2`,
@@ -728,6 +742,7 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
               ($3::text IS NOT NULL AND lower(wallet_address)=$3)
               OR ($3::text IS NULL AND user_id=$1)
             )
+            AND ${HISTORY_DEALS_ONLY}
             AND ${HISTORY_NOT_DIAG}
           ORDER BY created_at DESC
           LIMIT $2`,

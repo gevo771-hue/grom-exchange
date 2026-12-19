@@ -170,3 +170,15 @@ test('admin wallet signs in by itself once connected; the sign-in is still a sig
   assert.match(refresh, /boffAutoSignIn\(false\)/);
   assert.match(index, /0xcfef272536d6e91a4945063d40ac7cba7eb657b5/);
 });
+
+test('server health checks never reach swap numbers or swap error causes (health_jupiter, 18.12)', async () => {
+  const seen = [];
+  const db = async (sql) => {
+    if (/pg_timezone_names/.test(sql)) return { rows: [{ name: 'Europe/Kyiv' }] };
+    if (/FROM user_activity WHERE/.test(sql) && /product = 'swap'/.test(sql)) seen.push(sql);
+    return { rows: [] };
+  };
+  await adminAnalytics(db, { tz: 'Europe/Kyiv' });
+  assert.ok(seen.length >= 4);
+  for (const sql of seen) assert.match(sql, /detail->>'source', ''\) <> 'health_pulse'/);
+});

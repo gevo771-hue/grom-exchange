@@ -418,7 +418,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okV} AND ${notDiag}
                  GROUP BY 1, 2`, P), EMPTY),
     soft(query(`SELECT COALESCE(NULLIF(detail->>'cause', ''), action) AS cause, COUNT(*)::int AS n
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${realErrSql} AND ${notDup}
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${realErrSql} AND ${notDiag} AND ${notDup}
                  GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, P), EMPTY),
 
     soft(query(`SELECT to_char((MIN(created_at) AT TIME ZONE $1)::date, 'YYYY-MM-DD') AS day FROM site_pageviews

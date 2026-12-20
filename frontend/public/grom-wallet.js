@@ -27513,6 +27513,159 @@ function gwUxOrderContext() {
   return {account:gwUxAccount(),from,to,fromChainId,toChainId,fromAddress:typeof f.address==='string'?f.address:'',toAddress:typeof t.address==='string'?t.address:'',fromDecimals:f.decimals,toDecimals:t.decimals,amt:gwDsReadSwapAmtStr()};
 }
 function gwOrdStatus(state){const x={watching:['Ожидает условия','Watching'],active:['По расписанию','Scheduled'],ready:['Готов к проверке','Ready for review'],review:['Проверьте и подпишите','Review and sign'],awaiting_signature:['Ожидает подписи','Awaiting signature'],submitted:['Отправлено','Submitted'],bridging:['Выполняется мост','Bridging'],unknown:['Проверка статуса','Status unknown'],filled:['Исполнен','Filled'],failed:['Ошибка · можно проверить снова','Failed · review to retry'],cancelled:['Подпись отклонена','Signature declined'],refunded:['Возвращено','Refunded'],partial:['Частично выполнен','Partially completed'],needs_review:['Старый план · создайте заново','Legacy plan · recreate']};return x[state]?gwUxText(...x[state]):String(state||'');}
+/* GW_BUY_START — «Купить» tab (owner 20.12: «делай пункт 2», «максиму стран добавь»).
+ * No partner registration: the tab opens Changelly's public buy page, which picks the user's country,
+ * local currency and card provider itself (Visa / Mastercard / Apple Pay / Google Pay, depending on the
+ * country). The coin + network are preselected in the link; Changelly ignores an address in the link, so the
+ * connected wallet's address is copied for the user to paste. GROM never sees the card or the money.
+ * Guardarian (170+ countries) and Swapped are fallbacks where Changelly has no offer. Tickers checked on
+ * changelly.com/buy on 20.12.2026; from Ukraine USDT on BSC/Arbitrum/Optimism/Avalanche and BNB/AVAX had no offer
+ * (other countries do), so the most widely sold networks come first. */
+const GW_BUY_NETS = [
+  { k: 'eth',  name: 'Ethereum',  cid: 1,     fam: 'evm', t: { USDT: 'usdt20', USDC: 'usdc', ETH: 'eth' } },
+  { k: 'trx',  name: 'Tron',      cid: 728126428, fam: 'trx', t: { USDT: 'usdtrx', TRX: 'trx' } },
+  { k: 'sol',  name: 'Solana',    cid: 1151111081099710, fam: 'sol', t: { USDT: 'usdtsol', USDC: 'usdcsol', SOL: 'sol' } },
+  { k: 'pol',  name: 'Polygon',   cid: 137,   fam: 'evm', t: { USDT: 'usdtpolygon', USDC: 'usdcmatic', POL: 'pol' } },
+  { k: 'base', name: 'Base',      cid: 8453,  fam: 'evm', t: { USDC: 'usdcbase', ETH: 'ethbase' } },
+  { k: 'bsc',  name: 'BNB Chain', cid: 56,    fam: 'evm', t: { USDT: 'usdtbsc', USDC: 'usdcbsc', BNB: 'bnbbsc' } },
+  { k: 'arb',  name: 'Arbitrum',  cid: 42161, fam: 'evm', t: { USDT: 'usdtarb', USDC: 'usdcarb', ETH: 'etharb' } },
+  { k: 'op',   name: 'Optimism',  cid: 10,    fam: 'evm', t: { USDT: 'usdtop', USDC: 'usdcop', ETH: 'ethop' } },
+  { k: 'avax', name: 'Avalanche', cid: 43114, fam: 'evm', t: { USDT: 'usdtavac', USDC: 'usdcavac', AVAX: 'avaxc' } },
+  { k: 'btc',  name: 'Bitcoin',   cid: 20000000000001, fam: 'btc', t: { BTC: 'btc' } },
+];
+const GW_BUY_SWAPPED = { USDT: 'usdt', USDC: 'usdc', ETH: 'ethereum', BTC: 'bitcoin', SOL: 'solana', TRX: 'tron', POL: 'polygon' };
+const GW_BUY_TR = {
+  ru: { tab: 'Купить', net: 'Сеть', coin: 'Монета', addr: 'Адрес получения', copy: 'Копировать', copied: 'Скопировано', noAddr: 'Кошелёк не подключён — адрес можно вставить на странице оплаты', connect: 'Подключить', cta: 'Купить {c} картой', note: 'Откроется Changelly: он сам подберёт сервис и валюту для вашей страны. Адрес мы скопируем — вставьте его на шаге «Enter address». Оплату и проверку личности проводит этот сервис; GROM не видит данные карты и не получает ваши деньги.', alt: 'Нет предложений? Смените сеть или откройте другой сервис:', toast: 'Адрес скопирован — вставьте его на странице оплаты' },
+  uk: { tab: 'Купити', net: 'Мережа', coin: 'Монета', addr: 'Адреса отримання', copy: 'Копіювати', copied: 'Скопійовано', noAddr: 'Гаманець не підключено — адресу можна вставити на сторінці оплати', connect: 'Підключити', cta: 'Купити {c} карткою', note: 'Відкриється Changelly: він сам підбере сервіс і валюту для вашої країни. Адресу ми скопіюємо — вставте її на кроці «Enter address». Оплату й перевірку особи проводить цей сервіс; GROM не бачить даних картки й не отримує ваших грошей.', alt: 'Немає пропозицій? Змініть мережу або відкрийте інший сервіс:', toast: 'Адресу скопійовано — вставте її на сторінці оплати' },
+  en: { tab: 'Buy', net: 'Network', coin: 'Coin', addr: 'Receiving address', copy: 'Copy', copied: 'Copied', noAddr: 'No wallet connected — you can paste an address on the payment page', connect: 'Connect', cta: 'Buy {c} with card', note: 'Changelly opens and picks a provider and currency for your country. We copy your address — paste it at the “Enter address” step. Payment and ID checks are done by that provider; GROM never sees your card details or receives your money.', alt: 'No offers? Try another network or service:', toast: 'Address copied — paste it on the payment page' },
+  es: { tab: 'Comprar', net: 'Red', coin: 'Moneda', addr: 'Dirección de recepción', copy: 'Copiar', copied: 'Copiado', noAddr: 'Sin billetera conectada: puedes pegar una dirección en la página de pago', connect: 'Conectar', cta: 'Comprar {c} con tarjeta', note: 'Se abre Changelly, que elige el proveedor y la moneda de tu país. Copiamos tu dirección: pégala en el paso «Enter address». El pago y la verificación de identidad los hace ese proveedor; GROM no ve los datos de tu tarjeta ni recibe tu dinero.', alt: '¿Sin ofertas? Prueba otra red u otro servicio:', toast: 'Dirección copiada: pégala en la página de pago' },
+  ar: { tab: 'شراء', net: 'الشبكة', coin: 'العملة', addr: 'عنوان الاستلام', copy: 'نسخ', copied: 'تم النسخ', noAddr: 'لا توجد محفظة متصلة — يمكنك لصق العنوان في صفحة الدفع', connect: 'اتصال', cta: 'شراء {c} بالبطاقة', note: 'سيفتح Changelly ويختار مزوّد الخدمة والعملة المناسبين لبلدك. ننسخ عنوانك — الصقه في خطوة «Enter address». يتولى هذا المزوّد الدفع والتحقق من الهوية؛ لا ترى GROM بيانات بطاقتك ولا تستلم أموالك.', alt: 'لا توجد عروض؟ جرّب شبكة أو خدمة أخرى:', toast: 'تم نسخ العنوان — الصقه في صفحة الدفع' },
+  zh: { tab: '购买', net: '网络', coin: '币种', addr: '收款地址', copy: '复制', copied: '已复制', noAddr: '未连接钱包——可在支付页面粘贴地址', connect: '连接', cta: '用银行卡购买 {c}', note: '将打开 Changelly，它会为你所在的国家选择服务商和币种。我们会复制你的地址——请在 “Enter address” 步骤粘贴。付款和身份验证由该服务商完成；GROM 看不到你的卡信息，也不会收到你的资金。', alt: '没有报价？换个网络或服务：', toast: '地址已复制——请在支付页面粘贴' },
+  hi: { tab: 'खरीदें', net: 'नेटवर्क', coin: 'कॉइन', addr: 'प्राप्ति पता', copy: 'कॉपी', copied: 'कॉपी हुआ', noAddr: 'वॉलेट कनेक्ट नहीं है — भुगतान पेज पर पता पेस्ट कर सकते हैं', connect: 'कनेक्ट करें', cta: 'कार्ड से {c} खरीदें', note: 'Changelly खुलेगा और आपके देश के लिए प्रदाता और मुद्रा चुनेगा। हम आपका पता कॉपी करते हैं — “Enter address” चरण में पेस्ट करें। भुगतान और पहचान जाँच वही प्रदाता करता है; GROM आपके कार्ड का विवरण नहीं देखता और आपका पैसा नहीं लेता।', alt: 'कोई ऑफ़र नहीं? दूसरा नेटवर्क या सेवा आज़माएँ:', toast: 'पता कॉपी हुआ — भुगतान पेज पर पेस्ट करें' },
+  tr: { tab: 'Satın al', net: 'Ağ', coin: 'Coin', addr: 'Alıcı adres', copy: 'Kopyala', copied: 'Kopyalandı', noAddr: 'Cüzdan bağlı değil — adresi ödeme sayfasına yapıştırabilirsiniz', connect: 'Bağla', cta: 'Kartla {c} al', note: 'Changelly açılır ve ülkeniz için sağlayıcıyı ve para birimini seçer. Adresinizi kopyalıyoruz — “Enter address” adımında yapıştırın. Ödemeyi ve kimlik doğrulamasını bu sağlayıcı yapar; GROM kart bilgilerinizi görmez ve paranızı almaz.', alt: 'Teklif yok mu? Başka bir ağ veya hizmet deneyin:', toast: 'Adres kopyalandı — ödeme sayfasına yapıştırın' },
+  pt: { tab: 'Comprar', net: 'Rede', coin: 'Moeda', addr: 'Endereço de recebimento', copy: 'Copiar', copied: 'Copiado', noAddr: 'Nenhuma carteira conectada — você pode colar um endereço na página de pagamento', connect: 'Conectar', cta: 'Comprar {c} com cartão', note: 'O Changelly abre e escolhe o provedor e a moeda do seu país. Copiamos seu endereço — cole-o na etapa “Enter address”. O pagamento e a verificação de identidade são feitos por esse provedor; a GROM não vê os dados do cartão nem recebe seu dinheiro.', alt: 'Sem ofertas? Tente outra rede ou serviço:', toast: 'Endereço copiado — cole-o na página de pagamento' },
+  vi: { tab: 'Mua', net: 'Mạng', coin: 'Coin', addr: 'Địa chỉ nhận', copy: 'Sao chép', copied: 'Đã sao chép', noAddr: 'Chưa kết nối ví — bạn có thể dán địa chỉ ở trang thanh toán', connect: 'Kết nối', cta: 'Mua {c} bằng thẻ', note: 'Changelly sẽ mở và chọn nhà cung cấp, loại tiền cho quốc gia của bạn. Chúng tôi sao chép địa chỉ của bạn — hãy dán ở bước “Enter address”. Thanh toán và xác minh danh tính do nhà cung cấp đó thực hiện; GROM không thấy thông tin thẻ và không nhận tiền của bạn.', alt: 'Không có ưu đãi? Thử mạng hoặc dịch vụ khác:', toast: 'Đã sao chép địa chỉ — dán vào trang thanh toán' },
+  id: { tab: 'Beli', net: 'Jaringan', coin: 'Koin', addr: 'Alamat penerima', copy: 'Salin', copied: 'Disalin', noAddr: 'Dompet belum terhubung — Anda bisa menempelkan alamat di halaman pembayaran', connect: 'Hubungkan', cta: 'Beli {c} dengan kartu', note: 'Changelly akan terbuka dan memilih penyedia serta mata uang untuk negara Anda. Kami menyalin alamat Anda — tempelkan di langkah “Enter address”. Pembayaran dan verifikasi identitas dilakukan oleh penyedia itu; GROM tidak melihat data kartu dan tidak menerima uang Anda.', alt: 'Tidak ada penawaran? Coba jaringan atau layanan lain:', toast: 'Alamat disalin — tempelkan di halaman pembayaran' },
+};
+function gwBuyLang() {
+  const raw = (typeof window.getGromLang === 'function' && window.getGromLang()) || localStorage.getItem('grom_lang') || navigator.language || 'en';
+  const l = String(raw).slice(0, 2).toLowerCase();
+  return GW_BUY_TR[l] ? l : 'en';
+}
+function gwBuyT() { return GW_BUY_TR[gwBuyLang()]; }
+function gwBuyNet(k) { return GW_BUY_NETS.find(n => n.k === k) || GW_BUY_NETS[0]; }
+function gwBuyCoins(net) { return Object.keys(net.t); }
+/** Changelly public buy page with coin + network preselected (country / fiat are detected by Changelly). */
+function gwBuyUrl(netKey, coin) {
+  const net = gwBuyNet(netKey);
+  const ticker = net.t[coin] || net.t[gwBuyCoins(net)[0]];
+  const ru = /^(ru|uk)$/.test(gwBuyLang());
+  return 'https://changelly.com' + (ru ? '/ru' : '') + '/buy?to=' + encodeURIComponent(ticker);
+}
+function gwBuyAltUrls(coin) {
+  const s = GW_BUY_SWAPPED[coin];
+  return { guardarian: 'https://guardarian.com/', swapped: 'https://swapped.com/buy' + (s ? '/' + s : '') };
+}
+function gwBuyAddr(fam) {
+  try {
+    if (fam === 'evm') { const a = String(gwReadOnlyAddress() || ''); return /^0x[a-fA-F0-9]{40}$/.test(a) ? a : ''; }
+    if (fam === 'sol') { const a = String((typeof gwSolPubkey === 'function' && gwSolPubkey()) || ''); return (typeof gwIsSolAddr === 'function' ? gwIsSolAddr(a) : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) ? a : ''; }
+    if (fam === 'trx') { const a = String((typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || ''); return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a) ? a : ''; }
+    if (fam === 'btc') { const a = String((typeof gwBtcAddrGet === 'function' && gwBtcAddrGet()) || ''); return (typeof gwBtcAddrValid === 'function' && gwBtcAddrValid(a)) ? a : ''; }
+  } catch (_) {}
+  return '';
+}
+function gwBuyCopy(text) {
+  if (!text) return Promise.resolve(false);
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;left:-9999px;top:0'; document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); return ok;
+    } catch (_) { return false; }
+  };
+  try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(() => true, () => fallback()); } catch (_) {}
+  return Promise.resolve(fallback());
+}
+function gwBuyDefaultNet() {
+  try {
+    const saved = localStorage.getItem('grom_buy_net');
+    if (saved && GW_BUY_NETS.some(n => n.k === saved)) return saved;
+    const cid = Number(gwUxOrderContext().fromChainId);
+    const hit = GW_BUY_NETS.find(n => n.cid && n.cid === cid);
+    if (hit) return hit.k;
+  } catch (_) {}
+  return 'eth';
+}
+function gwBuyCss() {
+  if (document.getElementById('gw-buy-css')) return;
+  const s = document.createElement('style'); s.id = 'gw-buy-css';
+  s.textContent = `
+    #gwSwapModeTabs.gw-swap-modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+    #gwSwapModeTabs.gw-swap-modes button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:6px}
+    #gwDsCard.gw-buy-mode .gw-ds-chains,#gwDsCard.gw-buy-mode .gw-ds-recent,#gwDsCard.gw-buy-mode .gw-ds-form>:not(#gwOrderModePanel){display:none!important}
+    #gwDsCard.gw-buy-mode #gwOrderModePanel{border-top:0;padding-top:6px;margin-top:0}
+    .gw-buy{display:grid;gap:14px}
+    .gw-buy-sec{display:grid;gap:7px}
+    .gw-buy-lbl{margin:0;font-size:12px;font-weight:650;letter-spacing:.01em;color:#9fb0c3}
+    .gw-buy-chips{display:flex;flex-wrap:wrap;gap:6px}
+    .gw-buy-chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 11px;border-radius:10px;border:1px solid rgba(151,178,199,.18);background:rgba(255,255,255,.03);color:#c9d6e2;font:inherit;font-size:12.5px;font-weight:650;line-height:1;cursor:pointer;transition:color .15s ease,background .15s ease,border-color .15s ease}
+    .gw-buy-chip:hover{color:#eef6fa;border-color:rgba(164,205,221,.32)}
+    .gw-buy-chip img,.gw-buy-chip .dot{width:15px;height:15px;border-radius:50%;flex:0 0 15px;display:block}
+    .gw-buy-chip .dot{background:linear-gradient(135deg,#0098ea,#45b7f0)}
+    .gw-buy-chip.on{color:#eef6fa;border-color:rgba(136,192,208,.6);background:rgba(136,192,208,.15)}
+    .gw-buy-addr{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:6px 6px 6px 12px;border:1px solid rgba(151,178,199,.16);border-radius:12px;background:rgba(10,17,26,.32)}
+    .gw-buy-addr code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12.5px/1.2 'JetBrains Mono',ui-monospace,monospace;color:#dce8f1;direction:ltr}
+    .gw-buy-addr span{min-width:0;font-size:12px;line-height:1.4;color:#9fb0c3}
+    .gw-buy-addr button{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 12px;border-radius:9px;border:1px solid rgba(151,178,199,.22);background:rgba(255,255,255,.04);color:#cfe3ec;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+    .gw-buy-addr button:hover{border-color:rgba(164,205,221,.4);color:#eef6fa}
+    .gw-buy-cta{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:46px;padding:0 16px;border-radius:12px;background:linear-gradient(180deg,#a7d6e2,#86bfce);color:#12303a;font-size:14.5px;font-weight:750;text-align:center;text-decoration:none;box-shadow:0 8px 18px -12px rgba(120,200,217,.8)}
+    .gw-buy-cta:hover{filter:brightness(1.05)}
+    .gw-buy-pay{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;margin-top:-4px}
+    .gw-buy-pay span{display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:0 8px;border-radius:7px;border:1px solid rgba(151,178,199,.16);font-size:11px;font-weight:650;color:#a9bacb;line-height:1}
+    .gw-buy-note{margin:0 auto;max-width:560px;font-size:11.5px;line-height:1.55;color:#93a5b9;text-align:center}
+    .gw-buy-alt{margin:0;font-size:12px;color:#a9bacb;text-align:center}
+    .gw-buy-alt a{color:#9bdcea;text-decoration:none;font-weight:650;margin:0 5px}
+    .gw-buy-alt a:hover{text-decoration:underline}
+    @media(max-width:600px){.gw-buy-chip{min-height:34px;padding:0 10px}.gw-buy-cta{min-height:48px}}
+  `;
+  document.head.appendChild(s);
+}
+function gwBuyRender(panel) {
+  gwBuyCss();
+  const t = gwBuyT(); const esc = gwUxEsc;
+  if (!window.__gwBuyNet) window.__gwBuyNet = gwBuyDefaultNet();
+  const net = gwBuyNet(window.__gwBuyNet);
+  const coins = gwBuyCoins(net);
+  let coin = window.__gwBuyCoin;
+  if (!coins.includes(coin)) { try { coin = localStorage.getItem('grom_buy_coin'); } catch (_) { coin = ''; } }
+  if (!coins.includes(coin)) coin = coins.includes('USDT') ? 'USDT' : coins[0];
+  window.__gwBuyCoin = coin;
+  const addr = gwBuyAddr(net.fam);
+  const url = gwBuyUrl(net.k, coin);
+  const alt = gwBuyAltUrls(coin);
+  const short = addr.length > 22 ? addr.slice(0, 10) + '…' + addr.slice(-8) : addr;
+  const logo = (n) => { const u = n.cid ? gwChainLogo(n.cid) : ''; return u ? `<img src="${esc(u)}" alt="" loading="lazy" />` : '<i class="dot"></i>'; };
+  const canConnect = !addr && net.fam === 'evm' && typeof window.openConnectModal === 'function';
+  panel.innerHTML = `<div class="gw-buy">
+    <div class="gw-buy-sec"><p class="gw-buy-lbl" dir="auto">${esc(t.net)}</p><div class="gw-buy-chips" role="group" aria-label="${esc(t.net)}">${GW_BUY_NETS.map(n => `<button type="button" class="gw-buy-chip${n.k === net.k ? ' on' : ''}" data-buy-net="${n.k}" aria-pressed="${n.k === net.k}">${logo(n)}<span>${esc(n.name)}</span></button>`).join('')}</div></div>
+    <div class="gw-buy-sec"><p class="gw-buy-lbl" dir="auto">${esc(t.coin)}</p><div class="gw-buy-chips" role="group" aria-label="${esc(t.coin)}">${coins.map(c => `<button type="button" class="gw-buy-chip${c === coin ? ' on' : ''}" data-buy-coin="${c}" aria-pressed="${c === coin}">${esc(c)}</button>`).join('')}</div></div>
+    <div class="gw-buy-sec"><p class="gw-buy-lbl" dir="auto">${esc(t.addr)} · ${esc(net.name)}</p><div class="gw-buy-addr">${addr ? `<code title="${esc(addr)}">${esc(short)}</code><button type="button" id="gwBuyCopy">${esc(t.copy)}</button>` : `<span dir="auto">${esc(t.noAddr)}</span>${canConnect ? `<button type="button" id="gwBuyConnect">${esc(t.connect)}</button>` : ''}`}</div></div>
+    <a class="gw-buy-cta" id="gwBuyGo" href="${esc(url)}" target="_blank" rel="noopener noreferrer" dir="auto">${esc(t.cta.replace('{c}', coin))}</a>
+    <div class="gw-buy-pay" aria-hidden="true"><span>Visa</span><span>Mastercard</span><span>Apple Pay</span><span>Google Pay</span></div>
+    <p class="gw-buy-note" dir="auto">${esc(t.note)}</p>
+    <p class="gw-buy-alt" dir="auto">${esc(t.alt)} <a href="${esc(alt.guardarian)}" target="_blank" rel="noopener noreferrer">Guardarian</a>·<a href="${esc(alt.swapped)}" target="_blank" rel="noopener noreferrer">Swapped</a></p>
+  </div>`;
+  panel.querySelectorAll('[data-buy-net]').forEach(b => b.onclick = () => { window.__gwBuyNet = b.dataset.buyNet; try { localStorage.setItem('grom_buy_net', b.dataset.buyNet); } catch (_) {} gwBuyRender(panel); });
+  panel.querySelectorAll('[data-buy-coin]').forEach(b => b.onclick = () => { window.__gwBuyCoin = b.dataset.buyCoin; try { localStorage.setItem('grom_buy_coin', b.dataset.buyCoin); } catch (_) {} gwBuyRender(panel); });
+  const copyBtn = panel.querySelector('#gwBuyCopy');
+  if (copyBtn) copyBtn.onclick = () => gwBuyCopy(addr).then(ok => { if (ok) { copyBtn.textContent = t.copied; setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = t.copy; }, 1600); } });
+  const conn = panel.querySelector('#gwBuyConnect');
+  if (conn) conn.onclick = () => { try { window.openConnectModal(); } catch (_) {} };
+  const go = panel.querySelector('#gwBuyGo');
+  if (go) go.addEventListener('click', () => { if (addr) gwBuyCopy(addr).then(ok => { if (ok) gwToast(t.toast, 'success'); }); });
+}
+/* GW_BUY_END */
 function gwRenderAdvancedPanel() {
   const card=document.getElementById('gwDsCard');if(!card)return;gwUxCss();gwInjectAdvancedCss();
   document.getElementById('gwAdvPanel')?.remove();
@@ -27521,7 +27674,9 @@ function gwRenderAdvancedPanel() {
   const route=document.getElementById('gwDsRoute');
   const cta=document.getElementById('gwDsCta');
   if(!actions || !form)return;
-  const mode=['swap','limit','dca'].includes(window.__gwOrderMode)?window.__gwOrderMode:'swap';
+  if(!window.__gwBuyDeepLinked){window.__gwBuyDeepLinked=true;try{if(new URLSearchParams(location.search).get('tab')==='buy')window.__gwOrderMode='buy';}catch(_){}}
+  const mode=['swap','limit','dca','buy'].includes(window.__gwOrderMode)?window.__gwOrderMode:'swap';
+  card.classList.toggle('gw-buy-mode',mode==='buy');
   const account=gwUxAccount();
   const orders=gwOrdLoad().filter(o=>o.account===account || !o.account);
   const count=orders.filter(o=>!['filled','cancelled','failed','needs_review'].includes(o.state)).length;
@@ -27529,7 +27684,8 @@ function gwRenderAdvancedPanel() {
   const ctx=gwUxOrderContext();const esc=gwUxEsc;
   let nav=document.getElementById('gwSwapModeTabs');if(!nav){nav=document.createElement('div');nav.id='gwSwapModeTabs';nav.className='gw-swap-modes';actions.appendChild(nav);}
   nav.setAttribute('role','group');nav.setAttribute('aria-label',gwUxText('Режим обмена','Swap mode'));
-  nav.innerHTML=`<button type="button" data-mode="swap" aria-pressed="${mode==='swap'?'true':'false'}" class="${mode==='swap'?'on':''}">${gwUxText('Своп','Swap')}</button><button type="button" data-mode="limit" aria-pressed="${mode==='limit'?'true':'false'}" class="${mode==='limit'?'on':''}">${gwUxText('Лимит','Limit')}${counts.limit?' · '+counts.limit:''}</button><button type="button" data-mode="dca" aria-pressed="${mode==='dca'?'true':'false'}" class="${mode==='dca'?'on':''}">DCA${counts.dca?' · '+counts.dca:''}</button>`;
+  nav.innerHTML=`<button type="button" data-mode="swap" aria-pressed="${mode==='swap'?'true':'false'}" class="${mode==='swap'?'on':''}">${gwUxText('Своп','Swap')}</button><button type="button" data-mode="limit" aria-pressed="${mode==='limit'?'true':'false'}" class="${mode==='limit'?'on':''}">${gwUxText('Лимит','Limit')}${counts.limit?' · '+counts.limit:''}</button><button type="button" data-mode="dca" aria-pressed="${mode==='dca'?'true':'false'}" class="${mode==='dca'?'on':''}">DCA${counts.dca?' · '+counts.dca:''}</button><button type="button" data-mode="buy" aria-pressed="${mode==='buy'?'true':'false'}" class="${mode==='buy'?'on':''}">${esc(gwBuyT().tab)}</button>`;
+  gwBuyCss();
   nav.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{window.__gwOrderMode=b.dataset.mode;gwRenderAdvancedPanel();});
   let panel=document.getElementById('gwOrderModePanel');
   if(mode==='swap'){
@@ -27537,6 +27693,7 @@ function gwRenderAdvancedPanel() {
   }
   if(route)route.style.display='none';if(cta)cta.style.display='none';
   if(!panel){panel=document.createElement('section');panel.id='gwOrderModePanel';panel.className='gw-order-mode-panel';if(route)route.before(panel);else form.appendChild(panel);}
+  if(mode==='buy'){gwBuyRender(panel);return;}
   const shown=orders.filter(o=>o.type===mode);
   panel.innerHTML=`<div class="gw-order-mode-head"><p><b>${mode==='limit'?gwUxText('Лимитный план','Limit plan'):'DCA'}</b><br><small>${esc(ctx.from)} · ${esc(gwChainLabel(ctx.fromChainId))} → ${esc(ctx.to)} · ${esc(gwChainLabel(ctx.toChainId))}</small></p><span>${count?gwUxText('Активных: ','Active: ')+count:''}</span></div><p class="gw-ux-note">${gwUxText('Используются токены и сумма выше. Вкладка должна быть открыта; каждый обмен подтверждается в кошельке.','Uses the tokens and amount above. Keep this tab open; every swap needs wallet confirmation.')}</p><div class="gw-ux-order-form">${mode==='limit'?`<label>${gwUxText('Минимум','Minimum')} ${esc(ctx.to)} / 1 ${esc(ctx.from)}<input id="gwOrderPrice" inputmode="decimal" placeholder="0.00" /></label>`:`<label>${gwUxText('Повторять','Repeat')}<select id="gwOrderInterval"><option value="86400000">${gwUxText('Ежедневно','Daily')}</option><option value="604800000">${gwUxText('Еженедельно','Weekly')}</option><option value="3600000">${gwUxText('Каждый час','Hourly')}</option></select></label>`}</div><button class="gw-order-create" id="gwOrderAdd" type="button">${gwUxText('Создать план','Create plan')}</button>${mode==='limit'?`<p class="gw-ux-note">${gwUxText('Работает для пары в одной EVM-сети. Перед подписью проверяется минимальный результат свежего маршрута.','Works for a same-chain EVM pair. The fresh route minimum is verified before signing.')}</p>`:''}<div>${shown.map(o=>`<div class="gw-ux-order-row"><p><b>${esc(o.amt)} ${esc(o.from)} → ${esc(o.to)}</b><br><small>${esc(gwOrdStatus(o.state))} · ${gwUxText('Подтверждено','Confirmed')}: ${Number(o.executed)||0}${o.type==='limit'?' · ≥ '+esc(o.price)+' '+esc(o.to)+' / '+esc(o.from):''}</small></p>${!['awaiting_signature','submitted','bridging','unknown','filled','needs_review'].includes(o.state)?`<button data-review="${esc(o.id)}">${gwUxText('Проверить','Review')}</button>`:''}${!['awaiting_signature','submitted','bridging','unknown'].includes(o.state)?`<button data-del="${esc(o.id)}" aria-label="${gwUxText('Удалить план','Remove plan')}">×</button>`:''}</div>`).join('') || `<p class="gw-ux-note">${gwUxText('Планов этого типа пока нет.','No plans of this type yet.')}</p>`}</div>`;
   panel.querySelector('#gwOrderAdd').onclick=()=>{

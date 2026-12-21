@@ -12,6 +12,8 @@ import {
   clipWatermarkMs,
   INDEXED_FROM,
 } from '../src/dimensions/store.js';
+import { REQUIRED_COVERAGE_SOURCES } from '../src/dimensions/store.js';
+const bySource = (list) => list.flatMap((c) => (c.source ? [c] : REQUIRED_COVERAGE_SOURCES.map((source) => ({ ...c, source }))));
 import {
   assertSyncWindow,
   parseLifiTransfersPayload,
@@ -36,7 +38,7 @@ function isoRange(startSec, endSec) {
 function makeDb({ coverage = [] } = {}) {
   const dbQuery = async (sql) => {
     if (/FROM dimension_index_coverage/.test(sql) && !/INSERT/.test(sql) && !/UPDATE/.test(sql)) {
-      return { rows: coverage.filter((c) => (c.status || 'ok') === 'ok') };
+      return { rows: bySource(coverage.filter((c) => (c.status || 'ok') === 'ok')) };
     }
     if (/SUM\(volume_usd\)/.test(sql)) {
       return { rows: [{ volume_usd: '0', fee_usd: '0', fill_count: 0 }] };

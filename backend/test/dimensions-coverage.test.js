@@ -20,7 +20,11 @@ import {
   buildMetaPayload,
   INDEXED_FROM,
   SOLANA_CHAIN_ID,
+  REQUIRED_COVERAGE_SOURCES,
 } from '../src/dimensions/store.js';
+
+/* A window without a source stands for a day scanned by every required source (21.12). */
+const bySource = (list) => list.flatMap((c) => (c.source ? [c] : REQUIRED_COVERAGE_SOURCES.map((source) => ({ ...c, source }))));
 
 const DAY = 86400;
 const START = Math.floor(INDEXED_FROM.getTime() / 1000) + DAY;
@@ -39,10 +43,10 @@ function makeDb({ coverage = [], sums = null, existingFill = null } = {}) {
   const dbQuery = async (sql, params = []) => {
     calls.push({ sql, params });
     if (/FROM dimension_index_coverage/.test(sql) && /GROUP BY/.test(sql)) {
-      return { rows: coverage.map((c) => ({ ...c, windows: 1, first_from: c.covered_from, watermark: c.covered_to })) };
+      return { rows: bySource(coverage).map((c) => ({ ...c, windows: 1, first_from: c.covered_from, watermark: c.covered_to })) };
     }
     if (/FROM dimension_index_coverage/.test(sql)) {
-      return { rows: coverage.filter((c) => (c.status || 'ok') === 'ok') };
+      return { rows: bySource(coverage.filter((c) => (c.status || 'ok') === 'ok')) };
     }
     if (/FROM dimension_fills WHERE dedupe_key/.test(sql)) {
       return { rows: existingFill ? [existingFill] : [] };

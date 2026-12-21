@@ -679,7 +679,7 @@
      "swap_hint_available": "{sym} não está na {chain}. Disponível em: {list}. Troque de rede acima e tente de novo.",
      "tk_search_count": "Buscar entre {n} tokens",
      "tk_search_other_none": "{sym} não está na {chain} — encontrado em outras redes",
-     "cn_foot_html": "Ao conectar, você concorda com os <a href=\"#help-terms\" onclick=\"openHelpTopic('terms'); return false;\">Termos</a> e a <a href=\"#help-privacy\" onclick=\"openHelpTopic('privacy'); return false;\">Privacidade</a> da GROM. Sem e-mail, sem KYC — entre apenas com a assinatura da sua carteira."
+     "cn_foot_html": "Ao conectar, você concorda com os <a href=\"/terms\" target=\"_blank\" rel=\"noopener\">Termos</a> e a <a href=\"/privacy\" target=\"_blank\" rel=\"noopener\">Privacidade</a> da GROM. Sem e-mail, sem KYC — entre apenas com a assinatura da sua carteira."
     },
     "ux": {
      "Active: ": "Ativo: ",
@@ -1689,7 +1689,7 @@
      "swap_hint_available": "{sym} không có trên {chain}. Có trên: {list}. Hãy đổi mạng ở trên rồi thử lại.",
      "tk_search_count": "Tìm trong {n} token",
      "tk_search_other_none": "{sym} không có trên {chain} — tìm thấy trên các mạng khác",
-     "cn_foot_html": "Khi kết nối, bạn đồng ý với <a href=\"#help-terms\" onclick=\"openHelpTopic('terms'); return false;\">Điều khoản</a> và <a href=\"#help-privacy\" onclick=\"openHelpTopic('privacy'); return false;\">Quyền riêng tư</a> của GROM. Không email, không KYC — chỉ cần đăng nhập bằng chữ ký ví."
+     "cn_foot_html": "Khi kết nối, bạn đồng ý với <a href=\"/terms\" target=\"_blank\" rel=\"noopener\">Điều khoản</a> và <a href=\"/privacy\" target=\"_blank\" rel=\"noopener\">Quyền riêng tư</a> của GROM. Không email, không KYC — chỉ cần đăng nhập bằng chữ ký ví."
     },
     "ux": {
      "Active: ": "Đang hoạt động: ",
@@ -2699,7 +2699,7 @@
      "swap_hint_available": "{sym} tidak ada di {chain}. Tersedia di: {list}. Ganti jaringan di atas, lalu coba lagi.",
      "tk_search_count": "Cari {n} token",
      "tk_search_other_none": "{sym} tidak ada di {chain} — ditemukan di jaringan lain",
-     "cn_foot_html": "Dengan menghubungkan, Anda menyetujui <a href=\"#help-terms\" onclick=\"openHelpTopic('terms'); return false;\">Ketentuan</a> dan <a href=\"#help-privacy\" onclick=\"openHelpTopic('privacy'); return false;\">Privasi</a> GROM. Tanpa email, tanpa KYC — masuk hanya dengan tanda tangan dompet Anda."
+     "cn_foot_html": "Dengan menghubungkan, Anda menyetujui <a href=\"/terms\" target=\"_blank\" rel=\"noopener\">Ketentuan</a> dan <a href=\"/privacy\" target=\"_blank\" rel=\"noopener\">Privasi</a> GROM. Tanpa email, tanpa KYC — masuk hanya dengan tanda tangan dompet Anda."
     },
     "ux": {
      "Active: ": "Aktif: ",

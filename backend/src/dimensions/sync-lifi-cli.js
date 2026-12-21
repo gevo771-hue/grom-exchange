@@ -92,9 +92,15 @@ try {
   }
 
   if (fromTimestamp != null) {
-    assertSyncWindow({ fromTimestamp, toTimestamp, nowMs });
-    const result = await syncLifiDimensionFills({ fromTimestamp, toTimestamp, nowMs });
-    console.log(JSON.stringify({ ok: true, ...result }, null, 2));
+    /* LI.FI refuses windows over 90 days: long ranges go 30 days at a time (21.12). */
+    const { planWindows } = await import('./daily-sync.js');
+    const results = [];
+    for (const [a, b] of planWindows(fromTimestamp, toTimestamp)) {
+      assertSyncWindow({ fromTimestamp: a, toTimestamp: b, nowMs });
+      const r = await syncLifiDimensionFills({ fromTimestamp: a, toTimestamp: b, nowMs });
+      results.push({ from: new Date(a * 1000).toISOString(), to: new Date(b * 1000).toISOString(), fetched: r.fetched, upserted: r.upserted });
+    }
+    console.log(JSON.stringify({ ok: true, windows: results }, null, 2));
   }
 } catch (err) {
   console.error(JSON.stringify({

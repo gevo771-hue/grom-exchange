@@ -3,6 +3,8 @@
  *
  * GET  /api/public/dimensions          — dailyVolume/dailyFees for [start,end)
  * GET  /api/public/dimensions/meta     — parent project + coverage (DB-backed)
+ * GET  /api/public/volume/summary      — 24 h / 7 d / 30 d confirmed volume by chain
+ * GET  /api/public/volume/tickers      — pairs traded in the last 24 h (CoinGecko / CMC DEX shape)
  * POST /api/dimensions/report          — auth: report executed fill (untrusted)
  * POST /api/dimensions/confirm         — admin: promote / trusted upsert
  */
@@ -18,6 +20,7 @@ import {
   INDEXED_FROM,
 } from './store.js';
 import { syncLifiDimensionFills } from './lifi-sync.js';
+import { volumeSummary, volumeTickers } from './market-feed.js';
 
 export default function createDimensionsRouter({ requireAuth }) {
   const router = express.Router();
@@ -36,6 +39,24 @@ export default function createDimensionsRouter({ requireAuth }) {
         ledgerProducts: [...LEDGER_PRODUCTS],
         chains: CHAIN_KEY_BY_ID,
       });
+    }
+  });
+
+  /* Volume feed for CoinGecko / CoinMarketCap style integrations (21.12): confirmed fills only. */
+  router.get('/public/volume/summary', async (_req, res) => {
+    try {
+      res.set('Cache-Control', 'public, max-age=300');
+      res.json(await volumeSummary());
+    } catch (err) {
+      res.status(503).json({ ok: false, error: 'volume_unavailable' });
+    }
+  });
+  router.get('/public/volume/tickers', async (_req, res) => {
+    try {
+      res.set('Cache-Control', 'public, max-age=300');
+      res.json(await volumeTickers());
+    } catch (err) {
+      res.status(503).json({ ok: false, error: 'volume_unavailable' });
     }
   });
 
@@ -158,7 +179,8 @@ export default function createDimensionsRouter({ requireAuth }) {
     } catch (err) {
       const incomplete = err.code === 'lifi_sync_incomplete'
         || err.code === 'lifi_coverage_write_incomplete';
-      const badWindow = err.code === 'sync_to_in_future'
+      const badWindow = err.code === 'sync_window_too_long'
+        || err.code === 'sync_to_in_future'
         || err.code === 'sync_to_beyond_completed_utc_day'
         || err.code === 'invalid_sync_window'
         || err.code === 'sync_window_before_indexed_from'

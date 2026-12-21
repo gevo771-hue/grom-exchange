@@ -9,7 +9,7 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 test('funnels answer every product with empty numbers when every query fails', async () => {
   const failing = async () => { throw new Error('db down'); };
   const d = await adminFunnels(failing, { from: '2026-12-10', to: '2026-12-16', tz: 'Europe/Kyiv' });
-  assert.deepEqual(d.products.map((p) => p.key), ['swap', 'stocks', 'predict', 'futures', 'earn', 'gacha']);
+  assert.deepEqual(d.products.map((p) => p.key), ['swap', 'stocks', 'predict', 'futures', 'earn', 'gacha', 'fiat']);
   for (const p of d.products) {
     assert.equal(p.steps[0].key, 'open');
     assert.ok(p.steps.every((s) => s.visitors === 0));

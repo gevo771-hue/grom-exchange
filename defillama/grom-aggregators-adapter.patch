@@ -1,15 +1,15 @@
 From 63639c69012cf6fe99a9f76d1753c2cf9b0e47ea Mon Sep 17 00:00:00 2001
 From: GROM <support.grom@gmail.com>
 Date: Mon, 14 Sep 2026 21:44:05 +0300
-Subject: [PATCH] Add GROM Instant Swap aggregator adapter (LI.FI integrator
+Subject: [PATCH] Add GROM Instant Swap aggregator adapter (confirmed-fill
  ledger)
 
 Fail-closed dimensions API client with shared guards. Scope is
 integrator=grom-exchange DONE fills only; no derivatives stub.
 ---
  aggregators/grom-guards.js |  75 ++++++++++++++++++++++++++
- aggregators/grom.ts        | 107 +++++++++++++++++++++++++++++++++++++
- 2 files changed, 182 insertions(+)
+ aggregators/grom.ts        | 118 +++++++++++++++++++++++++++++++++++++
+ 2 files changed, 193 insertions(+)
  create mode 100644 aggregators/grom-guards.js
  create mode 100644 aggregators/grom.ts
 
@@ -99,7 +99,7 @@ new file mode 100644
 index 0000000..82590ae
 --- /dev/null
 +++ b/aggregators/grom.ts
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,118 @@
 +/**
 + * DefiLlama aggregators adapter — GROM Instant Swap.
 + *
@@ -115,8 +115,10 @@ index 0000000..82590ae
 + * chainKey string, matching window, and coverage.status==="ready".
 + * Never treat missing/null/boolean/array/whitespace as zero.
 + *
-+ * Methodology: Instant Swap volume attributed via LiFi integrator only
-+ * (see ../METHODOLOGY.md). Other GROM routers are out of scope until indexed.
++ * Methodology: LI.FI transfers with integrator=grom-exchange, plus swaps on
++ * other routes (Velora, KyberSwap, Squid) only with on-chain proof that GROM
++ * built the route; volume = input amount at the block-time price
++ * (see https://grom.exchange/api/public/dimensions/meta).
 + */
 +import { FetchOptions, SimpleAdapter } from "../adapters/types";
 +import { CHAIN } from "../helpers/chains";
@@ -136,6 +138,15 @@ index 0000000..82590ae
 +  [CHAIN.AVAX]: "avax",
 +  [CHAIN.BASE]: "base",
 +  [CHAIN.SOLANA]: "solana",
++  [CHAIN.LINEA]: "linea",
++  [CHAIN.ROBINHOOD]: "robinhood",
++  [CHAIN.HYPERLIQUID]: "hyperevm",
++  [CHAIN.MONAD]: "monad",
++  [CHAIN.ARC]: "arc",
++  [CHAIN.PLASMA]: "plasma",
++  [CHAIN.XLAYER]: "xlayer",
++  [CHAIN.TRON]: "tron",
++  [CHAIN.BITCOIN]: "bitcoin",
 +};
 +
 +type DimensionsResponse = {

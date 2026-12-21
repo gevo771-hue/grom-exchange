@@ -56,6 +56,7 @@ test('health pulse: service checks start only when called, and run one after ano
     calls += 1; inflight += 1; peak = Math.max(peak, inflight);
     await new Promise((r) => setTimeout(r, 5));
     inflight -= 1;
+    if (/coins\/|stocks\/logo/.test(url)) return { status: 200, headers: { 'content-type': 'image/png' }, data: '' }; // «Логотипы рынков», 21.12
     if (/chains/.test(url)) return { status: 200, data: { chains: Array(20).fill({}) } };
     if (/quote/.test(url)) return { status: 200, data: { outAmount: '5' } };
     if (/events/.test(url)) return { status: 200, data: [{}] };
@@ -66,6 +67,7 @@ test('health pulse: service checks start only when called, and run one after ano
     config: { hyperliquid: { testnet: false }, liquidity: { squidIntegratorId: 'x' } }, createPulseController, trackProbe,
     axios: { get, post: async () => ({ status: 200, data: {} }) },
     classifyIssue: () => ({ severity: 'error' }), logUserActivity: async () => {}, logger: { warn() {}, info() {} },
+    pool: { query: async () => ({ rows: [] }) },
   });
   vm.runInContext(script(pulseSource), context);
   const probes = context.serviceProbes(true);

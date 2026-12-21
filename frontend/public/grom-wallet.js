@@ -27631,6 +27631,9 @@ function gwBuyCss() {
   `;
   document.head.appendChild(s);
 }
+/** Admin «Воронки» → «Покупка картой» (owner 20.12: «что бы мы смогли отследить какой спрос есть на фиат»):
+ * anonymous steps, once per browser session each (index.html gromFunnel / gromFiatPick). */
+function gwBuyFunnel(step) { try { if (typeof window.gromFunnel === 'function') window.gromFunnel('fiat', step); } catch (_) {} }
 function gwBuyRender(panel) {
   gwBuyCss();
   const t = gwBuyT(); const esc = gwUxEsc;
@@ -27647,6 +27650,8 @@ function gwBuyRender(panel) {
   const short = addr.length > 22 ? addr.slice(0, 10) + '…' + addr.slice(-8) : addr;
   const logo = (n) => { const u = n.cid ? gwChainLogo(n.cid) : ''; return u ? `<img src="${esc(u)}" alt="" loading="lazy" />` : '<i class="dot"></i>'; };
   const canConnect = !addr && net.fam === 'evm' && typeof window.openConnectModal === 'function';
+  gwBuyFunnel('open');
+  if (addr) gwBuyFunnel('wallet');
   panel.innerHTML = `<div class="gw-buy">
     <div class="gw-buy-sec"><p class="gw-buy-lbl" dir="auto">${esc(t.net)}</p><div class="gw-buy-chips" role="group" aria-label="${esc(t.net)}">${GW_BUY_NETS.map(n => `<button type="button" class="gw-buy-chip${n.k === net.k ? ' on' : ''}" data-buy-net="${n.k}" aria-pressed="${n.k === net.k}">${logo(n)}<span>${esc(n.name)}</span></button>`).join('')}</div></div>
     <div class="gw-buy-sec"><p class="gw-buy-lbl" dir="auto">${esc(t.coin)}</p><div class="gw-buy-chips" role="group" aria-label="${esc(t.coin)}">${coins.map(c => `<button type="button" class="gw-buy-chip${c === coin ? ' on' : ''}" data-buy-coin="${c}" aria-pressed="${c === coin}">${esc(c)}</button>`).join('')}</div></div>
@@ -27654,16 +27659,17 @@ function gwBuyRender(panel) {
     <a class="gw-buy-cta" id="gwBuyGo" href="${esc(url)}" target="_blank" rel="noopener noreferrer" dir="auto">${esc(t.cta.replace('{c}', coin))}</a>
     <div class="gw-buy-pay" aria-hidden="true"><span>Visa</span><span>Mastercard</span><span>Apple Pay</span><span>Google Pay</span></div>
     <p class="gw-buy-note" dir="auto">${esc(t.note)}</p>
-    <p class="gw-buy-alt" dir="auto">${esc(t.alt)} <a href="${esc(alt.guardarian)}" target="_blank" rel="noopener noreferrer">Guardarian</a>·<a href="${esc(alt.swapped)}" target="_blank" rel="noopener noreferrer">Swapped</a></p>
+    <p class="gw-buy-alt" dir="auto">${esc(t.alt)} <a class="gw-buy-altlink" href="${esc(alt.guardarian)}" target="_blank" rel="noopener noreferrer">Guardarian</a>·<a class="gw-buy-altlink" href="${esc(alt.swapped)}" target="_blank" rel="noopener noreferrer">Swapped</a></p>
   </div>`;
-  panel.querySelectorAll('[data-buy-net]').forEach(b => b.onclick = () => { window.__gwBuyNet = b.dataset.buyNet; try { localStorage.setItem('grom_buy_net', b.dataset.buyNet); } catch (_) {} gwBuyRender(panel); });
-  panel.querySelectorAll('[data-buy-coin]').forEach(b => b.onclick = () => { window.__gwBuyCoin = b.dataset.buyCoin; try { localStorage.setItem('grom_buy_coin', b.dataset.buyCoin); } catch (_) {} gwBuyRender(panel); });
+  panel.querySelectorAll('[data-buy-net]').forEach(b => b.onclick = () => { gwBuyFunnel('amount'); window.__gwBuyNet = b.dataset.buyNet; try { localStorage.setItem('grom_buy_net', b.dataset.buyNet); } catch (_) {} gwBuyRender(panel); });
+  panel.querySelectorAll('[data-buy-coin]').forEach(b => b.onclick = () => { gwBuyFunnel('amount'); window.__gwBuyCoin = b.dataset.buyCoin; try { localStorage.setItem('grom_buy_coin', b.dataset.buyCoin); } catch (_) {} gwBuyRender(panel); });
   const copyBtn = panel.querySelector('#gwBuyCopy');
-  if (copyBtn) copyBtn.onclick = () => gwBuyCopy(addr).then(ok => { if (ok) { copyBtn.textContent = t.copied; setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = t.copy; }, 1600); } });
+  if (copyBtn) copyBtn.onclick = () => { gwBuyFunnel('copy'); return gwBuyCopy(addr).then(ok => { if (ok) { copyBtn.textContent = t.copied; setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = t.copy; }, 1600); } }); };
+  panel.querySelectorAll('.gw-buy-altlink').forEach(a => a.addEventListener('click', () => gwBuyFunnel('alt')));
   const conn = panel.querySelector('#gwBuyConnect');
   if (conn) conn.onclick = () => { try { window.openConnectModal(); } catch (_) {} };
   const go = panel.querySelector('#gwBuyGo');
-  if (go) go.addEventListener('click', () => { if (addr) gwBuyCopy(addr).then(ok => { if (ok) gwToast(t.toast, 'success'); }); });
+  if (go) go.addEventListener('click', () => { gwBuyFunnel('click'); try { if (typeof window.gromFiatPick === 'function') window.gromFiatPick(net.k, coin); } catch (_) {} if (addr) gwBuyCopy(addr).then(ok => { if (ok) gwToast(t.toast, 'success'); }); });
 }
 /* GW_BUY_END */
 function gwRenderAdvancedPanel() {

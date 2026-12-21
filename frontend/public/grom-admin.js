@@ -396,7 +396,7 @@
           : (open ? 'Пока мало данных, чтобы сказать, где теряем' : 'Никто не открывал за период');
         return '<button type="button" class="gadm-fx-row' + (p.key === sel ? ' on' : '') + '" data-fx="' + esc(p.key) + '" aria-pressed="' + (p.key === sel) + '">' +
           '<span class="p">' + esc(p.label) + '</span><span class="v">' + int(open) + '</span><span class="v">' + int(click) +
-          '<small>' + (open ? pct(click, open) : '') + '</small></span><span class="v">' + int(p.server.deals) + '</span>' +
+          '<small>' + (open ? pct(click, open) : '') + '</small></span><span class="v">' + (p.offsite ? '—' : int(p.server.deals)) + '</span>' +
           '<span class="bar"><span style="width:' + (open ? Math.max(1, open / maxOpen * 100) : 0).toFixed(1) + '%"></span></span>' +
           '<span class="loss">' + esc(lossText) + '</span></button>';
       }).join('');
@@ -426,6 +426,25 @@
 
     var drops = (p.drops || []).filter(function (d) { return d.visitors > 0 && !d.side; });
     var side = (p.drops || []).filter(function (d) { return d.visitors > 0 && d.side; });
+    /* Card purchase (20.12): paid on the provider's site, so instead of drop-offs and server deals the panel shows
+     * what people go to pay for (network × coin) and the side steps. */
+    var dropsH = $('gadmFxDrops') && $('gadmFxDrops').previousElementSibling;
+    var srvH = $('gadmFxServer') && $('gadmFxServer').previousElementSibling;
+    if (dropsH) dropsH.textContent = p.offsite ? 'Что хотят купить' : 'Почему не дошли';
+    if (srvH) srvH.textContent = p.offsite ? 'Покупки' : 'Сделки на сервере';
+    if (p.offsite) {
+      barList($('gadmFxDrops'), (p.picks || []).map(function (r) {
+        return { label: r.label, value: r.visitors, valueText: int(r.visitors) + ' ' + plural(r.visitors, 'посетитель', 'посетителя', 'посетителей') };
+      }), { empty: 'Пока никто не переходил к оплате' });
+      var svf = $('gadmFxServer');
+      if (svf) {
+        var pp = ['Оплата проходит на сайте сервиса — GROM не видит, купил ли человек'];
+        side.forEach(function (d) { pp.push(d.label.toLowerCase() + ': ' + int(d.visitors)); });
+        svf.textContent = pp.join(' · ');
+      }
+      var cz = $('gadmFxCauses');
+      if (cz) cz.innerHTML = '';
+    } else {
     barList($('gadmFxDrops'), drops.map(function (d) {
       return { label: d.label, value: d.visitors, valueText: int(d.visitors) + ' ' + plural(d.visitors, 'посетитель', 'посетителя', 'посетителей') };
     }), { share: false, cls: 'err', empty: 'На странице никто не упёрся в ошибку или баланс' });
@@ -445,9 +464,10 @@
     barList($('gadmFxCauses'), (srv.causes || []).map(function (c) {
       return { label: c.label, value: c.count, title: c.cause };
     }), { cls: 'err', empty: 'Ошибок сделок за период нет' });
+    }
 
     barList($('gadmFxSources'), (p.sources || []).map(function (r) {
-      return { label: r.source, value: r.opened, valueText: int(r.opened), sub: 'нажали ' + int(r.clicked) + ' · сделали ' + int(r.done) };
+      return { label: r.source, value: r.opened, valueText: int(r.opened), sub: p.offsite ? 'перешли к оплате ' + int(r.clicked) : 'нажали ' + int(r.clicked) + ' · сделали ' + int(r.done) };
     }), { empty: 'Пока нет заходов' });
 
     var foot = $('gadmFxFoot');

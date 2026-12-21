@@ -323,9 +323,11 @@
       return logoLoad(u).then(function (ok) {
         if (!ok) return next();
         var old = logoRes[k];
-        if (old && old.u === u && old.d != null) { logoPaint(k); return; }
+        if (old && old.u === u && old.d != null) { old.t = Date.now(); logoSave(); logoPaint(k); return; }
         return logoTone(u).then(function (dk) {
-          logoRes[k] = { u: u, t: old && old.u === u ? old.t : Date.now(), d: dk };
+          /* 21.12: renew the date — keeping the old one left the entry expired for good after 3 days,
+             and every list refresh then drew letters (owner's screenshots, all devices). */
+          logoRes[k] = { u: u, t: Date.now(), d: dk };
           logoSave();
           logoPaint(k);
         });
@@ -337,7 +339,7 @@
     while (logoRun < 8 && logoQ.length) {
       var k = logoQ.shift();
       logoRun++;
-      logoResolve(k).then(null, function () {}).then(function () { logoRun--; logoPump(); });
+      (function (k) { logoResolve(k).then(null, function () {}).then(function () { logoRun--; delete logoBusy[k]; logoPump(); }); })(k);
     }
   }
   function logoWant(k, first) {
@@ -361,14 +363,45 @@
   function logoHtml(x, label) {
     var coin = logoCoin(x), base = (coin.split(':')[1] || coin.split(':')[0] || '?');
     var txt = String(label || base).replace(/^[kK](?=[A-Z])/, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
-    var k = logoKey(coin), h = monoHue(base), r = logoKnown(k), ready = !!(r && r.u && logoReady[r.u]);
+    var k = logoKey(coin), h = monoHue(base), r = logoKnown(k), raw = logoRes[k];
+    var hit = raw && raw.u ? raw : null, ready = !!(hit && logoReady[hit.u]);
     var xi = xIcon(k);
     if (xi) return tfBadge(k, xi);
     if (r && !r.u) { var tf = tfIcon(k); if (tf) return tfBadge(k, tf); }
-    if (!ready) logoWant(k, true);
-    var img = r && r.u ? logoImgHtml(r.u, ready) : '';
-    return '<span class="gpd-logo' + (ready ? ' ok' : '') + (r && r.d ? ' dk' : '') + '" data-lk="' + esc(k) + '" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i>' + img + '</span>';
+    if (!ready || !r) logoWant(k, true);
+    logoHealthArm();
+    var img = hit ? logoImgHtml(hit.u, ready) : '';
+    return '<span class="gpd-logo' + (ready ? ' ok' : '') + (hit && hit.d ? ' dk' : '') + '" data-lk="' + esc(k) + '" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i>' + img + '</span>';
   }
+  /* Admin «Здоровье» → «Логотипы рынков» (owner 21.12: letters instead of logos went unnoticed there).
+     Once per visit, 12 s after a market list is on screen, report whether its logos really show:
+     bad = many badges still letters although their picture is known (a bug like 21.12), or most of them
+     letters (sources down). index.html gromHealthPing sends it once per session; the server sums visitors. */
+  var logoHc = { t: 0, tries: 0, done: false };
+  function logoHealthArm(ms) {
+    if (logoHc.done || logoHc.t || logoHc.tries >= 4) return;
+    logoHc.t = setTimeout(function () { logoHc.t = 0; logoHealthRun(); }, ms || 12000);
+  }
+  function logoHealthRun() {
+    if (logoHc.done || typeof window.gromHealthPing !== 'function') return;
+    logoHc.tries++;
+    if (document.hidden) { logoHealthArm(10000); return; }
+    var seen = {}, total = 0, letters = 0, stuck = 0;
+    var els = document.querySelectorAll('.gpd-logo[data-lk]:not(.gpd-tf)');
+    for (var i = 0; i < els.length && total < 24; i++) {
+      var el = els[i], k = el.getAttribute('data-lk');
+      if (!k || seen[k] || !el.offsetParent) continue;
+      seen[k] = 1; total++;
+      if (el.classList.contains('ok')) continue;
+      letters++;
+      if (logoRes[k] && logoRes[k].u) stuck++;
+    }
+    if (total < 6) { logoHealthArm(10000); return; }
+    logoHc.done = true;
+    var bad = (stuck >= 5 && stuck / total >= 0.4) || letters / total >= 0.6;
+    window.gromHealthPing('logos', !bad);
+  }
+  window.__gpdLogoHealth = function () { return { tries: logoHc.tries, done: logoHc.done }; };
   window.__gpdLogoOk = function (img) {
     var box = img.parentNode, k = box && box.getAttribute('data-lk'), u = img.getAttribute('src');
     logoReady[u] = true;

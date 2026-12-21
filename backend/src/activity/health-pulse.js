@@ -363,6 +363,47 @@ async function getJson(url, headers = {}, timeout = 8000) {
   return res.data;
 }
 
+/* «Логотипы рынков» (owner 21.12: «в разделе здоровья не показывает эти ошибки, надо что бы показывал» — every
+ * perps / markets logo had turned into two letters in his browsers while the panel stayed green).
+ * 1) the picture sources answer with images; 2) what visitors' browsers report: once per visit a market list says
+ *    whether its logos really show (grom-perps-discover.js → evt:hc:logos:ok|bad). The browser-side bug of 21.12
+ *    is only visible through 2). */
+export const LOGO_SOURCES = [
+  ['иконки монет', 'https://app.hyperliquid.xyz/coins/BTC.svg'],
+  ['иконки HIP-3', 'https://app.hyperliquid.xyz/coins/xyz:NVDA.svg'],
+  ['логотипы акций', () => LOCAL_API() + '/api/market/stocks/logo/NVDA.png'],
+];
+export function logoVerdict(rows) {
+  let ok = 0; let bad = 0;
+  for (const r of rows || []) { if (r.s === 'bad') bad += Number(r.n) || 0; else if (r.s === 'ok') ok += Number(r.n) || 0; }
+  const total = ok + bad;
+  return { ok, bad, total, failing: bad >= 3 && bad / total >= 0.25 };
+}
+export async function checkLogos({ get = (url) => axios.get(url, { timeout: 8000, responseType: 'arraybuffer', validateStatus: () => true }), query = (q) => pool.query(q) } = {}) {
+  const down = [];
+  for (const [name, src] of LOGO_SOURCES) {
+    const url = typeof src === 'function' ? src() : src;
+    try {
+      const res = await get(url);
+      const type = String(res?.headers?.['content-type'] || '');
+      if (res?.status !== 200 || !/^image\//.test(type)) down.push(`${name} (HTTP ${res?.status}${type && !/^image\//.test(type) ? ', не картинка' : ''})`);
+    } catch (e) {
+      down.push(`${name} (${String(e?.code || e?.message || e).slice(0, 40)})`);
+    }
+  }
+  if (down.length) throw new Error('не отвечают ' + down.join(', '));
+  const r = await query({
+    text: `SELECT split_part(page, ':', 4) AS s, COUNT(DISTINCT visitor_key)::int AS n
+             FROM site_pageviews
+            WHERE created_at > NOW() - INTERVAL '1 hour' AND page IN ('evt:hc:logos:ok', 'evt:hc:logos:bad')
+            GROUP BY 1`,
+    query_timeout: 5000,
+  });
+  const v = logoVerdict(r.rows);
+  if (v.failing) throw new Error(`у ${ruCount(v.bad, 'посетителя', 'посетителей', 'посетителей')} из ${v.total} за час вместо логотипов буквы`);
+  return `источники отвечают · за час ${ruCount(v.total, 'проверка', 'проверки', 'проверок')} у посетителей, буквы у ${v.bad}`;
+}
+
 /* 17.12: these return functions, run one after another by executeHealthPulse (see there). */
 function serviceProbes(force) {
   const liq = config.liquidity || {};
@@ -413,6 +454,7 @@ function serviceProbes(force) {
       },
     }),
   ];
+  probes.push(() => probeService({ id: 'logos', label: 'Логотипы рынков', product: 'futures', force, run: () => checkLogos() }));
   if (String(process.env.GACHA_ENABLED ?? '1') !== '0') {
     probes.push(() => probeService({
       id: 'gacha', label: 'Gacha (каталог карт)', product: 'gacha', force,

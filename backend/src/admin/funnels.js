@@ -1,7 +1,8 @@
 /**
  * Product funnels (owner 16.12: «почему нет сделок вообще на бирже» → «Сделай воронку» → «Это сделай на все продукты»).
  *
- * GET /api/admin/funnels?from&to&tz → for swap, stocks, predictions, futures (with spot), Earn and Gacha:
+ * GET /api/admin/funnels?from&to&tz → for swap, stocks, predictions, futures (with spot), Earn, Gacha and the card purchase
+ * («Купить» tab, owner 20.12 «добавь Воронки … что бы мы смогли отследить какой спрос есть на фиат»):
  *   steps from opening the section to a sent deal, where people drop off (the browser's step events and the
  *   server's error records), the deals the server confirmed, and which traffic sources reach each step.
  *
@@ -14,7 +15,7 @@ import { resolveRange, botVisitorsCte, activitySql, trafficFeatures, notOwnSql, 
 import { visibleWalletSql } from './user-evidence.js';
 
 /** Steps the browser may send (index.html gromFunnel); main steps first, then drop-off reasons. */
-export const FUNNEL_STEP_KEYS = ['wallet', 'amount', 'quote', 'click', 'done', 'quote_fail', 'cancel', 'noconfirm', 'nofunds', 'nomargin', 'notlive', 'fail', 'deposit'];
+export const FUNNEL_STEP_KEYS = ['wallet', 'amount', 'quote', 'click', 'done', 'quote_fail', 'cancel', 'noconfirm', 'nofunds', 'nomargin', 'notlive', 'fail', 'deposit', 'open', 'copy', 'alt'];
 
 /** Per product: section pages, user_activity products, main steps in order, drop-off reasons shown. */
 export const FUNNEL_PRODUCTS = [
@@ -50,7 +51,18 @@ export const FUNNEL_PRODUCTS = [
     steps: [['open', 'Открыли Gacha'], ['amount', 'Выбрали пак'], ['wallet', 'Кошелёк подключён'], ['click', 'Нажали «Купить»'], ['done', 'Получили карту']],
     drops: ['nofunds', 'cancel', 'fail'],
   },
+  {
+    /* Card purchase (20.12): a tab inside the swap card, so «opened» is its own step event, not a section view.
+     * The payment happens on the provider's site — GROM cannot see whether it went through (offsite). */
+    key: 'fiat', label: 'Покупка картой', pages: [], activity: [], offsite: true,
+    steps: [['open', 'Открыли «Купить»'], ['amount', 'Выбрали сеть и монету'], ['click', 'Перешли к оплате картой']],
+    drops: [],
+    extra: ['wallet', 'copy', 'alt'],
+  },
 ];
+
+/** Card purchase: networks of the «Купить» tab (evt:fb:<net>:<coin>). */
+export const FIAT_NETS = { eth: 'Ethereum', trx: 'Tron', sol: 'Solana', pol: 'Polygon', base: 'Base', bsc: 'BNB Chain', arb: 'Arbitrum', op: 'Optimism', avax: 'Avalanche', btc: 'Bitcoin' };
 
 export const DROP_LABELS = {
   quote_fail: 'Котировка не пришла',
@@ -61,6 +73,9 @@ export const DROP_LABELS = {
   notlive: 'Торговля по рынку недоступна',
   fail: 'Ошибка при сделке',
   deposit: 'Пополнили торговый счёт',
+  wallet: 'С подключённым кошельком',
+  copy: 'Скопировали адрес',
+  alt: 'Открыли запасной сервис',
 };
 
 const CAUSE_LABELS = {
@@ -86,7 +101,8 @@ const lit = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
 /** SQL: product key of a site_pageviews row (section view or step event), else NULL. */
 function productExpr() {
-  const pageCases = FUNNEL_PRODUCTS.map((p) => `WHEN page IN (${p.pages.map(lit).join(', ')}) THEN ${lit(p.key)}`).join(' ');
+  const pageCases = FUNNEL_PRODUCTS.filter((p) => p.pages.length)
+    .map((p) => `WHEN page IN (${p.pages.map(lit).join(', ')}) THEN ${lit(p.key)}`).join(' ');
   const keys = FUNNEL_PRODUCTS.map((p) => lit(p.key)).join(', ');
   return `(CASE WHEN page LIKE 'evt:f:%' AND split_part(page, ':', 3) IN (${keys}) THEN split_part(page, ':', 3)
                 WHEN page IN ('evt:quote', 'evt:swap') THEN 'swap' ${pageCases} END)`;
@@ -142,7 +158,7 @@ export async function adminFunnels(query, { from = '', to = '', tz = 'UTC', epoc
   const actProducts = [...new Set(FUNNEL_PRODUCTS.flatMap((p) => p.activity))];
   const notNonDeal = `NOT (COALESCE(detail->>'cause', '') IN (${NON_DEAL_CAUSES.map(lit).join(', ')}) OR action IN (${NON_DEAL_ACTIONS.map(lit).join(', ')}))`;
 
-  const [reachR, stepsR, sourcesR, serverR, sinceR] = await Promise.all([
+  const [reachR, stepsR, sourcesR, serverR, sinceR, picksR] = await Promise.all([
     soft(query(`WITH ${evCte} SELECT product, r, w, COUNT(*)::int AS n FROM reach GROUP BY 1, 2, 3`, P)),
     soft(query(`WITH ${evCte} SELECT product, step, COUNT(DISTINCT visitor_key)::int AS n FROM ev GROUP BY 1, 2`, P)),
     soft(query(`WITH ${evCte},
@@ -170,6 +186,13 @@ export async function adminFunnels(query, { from = '', to = '', tz = 'UTC', epoc
                    AND product IN (${actProducts.map(lit).join(', ')})
                  GROUP BY 1, 2`, P)),
     soft(query(`SELECT MIN(created_at) AS since FROM site_pageviews WHERE page LIKE 'evt:f:%'`)),
+    /* What people go to pay for with a card: network × coin, once per visitor (evt:fb:<net>:<coin>). */
+    soft(query(`WITH ${visCte}
+                SELECT split_part(page, ':', 3) AS net, split_part(page, ':', 4) AS coin, COUNT(DISTINCT visitor_key)::int AS n
+                  FROM site_pageviews
+                 WHERE ${W()} AND page LIKE 'evt:fb:%'${own}
+                   AND NOT EXISTS (SELECT 1 FROM vis WHERE vis.visitor_key = site_pageviews.visitor_key AND vis.bot)
+                 GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 12`, P)),
   ]);
 
   const out = FUNNEL_PRODUCTS.map((p) => {
@@ -220,7 +243,14 @@ export async function adminFunnels(query, { from = '', to = '', tz = 'UTC', epoc
     }
     const sources = [...src.values()].sort((a, b) => b.opened - a.opened || b.done - a.done).slice(0, 8);
 
-    return { key: p.key, label: p.label, steps, drops, server, sources };
+    const row = { key: p.key, label: p.label, steps, drops, server, sources };
+    if (p.offsite) {
+      row.offsite = true;
+      row.picks = picksR.rows
+        .filter((r) => FIAT_NETS[r.net] && /^[A-Z]{2,5}$/.test(String(r.coin || '')))
+        .map((r) => ({ net: r.net, coin: r.coin, label: `${r.coin} · ${FIAT_NETS[r.net]}`, visitors: num(r.n) }));
+    }
+    return row;
   });
 
   return {

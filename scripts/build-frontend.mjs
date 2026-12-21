@@ -43,6 +43,7 @@ import {
 } from './seo-locales.mjs';
 import { getSeoMeta, getSeoCopy } from './seo-copy-localized.mjs';
 import { frontendSources, copyFrontendSources } from './frontend-sources.mjs';
+import { buildLegalPages, LEGAL_PATHS, LEGAL_UPDATED } from './legal-pages.mjs';
 
 const SRC = 'frontend/public';
 const OUT = 'frontend/dist';
@@ -370,10 +371,16 @@ function stableSitemapLastmod() {
     if (/hreflang=/.test(tpl.replace(/<script[\s\S]*?<\/script>/gi, ''))) throw new Error(`${name}: hreflang left`);
     writeFileSync(join(OUT, name), tpl);
   }
+  /* /privacy and /terms (21.12): same text as Help → Legal, every site language, open without sign-in
+     (app catalogs need the address). nginx serves them as-is to people and crawlers. */
+  const legal = buildLegalPages(SRC);
+  mkdirSync(join(OUT, 'legal'), { recursive: true });
+  for (const [name, html] of Object.entries(legal)) writeFileSync(join(OUT, 'legal', `${name}.html`), html);
+  const legalUrls = LEGAL_PATHS.map((p) => `  <url>\n    <loc>https://grom.exchange${p}</loc>\n    <lastmod>${LEGAL_UPDATED}</lastmod>\n  </url>`).join('\n');
   writeFileSync(join(OUT, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n` +
-    `        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`);
+    `        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n${legalUrls}\n</urlset>\n`);
 }
 
 // Shared hashed files let subsequent product routes reuse the same CSS/JS.

@@ -22284,7 +22284,7 @@ function boffHealthChipHtml(c) {
   var ok = !!c.ok && !stale && (c.severity || 'ok') === 'ok';
   var sev = stale ? 'warn' : c.severity || (ok ? 'ok' : 'err');
   var label = ({ db: 'PostgreSQL', redis: 'Redis', prices: 'Цены', hl: 'Hyperliquid', hip3: 'HIP-3', xstocks: 'Акции', eventloop: 'Event-loop', memory: 'Память',
-    lifi: 'Своп · LI.FI', squid: 'Своп · Squid', jupiter: 'Своп · Jupiter', predict: 'Прогнозы', gacha: 'Gacha', earn: 'Earn' })[c.id] || c.id;
+    lifi: 'Своп · LI.FI', squid: 'Своп · Squid', jupiter: 'Своп · Jupiter', predict: 'Прогнозы', gacha: 'Gacha', earn: 'Earn', logos: 'Логотипы рынков' })[c.id] || c.id;
   var age = c.observed_at ? Math.max(0, Math.round((Date.now() - new Date(c.observed_at).getTime()) / 1000)) : null;
   /* Owner 17.12: a long message (Event-loop pause with every request and job) made one card a tall column and
      stretched the whole row. The card keeps the first part («пауза 391 мс в 19:11:23»); the rest opens on tap. */
@@ -22714,10 +22714,10 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
   };
   /* Product funnels (owner 16.12 «Это сделай на все продукты»): how far a visitor gets in each product and where
    * they stop. Anonymous: only the product and the step, once per browser session each (evt:f:<product>:<step>). */
-  var GROM_FUNNEL_STEPS = ['wallet', 'amount', 'quote', 'click', 'done', 'quote_fail', 'cancel', 'noconfirm', 'nofunds', 'nomargin', 'notlive', 'fail', 'deposit'];
+  var GROM_FUNNEL_STEPS = ['wallet', 'amount', 'quote', 'click', 'done', 'quote_fail', 'cancel', 'noconfirm', 'nofunds', 'nomargin', 'notlive', 'fail', 'deposit', 'open', 'copy', 'alt'];
   var GROM_FUNNEL_PRODUCTS = {
     swap: 'swap', dashboard: 'swap', stocks: 'stocks', xstocks: 'stocks', predict: 'predict',
-    futures: 'futures', spot: 'futures', earn: 'earn', gacha: 'gacha', packs: 'gacha',
+    futures: 'futures', spot: 'futures', earn: 'earn', gacha: 'gacha', packs: 'gacha', fiat: 'fiat',
   };
   window.gromFunnelProductOf = function (pageOrProduct) {
     return GROM_FUNNEL_PRODUCTS[String(pageOrProduct || '')] || null;
@@ -22732,6 +22732,31 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, '1');
       gromSendView({ page: 'evt:f:' + product + ':' + step, visitor_id: gromVisitorId() });
+    } catch (_) {}
+  };
+  /* Admin «Здоровье» (owner 21.12: «в разделе здоровья не показывает эти ошибки, надо что бы показывал»): a page
+     tells, once per browser session, whether something visitors should see really shows (e.g. market logos). */
+  window.gromHealthPing = function (name, ok) {
+    try {
+      name = String(name || '');
+      if (!/^[a-z]{2,12}$/.test(name)) return;
+      if ((location.hash || '').indexOf('backoffice') >= 0) return;
+      var key = 'grom_hc_' + name;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+      gromSendView({ page: 'evt:hc:' + name + ':' + (ok ? 'ok' : 'bad'), visitor_id: gromVisitorId() });
+    } catch (_) {}
+  };
+  /* Card purchase demand (owner 20.12): which network × coin people go to pay for, once per browser session each. */
+  window.gromFiatPick = function (net, coin) {
+    try {
+      net = String(net || ''); coin = String(coin || '');
+      if (!/^[a-z]{2,5}$/.test(net) || !/^[A-Z]{2,5}$/.test(coin)) return;
+      if ((location.hash || '').indexOf('backoffice') >= 0) return;
+      var key = 'grom_fb_' + net + '_' + coin;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+      gromSendView({ page: 'evt:fb:' + net + ':' + coin, visitor_id: gromVisitorId() });
     } catch (_) {}
   };
   function gromFunnelWalletHere() {

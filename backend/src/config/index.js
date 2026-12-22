@@ -192,6 +192,8 @@ export const config = {
   admin: {
     ipAllowlist: envList('ADMIN_IP_ALLOWLIST', ''),
     wallets: envList('ADMIN_WALLETS', '0xcfef272536d6e91a4945063d40ac7cba7eb657b5').map((a) => a.toLowerCase()),
+    /* The owner's trading wallets (22.12): their real deals stay in the feed with a mark and are left out of every total. */
+    ownWallets: envList('OWNER_WALLETS', '0xe61e6d7bdc744b2c7d49d42c6b727c988aceac79,0x362d9f48dc63d6422acfef2c385ba469283d71ff,AQ6QLSoMN6WEVZeeTdXq1sDkvVdoPAAAMcnesUzrZDS3'),
     /* CIDRs/IPs of nginx/CF that may set XFF/CF-Connecting-IP. Empty = only loopback trusted for spoofable headers. */
     trustedProxies: envList('GROM_TRUSTED_PROXIES', '127.0.0.1,::1'),
   },

@@ -12,7 +12,7 @@
  * (evt:quote, evt:swap) still give the first steps. Every query fails soft: a failure only empties its block.
  */
 import { resolveRange, botVisitorsCte, activitySql, trafficFeatures, notOwnSql, classifySource, SWAP_ERROR_LABELS } from './analytics.js';
-import { visibleWalletSql } from './user-evidence.js';
+import { visibleWalletSql, ACTIVITY_WALLET_SQL } from './user-evidence.js';
 
 /** Steps the browser may send (index.html gromFunnel); main steps first, then drop-off reasons. */
 export const FUNNEL_STEP_KEYS = ['wallet', 'amount', 'quote', 'click', 'done', 'quote_fail', 'cancel', 'noconfirm', 'nofunds', 'nomargin', 'notlive', 'fail', 'deposit', 'open', 'copy', 'alt'];
@@ -131,8 +131,27 @@ function rankExpr() {
   return `(CASE WHEN step = 'open' THEN 0 ${parts.join(' ')} ELSE NULL END)`;
 }
 
+/** Campaigns of the period for one product: everyone who came, then opened → entered an amount → sent a deal. */
+export function campaignRows(rows, product) {
+  const all = new Map();
+  for (const r of rows || []) {
+    const name = String(r.campaign || '').slice(0, 100);
+    if (!name) continue;
+    const cur = all.get(name) || { campaign: name, source: r.source || null, visitors: num(r.visitors), opened: 0, amount: 0, done: 0 };
+    if (r.product === product) { cur.opened += num(r.opened); cur.amount += num(r.amount); cur.done += num(r.done); }
+    all.set(name, cur);
+  }
+  return [...all.values()].sort((a, b) => b.visitors - a.visitors || b.done - a.done || a.campaign.localeCompare(b.campaign)).slice(0, 12);
+}
+
 export async function adminFunnels(query, { from = '', to = '', tz = 'UTC', epoch = null } = {}) {
-  const { zone, fromDay, toDay, lo, hi, ep } = await resolveRange(query, { from, to, tz, epoch });
+  const { zone, fromDay, toDay, lo: askedLo, hi, ep } = await resolveRange(query, { from, to, tz, epoch });
+  /* 22.12: the detailed steps exist only since `since`; section views are older. Every step is counted over the same
+   * period, so «Открыли» never includes days when «Ввели сумму» could not be recorded. */
+  const sinceR = await soft(query(`SELECT MIN(created_at) AS since FROM site_pageviews WHERE page LIKE 'evt:f:%'`));
+  const since = sinceR.rows[0]?.since || null;
+  const clipped = !!since && (!askedLo || new Date(since) > new Date(askedLo)) && (!hi || new Date(since) < new Date(hi));
+  const lo = clipped ? new Date(since).toISOString() : askedLo;
   const W = (col = 'created_at') => `${col} >= COALESCE($1::timestamptz, '-infinity'::timestamptz) AND ${col} < COALESCE($2::timestamptz, 'infinity'::timestamptz)`;
   const P = [lo, hi];
   const feat = await trafficFeatures(query);
@@ -154,11 +173,11 @@ export async function adminFunnels(query, { from = '', to = '', tz = 'UTC', epoc
         FROM ev GROUP BY visitor_key, product)`;
 
   const { okV, cancelSql, unknownSql, realErrSql, notDiag, notDup, usdSql } = activitySql();
-  const visA = visibleWalletSql('user_activity.wallet_address');
+  const visA = visibleWalletSql(ACTIVITY_WALLET_SQL);
   const actProducts = [...new Set(FUNNEL_PRODUCTS.flatMap((p) => p.activity))];
   const notNonDeal = `NOT (COALESCE(detail->>'cause', '') IN (${NON_DEAL_CAUSES.map(lit).join(', ')}) OR action IN (${NON_DEAL_ACTIONS.map(lit).join(', ')}))`;
 
-  const [reachR, stepsR, sourcesR, serverR, sinceR, picksR] = await Promise.all([
+  const [reachR, stepsR, sourcesR, serverR, picksR, campaignsR] = await Promise.all([
     soft(query(`WITH ${evCte} SELECT product, r, w, COUNT(*)::int AS n FROM reach GROUP BY 1, 2, 3`, P)),
     soft(query(`WITH ${evCte} SELECT product, step, COUNT(DISTINCT visitor_key)::int AS n FROM ev GROUP BY 1, 2`, P)),
     soft(query(`WITH ${evCte},
@@ -185,7 +204,6 @@ export async function adminFunnels(query, { from = '', to = '', tz = 'UTC', epoc
                  WHERE ${W()} AND ${visA} AND ${notDiag} AND ${notDup} AND ${notNonDeal}
                    AND product IN (${actProducts.map(lit).join(', ')})
                  GROUP BY 1, 2`, P)),
-    soft(query(`SELECT MIN(created_at) AS since FROM site_pageviews WHERE page LIKE 'evt:f:%'`)),
     /* What people go to pay for with a card: network × coin, once per visitor (evt:fb:<net>:<coin>). */
     soft(query(`WITH ${visCte}
                 SELECT split_part(page, ':', 3) AS net, split_part(page, ':', 4) AS coin, COUNT(DISTINCT visitor_key)::int AS n
@@ -193,6 +211,25 @@ export async function adminFunnels(query, { from = '', to = '', tz = 'UTC', epoc
                  WHERE ${W()} AND page LIKE 'evt:fb:%'${own}
                    AND NOT EXISTS (SELECT 1 FROM vis WHERE vis.visitor_key = site_pageviews.visitor_key AND vis.bot)
                  GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 12`, P)),
+    /* 22.12: what a post or an ad brought — utm_campaign of the first page → the product → amount → deal. */
+    soft(query(`WITH ${evCte},
+                camp AS (
+                  SELECT DISTINCT ON (visitor_key) visitor_key, utm_campaign, utm_source
+                    FROM site_pageviews WHERE ${W()} AND is_entry AND COALESCE(utm_campaign, '') <> ''${own}
+                   ORDER BY visitor_key, created_at),
+                came AS (
+                  SELECT camp.* FROM camp
+                   WHERE NOT EXISTS (SELECT 1 FROM vis WHERE vis.visitor_key = camp.visitor_key AND vis.bot)),
+                amt AS (SELECT DISTINCT visitor_key, product FROM ev WHERE step IN ('amount', 'quote', 'click', 'done'))
+                SELECT came.utm_campaign AS campaign, MIN(came.utm_source) AS source, reach.product,
+                       COUNT(*)::int AS opened,
+                       COUNT(amt.visitor_key)::int AS amount,
+                       COUNT(*) FILTER (WHERE reach.done)::int AS done,
+                       (SELECT COUNT(*)::int FROM came c2 WHERE c2.utm_campaign = came.utm_campaign) AS visitors
+                  FROM came
+                  LEFT JOIN reach ON reach.visitor_key = came.visitor_key
+                  LEFT JOIN amt ON amt.visitor_key = reach.visitor_key AND amt.product = reach.product
+                 GROUP BY 1, 3`, P)),
   ]);
 
   const out = FUNNEL_PRODUCTS.map((p) => {
@@ -243,7 +280,7 @@ export async function adminFunnels(query, { from = '', to = '', tz = 'UTC', epoc
     }
     const sources = [...src.values()].sort((a, b) => b.opened - a.opened || b.done - a.done).slice(0, 8);
 
-    const row = { key: p.key, label: p.label, steps, drops, server, sources };
+    const row = { key: p.key, label: p.label, steps, drops, server, sources, campaigns: campaignRows(campaignsR.rows, p.key) };
     if (p.offsite) {
       row.offsite = true;
       row.picks = picksR.rows
@@ -256,7 +293,8 @@ export async function adminFunnels(query, { from = '', to = '', tz = 'UTC', epoc
   return {
     range: { from: fromDay, to: toDay, tz: zone, lo, hi, epoch: ep },
     /* When the browser started sending step events; before it only the first steps are known. */
-    since: sinceR.rows[0]?.since || null,
+    since,
+    clipped,
     products: out,
   };
 }

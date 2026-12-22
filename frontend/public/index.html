@@ -1882,9 +1882,10 @@
   #page-dashboard {
     --dash-stack-gap: 22px;
   }
-  #page-dashboard > .dash-banners-wrap { margin-bottom: var(--dash-stack-gap); }
+  /* Owner 22.12: the swap card stands above the banner. */
+  #page-dashboard > .dash-banners-wrap { margin-top: var(--dash-stack-gap); margin-bottom: 0; }
   #page-dashboard > .gw-ds-wrap {
-    margin-top: var(--dash-stack-gap) !important;
+    margin-top: 0 !important;
     margin-bottom: 0 !important;
   }
   #page-dashboard > .stats-grid {
@@ -3337,6 +3338,7 @@
   .boff-event-top time{color:var(--silver4);font-size:11px;margin-left:auto;font-variant-numeric:tabular-nums}
   .boff-event-title{font-size:13px;font-weight:500;line-height:1.4;margin:4px 0}
   .boff-event-meta{font-size:11px;color:var(--silver4);margin:4px 0}
+  .boff-own{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:999px;background:rgba(136,192,208,.14);color:#a9d6e4;font-size:10.5px;line-height:1.3}
   .boff-trade-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0}
   .boff-fact{padding:4px 8px 4px 0;min-width:0}
   .boff-fact>span{display:block;color:var(--silver4);font-size:10px;margin-bottom:2px}
@@ -7557,11 +7559,6 @@
 
     <!-- DASHBOARD -->
     <section class="page" id="page-dashboard">
-      <div class="dash-banners-wrap" id="dashBannersWrap">
-        <div id="gromHomeHero" class="ghh-host"><div class="ghh-skel" aria-hidden="true"><div class="l"><i class="eb"></i><i class="h"></i><i class="p"></i><i class="p s"></i><span class="b"><i></i><i></i></span></div><div class="r"><i></i></div><div class="bars"><i></i><i></i><i></i><i></i></div></div></div>
-      </div>
-
-
       <!-- First-paint mounts: wallet code hydrates these in place, before live data. -->
       <div id="gwDsWrap" class="gw-ds-wrap" data-gw-ds-pending aria-busy="true">
         <div class="gw-boot-swap" role="status" aria-label="Loading swap">
@@ -7575,6 +7572,10 @@
           <div class="gw-boot-cta" aria-hidden="true"></div>
         </div>
       </div>
+      <div class="dash-banners-wrap" id="dashBannersWrap">
+        <div id="gromHomeHero" class="ghh-host"><div class="ghh-skel" aria-hidden="true"><div class="l"><i class="eb"></i><i class="h"></i><i class="p"></i><i class="p s"></i><span class="b"><i></i><i></i></span></div><div class="r"><i></i></div><div class="bars"><i></i><i></i><i></i><i></i></div></div></div>
+      </div>
+
       <div id="gwTrendingCard" class="gw-tr-wrap" data-gw-tr-pending aria-busy="true">
         <div class="gw-boot-trending" role="status" aria-label="Loading trending tokens">
           <div class="gw-boot-head"><b>Trending</b><span class="gw-boot-line"></span></div>
@@ -8135,6 +8136,7 @@
                   <h4 class="gadm-fx-h">Почему не дошли</h4><div id="gadmFxDrops"></div>
                   <h4 class="gadm-fx-h">Сделки на сервере</h4><div id="gadmFxServer" class="gadm-fx-srv"></div><div id="gadmFxCauses"></div>
                   <h4 class="gadm-fx-h">Откуда пришли</h4><div id="gadmFxSources"></div>
+                  <h4 class="gadm-fx-h">Посты и реклама (utm_campaign)</h4><div id="gadmFxCampaigns"></div>
                 </div>
               </div>
               <div class="gadm-foot" id="gadmFxFoot"></div>
@@ -15122,7 +15124,10 @@ function exportHistoryCsv() {
     var stake = r.querySelector('.stake') ? r.querySelector('.stake').textContent.trim() : '';
     var pnl = r.querySelector('.pnl') ? r.querySelector('.pnl').textContent.trim() : '';
     csv.push([kind, asset, time, stake, pnl].map(function (v) {
-      return '"' + String(v).replace(/"/g, '""') + '"';
+      v = String(v);
+      /* A cell that starts like a formula would run in Excel / Sheets (22.12). Plain +/− numbers stay numbers. */
+      if (/^[=@\t\r]/.test(v) || (/^[+\-]/.test(v) && !/^[+\-]\$?[\d.,\s]+%?$/.test(v))) v = "'" + v;
+      return '"' + v.replace(/"/g, '""') + '"';
     }).join(','));
   });
   try {
@@ -15350,16 +15355,18 @@ function exportHistoryCsv() {
       return;
     }
     if (empty) empty.style.display = 'none';
+    /* 22.12: token names come from the chain and from saved records, so anyone can write them. Text only, https links only. */
+    var hx = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
     list.innerHTML = items.map(function (row) {
       var pnlClass = row.statusTone === 'loss' ? 'loss' : row.statusTone === 'win' ? 'win' : '';
-      var explorer = row.explorerUrl
-        ? ' <a href="' + row.explorerUrl + '" target="_blank" rel="noopener" style="color:inherit;opacity:.75;text-decoration:underline">tx</a>'
+      var explorer = /^https:\/\//.test(String(row.explorerUrl || ''))
+        ? ' <a href="' + hx(row.explorerUrl) + '" target="_blank" rel="noopener" style="color:inherit;opacity:.75;text-decoration:underline">tx</a>'
         : '';
-      return '<div class="hist-row" data-kind="' + row.kind + '">' +
+      return '<div class="hist-row" data-kind="' + hx(row.kind) + '">' +
         '<div class="dir ' + (row.directionTone === 'down' ? 'down' : 'up') + '">' + (row.directionTone === 'down' ? '↓' : '↑') + '</div>' +
-        '<div><div class="asset">' + row.assetLabel + explorer + '</div><div class="time">' + row.timeLabel + '</div></div>' +
-        '<div class="stake mono">' + row.stakeLabel + '</div>' +
-        '<div class="pnl ' + pnlClass + ' mono">' + row.resultLabel + '</div>' +
+        '<div><div class="asset">' + hx(row.assetLabel) + explorer + '</div><div class="time">' + hx(row.timeLabel) + '</div></div>' +
+        '<div class="stake mono">' + hx(row.stakeLabel) + '</div>' +
+        '<div class="pnl ' + pnlClass + ' mono">' + hx(row.resultLabel) + '</div>' +
       '</div>';
     }).join('');
     applyHistoryFilter();
@@ -22269,6 +22276,7 @@ function boffIssueRowHtml(ev) {
     + '<span class="boff-chip ' + chip + '">' + boffMonitorEsc(({ error: 'Ошибка', warn: 'Внимание', info: 'Информация' })[sev] || sev) + '</span></div>'
     + '<div class="boff-event-title">' + boffMonitorEsc(ev.ai_summary || ev.cause || ev.action) + '</div>'
     + '<div class="boff-event-meta">' + (ev.wallet ? '<span title="' + boffMonitorEsc(ev.wallet) + '">' + boffMonitorEsc(boffShortAddr(ev.wallet)) + '</span>' : '')
+    + (ev.own ? '<span class="boff-own" title="Ваш кошелёк: виден в ленте, в итоги не входит">свой кошелёк</span>' : '')
     + (repeats ? '<span>' + repeats + ' сообщений этого типа / 24ч</span>' : '') + '</div>'
     + boffTradeHtml(ev.trade)
     + '<div class="boff-event-state">' + boffMonitorEsc(ev.state_label || 'Текущее состояние неизвестно') + '</div>'
@@ -22385,7 +22393,7 @@ function boffFeedRowHtml(ev) {
   var country = /^[A-Z]{2}$/.test(String(ev.country || '')) ? ev.country : '';
   return '<article class="boff-event-card"><div class="boff-event-top"><span class="boff-chip">' + boffMonitorEsc(chip) + '</span><time>' + boffMonitorEsc(boffFmtTime(ev.at)) + '</time></div>'
     + '<div class="boff-event-title">' + boffMonitorEsc(boffFeedTitle(ev)) + '</div>'
-    + '<div class="boff-event-meta"><span>' + boffMonitorEsc(boffShortAddr(ev.wallet)) + '</span>' + (country ? '<span>Страна: ' + boffMonitorEsc(country) + '</span>' : '') + '<span>Статус в записи: ' + boffMonitorEsc(ev.status || 'не записан') + '</span></div>'
+    + '<div class="boff-event-meta"><span>' + boffMonitorEsc(boffShortAddr(ev.wallet)) + '</span>' + (ev.own ? '<span class="boff-own" title="Ваш кошелёк: виден в ленте, в итоги не входит">свой кошелёк</span>' : '') + (country ? '<span>Страна: ' + boffMonitorEsc(country) + '</span>' : '') + '<span>Статус в записи: ' + boffMonitorEsc(ev.status || 'не записан') + '</span></div>'
     + (ev.trade ? boffTradeHtml(ev.trade) : '<div class="boff-evidence">' + boffMonitorEsc(boffDetailText(ev)) + '</div>')
     + boffEventDetailsHtml(ev) + '</article>';
 }

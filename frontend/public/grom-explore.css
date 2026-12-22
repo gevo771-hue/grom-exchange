@@ -167,6 +167,8 @@ body .grom-ai-launcher.grom-ai-launcher:focus-visible{outline:2px solid #a7eeff;
 body .grom-ai-launcher.grom-ai-launcher:active{background-color:#2a5069}
 body:not(:has(#gw-ai-fab)) .grom-ai-launcher{display:none}
 body:has(#page-futures.active,#page-markets.active,#page-predict.active,#page-xstocks.active,#page-earn.active) #gw-ai-fab{visibility:hidden;pointer-events:none}
+/* Owner 22.12: a little lower on the swap page, clear of the amounts. */
+@media(max-width:600px){body:has(#page-dashboard.active) #gw-ai-fab.grom-ai-launcher{bottom:calc(6px + env(safe-area-inset-bottom,0px))}}
 #page-markets .markets-hero,#page-predict .gwx-hero,#page-xstocks .gwx-hero{position:relative;padding-right:62px}
 .markets-hero>.grom-ai-launcher,.gwx-hero>.grom-ai-launcher{position:absolute!important;right:0;top:0}
 @media(max-width:760px){

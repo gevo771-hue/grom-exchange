@@ -8,7 +8,7 @@
  * browser session), users (new wallets), user_activity (swaps and their errors). Every query fails
  * soft: a missing column or table only empties its own block.
  */
-import { visibleWalletSql, seenWalletsCte } from './user-evidence.js';
+import { visibleWalletSql, seenWalletsCte, ownWalletList, ACTIVITY_WALLET_SQL } from './user-evidence.js';
 
 const TZ_RE = /^[A-Za-z]+(?:\/[A-Za-z0-9_+\-]+){0,2}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -200,9 +200,14 @@ export async function trafficFeatures(query) {
 
 /** « AND not one of the owner's browsers» for a site_pageviews query (empty when the table is missing). */
 export function notOwnSql(on, table = 'site_pageviews') {
-  return on
-    ? ` AND NOT EXISTS (SELECT 1 FROM analytics_own_visitors own_v WHERE own_v.visitor_key = ${table}.visitor_key)`
+  if (!on) return '';
+  /* 22.12: a browser that signed in with one of the owner's trading wallets is his too, for its whole history. */
+  const own = ownWalletList();
+  const byWallet = own.length
+    ? ` AND NOT EXISTS (SELECT 1 FROM site_pageviews own_p WHERE own_p.visitor_key = ${table}.visitor_key
+          AND lower(own_p.wallet_address) IN (${own.map((w) => `'${w}'`).join(', ')}))`
     : '';
+  return ` AND NOT EXISTS (SELECT 1 FROM analytics_own_visitors own_v WHERE own_v.visitor_key = ${table}.visitor_key)${byWallet}`;
 }
 const EMPTY = { rows: [] };
 
@@ -314,7 +319,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
   const { zone, fromDay, toDay, lo, hi, ep } = await resolveRange(query, { from, to, tz, epoch });
   const W = (col = 'created_at') => `${col} >= COALESCE($1::timestamptz, '-infinity'::timestamptz) AND ${col} < COALESCE($2::timestamptz, 'infinity'::timestamptz)`;
   const P = [lo, hi];
-  const visA = visibleWalletSql('user_activity.wallet_address');
+  const visA = visibleWalletSql(ACTIVITY_WALLET_SQL);
   const { okSql, notDiag, cancelSql, unknownBase, settledLater, notDup, unknownSql, realErrSql, usdSql, hashSql, verifiedSql, okV } = activitySql();
   const checkingSql = `COALESCE(${hashSql} AND detail->>'tx_check' IS NULL, false)`;
   const dayExpr = (col = 'created_at') => `to_char((${col} AT TIME ZONE $3)::date, 'YYYY-MM-DD')`;

@@ -153,6 +153,7 @@ export function startSwapStatusSync({ intervalMs = 120_000, ledgerEveryMs = 15 *
       try {
         const runCheck = checkTxs || (await import('./swap-tx-check.js')).checkSwapTxs;
         const c = await runCheck();
+        if (!checkTxs) await (await import('./swap-tx-check.js')).fillSolanaSigners();
         if (c.ok || c.fake) logger.info(c, 'swap tx check: hashes looked up on chain');
       } catch (err) {
         logger.warn({ err: err.message }, 'swap tx check failed');

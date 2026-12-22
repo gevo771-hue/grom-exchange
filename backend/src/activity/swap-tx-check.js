@@ -16,7 +16,7 @@
  */
 import { query as dbQuery } from '../db/pool.js';
 import logger from '../utils/logger.js';
-import { checkEvmTx, checkSolanaSig, guestHashKind } from './guest-tx-verify.js';
+import { checkEvmTx, checkSolanaSig, guestHashKind, solanaSigner } from './guest-tx-verify.js';
 
 const BATCH = 10;
 export const NOT_FOUND_AFTER = 5;
@@ -48,12 +48,37 @@ export async function checkSwapRow(row, { checkEvm = checkEvmTx, checkSol = chec
   if (r.verdict === 'ok') {
     const patch = { ...base, tx_check: r.failed ? 'reverted' : 'ok' };
     if (r.chainId) patch.tx_check_chain = r.chainId;
+    if (r.signer) patch.sol_wallet = r.signer;
     return patch;
   }
   if (r.verdict === 'reject') return { ...base, tx_check: r.reason === 'sender_mismatch' ? 'sender_mismatch' : 'rejected' };
   if (r.reason === 'not_found' && tries >= NOT_FOUND_AFTER) return { ...base, tx_check: 'not_found' };
   if (tries >= GIVE_UP_AFTER) return { ...base, tx_check: 'unchecked' };
   return base;
+}
+
+/** Solana deals saved before 22.12 without an address: read the signer from the chain, once per row (up to 3 looks). */
+export async function fillSolanaSigners({ query = dbQuery, signerOf = solanaSigner } = {}) {
+  let rows = [];
+  try {
+    ({ rows } = await query(
+      `SELECT id, tx_hash, detail FROM user_activity
+        WHERE product IN ('swap', 'xstocks', 'earn') AND wallet_address IS NULL
+          AND tx_hash ~ '^[1-9A-HJ-NP-Za-km-z]{64,88}$'
+          AND detail->>'sol_wallet' IS NULL
+          AND COALESCE((detail->>'sol_wallet_tries')::int, 0) < 3
+        ORDER BY created_at DESC LIMIT 5`));
+  } catch (_) { return 0; }
+  let filled = 0;
+  for (const row of rows) {
+    const signer = await signerOf(String(row.tx_hash));
+    const patch = signer ? { sol_wallet: signer } : { sol_wallet_tries: (Number(row.detail?.sol_wallet_tries) || 0) + 1 };
+    try {
+      await query(`UPDATE user_activity SET detail = COALESCE(detail, '{}'::jsonb) || $2::jsonb WHERE id = $1`, [row.id, JSON.stringify(patch)]);
+      if (signer) filled += 1;
+    } catch (_) { /* next pass */ }
+  }
+  return filled;
 }
 
 /** One pass. Returns counts; never throws. */

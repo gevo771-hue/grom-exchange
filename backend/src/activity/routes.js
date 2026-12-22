@@ -10,7 +10,7 @@ import { logSitePageview, markOwnVisitor, normalizeVisitorId } from './views.js'
 import { netHash, visitorIpForStats } from './net-hash.js';
 import { listWalletTokens } from './wallet-tokens.js';
 import { verifyGuestTx } from './guest-tx-verify.js';
-import { cleanLogBody } from './log-clean.js';
+import { cleanLogBody, cleanIssueBody } from './log-clean.js';
 
 /* Owner 17.12: each record keeps the visitor's country — Cloudflare's CF-IPCountry header, two letters only.
  * The IP address is never stored; a country sent by the browser is ignored. */
@@ -82,6 +82,7 @@ export function queueGuestRecord(record, {
         const detail = { ...(record.detail || {}), guest_verified: result.reason };
         if (result.chainId) detail.verified_chain_id = result.chainId;
         if (!result.wallet) detail.unverified_wallet = record.wallet;
+        if (result.signer) detail.sol_wallet = result.signer;
         await log({
           userId: null,
           wallet: result.wallet,
@@ -305,7 +306,9 @@ export default function createActivityRouter({ requireAuth }) {
    */
   r.post('/issue', issueLimiter, async (req, res, next) => {
     try {
-      const body = issueSchema.parse(req.body || {});
+      const clean = cleanIssueBody(issueSchema.parse(req.body || {}));
+      if (!clean.ok) return res.status(400).json({ error: 'validation', field: clean.error });
+      const body = clean.body;
       // Drop mild long-task noise from stale clients (threshold was ~200ms).
       if (body.action === 'ui_lag') {
         const ms = Number(body.detail?.ms);

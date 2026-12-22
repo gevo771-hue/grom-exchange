@@ -36,6 +36,8 @@ export const EVM_RPC = {
 };
 export const HL_INFO_URL = 'https://api.hyperliquid.xyz/info';
 export const SOLANA_RPC = 'https://solana-rpc.publicnode.com';
+/* publicnode keeps no old transactions; the official endpoint does. */
+const SOLANA_TX_RPC = [SOLANA_RPC, 'https://api.mainnet-beta.solana.com'];
 
 const EVM_ADDR = /^0x[0-9a-f]{40}$/;
 const EVM_HASH = /^0x[0-9a-fA-F]{64}$/;
@@ -141,6 +143,19 @@ export async function checkHlOrder({ wallet, txHash }, { post = defaultPost, now
   return { verdict: 'ok', reason: 'order_ok' };
 }
 
+/** Fee payer (first signer) of a Solana transaction, or null when the RPC does not show it. */
+export async function solanaSigner(txHash, { post = defaultPost, urls = SOLANA_TX_RPC } = {}) {
+  for (const url of urls) {
+    try {
+      const tx = await rpc([url], 'getTransaction', [txHash, { encoding: 'json', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }], post);
+      const key = tx?.transaction?.message?.accountKeys?.[0];
+      const addr = String(typeof key === 'string' ? key : key?.pubkey || '');
+      if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)) return addr;
+    } catch (_) { /* next endpoint */ }
+  }
+  return null;
+}
+
 /** Solana: only proves that the signature is real, recent and succeeded — never who the EVM wallet is. */
 export async function checkSolanaSig({ txHash }, { post = defaultPost, now = Date.now(), url = SOLANA_RPC, maxAgeMs = MAX_AGE_MS } = {}) {
   let st;
@@ -156,7 +171,9 @@ export async function checkSolanaSig({ txHash }, { post = defaultPost, now = Dat
     const bt = await rpc([url], 'getBlockTime', [Number(st.slot)], post);
     if (Number.isFinite(Number(bt)) && now - Number(bt) * 1000 > maxAgeMs) return { verdict: 'reject', reason: 'too_old' };
   } catch (_) { /* age unknown */ }
-  return { verdict: 'ok', walletless: true, reason: 'signature_ok' };
+  /* 22.12: whose swap it was — the fee payer the chain shows, never the address the browser named. */
+  const signer = await solanaSigner(txHash, { post });
+  return { verdict: 'ok', walletless: true, reason: 'signature_ok', ...(signer ? { signer } : {}) };
 }
 
 export async function checkGuestTx(input, deps = {}) {
@@ -191,5 +208,6 @@ export async function verifyGuestTx(input, deps = {}) {
     status: last.failed ? 'failed' : undefined,
     chainId: last.chainId,
     reason: last.reason,
+    ...(last.signer ? { signer: last.signer } : {}),
   };
 }

@@ -65,11 +65,40 @@ export function cleanTradeDetail(detail) {
   }
   /* Only the server writes these (swap-status-sync.js, guest log, swap-tx-check.js). */
   for (const k of ['lifiStatus', 'lifiCheckedAt', 'sentUsd', 'receivedUsd', 'receivedAmount', 'guest_verified', 'verified_chain_id',
-    'tx_check', 'tx_check_at', 'tx_check_tries', 'tx_check_chain', 'cleaned']) {
+    'tx_check', 'tx_check_at', 'tx_check_tries', 'tx_check_chain', 'sol_wallet', 'cleaned']) {
     if (k in out) { delete out[k]; cleaned.push(k); }
   }
   if (cleaned.length) out.cleaned = cleaned.slice(0, 20);
   return { detail: out, cleaned };
+}
+
+const TEXT_MAX = 800;
+const DETAIL_KEYS_MAX = 60;
+/* Markup never belongs in an error report: < and > become ‹ and ›, control characters go, long text is cut. */
+const plainText = (v) => String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/</g, '‹').replace(/>/g, '›').slice(0, TEXT_MAX);
+
+function plainValue(v, depth) {
+  if (v == null || typeof v === 'boolean') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+  if (typeof v === 'string') return plainText(v);
+  if (typeof v !== 'object' || depth >= 3) return undefined;
+  if (Array.isArray(v)) return v.slice(0, 20).map((x) => plainValue(x, depth + 1)).filter((x) => x !== undefined);
+  return Object.fromEntries(Object.entries(v).slice(0, DETAIL_KEYS_MAX)
+    .filter(([k]) => /^[\w.$-]{1,48}$/.test(k) && k !== '__proto__')
+    .map(([k, x]) => [k, plainValue(x, depth + 1)]).filter(([, x]) => x !== undefined));
+}
+
+/**
+ * Error report from a browser (/activity/issue), 22.12: anyone can send one without signing in, so pair, network and
+ * amounts follow the same rules as deal records, and every other text is kept as plain text without markup.
+ */
+export function cleanIssueBody(body) {
+  if (!ACTION_RE.test(String(body.action || ''))) return { ok: false, error: 'action' };
+  const { detail } = cleanTradeDetail(plainValue(body.detail && typeof body.detail === 'object' ? body.detail : {}, 0));
+  const next = { ...body, detail };
+  for (const k of ['message', 'page', 'code']) if (typeof next[k] === 'string') next[k] = plainText(next[k]);
+  if (next.wallet && !/^(?:0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{25,64})$/.test(next.wallet)) delete next.wallet;
+  return { ok: true, body: next };
 }
 
 /**

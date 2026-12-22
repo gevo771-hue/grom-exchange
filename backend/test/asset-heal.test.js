@@ -28,7 +28,7 @@ test('deploy keeps JS/CSS from earlier builds instead of wiping the web root', (
   assert.match(yml, /-mtime \+14/);
   // grom_frontend is recreated on every deploy, so old files come from the host archive,
   // copied in after the prune.
-  const archive = yml.indexOf('docker cp .asset-archive/. grom_frontend');
+  const archive = yml.lastIndexOf('docker cp .asset-archive/. grom_frontend');
   assert.ok(archive > yml.indexOf('-newer /tmp/grom-deploy-mark'), 'archive is copied after the prune');
   assert.match(yml, /find \.asset-archive -type f -mtime \+14 -delete/);
 

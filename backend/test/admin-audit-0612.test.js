@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { visibleWalletSql, seenWalletsCte, userRecordEvidence, adminWalletList } from '../src/admin/user-evidence.js';
-import { classifySource, DIRECT_LABEL } from '../src/admin/analytics.js';
+import { classifySource, aiAssistantOf, DIRECT_LABEL } from '../src/admin/analytics.js';
 import { connectLogDue } from '../src/wallet/routes.js';
 import { notePause, recentPauses, describePause } from '../src/utils/loop-watch.js';
 import { probeService } from '../src/activity/health-pulse.js';
@@ -33,6 +33,27 @@ test('sources: yandex.exchange is not Yandex search; utm_source=chatgpt.com is a
   assert.equal(classifySource(null, 'chatgpt.com'), 'AI-ассистенты');
   assert.equal(classifySource(null, 'x'), 'X (Twitter)');
   assert.equal(classifySource(null, null), DIRECT_LABEL);
+});
+
+test('AI assistants: each one by name, from the link tag, the site or the phone app (owner 22.12)', () => {
+  const by = (h, u) => [aiAssistantOf(h, u), classifySource(h, u)];
+  const AI = 'AI-ассистенты';
+  assert.deepEqual(by(null, 'chatgpt.com'), ['ChatGPT', AI]);
+  assert.deepEqual(by('chat.openai.com', null), ['ChatGPT', AI]);
+  assert.deepEqual(by('com.openai.chatgpt', null), ['ChatGPT', AI]);
+  assert.deepEqual(by('claude.ai', null), ['Claude', AI]);
+  assert.deepEqual(by('perplexity.ai', null), ['Perplexity', AI]);
+  assert.deepEqual(by(null, 'perplexity'), ['Perplexity', AI]);
+  assert.deepEqual(by('gemini.google.com', null), ['Gemini', AI]);
+  assert.deepEqual(by(null, 'copilot.com'), ['Copilot', AI]);
+  assert.deepEqual(by('grok.com', null), ['Grok', AI]);
+  assert.deepEqual(by('chat.deepseek.com', null), ['DeepSeek', AI]);
+  /* Not assistants: search, look-alikes, and a tagged link opened inside an assistant. */
+  assert.deepEqual(by('google.com', null), [null, 'Google']);
+  assert.deepEqual(by('com.google.android.googlequicksearchbox', null), [null, 'Google']);
+  assert.deepEqual(by('notchatgpt.com', null), [null, 'notchatgpt.com']);
+  assert.deepEqual(by('chatgpt.com', 'x'), [null, 'X (Twitter)']);
+  assert.deepEqual(by(null, null), [null, DIRECT_LABEL]);
 });
 
 test('one «connect» per wallet per 10 minutes (3–4 records within seconds before)', () => {

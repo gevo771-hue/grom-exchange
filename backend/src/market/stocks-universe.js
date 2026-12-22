@@ -304,6 +304,8 @@ export function compactStockRow(item) {
     v: foreign ? null : (item.volNum || parseCompactUsd(item.vol24)),
     /* Exchange (US listing) 24h $ turnover — the same unit for every ticker, unlike v (pool volume when a pool exists). */
     ev: foreign ? null : num(item.exVol),
+    /* On-chain 24h $ turnover of the tokens, only when a pool reported it (22.12). */
+    tv: num(item.dexVol),
     pe: num(item.pe),
     k: item.k || null,
     h: item.halted ? 1 : 0,

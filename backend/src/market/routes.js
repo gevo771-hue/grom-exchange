@@ -260,7 +260,7 @@ async function fetchBackedXstocksCatalog() {
       mc: '—',
       // A catalog refresh must not erase already observed prices while the
       // independent metrics refresh runs. Keep their original timestamps.
-      ...(prior ? Object.fromEntries(['price', 'fairPrice', 'fairPriceSource', 'fairPriceAt', 'chg', 'chgSource', 'vol24', 'exVol', 'mc']
+      ...(prior ? Object.fromEntries(['price', 'fairPrice', 'fairPriceSource', 'fairPriceAt', 'chg', 'chgSource', 'vol24', 'exVol', 'dexVol', 'mc']
         .map((key) => [key, prior[key]])) : {}),
     });
   }
@@ -464,6 +464,7 @@ async function enrichXstocksMetrics(items) {
     /* Prefer on-chain 24h pool volume when DexScreener has it — honest token depth. */
     if (Number(it._dexVol24) > 0) {
       it.vol24 = fmtCompactUsd(it._dexVol24);
+      it.dexVol = Number(it._dexVol24); // on-chain turnover, never mixed with the exchange's (22.12)
     }
     delete it._dexVol24;
   }

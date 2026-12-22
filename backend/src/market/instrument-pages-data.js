@@ -6,17 +6,33 @@
  *
  * Kept short on purpose: the domain has 40 indexed pages and ~1 900 «discovered, not indexed», so
  * only instruments with real search demand get a page.
- * Brand policy: no Hyperliquid / Polymarket / Kalshi / Backed / xStocks names anywhere here.
+ * Owner, 22.12: xStocks, Hyperliquid and the other venues may be named (facts only, see stock-pages-i18n.js).
  */
 
-/** Tokenized stocks: slug = lower-case ticker. */
+/** Sector of each stock page: «More tokenized stocks» lists the same sector first. */
+const STOCK_SECTOR = {};
+for (const [sec, list] of Object.entries({
+  chips: 'NVDA AMD AVGO TSM MU INTC', big: 'AAPL MSFT GOOGL AMZN META ORCL PLTR NFLX TSLA ANT SPCX', crypto: 'COIN MSTR HOOD CRCL STRC BMNR',
+  finance: 'JPM V MA BRK.B', consumer: 'WMT COST KO PEP MCD GME', health: 'LLY UNH', etf: 'SPY QQQ TQQQ', metal: 'GLD SLV XOM',
+})) for (const s of list.split(' ')) STOCK_SECTOR[s] = sec;
+
+/** Tokenized stocks: slug = lower-case ticker (BRK.B → brk-b). `only`: languages of the page (none = all). */
 export const IP_STOCKS = [
   ['AAPL', 'Apple'], ['NVDA', 'NVIDIA'], ['MSFT', 'Microsoft'], ['GOOGL', 'Alphabet (Google)'], ['AMZN', 'Amazon'],
   ['META', 'Meta'], ['TSLA', 'Tesla'], ['AVGO', 'Broadcom'], ['TSM', 'TSMC'], ['AMD', 'AMD'],
   ['PLTR', 'Palantir'], ['MU', 'Micron'], ['INTC', 'Intel'], ['ORCL', 'Oracle'], ['NFLX', 'Netflix'],
   ['COIN', 'Coinbase'], ['MSTR', 'Strategy (MicroStrategy)'], ['HOOD', 'Robinhood'], ['JPM', 'JPMorgan Chase'], ['V', 'Visa'],
   ['MA', 'Mastercard'], ['WMT', 'Walmart'], ['COST', 'Costco'], ['LLY', 'Eli Lilly'], ['KO', 'Coca-Cola'],
-].map(([sym, name]) => ({ kind: 'stock', slug: sym.toLowerCase(), sym, name }));
+  /* 22.12 (TZ-SEO-STOCKS): tokens that trade on-chain and had no page. English only until they get impressions —
+     Google has not crawled the pages we already have. */
+  ['CRCL', 'Circle', 'en'], ['SPY', 'SPDR S&P 500', 'en', 'etf'], ['STRC', 'Strategy Preferred', 'en'], ['QQQ', 'Invesco QQQ (Nasdaq-100)', 'en', 'etf'],
+  ['SPCX', 'SpaceX', 'en'], ['GLD', 'SPDR Gold', 'en', 'etf'], ['ANT', 'Anthropic', 'en'], ['GME', 'GameStop', 'en'],
+  ['BRK.B', 'Berkshire Hathaway', 'en'], ['PEP', 'PepsiCo', 'en'], ['TQQQ', 'ProShares UltraPro QQQ', 'en', 'etf'], ['MCD', 'McDonald’s', 'en'],
+  ['SLV', 'iShares Silver', 'en', 'etf'], ['BMNR', 'BitMine', 'en'], ['XOM', 'Exxon Mobil', 'en'], ['UNH', 'UnitedHealth', 'en'],
+].map(([sym, name, only, type]) => ({
+  kind: 'stock', slug: sym.toLowerCase().replace(/\./g, '-'), sym, name, sec: STOCK_SECTOR[sym] || '',
+  ...(only ? { only: [only] } : {}), ...(type === 'etf' ? { etf: true } : {}),
+}));
 
 /** Perpetual futures: slug = lower-case coin; maxLev is a fallback when live data is unavailable. */
 export const IP_PERPS = [
@@ -42,6 +58,12 @@ export const IP_GACHA = [
   /* Watch packs hold watches, not graded cards — no page of their own (the copy speaks of cards). */
 ].map(([slug, prefixes, appCat]) => ({ kind: 'gacha', slug, prefixes, appCat }));
 export const IP_GACHA_HUB = { kind: 'gacha', slug: '', hub: true, prefixes: [''], appCat: 'all' };
+
+/** Is the page published in this language? */
+export const ipInLocale = (x, code = 'en') => !x.only || x.only.includes(code);
+
+/** Date the text of a kind last changed (sitemap lastmod); change it only together with the text. */
+export const IP_LASTMOD = { stock: '2026-12-22', perp: '2026-12-22', predict: '2026-12-22', gacha: '2026-12-02' };
 
 export const IP_ALL = [...IP_STOCKS, ...IP_PERPS, ...IP_PREDICT, ...IP_GACHA];
 

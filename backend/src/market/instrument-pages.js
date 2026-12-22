@@ -14,16 +14,27 @@ import axios from 'axios';
 import config from '../config/index.js';
 import { TOKEN_LOCALES, tokenLocale } from './token-pages-i18n.js';
 import { INSTRUMENT_COPY } from './instrument-pages-i18n.js';
-import { IP_ALL, IP_STOCKS, IP_PERPS, IP_PREDICT, IP_GACHA, IP_GACHA_HUB, IP_SEGMENT, IP_KIND_BY_SEGMENT, IP_NETWORKS, ipFind } from './instrument-pages-data.js';
+import { STOCK_PAGE_COPY, STOCK_ISSUERS } from './stock-pages-i18n.js';
+import { IP_ALL, IP_STOCKS, IP_PERPS, IP_PREDICT, IP_GACHA, IP_GACHA_HUB, IP_SEGMENT, IP_KIND_BY_SEGMENT, IP_NETWORKS, IP_LASTMOD, ipFind, ipInLocale } from './instrument-pages-data.js';
 import { instrumentPath, instrumentLinksNav, instrumentHubLinksHtml } from './instrument-pages-links.js';
 
-export { IP_ALL, IP_STOCKS, IP_PERPS, IP_PREDICT, IP_GACHA, IP_GACHA_HUB, IP_SEGMENT, IP_KIND_BY_SEGMENT, ipFind, instrumentPath, instrumentHubLinksHtml };
+export { IP_ALL, IP_STOCKS, IP_PERPS, IP_PREDICT, IP_GACHA, IP_GACHA_HUB, IP_SEGMENT, IP_KIND_BY_SEGMENT, ipFind, ipInLocale, instrumentPath, instrumentHubLinksHtml };
 
 const SITE = 'https://grom.exchange';
 const PERPS_INFO = 'https://api.hyperliquid.xyz/info';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const locOf = (code) => tokenLocale(code) || TOKEN_LOCALES[0];
-const copyOf = (code) => INSTRUMENT_COPY[locOf(code).code] || INSTRUMENT_COPY.en;
+/* Stock pages take title, description, lead and FAQ from stock-pages-i18n.js; steps, risks and headings stay. */
+const COPY = {};
+for (const [code, c] of Object.entries(INSTRUMENT_COPY)) {
+  const s = STOCK_PAGE_COPY[code];
+  COPY[code] = {
+    ...c,
+    stock: { ...c.stock, ...s, faq: (p) => [...s.faq(p), ...c.stock.faq(p).slice(1)] },
+    perp: { ...c.perp, faq: (p) => [...c.perp.faq(p), s.perpFaq(p)] },
+  };
+}
+const copyOf = (code) => COPY[locOf(code).code] || COPY.en;
 
 const pageUrl = (x, code) => `${SITE}${instrumentPath(x, code)}`;
 
@@ -77,6 +88,23 @@ export function createInstrumentData({
       if (!Object.keys(map).length) throw new Error('empty');
       return { map, at: now() };
     }),
+    /** One stock with its tokens: issuer, symbol, networks, contracts (30 min). */
+    stock: (sym) => cached(`stock:${sym}`, 30 * 60_000, async () => {
+      const d = await get(`${base}/api/market/stocks/detail`, { params: { sym }, timeout: 8000 });
+      if (!Array.isArray(d?.variants) || !d.variants.length) throw new Error('empty');
+      return d;
+    }),
+    /** Ticker → max leverage of its perpetual on the stock perps venue (1 h). */
+    stockPerps: () => cached('stockPerps', 3600_000, async () => {
+      const d = await post(PERPS_INFO, { type: 'meta', dex: 'xyz' }, { timeout: 8000, headers: { 'content-type': 'application/json' } });
+      const map = {};
+      for (const a of d?.universe || []) {
+        const s = String(a?.name || '').replace(/^xyz:/, '');
+        if (s && !a.isDelisted && Number(a.maxLeverage) > 1) map[s] = Number(a.maxLeverage);
+      }
+      if (!Object.keys(map).length) throw new Error('empty');
+      return map;
+    }),
     /** coin → { price, funding, vol, oi, maxLev } (5 min). */
     perps: () => cached('perps', 5 * 60_000, async () => {
       const d = await post(PERPS_INFO, { type: 'metaAndAssetCtxs' }, { timeout: 8000, headers: { 'content-type': 'application/json' } });
@@ -118,6 +146,23 @@ export function instrumentData() {
 /** Prediction list language: our catalog speaks en, es, ru, tr, pt (pt-BR); vi and id read English titles. */
 export const pmLang = (code) => ({ es: 'es', ru: 'ru', tr: 'tr', 'pt-BR': 'pt' }[code] || 'en');
 
+/** Tokens of one stock: [{ kind, issuer, sym, contracts: [{ a, nets }] }], xStocks first, from the live list. */
+export function stockTokens(detail) {
+  const out = new Map();
+  for (const v of Array.isArray(detail?.variants) ? detail.variants : []) {
+    const issuer = STOCK_ISSUERS[v?.k];
+    const net = IP_NETWORKS[v?.net];
+    if (!issuer || !net || !v.s || !v.a) continue;
+    const key = `${v.k}:${v.s}`;
+    if (!out.has(key)) out.set(key, { kind: v.k, issuer, sym: String(v.s), contracts: [] });
+    const t = out.get(key);
+    const same = t.contracts.find((c) => c.a.toLowerCase() === String(v.a).toLowerCase() && /^0x/i.test(c.a));
+    if (same) { if (!same.nets.includes(net)) same.nets.push(net); } else t.contracts.push({ a: String(v.a), nets: [net] });
+  }
+  const order = Object.keys(STOCK_ISSUERS);
+  return [...out.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+}
+
 /* ───────────── copy parameters ───────────── */
 
 export function instrumentParams(x, code = 'en', data = {}) {
@@ -126,11 +171,30 @@ export function instrumentParams(x, code = 'en', data = {}) {
   const join = (arr) => (arr.length < 2 ? arr.join('') : `${arr.slice(0, -1).join(', ')} ${c.and} ${arr[arr.length - 1]}`);
   if (x.kind === 'stock') {
     const row = data.stocks?.map?.[x.sym] || null;
+    const tokens = stockTokens(data.stock);
+    const main = tokens.find((t) => t.kind === 'x');
+    /* xStocks names every token «ticker + x»; the live list wins when it is loaded. */
+    const xt = main?.sym || `${x.sym}x`;
+    const others = tokens.filter((t) => t !== main);
+    const ex = Number(row?.f) > 0 ? Number(row.f) : 0;
+    const tok = Number(row?.p) > 0 ? Number(row.p) : 0;
+    /* On Solana one token can stand for more than one share (dividends, splits). */
+    const mult = Number(data.stock?.ref?.solMultiplier) > 0 ? Number(data.stock.ref.solMultiplier) : 1;
+    const diff = ex && tok ? (tok / mult / ex - 1) * 100 : null;
+    const scaled = Math.abs(mult - 1) > 0.02;
+    const usd = (v) => (v >= 1 ? v.toLocaleString(loc.num, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : fmtPrice(v, loc.num));
     const nets = (row?.nets || []).map((k) => IP_NETWORKS[k]).filter(Boolean);
     const list = nets.length ? nets : ['Ethereum', 'Solana', 'BNB Chain', 'Arbitrum', 'Base'];
     return {
       sym: x.sym, name: x.name, nets: join(list), netsN: list.length,
-      price: fmtPrice(row?.p, loc.num), chg: row?.c == null ? null : fmtPct(row.c, loc.num),
+      etf: !!x.etf, xt, tokens, others: others.length ? join(others.map((t) => `${t.sym} (${t.issuer})`)) : '',
+      tok: ex && tok ? usd(tok) : null,
+      diff: diff == null || scaled || Math.abs(diff) > 5 ? null : fmtPct(diff, loc.num),
+      mult: scaled ? mult.toLocaleString(loc.num, { maximumFractionDigits: 2 }) : null,
+      tvol: fmtCompact(row?.tv, loc.num),
+      lev: data.stockPerps?.[x.sym] || null,
+      note: STOCK_PAGE_COPY[loc.code]?.notes?.[x.sym] || '',
+      price: ex || tok ? usd(ex || tok) : null, chg: row?.c == null ? null : fmtPct(row.c, loc.num),
       time: hhmm(data.stocks?.at || Date.now()),
     };
   }
@@ -195,8 +259,13 @@ export function instrumentArticleHtml(x, { locale = 'en', data = {} } = {}) {
   const navPaths = ['/', '/swap', '/futures', '/predict', '/stocks', '/markets'];
   const nav = navPaths.map((path, i) => `<a href="${esc(loc.prefix ? (path === '/' ? `${loc.prefix}/` : loc.prefix + path) : path)}">${esc(loc.nav[i])}</a>`).join(' ');
   let live;
-  if (x.kind === 'stock') live = `<h2>${esc(k.priceH2(p))}</h2>\n      <p>${esc(p.price ? k.price(p) : k.priceNone(p))}</p>`;
-  else if (x.kind === 'perp') live = `<h2>${esc(k.statsH2(p))}</h2>\n      <p>${esc(p.price && p.vol && p.oi && p.fund ? k.stats(p) : k.statsNone(p))}</p>`;
+  if (x.kind === 'stock') {
+    const facts = [p.price ? k.price(p) : k.priceNone(p), p.tok ? k.chain(p) : '', p.tok && p.mult ? k.mult(p) : '', p.tvol ? k.tvol(p) : ''].filter(Boolean);
+    const rows = p.tokens.map((t) => `<li><strong>${esc(t.sym)}</strong> — ${esc(t.issuer)}: ${t.contracts.map((ct) => `${esc(ct.nets.join(', '))} <code>${esc(ct.a)}</code>`).join('; ')}</li>`);
+    live = `${p.note ? `<p>${esc(p.note)}</p>\n      ` : ''}<h2>${esc(k.priceH2(p))}</h2>\n      <p>${esc(facts.join(' '))}</p>`
+      + `\n      <h2>${esc(k.tokensH2(p))}</h2>\n      ${rows.length ? `<ul>\n        ${rows.join('\n        ')}\n      </ul>\n      ` : ''}<p>${esc(k.notIssuer)}</p>`;
+  }
+  else if (x.kind === 'perp') live = `<h2>${esc(k.statsH2(p))}</h2>\n      <p>${esc(p.price && p.vol && p.oi && p.fund ? k.stats(p) : k.statsNone(p))}</p>\n      <p>${esc(STOCK_PAGE_COPY[loc.code].perpVenue(p))}</p>`;
   else if (x.kind === 'gacha' && x.hub) live = `<h2>${esc(k.hubListH2(p))}</h2>\n      ${instrumentLinksNav(IP_GACHA, loc.code, k.hubListH2(p))}`;
   else if (x.kind === 'gacha') {
     const rows = p.packs.map((m) => `<li>${esc(k.row(m))}</li>`);
@@ -206,11 +275,12 @@ export function instrumentArticleHtml(x, { locale = 'en', data = {} } = {}) {
       const lead = marketLead(m, loc.code);
       return `<li>${esc(String(m.q).slice(0, 200))}${lead ? ` — ${esc(lead)}` : ''}</li>`;
     });
-    live = `<h2>${esc(k.listH2(p))}</h2>\n      ${rows.length ? `<ul>\n        ${rows.join('\n        ')}\n      </ul>` : `<p>${esc(k.listNone(p))}</p>`}`;
+    live = `<h2>${esc(k.listH2(p))}</h2>\n      ${rows.length ? `<ul>\n        ${rows.join('\n        ')}\n      </ul>` : `<p>${esc(k.listNone(p))}</p>`}\n      <p>${esc(STOCK_PAGE_COPY[loc.code].predictVenue)}</p>`;
   }
   const others = x.kind === 'gacha'
     ? (x.hub ? [] : [IP_GACHA_HUB, ...IP_GACHA.filter((o) => o.slug !== x.slug)])
-    : IP_ALL.filter((o) => o.kind === x.kind && o.slug !== x.slug);
+    : IP_ALL.filter((o) => o.kind === x.kind && o.slug !== x.slug && ipInLocale(o, loc.code))
+      .sort((a, b) => Number(!!x.sec && b.sec === x.sec) - Number(!!x.sec && a.sec === x.sec));
   const h1 = x.kind === 'gacha' && x.hub ? k.hubH1(p) : k.h1(p);
   const lead = x.kind === 'gacha' && x.hub ? k.hubLead(p) : k.lead(p);
   const moreHtml = others.length ? `<h2>${esc(c.more[x.kind])}</h2>\n      ${instrumentLinksNav(others, loc.code, c.more[x.kind])}` : '';
@@ -262,7 +332,7 @@ export function instrumentJsonLd(x, code = 'en', data = {}) {
 }
 
 export function instrumentHreflang(x) {
-  const links = TOKEN_LOCALES.map((l) => `<link rel="alternate" hreflang="${l.hreflang}" href="${esc(pageUrl(x, l.code))}" />`);
+  const links = TOKEN_LOCALES.filter((l) => ipInLocale(x, l.code)).map((l) => `<link rel="alternate" hreflang="${l.hreflang}" href="${esc(pageUrl(x, l.code))}" />`);
   links.push(`<link rel="alternate" hreflang="x-default" href="${esc(pageUrl(x, 'en'))}" />`);
   return links.join('\n');
 }
@@ -285,7 +355,10 @@ export function renderInstrumentPage(template, x, { locale = 'en', data = {} } =
 /** Live numbers one page needs (never throws). */
 export async function instrumentPageData(x, code = 'en', svc = instrumentData()) {
   try {
-    if (x.kind === 'stock') return { stocks: await svc.stocks() };
+    if (x.kind === 'stock') {
+      const [stocks, stock, stockPerps] = await Promise.all([svc.stocks(), svc.stock(x.sym), svc.stockPerps()]);
+      return { stocks, stock, stockPerps };
+    }
     if (x.kind === 'perp') return { perps: await svc.perps() };
     if (x.kind === 'gacha') return { gacha: await svc.gacha() };
     return { predict: await svc.predict(x.cat, pmLang(locOf(code).code)) };
@@ -301,13 +374,14 @@ export function instrumentNotFoundHtml(code = 'en') {
 }
 
 /** Every page in every language, each with its full hreflang set. */
-export function instrumentSitemapXml({ lastmod = new Date().toISOString().slice(0, 10) } = {}) {
+export function instrumentSitemapXml({ lastmod = '' } = {}) {
   const urls = [];
   for (const x of [...IP_ALL, IP_GACHA_HUB]) {
-    const alts = TOKEN_LOCALES.map((l) => `    <xhtml:link rel="alternate" hreflang="${l.hreflang}" href="${pageUrl(x, l.code)}" />`)
+    const locales = TOKEN_LOCALES.filter((l) => ipInLocale(x, l.code));
+    const alts = locales.map((l) => `    <xhtml:link rel="alternate" hreflang="${l.hreflang}" href="${pageUrl(x, l.code)}" />`)
       .concat(`    <xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl(x, 'en')}" />`)
       .join('\n');
-    for (const l of TOKEN_LOCALES) urls.push(`  <url>\n    <loc>${pageUrl(x, l.code)}</loc>\n    <lastmod>${lastmod}</lastmod>\n${alts}\n  </url>`);
+    for (const l of locales) urls.push(`  <url>\n    <loc>${pageUrl(x, l.code)}</loc>\n    <lastmod>${lastmod || IP_LASTMOD[x.kind]}</lastmod>\n${alts}\n  </url>`);
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
 }

@@ -37,3 +37,12 @@ test('stock page on phones: price on the token level, star and share on the brea
   assert.match(css.slice(at), /\.gs-dpx \.gs-px\{grid-column:3;grid-row:1;/);
   assert.match(css.slice(at), /\.gs-dacts\{position:absolute;/);
 });
+
+test('bottom menu: one sliding light, under the lit button, still for reduced motion', () => {
+  const html = read('index.html');
+  assert.equal(html.split('class="gbn-spot"').length - 1, 1);
+  assert.match(html, /setProperty\('--gbn-x', \(b\.offsetLeft \+ b\.offsetWidth \/ 2\) \+ 'px'\)/);
+  const css = read('grom-explore.css');
+  assert.match(css, /\.gbn-spot\{[^}]*pointer-events:none/);
+  assert.match(css, /prefers-reduced-motion:reduce\)\{\.gbn,\.gbn-spot,/);
+});

@@ -166,6 +166,8 @@ function gwTkBestLogo(sym, hint) {
   const bad = window.__gwTkLogoBad;
   const tryUrl = (u) => {
     const safe = gwSafeLogo(u);
+    /* The list's «?» placeholder is not a picture (22.12: USDG on Robinhood Chain). */
+    if (/\/tokens\/unknown\.svg$/i.test(safe)) return '';
     return safe && !bad[safe] ? safe : '';
   };
   /* Curated majors: trust GW_DS_ASSETS over LiFi junk. */
@@ -190,6 +192,11 @@ try { window.gwTkBestLogo = gwTkBestLogo; } catch (_) {}
  * Used when the token list has no logo or its logo is broken (2026-11-14). */
 function gwTokenAddrLogo(chainId, address) {
   const cid = Number(chainId);
+  /* Tron (22.12: HTX, JST had letters): Trust Wallet's pictures by contract; the address is case-sensitive. */
+  if (cid === 728126428) {
+    const ta = String(address || '').trim();
+    return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(ta) ? 'https://cdn.jsdelivr.net/gh/trustwallet/assets@master/blockchains/tron/assets/' + ta + '/logo.png' : '';
+  }
   const a = String(address || '').toLowerCase();
   if (!cid || !/^0x[0-9a-f]{40}$/.test(a) || /^0x0{40}$/.test(a) || /^0xe{40}$/.test(a)) return '';
   return 'https://token-icons.llamao.fi/icons/tokens/' + cid + '/' + a + '?h=64&w=64';
@@ -380,6 +387,41 @@ function gwTkPickedLogo(which, sym) {
     const p = which === 'from' ? window.__gwDsUserPickedFrom : window.__gwDsUserPickedTo;
     return p && p.address && String(p.sym || '').toUpperCase() === String(sym || '').toUpperCase() ? gwTkExtraLogo(p) : '';
   } catch (_) { return ''; }
+}
+/* No picture for the chosen coin (22.12: /token/official-trump opened from a link — nothing was tapped in the list):
+ * ask our server once by its contract and repaint the button. */
+async function gwTkAskPickedLogo(which, sym, tries) {
+  try {
+    const p = which === 'from' ? window.__gwDsUserPickedFrom : window.__gwDsUserPickedTo;
+    if (!p || String(p.sym || '').toUpperCase() !== String(sym || '').toUpperCase()) return;
+    const k = gwTkLogoKey(p.chainId, p.address);
+    if (!k) return;
+    /* Up to 4 tries: the picture source is sometimes busy for a few seconds. */
+    const asked = window.__gwTkPickLogoAsked = window.__gwTkPickLogoAsked || new Map();
+    if (asked.has(k)) return;
+    asked.set(k, 1);
+    const cid = k.split(':')[0];
+    const r = await fetch('/api/swap/token-logos?chain=' + cid + '&a=' + encodeURIComponent(k.slice(cid.length + 1)), { headers: { accept: 'application/json' } });
+    const j = r.ok ? await r.json() : null;
+    /* Kept only after the picture really loads; next in line is the one by contract (the ticker's own may be dead: JST). */
+    const loads = (u) => new Promise((done) => {
+      if (!/^https:\/\//.test(u)) { done(false); return; }
+      const im = new Image();
+      im.onload = () => done(im.naturalWidth > 0);
+      im.onerror = () => done(false);
+      im.referrerPolicy = 'no-referrer';
+      im.src = u;
+    });
+    for (const u of [gwSafeLogo(Object.values((j && j.logos) || {})[0]), gwSafeLogo(gwTokenAddrLogo(p.chainId, p.address))]) {
+      if (!u || !(await loads(u))) continue;
+      gwTkLogoStore().set(k, [u, Date.now()]);
+      gwTkLogoSave();
+      gwTkSyncButton(which);
+      return;
+    }
+    const n = (Number(tries) || 0) + 1;
+    if ((!j || j.retry || Object.keys(j.logos || {}).length) && n < 4) setTimeout(() => { asked.delete(k); gwTkAskPickedLogo(which, sym, n); }, 4000 * n * n);
+  } catch (_) {}
 }
 async function gwTkFetchMissingLogos() {
   const list = document.getElementById('gw-tk-list');
@@ -18075,10 +18117,11 @@ function gwTkSyncButton(which) {
       const cand = rows.filter((r) => String(r?.sym || '').toUpperCase() === up && r.logo
         && (!pa || String(r.address || '').toLowerCase() === pa));
       const row = cand.find((r) => (!pc || Number(r.chainId) === pc)) || (cand.length === 1 ? cand[0] : null);
-      logoSrc = row?.logo || (pa && typeof gwTokenAddrLogo === 'function' ? gwTokenAddrLogo(picked.chainId, pa) : '') || '';
+      logoSrc = row?.logo || (pa && typeof gwTokenAddrLogo === 'function' ? gwTokenAddrLogo(picked.chainId, picked.address) : '') || '';
     } catch (_) { logoSrc = ''; }
   }
   const wantLogo = logoSrc ? gwSafeLogo(logoSrc) : '';
+  if (!wantLogo && typeof gwTkAskPickedLogo === 'function') gwTkAskPickedLogo(which, sym);
   if (wantLogo && curImg && curImg.getAttribute('src') === wantLogo) {
     /* Same token icon already shown — re-creating it makes the button blink. */
   } else if (logoSrc && ico) {
@@ -18095,7 +18138,12 @@ function gwTkSyncButton(which) {
           ? 'width:100%;height:100%;object-fit:contain;background:#fff;padding:2px;box-sizing:border-box;border-radius:50%'
           : 'width:100%;height:100%;object-fit:cover';
         img.referrerPolicy = 'no-referrer';
-        img.addEventListener('error', function () { ico.textContent = s.slice(0, 3); });
+        img.addEventListener('error', function () {
+          /* A replaced picture that fails late must not wipe the new one (22.12: TRUMP by a link, 1 visit in 8). */
+          if (img.parentNode !== ico) return;
+          ico.textContent = s.slice(0, 3);
+          if (typeof gwTkAskPickedLogo === 'function') gwTkAskPickedLogo(which, sym);
+        });
         ico.appendChild(img);
       } else {
         ico.textContent = s.slice(0, 3);

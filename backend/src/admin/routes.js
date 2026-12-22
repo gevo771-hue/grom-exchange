@@ -11,7 +11,10 @@ import { kickHlFillsSync } from '../activity/hl-fills-sync.js';
 import { limitQuery } from '../utils/limit-query.js';
 import { healthView, issueDiagnostics } from '../activity/diagnostics.js';
 import { enrichTradeFacts, addActivitySearch } from '../activity/trade-facts.js';
-import { userRecordEvidence, visibleWalletSql, seenWalletsCte, walletAppSelectSql, walletAppEvidence } from './user-evidence.js';
+import { userRecordEvidence, visibleWalletSql, seenWalletsCte, walletAppSelectSql, walletAppEvidence, adminWalletList, ownWalletList, ACTIVITY_WALLET_SQL } from './user-evidence.js';
+
+/** The owner's own trading wallet (22.12): shown in the feed with a mark, not counted in totals. */
+const isOwn = (w) => !!w && ownWalletList().includes(String(w).toLowerCase());
 import { adminAnalytics, trafficFeatures, notOwnSql, countryFromHeader } from './analytics.js';
 import { adminFunnels } from './funnels.js';
 
@@ -535,7 +538,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
         actWhere = `WHERE created_at > NOW() - INTERVAL '24 hours'`;
       }
 
-      actWhere += ` AND ${visibleWalletSql('user_activity.wallet_address')}`;
+      actWhere += ` AND ${visibleWalletSql(ACTIVITY_WALLET_SQL)}`;
 
       const usersPromise = hasRange
         ? query(
@@ -628,7 +631,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       }
 
       const params = [];
-      const filters = [visibleWalletSql('feed.wallet_address')];
+      const filters = [visibleWalletSql('feed.wallet_address', adminWalletList())];
       if (product) {
         params.push(product);
         filters.push(`product = $${params.length}`);
@@ -712,7 +715,8 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
         events: enriched.map((e) => ({
           at: e.created_at,
           user_id: e.user_id,
-          wallet: e.wallet_address,
+          wallet: e.wallet_address || e.detail?.sol_wallet || null,
+          own: isOwn(e.wallet_address || e.detail?.sol_wallet),
           product: e.product,
           product_label: PRODUCT_LABELS[e.product] || e.product,
           action: e.action,
@@ -777,7 +781,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       const from = clampFrom(parseDateParam(req.query.from), await adminEpoch());
       const to = parseDateParam(req.query.to, true);
       const params = [];
-      const filters = [`status IN ('error','failed','fail')`, visibleWalletSql('user_activity.wallet_address')];
+      const filters = [`status IN ('error','failed','fail')`, visibleWalletSql('user_activity.wallet_address', adminWalletList())];
       if (product) {
         params.push(product);
         filters.push(`product = $${params.length}`);
@@ -823,7 +827,8 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
           id: e.id,
           at: e.created_at,
           user_id: e.user_id,
-          wallet: e.wallet_address,
+          wallet: e.wallet_address || e.detail?.sol_wallet || null,
+          own: isOwn(e.wallet_address || e.detail?.sol_wallet),
           product: e.product,
           product_label: PRODUCT_LABELS[e.product] || e.product,
           action: e.action,

@@ -20,13 +20,25 @@ export function adminWalletList(wallets = config.admin?.wallets || []) {
   return [...new Set((wallets || []).map((w) => String(w || '').trim().toLowerCase()).filter((w) => /^0x[0-9a-f]{40}$/.test(w)))];
 }
 
+/** The owner's own trading wallets (owner 22.12: «да мои»): EVM or Solana addresses, lower-case for comparison. */
+export function ownWalletList(wallets = config.admin?.ownWallets || []) {
+  return [...new Set((wallets || []).map((w) => String(w || '').trim())
+    .filter((w) => /^0x[0-9a-fA-F]{40}$/.test(w) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w)).map((w) => w.toLowerCase()))];
+}
+/** Wallets left out of totals: the service wallet and the owner's own. The feed hides only the service wallet. */
+export function uncountedWalletList() {
+  return [...new Set([...adminWalletList(), ...ownWalletList()])];
+}
+/** SQL: whose record a user_activity row is — the wallet, or the Solana signer the server read from the chain. */
+export const ACTIVITY_WALLET_SQL = `COALESCE(user_activity.wallet_address, user_activity.detail->>'sol_wallet')`;
+
 /** Admin presentation filter only; retained audit records and account access are unchanged.
  * SQL expressions are internal constants, never request input. A recorded signed login
  * protects an unusual but usable address from being hidden by its appearance alone.
  */
-export function visibleWalletSql(address = 'wallet_address', admins = adminWalletList()) {
+export function visibleWalletSql(address = 'wallet_address', admins = uncountedWalletList()) {
   const normalized = `lower(COALESCE(${address}, ''))`;
-  /* Only validated 0x addresses are inlined (from config, never from a request). */
+  /* Only validated addresses are inlined (from config, never from a request). */
   const notAdmin = admins.length ? ` AND ${normalized} NOT IN (${admins.map((a) => `'${a}'`).join(', ')})` : '';
   return `(${normalized} <> 'market-maker'${notAdmin} AND (
     NOT (${normalized} ~ '^0x0{36}[a-f0-9]{4}$'

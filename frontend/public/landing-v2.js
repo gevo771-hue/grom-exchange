@@ -2114,6 +2114,68 @@
     }).join('');
     return head + '<div class="l3-map-box l3-pm-box">' + rows + '</div>';
   }
+  /* Phone hero (owner 22.12): the empty spot right of the headline holds three small live cards — a stock, a perp, a
+   * prediction — in the colours of the headline words. Same data as the blocks below, no extra requests. One card
+   * changes every few seconds; a tap opens its market. No data for a card → no card, never a made-up number. */
+  var l3HcTick = 0;
+  function l3HeroCardItems() {
+    var by = l3TopBy();
+    var perps = (_l3.perps && _l3.perps.rows) || {};
+    /* A long question is cut to two words here and says nothing; a game («Paul 70%») reads at once. */
+    var preds = (_l3.predict && _l3.predict.cards) || [];
+    var games = preds.filter(function (m) { return m.isMatch; });
+    var chg = function (c) { return '<em class="' + l3Dir(c) + '">' + esc(l3Pct(c)) + '</em>'; };
+    return {
+      stk: L3_STOCKS.map(function (s) { return by[s]; }).filter(function (x) { return x && Number.isFinite(Number(x.c)) && x.c !== null; }).map(function (x) {
+        return { key: x.s, attr: 'data-l3-stock="' + esc(x.s) + '"', ico: l3Logo(x.s, 'is-sm'), name: x.s, sub: chg(x.c) };
+      }),
+      prp: L3_PERPS.slice(0, 4).map(function (c) { return perps[c]; }).filter(Boolean).map(function (r) {
+        return { key: r.coin, attr: 'data-l3-perp="' + esc(r.coin) + '"', ico: l3CoinLogo(r.coin), name: r.coin + '-PERP', sub: chg(r.chg) };
+      }),
+      prd: (games.length ? games : preds).slice(0, 5).map(function (m) {
+        var o = m.outs.slice().sort(function (a, b) { return b.p - a.p; })[0];
+        return { key: String(m.id), attr: 'data-lv2-go="predict" title="' + esc(m.q) + '"', ico: '<span class="l3-hc-ico">' + (L3_CAT_ICON[m.cat] || '') + '</span>',
+          name: m.isMatch ? o.n : m.q, sub: '<em class="is-prd">' + (m.isMatch ? '' : esc(o.n) + ' ') + esc(String(o.p)) + '%</em>' };
+      }),
+    };
+  }
+  function mountHeroCards() {
+    var left = document.querySelector('#page-landing .lp-hero-left');
+    if (!left) return;
+    var box = left.querySelector('.l3-hc');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'l3-hc';
+      box.setAttribute('data-no-tr', '');
+      box.innerHTML = '<div data-hc="stk"></div><div data-hc="prp"></div><div data-hc="prd"></div>';
+      left.insertBefore(box, left.firstChild);
+      var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!calm) setInterval(function () {
+        if (document.hidden || !box.offsetWidth) return;
+        l3HcTick++;
+        paint();
+      }, 3500);
+    }
+    function paint() {
+      var data = l3HeroCardItems();
+      ['stk', 'prp', 'prd'].forEach(function (k, i) {
+        var slot = box.children[i];
+        var list = data[k];
+        slot.hidden = !list.length;
+        if (!list.length) return;
+        /* Slots take turns: stock on tick 1, perp on 2, prediction on 3, … */
+        var x = list[Math.floor((l3HcTick + 2 - i) / 3) % list.length];
+        var html = '<button type="button" class="l3-hc-c is-' + k + '" ' + x.attr + '>' + x.ico + '<span class="l3-hc-t"><b>' + esc(x.name) + '</b>' + x.sub + '</span></button>';
+        if (slot.__html === html) return;
+        var swap = slot.__key !== undefined && slot.__key !== x.key;
+        slot.__html = html; slot.__key = x.key;
+        slot.innerHTML = html;
+        if (swap) slot.firstChild.classList.add('is-in');
+      });
+    }
+    paint();
+  }
+
   /* Hero right: swipeable cards like a broker app — the next card peeks at the edge. */
   function mountMap() {
     var right = document.querySelector('#page-landing .lp-hero-right');
@@ -2545,6 +2607,7 @@
   function l3Paint() {
     l3HeroCopy();
     mountTape();
+    mountHeroCards();
     mountMap();
     mountBoard(ensureRoot());
     l3MountPacks();

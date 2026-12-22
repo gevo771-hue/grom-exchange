@@ -87,6 +87,9 @@ jobs:
               mkdir -p .asset-archive
               find frontend/dist -maxdepth 1 -type f -regextype posix-extended -regex '.*/[A-Za-z0-9_-]+\.[0-9a-f]{8}\.(js|css)(\.gz)?' -exec cp -p {} .asset-archive/ \;
               find .asset-archive -type f -mtime +14 -delete
+              # Styles and scripts first, pages after (22.12: a page copied before its styles opened unstyled for
+              # a few seconds). The archive already holds the hashed JS and CSS of this build.
+              docker cp .asset-archive/. grom_frontend:/usr/share/nginx/html/
               docker cp frontend/dist/. grom_frontend:/usr/share/nginx/html/
               docker exec grom_frontend sh -c 'cd /usr/share/nginx/html && find . -type f ! -path \"./.well-known/*\" ! -newer /tmp/grom-deploy-mark \\( \\( ! -name \"*.js\" ! -name \"*.css\" ! -name \"*.js.gz\" ! -name \"*.css.gz\" \\) -o -mtime +14 \\) -exec rm -f {} + && find . -depth -mindepth 1 -type d ! -path \"./.well-known*\" -exec rmdir {} \\; 2>/dev/null; true'
               # After the prune, so archived files are back whatever the prune did.

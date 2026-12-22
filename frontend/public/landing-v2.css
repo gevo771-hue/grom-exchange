@@ -2230,3 +2230,41 @@ html.lv2-on #page-landing .gw-lp-faq-item.open .gw-lp-faq-a { display: block; }
 @media (max-width: 640px) {
   html.lv2-on #page-landing .gw-lp-faq-card { padding: 18px 16px 4px; border-radius: 16px; }
 }
+
+/* Three live mini cards right of the phone headline (owner 22.12). Desktop has the map there. */
+html.lv2-on #page-landing .l3-hc { display: none; }
+@media (max-width: 960px) {
+  html.lv2-on #page-landing .lp-hero-left { position: relative; }
+  html.lv2-on #page-landing .l3-hc { display: block; position: absolute; z-index: 1; inset-inline-end: 0; top: calc(clamp(30px, 8.4vw, 40px) * 1.62 - 67px); width: 126px; height: 114px; }
+  html.lv2-on #page-landing .l3-hc > div { position: absolute; width: 116px; height: 36px; }
+  html.lv2-on #page-landing .l3-hc > div:nth-child(1) { top: 0; inset-inline-end: 0; transform: rotate(2.5deg); }
+  html.lv2-on #page-landing .l3-hc > div:nth-child(2) { top: 39px; inset-inline-end: 10px; transform: rotate(-2deg); }
+  html.lv2-on #page-landing .l3-hc > div:nth-child(3) { top: 78px; inset-inline-end: 0; transform: rotate(1.5deg); }
+  html.lv2-on #page-landing .l3-hc > div[hidden] { display: none; }
+  html.lv2-on #page-landing .l3-hc-c {
+    --k: var(--l3-stk);
+    display: flex; align-items: center; gap: 7px; width: 100%; height: 100%; margin: 0; padding: 0 9px 0 7px; box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); border-radius: 12px;
+    background: linear-gradient(180deg, #2d3749, #1c2431); box-shadow: 0 6px 16px rgba(6, 10, 18, .35);
+    color: #eef3f9; font-family: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  html.lv2-on #page-landing .l3-hc-c.is-prp { --k: var(--l3-prp); }
+  html.lv2-on #page-landing .l3-hc-c.is-prd { --k: var(--l3-prd); }
+  html.lv2-on #page-landing .l3-hc-c:active { filter: brightness(1.15); }
+  html.lv2-on #page-landing .l3-hc-c:focus-visible { outline: 2px solid var(--k); outline-offset: 2px; }
+  html.lv2-on #page-landing .l3-hc-c .l3-logo { width: 21px; height: 21px; border-radius: 6px; }
+  html.lv2-on #page-landing .l3-hc-c .l3-logo.is-coin { border-radius: 50%; }
+  html.lv2-on #page-landing .l3-hc-ico { flex: none; width: 21px; height: 21px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--l3-prd); background: color-mix(in srgb, var(--l3-prd) 18%, transparent); }
+  html.lv2-on #page-landing .l3-hc-ico svg { width: 13px; height: 13px; }
+  html.lv2-on #page-landing .l3-hc-t { min-width: 0; flex: 1; display: block; }
+  html.lv2-on #page-landing .l3-hc-t b, html.lv2-on #page-landing .l3-hc-t em { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 13px; font-style: normal; }
+  html.lv2-on #page-landing .l3-hc-t b { font-size: 11px; font-weight: 700; }
+  html.lv2-on #page-landing .l3-hc-t em { font-size: 10px; font-weight: 700; color: #aebccd; font-variant-numeric: tabular-nums; }
+  html.lv2-on #page-landing .l3-hc-t em.is-up { color: #2fd07f; }
+  html.lv2-on #page-landing .l3-hc-t em.is-dn { color: #ff7384; }
+  html.lv2-on #page-landing .l3-hc-t em.is-prd { color: var(--l3-prd); }
+  html.lv2-on #page-landing .l3-hc-c.is-in { animation: l3HcIn .45s cubic-bezier(.22, 1, .36, 1); }
+}
+@keyframes l3HcIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 380px) { html.lv2-on #page-landing .l3-hc > div { width: 110px; } html.lv2-on #page-landing .l3-hc > div:nth-child(2) { inset-inline-end: 4px; } }
+@media (max-width: 345px) { html.lv2-on #page-landing .l3-hc { display: none; } }

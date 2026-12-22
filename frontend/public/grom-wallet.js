@@ -357,6 +357,30 @@ function gwTkQueueLogoFetch() {
   clearTimeout(window.__gwTkLogoT);
   window.__gwTkLogoT = setTimeout(gwTkFetchMissingLogos, 250);
 }
+function gwTkLogoSave() {
+  try {
+    const obj = {};
+    [...gwTkLogoStore()].slice(-4000).forEach(([k, v]) => { obj[k] = v; });
+    localStorage.setItem(GW_TK_LOGO_LS, JSON.stringify(obj));
+  } catch (_) {}
+}
+/* The picture of the row the visitor tapped goes to the coin button (owner 22.12: TRUMP on Solana had its logo in the
+ * list and letters on the button). Kept by network + contract, so a namesake never lends its logo. */
+function gwTkRememberRowLogo(row) {
+  try {
+    const src = gwSafeLogo(row.querySelector('.gw-tk-ico-wrap img.ico')?.getAttribute('src'));
+    const k = gwTkLogoKey(row.dataset.cid, row.dataset.addr);
+    if (!src || !k || !/^https:\/\//.test(src) || gwTkLogoStore().get(k)?.[0] === src) return;
+    gwTkLogoStore().set(k, [src, Date.now()]);
+    gwTkLogoSave();
+  } catch (_) {}
+}
+function gwTkPickedLogo(which, sym) {
+  try {
+    const p = which === 'from' ? window.__gwDsUserPickedFrom : window.__gwDsUserPickedTo;
+    return p && p.address && String(p.sym || '').toUpperCase() === String(sym || '').toUpperCase() ? gwTkExtraLogo(p) : '';
+  } catch (_) { return ''; }
+}
 async function gwTkFetchMissingLogos() {
   const list = document.getElementById('gw-tk-list');
   if (!list) return;
@@ -17375,6 +17399,7 @@ async function gwTkRender(q) {
       r.onclick = () => {
         window.__gwDsManualSelection = true;
         window.__gwOrderForReview = null;
+        gwTkRememberRowLogo(r);
         gwUxRemember({sym:r.dataset.sym,chainId:Number(r.dataset.cid),address:r.dataset.addr || '',decimals:r.dataset.dec !== '' ? Number(r.dataset.dec) : null});
         const sym = r.dataset.sym;
         let rowCid = Number(r.dataset.cid) || null;
@@ -17408,6 +17433,7 @@ async function gwTkRender(q) {
               decimals: r.dataset.dec !== '' ? Number(r.dataset.dec) : null,
             };
           } catch (_) {}
+          gwTkSyncButton('from'); // now that the exact contract is known: its own logo
           /* Clear previous token's amount — keeps Predict $25 / USDT size
            * from being quoted as 25 BNB (or $25 stuck USD). */
           try {
@@ -18031,7 +18057,7 @@ function gwTkSyncButton(which) {
   const curImg = ico ? ico.querySelector('img') : null;
   /* Tokenized stock → company logo; no logo in the token list → icon by contract (2026-11-14). */
   const stockSrc = typeof gwTkStockLogo === 'function' ? gwTkStockLogo(asset) : '';
-  let logoSrc = stockSrc || asset.logo || (typeof gwTkExtraLogo === 'function' ? gwTkExtraLogo(asset) : '')
+  let logoSrc = stockSrc || (typeof gwTkPickedLogo === 'function' ? gwTkPickedLogo(which, sym) : '') || asset.logo || (typeof gwTkExtraLogo === 'function' ? gwTkExtraLogo(asset) : '')
     || (typeof gwTokenAddrLogo === 'function' ? gwTokenAddrLogo(asset.chainId, asset.address) : '');
   if (!logoSrc) {
     /* A token picked from «My assets» that the list does not know by ticker (owner 02.12: IDOL on BNB Chain

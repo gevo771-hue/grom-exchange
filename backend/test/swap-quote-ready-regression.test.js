@@ -46,6 +46,7 @@ describe('Instant Swap executable quote readiness', () => {
     let syncCalls = 0;
     const context = vm.createContext({
       window: {},
+      gwDsExampleOn: () => false,
       gwDsSyncCtaState() { syncCalls += 1; },
     });
     vm.runInContext(extractFn('gwDsSetQuoteExecReady'), context);

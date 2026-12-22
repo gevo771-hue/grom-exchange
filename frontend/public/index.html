@@ -1898,6 +1898,8 @@
     margin-bottom: var(--dash-stack-gap);
   }
   #page-dashboard .gw-mp-wrap { margin: 0 !important; }
+  /* The portfolio card (only with a wallet) stands right above the swap card: same gap as between other cards. */
+  #page-dashboard > #gwMpSlot:not([hidden]):not(:empty) { margin-bottom: var(--dash-stack-gap); }
 
   /* SVG sprite: not display:none — improves <use> + paint server behavior in WebKit */
   .grom-svg-sprite {

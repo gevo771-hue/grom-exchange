@@ -101,6 +101,7 @@
 #page-xstocks .gs-star svg{width:15px;height:15px}
 #page-xstocks .gs-nm{display:flex;align-items:center;gap:11px;min-width:0}
 #page-xstocks .gs-nm .t{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-xstocks .gs-nm a.t{display:block;color:inherit;text-decoration:none}
 #page-xstocks .gs-nm .n{font-size:12px;color:var(--gs-mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #page-xstocks .gs-nets{display:flex;align-items:center}
 #page-xstocks .gs-nets .gs-ci{margin-left:-5px;box-shadow:0 0 0 2px #303744}

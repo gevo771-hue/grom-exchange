@@ -51,8 +51,8 @@ export const SEO_META_BY_LOCALE = {
       description: 'Explore event markets and review each market’s rules, collateral and current fees before submitting an order from your wallet. Availability depends on the venue and region.',
     },
     xstocks: {
-      title: 'Tokenized Stocks On-Chain, 24/7 — AAPL, TSLA, NVDA',
-      description: 'Buy fractional tokenized equities any time, including weekends. Settles to the same wallet you swap and trade perps with. No brokerage account.',
+      title: 'Buy Tokenized Stocks & xStocks With Crypto, 24/7 — GROM',
+      description: 'Buy tokenized stocks and ETFs with crypto from your own wallet: over 1,500 xStocks (NVDAx, TSLAx, MSTRx) plus Ondo and Robinhood Chain tokens. No brokerage account.',
     },
     markets: {
       title: 'Crypto Prices Today — Live Charts & Trending Tokens | GROM',
@@ -77,8 +77,8 @@ export const SEO_META_BY_LOCALE = {
       description: 'Toma posiciones sobre eventos con fondos de tu wallet. Liquidación según las reglas del mercado, no un pago discrecional de GROM.',
     },
     xstocks: {
-      title: 'Tokenized Stocks (RWA) on-chain 24/7',
-      description: 'Exposición tokenizada a acciones desde tu monedero, a menudo fuera del horario bursátil tradicional. No es una cuenta de bróker.',
+      title: 'Acciones tokenizadas: compra con cripto 24/7 — GROM',
+      description: 'Más de 1.500 tokens xStocks (NVDAx, TSLAx, MSTRx) y tokens de Ondo y Robinhood Chain. Compra con cripto desde tu propia wallet, sin cuenta de bróker.',
     },
     markets: {
       title: 'Markets y precios en vivo — GROM Exchange',
@@ -103,8 +103,8 @@ export const SEO_META_BY_LOCALE = {
       description: 'Posições em eventos com fundos da sua wallet. Liquidação pelas regras do mercado — não um pagamento discricionário da GROM.',
     },
     xstocks: {
-      title: 'Ações tokenizadas (RWA) on-chain 24/7 — GROM Stocks',
-      description: 'Exposição tokenizada a ações pela sua carteira, muitas vezes fora do horário da bolsa tradicional. Não é conta de corretora.',
+      title: 'Ações tokenizadas e xStocks: compre com cripto 24/7 — GROM',
+      description: 'Mais de 1.500 tokens xStocks (NVDAx, TSLAx, MSTRx) e tokens da Ondo e da Robinhood Chain. Compre com cripto da sua própria carteira, sem conta em corretora.',
     },
     markets: {
       title: 'Markets e preços ao vivo — GROM Exchange',
@@ -232,7 +232,7 @@ const ES = {
     ],
   },
   xstocks: {
-    h1: 'Tokenized Stocks (RWA) desde tu monedero',
+    h1: 'Acciones tokenizadas: compra con cripto 24/7',
     lead: 'GROM Stocks ofrece exposición tokenizada a acciones — tokens cripto que siguen empresas cotizadas — para operar tamaños fraccionarios fuera del horario bursátil tradicional cuando el venue esté abierto. La liquidación va a tu monedero, no a una cuenta de bróker GROM.',
     appName: 'GROM Stocks',
     appDesc: 'Tokenized stocks y tokens RWA de equity operados desde el monedero.',
@@ -254,6 +254,8 @@ const ES = {
       },
     ],
     faq: [
+      { q: '¿Puedo comprar xStocks en GROM?', a: 'Sí. GROM tiene más de 1.500 tokens xStocks, entre ellos NVDAx, TSLAx, AAPLx y MSTRx, en Solana, Ethereum, BNB Chain, Arbitrum y otras redes. GROM no es el emisor de estos tokens.' },
+      { q: '¿Puedo operar acciones tokenizadas con la bolsa cerrada?', a: 'Los pools on-chain funcionan a todas horas, también en fines de semana y festivos. Con la bolsa cerrada el precio del token puede alejarse del último precio de bolsa y hay menos liquidez; solo se puede operar si hay cotización.' },
       { q: '¿Son certificados bursátiles tradicionales?', a: 'No. Son tokens cripto que siguen exposición a equity. Derechos y custodia difieren de una cuenta de bróker regulada.' },
       { q: '¿Puedo operar el fin de semana?', a: 'Los venues pueden permitir trading cripto 24/7 de los tokens, pero liquidez y precio pueden diferir del horario bursátil entre semana.' },
       { q: '¿Necesito KYC de bróker con GROM?', a: 'GROM no te abre cuenta de bróker. El acceso por wallet es no custodial; emisores u on-ramps pueden imponer sus propias reglas.' },
@@ -406,7 +408,7 @@ const PT = {
     ],
   },
   xstocks: {
-    h1: 'Tokenized Stocks (RWA) pela sua carteira',
+    h1: 'Ações tokenizadas: compre com cripto 24/7',
     lead: 'GROM Stocks oferece exposição tokenizada a ações — tokens cripto que acompanham empresas listadas — para negociar tamanhos fracionários fora do horário da bolsa tradicional quando o venue estiver aberto. A liquidação vai para a sua carteira, não para uma conta de corretora GROM.',
     appName: 'GROM Stocks',
     appDesc: 'Tokenized stocks e tokens RWA de equity negociados pela carteira.',
@@ -428,6 +430,8 @@ const PT = {
       },
     ],
     faq: [
+      { q: 'Posso comprar xStocks na GROM?', a: 'Sim. A GROM lista mais de 1.500 tokens xStocks, entre eles NVDAx, TSLAx, AAPLx e MSTRx, na Solana, Ethereum, BNB Chain, Arbitrum e outras redes. A GROM não é a emissora desses tokens.' },
+      { q: 'Posso negociar ações tokenizadas com a bolsa fechada?', a: 'Os pools on-chain funcionam o tempo todo, inclusive em fins de semana e feriados. Com a bolsa fechada, o preço do token pode se afastar do último preço da bolsa e há menos liquidez; só é possível negociar quando há cotação.' },
       { q: 'São certificados de ações tradicionais?', a: 'Não. São tokens cripto que acompanham exposição a equity. Direitos e custódia diferem de uma conta de corretora regulada.' },
       { q: 'Posso negociar no fim de semana?', a: 'Venues podem permitir trading cripto 24/7 dos tokens, mas liquidez e preço podem diferir do horário da bolsa em dias úteis.' },
       { q: 'Preciso de KYC de corretora com a GROM?', a: 'A GROM não abre conta de corretora para você. O acesso por wallet é não custodial; emissores ou on-ramps podem impor as próprias regras.' },

@@ -12,7 +12,8 @@ import { pickSitemapTokens, PINNED_TOKENS } from '../src/market/token-pages.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const nginxGacha = () => read('../../frontend/nginx.conf');
-const BANNED = /hyperliquid|polymarket|kalshi|backed|xstock/i;
+/* Owner, 22.12: the venues and xStocks may be named; a partnership may not be claimed. */
+const BANNED = /official|partner|kalshi|\bbacked\b/i;
 const TEMPLATE = `<!doctype html><html><head><title>__GROM_TOKEN_TITLE__</title><meta name="description" content="__GROM_TOKEN_DESC__"><link rel="canonical" href="https://grom.exchange/token/__GROM_TOKEN_ID__"><!--GROM_TOKEN_HREFLANG--><!--GROM_TOKEN_JSONLD--></head><body><main><section id="gromSeoRouteCopy"></section><!--GROM_TOKEN_ARTICLE--></main></body></html>`;
 
 const DATA = {
@@ -29,8 +30,10 @@ const DATA = {
   ] },
 };
 
-test('page list: 25 stocks, 15 perps, 7 prediction and 11 Gacha categories, unique slugs', () => {
-  assert.equal(IP_STOCKS.length, 25);
+test('page list: 41 stocks, 15 perps, 7 prediction and 11 Gacha categories, unique slugs', () => {
+  assert.equal(IP_STOCKS.length, 41);
+  assert.equal(IP_STOCKS.filter((x) => !x.only).length, 25);
+  assert.equal(ipFind('stock', 'brk-b').sym, 'BRK.B');
   assert.equal(IP_PERPS.length, 15);
   assert.equal(IP_PREDICT.length, 7);
   assert.equal(IP_GACHA.length, 11);
@@ -50,7 +53,7 @@ test('page list: 25 stocks, 15 perps, 7 prediction and 11 Gacha categories, uniq
   assert.equal(instrumentPath(ipFind('gacha', 'one-piece'), 'en'), '/gacha/one-piece');
 });
 
-test('copy exists in all 7 languages and never names the venues', () => {
+test('copy exists in all 7 languages and claims no partnership', () => {
   const sample = { stock: ipFind('stock', 'nvda'), perp: ipFind('perp', 'btc'), predict: ipFind('predict', 'crypto'), gacha: ipFind('gacha', 'pokemon'), hub: IP_GACHA_HUB };
   for (const l of TOKEN_LOCALES) {
     assert.ok(INSTRUMENT_COPY[l.code], l.code);
@@ -129,7 +132,10 @@ test('full page: own title, canonical, hreflang and JSON-LD on the token templat
 
 test('sitemap: every page in every language; coin sitemap keeps the strongest 60', () => {
   const xml = instrumentSitemapXml({ lastmod: '2026-12-02' });
-  assert.equal((xml.match(/<loc>/g) || []).length, (IP_ALL.length + 1) * TOKEN_LOCALES.length);
+  assert.equal((xml.match(/<loc>/g) || []).length, (IP_ALL.length + 1) * TOKEN_LOCALES.length - 16 * (TOKEN_LOCALES.length - 1));
+  assert.match(xml, /<loc>https:\/\/grom\.exchange\/stocks\/brk-b<\/loc>/);
+  assert.doesNotMatch(xml, /\/ru\/stocks\/spy/);
+  assert.match(instrumentSitemapXml(), /<loc>https:\/\/grom\.exchange\/gacha<\/loc>\s*<lastmod>2026-12-02</); // moves only with the text
   assert.match(xml, /<loc>https:\/\/grom\.exchange\/vi\/gacha<\/loc>/);
   assert.match(xml, /<loc>https:\/\/grom\.exchange\/id\/predict\/sports<\/loc>/);
   const list = [...Array(200)].map((_, i) => ({ id: `coin-${i}`, rank: 200 - i }));
@@ -175,4 +181,58 @@ test('wiring: server routes, nginx crawler routing, sitemap in robots, hubs, app
   assert.match(index, /\(stocks\|futures\|predict\)\\\/\(\[a-z0-9\]\[a-z0-9-\]\{0,79\}\)/);
   assert.match(index, /pCat: gromInitialPredictCat\(\)/);
   assert.match(index, /if \(page !== 'predict'\) routeParams\.delete\('cat'\);/);
+});
+
+/* ───── 22.12: TZ-SEO-STOCKS ───── */
+const DETAIL = { ref: { solMultiplier: 1 }, variants: [
+  { k: 'on', s: 'NVDAon', net: 'ethereum', a: '0x2D1F7226Bd1F780AF6B9A49DCC0aE00E8Df4bDEE' },
+  { k: 'x', s: 'NVDAx', net: 'ethereum', a: '0xc845b2894dbddd03858fd2d643b4ef725fe0849d' },
+  { k: 'x', s: 'NVDAx', net: 'monad', a: '0xc845b2894dBddd03858fd2D643B4eF725fE0849d' },
+  { k: 'x', s: 'NVDAx', net: 'solana', a: 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh' },
+] };
+const LIVE = { stocks: { at: Date.parse('2026-12-22T21:00:00Z'), map: { NVDA: { p: 135.76, f: 134.93, c: -4.6, tv: 1.9e6, ev: 26e9, nets: ['ethereum', 'solana'] } } }, stock: DETAIL, stockPerps: { NVDA: 10 } };
+
+test('stock page names the token, its issuer and contracts', () => {
+  const x = ipFind('stock', 'nvda');
+  assert.equal(instrumentPageMeta(x, 'en', LIVE).title, 'Buy NVDAx — NVIDIA tokenized stock (xStocks) with crypto | GROM');
+  assert.equal(instrumentPageMeta(x, 'en', {}).title, instrumentPageMeta(x, 'en', LIVE).title); // the same without live data
+  const html = instrumentArticleHtml(x, { locale: 'en', data: LIVE });
+  assert.match(html, /<strong>NVDAx<\/strong> — xStocks: Ethereum, Monad <code>0xc845b2894dbddd03858fd2d643b4ef725fe0849d<\/code>; Solana <code>Xsc9/);
+  assert.match(html, /<strong>NVDAon<\/strong> — Ondo Tokenized/);
+  assert.match(html, /Reference price: \$134\.93/);
+  assert.match(html, /NVDAx on-chain: \$135\.76 \(\+0\.62% against the exchange price\)/);
+  assert.match(html, /On-chain trading volume over 24 hours: \$1\.9M/);
+  assert.match(html, /GROM is not the issuer/);
+  assert.match(html, /up to 10× leverage/);
+  for (const l of TOKEN_LOCALES) {
+    const h = instrumentArticleHtml(x, { locale: l.code, data: LIVE });
+    assert.match(h, /NVDAx[\s\S]*xStocks[\s\S]*Hyperliquid/, l.code);
+    assert.doesNotMatch(h, BANNED, l.code);
+  }
+});
+
+test('a token that stands for several shares is explained, not shown as a premium', () => {
+  const data = { ...LIVE, stocks: { at: 0, map: { NFLX: { p: 632.68, f: 63.2, nets: ['solana'] } } }, stock: { ref: { solMultiplier: 10 }, variants: [] } };
+  const html = instrumentArticleHtml(ipFind('stock', 'nflx'), { locale: 'en', data });
+  assert.match(html, /one NFLXx currently stands for about 10 NFLX shares/);
+  assert.doesNotMatch(html, /against the exchange price/);
+});
+
+test('English-only pages: no other hreflang, not linked from other languages', () => {
+  const x = ipFind('stock', 'spy');
+  const page = renderInstrumentPage(TEMPLATE, x, { locale: 'en', data: {} });
+  assert.match(page, /hreflang="en"/);
+  assert.match(page, /hreflang="x-default"/);
+  assert.doesNotMatch(page, /hreflang="ru"/);
+  assert.match(page, /tokenized ETF/);
+  assert.match(instrumentHubLinksHtml('stock', 'en'), /\/stocks\/spy"/);
+  assert.doesNotMatch(instrumentHubLinksHtml('stock', 'ru'), /\/stocks\/spy"/);
+  assert.match(instrumentArticleHtml(ipFind('stock', 'tqqq'), { locale: 'en', data: {} }), /leveraged ETF/);
+});
+
+test('the list of stock pages in the app is the same as on the server', () => {
+  const js = read('../../frontend/public/grom-stocks.js');
+  const list = (name) => js.match(new RegExp(`var ${name} = '([^']+)'`))[1].trim().split(' ').sort();
+  assert.deepEqual(list('PAGE_ALL'), IP_STOCKS.filter((x) => !x.only).map((x) => x.sym).sort());
+  assert.deepEqual(list('PAGE_EN'), IP_STOCKS.filter((x) => x.only).map((x) => x.sym).sort());
 });

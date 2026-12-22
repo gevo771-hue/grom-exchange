@@ -8593,7 +8593,7 @@ function gwMpDexEnsureSlot() {
   if (!slot) { slot = document.createElement('div'); slot.id = 'gwMpSlot'; }
   const swap = page.querySelector(':scope > .gw-ds-wrap');
   const banners = page.querySelector(':scope > .dash-banners-wrap');
-  if (swap) swap.before(slot); else if (banners) banners.after(slot); else page.prepend(slot);
+  if (swap) swap.before(slot); else if (banners) banners.before(slot); else page.prepend(slot);
   return slot;
 }
 
@@ -8734,7 +8734,7 @@ function gwDashActive() {
 
 /**
  * Canonical #page-dashboard vertical order.
- * Dashboard order: new listings → banners → portfolio → Instant Swap → Limit/DCA → Trending
+ * Dashboard order (owner 22.12, swap above the banner): new listings → portfolio → Instant Swap → banners → Trending
  * → stats → predict/watch grid. Reconcile after racey mounts.
  */
 function gwDashReconcileOrder() {
@@ -8743,10 +8743,10 @@ function gwDashReconcileOrder() {
   const seq = [];
   const push = (el) => { if (el && el.parentNode === page) seq.push(el); };
   push(document.getElementById('gromNewListings')); // «New listings» strip above the stories (grom-home-hero.js)
-  push(page.querySelector(':scope > .dash-banners-wrap'));
   push(document.getElementById('gwMpSlot'));
   push(page.querySelector(':scope > .gw-ds-wrap'));
   push(document.getElementById('gwAdvPanel'));
+  push(page.querySelector(':scope > .dash-banners-wrap'));
   push(document.getElementById('gwTrendingCard'));
   push(page.querySelector(':scope > .stats-grid'));
   push(page.querySelector(':scope > .grid-2'));
@@ -11278,10 +11278,10 @@ async function gwDsSimRenderBalances() {
         </div>`;
       }
       return `
-      <div class="gw-ds-sim-row" data-cid="${r.chainId}" data-sym="${r.sym}">
-        <div class="ico">${r.sym.slice(0, 3)}</div>
+      <div class="gw-ds-sim-row" data-cid="${r.chainId}" data-sym="${gwEscAttr(r.sym)}">
+        <div class="ico">${gwEscHtml(r.sym.slice(0, 3))}</div>
         <div class="body">
-          <div class="sym">${r.sym}</div>
+          <div class="sym">${gwEscHtml(r.sym)}</div>
           <div class="chain">${r.chain}</div>
         </div>
         <div class="amt">
@@ -11380,9 +11380,9 @@ function gwDsSimRenderTargets(chainId, fromSym) {
     const dec = (typeof tok === 'object' && tok.decimals != null) ? tok.decimals : '';
     const name = (typeof tok === 'object' && tok.name) || '';
     const ico = logo
-      ? `<img src="${logo}" alt="" onerror="this.outerHTML='<span class=&quot;chip-ico&quot;>${sym.slice(0, 3)}</span>'" />`
-      : `<span class="chip-ico">${sym.slice(0, 3)}</span>`;
-    return `<span class="gw-ds-sim-chip" data-sym="${sym}" data-group="${group}" data-addr="${addr}" data-dec="${dec}" title="${name || sym}">${ico}<span class="chip-sym">${sym}</span></span>`;
+      ? `<img src="${gwEscAttr(logo)}" alt="" onerror="this.outerHTML='<span class=&quot;chip-ico&quot;>${String(sym).slice(0, 3).replace(/[^\w.$-]/g, '')}</span>'" />`
+      : `<span class="chip-ico">${gwEscHtml(String(sym).slice(0, 3))}</span>`;
+    return `<span class="gw-ds-sim-chip" data-sym="${gwEscAttr(sym)}" data-group="${group}" data-addr="${gwEscAttr(addr)}" data-dec="${gwEscAttr(dec)}" title="${gwEscAttr(name || sym)}">${ico}<span class="chip-sym">${gwEscHtml(sym)}</span></span>`;
   };
   const moreChip = `<span class="gw-ds-sim-chip gw-ds-sim-more-chip" data-more="1"><span class="chip-ico" style="background:linear-gradient(135deg,rgba(93,213,255,0.30),rgba(110,141,255,0.20));border-color:rgba(93,213,255,0.45);color:#5dd5ff">···</span><span class="chip-sym">More</span></span>`;
   box.innerHTML = `
@@ -11926,6 +11926,9 @@ function gwInjectDashSwapCss() {
     .gw-ds-usd { text-align: right; font-size: 11px; color: #6b7a92; margin-top: 4px; font-variant-numeric: tabular-nums; }
     .gw-ds-usd.gw-ds-usd-odd { color: #f5a524; text-decoration: line-through; }
 
+    /* 22.12: the example amount is dimmed; the card keeps its usual layout (owner chose the mockup, not the Uniswap one). */
+    #gwDsCard .gw-ds-amt input[data-example="1"] { color: #9fb0c5; }
+
     /* Percentage chips row */
     .gw-ds-chips { display: flex; gap: 6px; margin-top: 8px; }
     .gw-ds-chip { flex: 1; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.04); color: #98a8c0; border: 1px solid rgba(255,255,255,0.06); font-size: 11px; font-weight: 800; letter-spacing: .04em; cursor: pointer; transition: all .15s; }
@@ -12410,11 +12413,11 @@ function gwDsRecentHtml(title) {
         ${recent.map((r) => {
           const explorer = (r.hash && r.chainId) ? gwDsExplorerUrl(r.chainId, r.hash) : '';
           const modeIco  = r.mode === 'onchain' ? '🔗' : '⚡';
-          const linkHtml = explorer ? ` · <a href="${explorer}" target="_blank" rel="noopener" style="color:#5dd5ff;text-decoration:none">tx ↗</a>` : '';
+          const linkHtml = explorer ? ` · <a href="${gwEscAttr(explorer)}" target="_blank" rel="noopener" style="color:#5dd5ff;text-decoration:none">tx ↗</a>` : '';
           const out = r.out === '≈ market' ? gwUxText('≈ по рынку', '≈ market') : r.out;
           const done = r.done ? ' <span style="color:#3ddc97" title="' + gwUxText('Доставлено', 'Delivered') + '">✓</span>' : '';
           return `<div class="gw-ds-recent-row">
-            <span class="r-pair">${r.amt} ${r.from} → ${out} ${r.to}${done}</span>
+            <span class="r-pair">${gwEscHtml(`${r.amt} ${r.from} → ${out} ${r.to}`)}${done}</span>
             <span class="r-time">${gwDsTimeAgo(r.ts)} · ${modeIco}${linkHtml}</span>
           </div>`;
         }).join('')}
@@ -16279,10 +16282,10 @@ function gwCustomTokenOpenModal() {
     res.innerHTML = `
       <div style="padding:12px;border-radius:12px;background:rgba(34,193,124,.08);border:1px solid rgba(34,193,124,.28)">
         <div style="display:flex;align-items:center;gap:10px">
-          ${t.logo ? `<img src="${t.logo}" style="width:32px;height:32px;border-radius:50%"/>` : ''}
+          ${t.logo ? `<img src="${gwEscAttr(t.logo)}" style="width:32px;height:32px;border-radius:50%"/>` : ''}
           <div>
-            <div style="font-weight:800">${t.sym} · ${t.name}</div>
-            <div style="font-size:11.5px;color:#98a8c0;font-family:'JetBrains Mono',monospace">${t.address}</div>
+            <div style="font-weight:800">${gwEscHtml(t.sym)} · ${gwEscHtml(t.name)}</div>
+            <div style="font-size:11.5px;color:#98a8c0;font-family:'JetBrains Mono',monospace">${gwEscHtml(t.address)}</div>
           </div>
         </div>
         <div style="color:#22c17c;font-size:12.5px;font-weight:700;margin-top:8px">✓ Added to your picker</div>
@@ -17344,7 +17347,7 @@ async function gwTkRender(q) {
       ? (stockLogo
         ? gwTokenImgHtml(logoUrl, a.sym, '').replace('<img class="ico"', '<img class="ico gw-stk-logo"')
         : gwTokenImgHtml(logoUrl, a.sym, (ownLogo && extraLogo && extraLogo !== ownLogo) ? extraLogo : addrLogo))
-      : `<span class="ico">${String(a.sym || '?').slice(0, 3)}</span>`;
+      : `<span class="ico">${gwEscHtml(String(a.sym || '?').slice(0, 3))}</span>`;
     const cid = Number(a.chainId) || 0;
     const showBadge = !!cid && (a.group === 'xchain' || a.crossNetwork || a.amt != null || a.showChainBadge);
     const badge = (showBadge && typeof gwTkChainBadgeHtml === 'function')
@@ -17359,9 +17362,9 @@ async function gwTkRender(q) {
       : '';
     const chainLbl = a.chain || (cid && typeof gwChainLabel === 'function' ? gwChainLabel(cid) : '');
     const xCls = (a.group === 'xchain' || a.crossNetwork) ? ' xchain' : '';
-    return `<div class="gw-tk-row${xCls}" data-sym="${a.sym}" data-cid="${cid || ''}" data-addr="${addr}" data-dec="${dec}" data-amt="${a.amt != null ? a.amt : ''}" data-xchain="${a.crossNetwork ? '1' : ''}">
+    return `<div class="gw-tk-row${xCls}" data-sym="${gwEscAttr(a.sym)}" data-cid="${cid || ''}" data-addr="${gwEscAttr(addr)}" data-dec="${gwEscAttr(dec)}" data-amt="${a.amt != null ? a.amt : ''}" data-xchain="${a.crossNetwork ? '1' : ''}">
       ${ico}
-      <div class="body"><div class="sym">${a.sym}${gwTokenTagHtml(a)}${a.group === 'same' && a.verified === false ? `<span class="gw-tk-unv" title="${gwUxEsc(gwUxText('Токен не проверен — сверьте адрес контракта', 'Unverified token — check the contract address'))}">${gwUxText('не проверен', 'unverified')}</span>` : ''}</div><div class="name">${a.name || a.sym}${chainLbl ? ' · ' + chainLbl : ''}${short}</div></div>
+      <div class="body"><div class="sym">${gwEscHtml(a.sym)}${gwTokenTagHtml(a)}${a.group === 'same' && a.verified === false ? `<span class="gw-tk-unv" title="${gwUxEsc(gwUxText('Токен не проверен — сверьте адрес контракта', 'Unverified token — check the contract address'))}">${gwUxText('не проверен', 'unverified')}</span>` : ''}</div><div class="name">${gwEscHtml(`${a.name || a.sym}${chainLbl ? ' · ' + chainLbl : ''}${short}`)}</div></div>
       ${meta}
     </div>`;
   };
@@ -18174,7 +18177,7 @@ function gwDsBuildPanel() {
   const t = gwDsLang();
   const mode = gwDsGetMode();
   const optionsFor = (selectedSym) => GW_DS_ASSETS
-    .map((a) => `<option value="${a.sym}" ${a.sym === selectedSym ? 'selected' : ''}>${a.sym} · ${a.name}</option>`)
+    .map((a) => `<option value="${gwEscAttr(a.sym)}" ${a.sym === selectedSym ? 'selected' : ''}>${gwEscHtml(a.sym)} · ${gwEscHtml(a.name)}</option>`)
     .join('');
   gwUxCss();
   const recent = gwDsGetRecent();
@@ -19190,10 +19193,56 @@ function gwDsResetSubmitState() {
 }
 try { window.gwDsResetSubmitState = gwDsResetSubmitState; } catch (_) {}
 
+/* Example amount (owner 22.12, like the mockup): a visitor without a wallet sees 0.1 ETH and its live rate at once.
+ * It is not their input — it is dimmed, never counted in the funnel, and goes away when a wallet connects. */
+const GW_DS_EXAMPLE = { sym: 'ETH', amt: '0.1' };
+function gwDsExampleOn() {
+  return document.getElementById('gwDsAmt')?.dataset.example === '1';
+}
+function gwDsExampleClear(wipe) {
+  const el = document.getElementById('gwDsAmt');
+  if (!el || el.dataset.example !== '1') return;
+  delete el.dataset.example;
+  if (!wipe) return;
+  el.value = '';
+  const out = document.getElementById('gwDsOut');
+  if (out) { out.value = ''; delete out.dataset.pair; }
+  try { gwDsPaintAmtUsd(0, document.getElementById('gwDsFrom')?.value); } catch (_) {}
+  try { gwDsRefreshRate(); } catch (_) {}
+}
+function gwDsExampleShow() {
+  const el = document.getElementById('gwDsAmt');
+  if (!el || el.value || el.dataset.example || document.activeElement === el) return;
+  if (gwIsWalletUiConnected() || window.__gwDsManualSelection || window.__gwDsForceBridgeTo || window.__gwDsExampleDone) return;
+  if (window.__gwOrderMode && window.__gwOrderMode !== 'swap') return;
+  if (gwDsNormSym(document.getElementById('gwDsFrom')?.value) !== GW_DS_EXAMPLE.sym) return;
+  window.__gwDsExampleDone = true; // once per page: an emptied field stays empty
+  el.value = GW_DS_EXAMPLE.amt;
+  el.dataset.example = '1';
+  try { gwDsPaintAmtUsd(Number(GW_DS_EXAMPLE.amt), GW_DS_EXAMPLE.sym); } catch (_) {}
+  /* Both coin buttons get their network name at once, as after a typed amount. */
+  const sync = () => { try { gwTkSyncButton('from'); gwTkSyncButton('to'); } catch (_) {} };
+  Promise.resolve(gwDsRefreshRate()).then(sync, sync);
+}
+function gwDsExampleWire() {
+  const el = document.getElementById('gwDsAmt');
+  if (!el || el.__gwExampleWired) return;
+  el.__gwExampleWired = true;
+  el.addEventListener('input', () => gwDsExampleClear(false), true);
+  el.addEventListener('focus', () => { if (gwDsExampleOn()) { try { el.select(); } catch (_) {} } });
+  /* Another coin, the flip button or a connected wallet: the example no longer fits. */
+  document.getElementById('gwDsFrom')?.addEventListener('change', () => gwDsExampleClear(true), true);
+  document.getElementById('gwDsFlip')?.addEventListener('click', () => gwDsExampleClear(true), true);
+  setTimeout(gwDsExampleShow, 700);
+}
+['grom:wallet-connected', 'grom:wallet-address-known', 'grom:tron-connected', 'grom:solana-connected'].forEach((ev) => {
+  try { document.addEventListener(ev, () => gwDsExampleClear(true)); } catch (_) {}
+});
+
 /** Keep the executable-quote flag and CTA state in sync. */
 function gwDsSetQuoteExecReady(ready, reason) {
   window.__gwDsQuoteExecReady = !!ready;
-  if (ready) { try { if (typeof window.gromFunnel === 'function') window.gromFunnel('swap', 'quote'); } catch (_) {} }
+  if (ready && !gwDsExampleOn()) { try { if (typeof window.gromFunnel === 'function') window.gromFunnel('swap', 'quote'); } catch (_) {} }
   window.__gwDsQuoteExecReason = reason || '';
   try { gwDsSyncCtaState(); } catch (_) {}
 }
@@ -29487,6 +29536,11 @@ async function gwDsSubmit() {
         msg = `Result unknown — check wallet Activity. Do not tap Swap again until confirmed.`;
       } else if (/session lost|reconnect|not connected|no provider/i.test(reason)) {
         msg = `Wallet session expired — please reconnect from the modal that opened`;
+      } else if (e?.code === 'DEST_MISMATCH' && !gwBridgeEvmDest()) {
+        /* 04.12: Tron → Arbitrum, the EVM wallet had dropped off after a reload and the site said «refresh the route».
+           The payout address check stays; what helps is connecting the wallet again. */
+        msg = gwTx('swap_dest_reconnect', null, 'Your wallet disconnected, so the receiving address cannot be checked. Reconnect it and tap Swap again.');
+        try { gwDsShowReconnect(msg); } catch (_) {}
       } else if (!hasSubmittedSwap && gwWcStaleReject(reason)) {
         /* Trust over WalletConnect answers «An error has occurred. Please, try again.» at once, with no window,
            when its link with this site went stale (14.11 from the PC, 16.11 again). Reconnecting fixes it. */
@@ -29632,7 +29686,7 @@ function gwInjectDashSwapPanel() {
   if (pending && pending.parentNode) {
     pending.replaceWith(panel);
   } else if (banners && banners.parentNode === page) {
-    banners.after(panel);
+    banners.before(panel);
   } else if (stats && stats.parentNode === page) {
     stats.before(panel);
   } else {
@@ -29737,6 +29791,7 @@ function gwInjectDashSwapPanel() {
     try { gwDsRefreshBalances().catch(() => {}); } catch (_) {}
     gwDsRefreshRate();
   });
+  try { gwDsExampleWire(); } catch (_) {}
   ['gwDsFrom', 'gwDsTo', 'gwDsAmt'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -32561,8 +32616,8 @@ async function gwRenderYield() {
       return `
         <div class="gw-yl-row">
           <div class="who">
-            <span class="p">${p.project.replace('-v3','').replace('-blue','').replace(/^./, (c) => c.toUpperCase())} · ${p.symbol}</span>
-            <span class="c">${p.chain}</span>
+            <span class="p">${p.project.replace('-v3','').replace('-blue','').replace(/^./, (c) => c.toUpperCase())} · ${gwEscHtml(p.symbol)}</span>
+            <span class="c">${gwEscHtml(p.chain)}</span>
           </div>
           <span class="gw-yl-apy">${Number(p.apy).toFixed(2)}%</span>
           <span class="gw-yl-tvl">${t.tvlLbl} $${Number(p.tvlUsd).toLocaleString('en-US', { maximumFractionDigits: 0, notation: 'compact' })}</span>
@@ -33087,7 +33142,7 @@ function gwTrPaintList(list, rows, t, ctx) {
     const priceFmt = !(Number.isFinite(r.priceUsd) && r.priceUsd > 0) ? '—' : r.priceUsd > 1
       ? '$' + r.priceUsd.toLocaleString('en-US', { maximumFractionDigits: 2 })
       : '$' + r.priceUsd.toFixed(Math.min(8, 4 + Math.max(0, -Math.log10(Math.max(r.priceUsd, 1e-9)) | 0)));
-    const initial = (r.sym || '?').slice(0, 3).toUpperCase();
+    const initial = String(r.sym || '?').slice(0, 3).toUpperCase().replace(/[<>"'&`\\]/g, '') || '?';
     const short = netShort(r.chainId, r.chainLabel || r.chain);
     /* Network mark: the network's logo, letters only if the logo fails to load (owner, 17.11:
        Robinhood rows showed «Rob» on a yellow dot). */
@@ -33098,13 +33153,13 @@ function gwTrPaintList(list, rows, t, ctx) {
       ? `<span class="net-dot net-dot--logo" title="${r.chainLabel || short}"><img src="${netLogo}" alt="" loading="lazy" decoding="async" onerror="var d=this.parentNode;d.classList.remove('net-dot--logo');d.style.background='${dotColor}';d.textContent='${mark}'" /></span>`
       : `<span class="net-dot" style="background:${dotColor}" title="${r.chainLabel || short}">${mark}</span>`;
     const img = r.img
-      ? `<div class="gw-tr-ico"><img src="${r.img}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;avatar&quot;>${initial}</span>'" />${badge}</div>`
+      ? `<div class="gw-tr-ico"><img src="${gwEscAttr(r.img)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;avatar&quot;>${initial}</span>'" />${badge}</div>`
       : `<div class="gw-tr-ico"><span class="avatar">${initial}</span>${badge}</div>`;
     const chainTxt = (r.chainLabel || r.chain || short || '') + ' · ' + period;
-    return `<div class="gw-tr-row" data-img="${String(r.img || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" data-sym="${r.sym}" data-chain="${r.chain || ''}" data-cid="${r.chainId || ''}" data-addr="${r.tokenAddress || ''}" data-dec="${r.decimals != null ? r.decimals : ''}" role="button" tabindex="0" aria-label="${r.sym}">
+    return `<div class="gw-tr-row" data-img="${String(r.img || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" data-sym="${gwEscAttr(r.sym)}" data-chain="${gwEscAttr(r.chain || '')}" data-cid="${gwEscAttr(r.chainId || '')}" data-addr="${gwEscAttr(r.tokenAddress || '')}" data-dec="${gwEscAttr(r.decimals != null ? r.decimals : '')}" role="button" tabindex="0" aria-label="${gwEscAttr(r.sym)}">
       <div class="gw-tr-rank">${i + 1}</div>
       ${img}
-      <div class="meta"><div class="name">${r.sym}</div><div class="chain">${chainTxt}</div></div>
+      <div class="meta"><div class="name">${gwEscHtml(r.sym)}</div><div class="chain">${gwEscHtml(chainTxt)}</div></div>
       <div class="px">${priceFmt}</div>
       <div class="chg ${chgCls}" title="${quoteTitle}">${chgTxt}</div>
     </div>`;
@@ -34457,10 +34512,10 @@ async function gwHydrateWalletPageAssets() {
       const chain = r.chain || r.chainId || '';
       const ico = (sym || '?').slice(0, 1);
       return `<div class="asset-row">
-        <span class="coin-ico">${ico}</span>
-        <div class="nm">${sym}<small>${r.name || sym}</small></div>
-        <div class="col">${amtStr} ${sym}</div>
-        <div class="col">${chain}</div>
+        <span class="coin-ico">${gwEscHtml(ico)}</span>
+        <div class="nm">${gwEscHtml(sym)}<small>${gwEscHtml(r.name || sym)}</small></div>
+        <div class="col">${amtStr} ${gwEscHtml(sym)}</div>
+        <div class="col">${gwEscHtml(chain)}</div>
         <div class="col" style="color:var(--silver1);font-weight:700">${usdStr}</div>
       </div>`;
     }).join('');

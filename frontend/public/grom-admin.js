@@ -469,14 +469,18 @@
     barList($('gadmFxSources'), (p.sources || []).map(function (r) {
       return { label: r.source, value: r.opened, valueText: int(r.opened), sub: p.offsite ? 'перешли к оплате ' + int(r.clicked) : 'нажали ' + int(r.clicked) + ' · сделали ' + int(r.done) };
     }), { empty: 'Пока нет заходов' });
+    barList($('gadmFxCampaigns'), (p.campaigns || []).map(function (c) {
+      return { label: c.campaign, value: c.visitors, valueText: int(c.visitors), title: c.source || c.campaign,
+        sub: 'открыли ' + int(c.opened) + ' · ввели сумму ' + int(c.amount) + ' · сделали ' + int(c.done) };
+    }), { empty: 'Переходов по ссылкам с utm_campaign за период не было' });
 
     var foot = $('gadmFxFoot');
     if (foot) {
       var since = fd.since ? new Date(fd.since) : null;
       foot.textContent = (since && !isNaN(since.getTime())
-        ? 'Подробные шаги записываются с ' + dateTimeLabel(since) + '. '
+        ? (fd.clipped ? 'Все шаги и сделки здесь посчитаны с ' : 'Подробные шаги записываются с ') + dateTimeLabel(since) + '. '
         : 'Подробные шаги начнут записываться после обновления сайта; пока видны заходы в раздел, вход с кошельком и шаги свопа. ')
-        + 'Каждый шаг считается один раз за визит, боты и ваши браузеры не считаются. «Почему не дошли» — что увидели на странице; ниже — записи сделок на сервере.';
+        + 'Каждый шаг считается один раз за визит, боты, ваши браузеры и ваши кошельки не считаются. «Почему не дошли» — что увидели на странице; ниже — записи сделок на сервере.';
     }
   }
 

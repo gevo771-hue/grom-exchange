@@ -1182,6 +1182,13 @@
   EXTRA.zh.swap_fee_unavailable = "无法兑换：此路线无法收取 GROM 手续费。请选择其他交易对或网络。";
   EXTRA.hi.swap_fee_unavailable = "स्वैप उपलब्ध नहीं: इस रूट पर GROM शुल्क नहीं लिया जा सकता। कोई दूसरी जोड़ी या नेटवर्क चुनें।";
   EXTRA.tr.swap_fee_unavailable = "Takas kullanılamıyor: bu rotada GROM ücreti alınamıyor. Başka bir çift veya ağ seçin.";
+  EXTRA.ru.swap_dest_reconnect = "Кошелёк отключился, поэтому адрес получения не проверить. Подключите его снова и нажмите «Обменять».";
+  EXTRA.en.swap_dest_reconnect = "Your wallet disconnected, so the receiving address cannot be checked. Reconnect it and tap Swap again.";
+  EXTRA.es.swap_dest_reconnect = "Tu wallet se desconectó y no se puede comprobar la dirección de recepción. Vuelve a conectarla y pulsa Swap otra vez.";
+  EXTRA.ar.swap_dest_reconnect = "انقطع اتصال محفظتك، لذا لا يمكن التحقق من عنوان الاستلام. أعد توصيلها ثم اضغط على المبادلة مرة أخرى.";
+  EXTRA.zh.swap_dest_reconnect = "钱包已断开连接，无法核对收款地址。请重新连接钱包，然后再次点击兑换。";
+  EXTRA.hi.swap_dest_reconnect = "आपका वॉलेट डिस्कनेक्ट हो गया, इसलिए प्राप्त करने का पता जाँचा नहीं जा सकता। उसे फिर से कनेक्ट करें और दोबारा स्वैप दबाएँ।";
+  EXTRA.tr.swap_dest_reconnect = "Cüzdanınızın bağlantısı kesildi, bu yüzden alıcı adres doğrulanamıyor. Yeniden bağlayıp tekrar Takas'a dokunun.";
   EXTRA.ru.swap_dest_mismatch = "Адрес получения не совпадает с вашим подключённым кошельком — обновите маршрут и попробуйте снова.";
   EXTRA.en.swap_dest_mismatch = "The receiving address is not your connected wallet — refresh the route and try again.";
   EXTRA.es.swap_dest_mismatch = "La dirección de recepción no es tu wallet conectada: actualiza la ruta e inténtalo de nuevo.";

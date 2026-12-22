@@ -88,6 +88,7 @@ test('funnel: every step is counted from the day detailed steps began', async ()
 test('page: swap card before the banner, example amount never reaches the funnel, CSV formulas neutralised', () => {
   const html = read('frontend/public/index.html');
   assert.ok(html.indexOf('id="gwDsWrap"') < html.indexOf('id="dashBannersWrap"'));
+  assert.match(html, /#gwMpSlot:not\(\[hidden\]\):not\(:empty\) \{ margin-bottom: var\(--dash-stack-gap\)/);
   const js = read('frontend/public/grom-wallet.js');
   const order = js.slice(js.indexOf('function gwDashReconcileOrder'), js.indexOf('window.gwDashReconcileOrder'));
   assert.ok(order.indexOf('.gw-ds-wrap') < order.indexOf('.dash-banners-wrap'));

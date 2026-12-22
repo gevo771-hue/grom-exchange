@@ -207,7 +207,7 @@ async function main() {
       res.set('Cache-Control', 'no-cache');
       res.type('html');
       const x = ip.ipFind(ip.IP_KIND_BY_SEGMENT[segment], req.params.slug);
-      if (!x) {
+      if (!x || !ip.ipInLocale(x, loc.code)) {
         res.set('X-Robots-Tag', 'noindex');
         return res.status(404).send(ip.instrumentNotFoundHtml(loc.code));
       }

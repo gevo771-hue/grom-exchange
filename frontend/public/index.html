@@ -11112,6 +11112,7 @@ try {
 try {
   var __perpUrl = new URL(location.href);
   var __perp = String(__perpUrl.searchParams.get('perp') || '').toUpperCase();
+  if (__perp) window.__gromPerpLink = __perp; // the market showcase opens the desk for such a link (22.12)
   if (__perp) {
     if (/^[A-Z0-9]{2,12}$/.test(__perp)) {
       futDeskState.tradeMode = 'perp';
@@ -12236,6 +12237,39 @@ function _gromTVColors() {
     up: '#20d08a', down: '#ff5d72', area: 'rgba(0,194,255,0.25)', line: '#00d4ff',
   };
 }
+/* 22.12: a finger passing over the price axis (page scroll on a phone) fixed the price range by hand; the next
+ * market kept it and its candles were off the screen («графики везде пропали»). On touch screens the price axis
+ * is not draggable and a vertical swipe scrolls the page; the mouse keeps everything. */
+function _gromTVInput() {
+  var touch = false;
+  try { touch = window.matchMedia('(pointer: coarse)').matches; } catch (_) {}
+  return {
+    handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: !touch },
+    handleScale: { axisPressedMouseMove: { time: true, price: !touch }, axisDoubleClickReset: true, mouseWheel: true, pinch: true },
+  };
+}
+window.gromTVInput = _gromTVInput;
+function _gromTVAutoScale(state) {
+  try { state.chart.priceScale('right').applyOptions({ autoScale: true }); } catch (_) {}
+}
+/* The chart must never look empty while it has candles: when none of them is inside the visible price range,
+ * the range follows the candles again; when none is inside the visible time range, all of them are shown. */
+function _gromTVKeepVisible(state, height) {
+  try {
+    var n = state.candles.length;
+    var range = state.chart.timeScale().getVisibleLogicalRange();
+    if (!n || !range || !(height > 0)) return;
+    var from = Math.max(0, Math.floor(range.from)), to = Math.min(n - 1, Math.ceil(range.to));
+    if (from > to) { state.chart.timeScale().fitContent(); _gromTVAutoScale(state); return; }
+    if (state.chart.priceScale('right').options().autoScale) return;
+    for (var i = to; i >= from; i--) {
+      var top = state.series.priceToCoordinate(state.candles[i].high), bottom = state.series.priceToCoordinate(state.candles[i].low);
+      if (top == null || bottom == null) return;
+      if (bottom > 0 && top < height) return;
+    }
+    _gromTVAutoScale(state);
+  } catch (_) {}
+}
 function _gromTVCreate(container, mode) {
   if (typeof LightweightCharts === 'undefined') return null;
   var col = _gromTVColors();
@@ -12258,8 +12292,8 @@ function _gromTVCreate(container, mode) {
       vertLine: { color: 'rgba(0,194,255,0.4)', width: 1, style: LightweightCharts.LineStyle.Dashed, labelBackgroundColor: '#00c2ff' },
       horzLine: { color: 'rgba(0,194,255,0.4)', width: 1, style: LightweightCharts.LineStyle.Dashed, labelBackgroundColor: '#00c2ff' },
     },
-    handleScroll: { mouseWheel: true, pressedMouseMove: true },
-    handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
+    handleScroll: _gromTVInput().handleScroll,
+    handleScale: _gromTVInput().handleScale,
   });
   var series;
   if (mode === 'candles' || mode === 'heikin') {
@@ -12817,6 +12851,7 @@ function gromDrawTVChart(id, opts) {
         _gromTVResetLens(state);
         state._tvForceFit = true;
         state._tvShownKey = realKey;
+        _gromTVAutoScale(state); // a price range set by hand belongs to the previous market
         [state.series, state.ma7, state.ma25, state.vwap, state.volSeries].forEach(function (sr) {
           if (sr) { try { sr.setData([]); } catch (_) {} }
         });
@@ -12889,6 +12924,7 @@ function gromDrawTVChart(id, opts) {
     pushMode = _gromTVPushSeriesData(state, state.series, tvCandles.map(function (k) { return { time: k.time, value: k.close }; }), state._tvForceFit);
   }
   if (pushMode === 'full' && state._tvForceFit) _gromTVFitChart(state);
+  _gromTVKeepVisible(state, c.clientHeight);
   var liqTop = null;
   var liqBottom = null;
   if (id === 'futChart') {

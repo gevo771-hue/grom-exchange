@@ -17,7 +17,8 @@ import { allLocalizedPages, SEO_LOCALES } from './seo-locales.mjs';
 
 const OUT = 'frontend/dist';
 const CYRILLIC = /[А-Яа-яЁё]/;
-const FORBIDDEN_META = /Polymarket|Kalshi|Hyperliquid|xStocks|акции/i;
+/* Owner, 22.12: xStocks, Hyperliquid and Polymarket may be named; no partnership claims. */
+const FORBIDDEN_META = /official|partner|акции/i;
 let failed = 0;
 
 function fail(msg) {

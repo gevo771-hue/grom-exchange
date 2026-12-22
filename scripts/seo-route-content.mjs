@@ -199,7 +199,7 @@ export const SEO_COPY = {
   },
 
   xstocks: {
-    h1: 'Tokenized stocks (RWA) traded from your wallet',
+    h1: 'Tokenized stocks and xStocks: buy with crypto 24/7',
     lead: 'GROM Stocks offers tokenized equity exposure — crypto tokens that track listed companies — so you can trade fractional sizes outside traditional brokerage hours when the venue is open. Settlement is to your wallet, not a GROM brokerage account.',
     appName: 'GROM Stocks',
     appDesc: 'Wallet-traded tokenized stocks and RWA equity tokens.',
@@ -221,6 +221,8 @@ export const SEO_COPY = {
       },
     ],
     faq: [
+      { q: 'Can I buy xStocks on GROM?', a: 'Yes. GROM lists over 1,500 xStocks tokens, among them NVDAx, TSLAx, AAPLx and MSTRx, on Solana, Ethereum, BNB Chain, Arbitrum and other networks. GROM is not the issuer of these tokens.' },
+      { q: 'Can I trade tokenized stocks when the stock market is closed?', a: 'On-chain pools work around the clock, including weekends and holidays. While the exchange is closed, the token price can move away from the last exchange price and liquidity is thinner, so a trade is possible only when a quote is available.' },
       {
         q: 'Are these traditional stock certificates?',
         a: 'No. They are crypto tokens that track equity exposure. Rights and custody differ from a regulated brokerage account.',
@@ -294,7 +296,7 @@ import { withLandingExtra } from './seo-landing-extra.mjs';
 import { SEO_LOCALES, languageSwitcherHtml } from './seo-locales.mjs';
 import { RP_ALL, RP_SEGMENT, rpLabel } from '../backend/src/market/route-pages-data.js';
 import { ROUTE_COPY } from '../backend/src/market/route-pages-i18n.js';
-import { instrumentHubLinksHtml } from '../backend/src/market/instrument-pages-links.js';
+import { instrumentHubLinksHtml, homeStockLinksHtml } from '../backend/src/market/instrument-pages-links.js';
 
 /* Swap page (crawler HTML): links to every swap / bridge / alternative page in that language (24.11). */
 function routeLinksHtml(localeCode, prefix) {
@@ -332,6 +334,7 @@ export function buildRouteArticleHtml(routeKey, localeCode = 'en', productPath =
       ${body}
       ${routeKey === 'dashboard' ? routeLinksHtml(loc.code, loc.prefix || '') : ''}
       ${HUB_KIND[routeKey] ? instrumentHubLinksHtml(HUB_KIND[routeKey], loc.code) : ''}
+      ${routeKey === 'landing' ? homeStockLinksHtml(loc.code) : ''}
       <h2>${esc(explore)}</h2>
       ${navHtml}
       ${langHtml}

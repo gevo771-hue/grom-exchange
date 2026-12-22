@@ -28,8 +28,8 @@ export const SEO_META_TR_RU = {
       description: 'Bağlı cüzdan bakiyesiyle olay piyasalarında pozisyon. Çözüm piyasa kurallarına göre; GROM keyfi ödeme yapmaz.',
     },
     xstocks: {
-      title: 'Tokenized Stocks (RWA) — zincir üstü 7/24',
-      description: 'Kendi cüzdanınızdan tokenleştirilmiş hisse maruziyeti; geleneksel borsa saatleri dışında da. Broker hesabı değil.',
+      title: 'Tokenize hisseler: kriptoyla 7/24 al — GROM',
+      description: '1.500’den fazla xStocks tokeni (NVDAx, TSLAx, MSTRx) ile Ondo ve Robinhood Chain tokenleri. Kendi cüzdanından kriptoyla al, aracı kurum hesabı gerekmez.',
     },
     markets: {
       title: 'Markets ve canlı fiyatlar — GROM Exchange',
@@ -54,8 +54,8 @@ export const SEO_META_TR_RU = {
       description: 'Позиции на событиях из средств подключённого wallet. Расчёт по правилам рынка, без произвольной выплаты GROM.',
     },
     xstocks: {
-      title: 'Tokenized Stocks (RWA) on-chain 24/7 — GROM',
-      description: 'Токенизированная экспозиция к акциям с вашего кошелька, часто вне часов классической биржи. Это не брокерский счёт.',
+      title: 'Токенизированные акции: купить за криптовалюту 24/7 — GROM',
+      description: 'Более 1 500 токенов xStocks (NVDAx, TSLAx, MSTRx), а также токены Ondo и Robinhood Chain. Покупка за криптовалюту со своего кошелька, без брокерского счёта.',
     },
     markets: {
       title: 'Markets и живые цены — GROM Exchange',
@@ -182,7 +182,7 @@ export const SEO_COPY_TR = {
     ],
   },
   xstocks: {
-    h1: 'Cüzdanınızdan Tokenized Stocks (RWA)',
+    h1: 'Tokenize hisseler: kriptoyla 7/24 al',
     lead: 'GROM Stocks, borsada işlem gören şirketleri takip eden kripto tokenler — tokenleştirilmiş hisse maruziyeti — sunar; venue açıkken geleneksel borsa saatleri dışında da kesirli boyutlarla işlem yapılabilir. Settlement cüzdanınıza gider, GROM broker hesabına değil.',
     appName: 'GROM Stocks',
     appDesc: 'Cüzdandan işlem gören tokenized stocks ve RWA equity tokenleri.',
@@ -204,6 +204,8 @@ export const SEO_COPY_TR = {
       },
     ],
     faq: [
+      { q: 'GROM’da xStocks alabilir miyim?', a: 'Evet. GROM’da NVDAx, TSLAx, AAPLx ve MSTRx dahil 1.500’den fazla xStocks tokeni var; ağlar arasında Solana, Ethereum, BNB Chain ve Arbitrum bulunur. GROM bu tokenlerin ihraççısı değildir.' },
+      { q: 'Borsa kapalıyken tokenize hisse işlemi yapabilir miyim?', a: 'Zincir üstü havuzlar hafta sonu ve tatiller dahil her saat çalışır. Borsa kapalıyken token fiyatı son borsa fiyatından uzaklaşabilir ve likidite azalır; işlem yalnızca teklif geldiğinde mümkündür.' },
       { q: 'Bunlar geleneksel hisse senetleri mi?', a: 'Hayır. Equity maruziyetini takip eden kripto tokenlerdir. Haklar ve saklama düzenlenmiş broker hesabından farklıdır.' },
       { q: 'Hafta sonu işlem yapabilir miyim?', a: 'Venue’ler tokenlerin 7/24 kripto işlemine izin verebilir; likidite ve fiyat hafta içi borsa saatlerinden farklı olabilir.' },
       { q: 'GROM ile broker KYC gerekir mi?', a: 'GROM sizin için broker hesabı açmaz. Cüzdan erişimi saklamasızdır; ihraççılar veya on-ramp’ler kendi kurallarını uygulayabilir.' },
@@ -359,7 +361,7 @@ export const SEO_COPY_RU = {
     ],
   },
   xstocks: {
-    h1: 'Tokenized Stocks (RWA) с вашего кошелька',
+    h1: 'Токенизированные акции: купить за криптовалюту 24/7',
     lead: 'GROM Stocks даёт токенизированную экспозицию к акциям — крипто-токены, отслеживающие котируемые компании, — чтобы торговать дробными размерами вне часов классической биржи, когда venue открыт. Settlement на ваш кошелёк, не на брокерский счёт GROM.',
     appName: 'GROM Stocks',
     appDesc: 'Tokenized stocks и RWA equity-токены с торговлей из кошелька.',
@@ -381,6 +383,8 @@ export const SEO_COPY_RU = {
       },
     ],
     faq: [
+      { q: 'Можно ли купить xStocks на GROM?', a: 'Да. В списке GROM более 1 500 токенов xStocks, среди них NVDAx, TSLAx, AAPLx и MSTRx, в сетях Solana, Ethereum, BNB Chain, Arbitrum и других. GROM не выпускает эти токены.' },
+      { q: 'Можно ли торговать токенизированными акциями, когда биржа закрыта?', a: 'Пулы в блокчейне работают круглосуточно, в том числе в выходные и праздники. Пока биржа закрыта, цена токена может отойти от последней биржевой, а ликвидность ниже; сделка возможна, только если приходит котировка.' },
       { q: 'Это традиционные акции?', a: 'Нет. Это крипто-токены, отслеживающие экспозицию к equity. Права и хранение отличаются от регулируемого брокерского счёта.' },
       { q: 'Можно ли торговать в выходные?', a: 'Venue могут разрешать 24/7 crypto-торговлю токенами, но ликвидность и цена могут отличаться от будних часов фондового рынка.' },
       { q: 'Нужен ли брокерский KYC с GROM?', a: 'GROM не открывает вам брокерский счёт. Доступ через wallet некастодиальный; эмитенты или on-ramp могут требовать свои правила.' },

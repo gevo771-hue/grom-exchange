@@ -28,8 +28,8 @@ export const SEO_META_VI_ID = {
       description: 'Mở vị thế sự kiện bằng số dư ví đã kết nối. Thanh toán theo quy tắc thị trường; GROM không trả tùy ý.',
     },
     xstocks: {
-      title: 'Tokenized Stocks (RWA) on-chain 24/7 — GROM Stocks',
-      description: 'Phơi nhiễm cổ phiếu token hóa từ ví của bạn, thường ngoài giờ sàn truyền thống. Không phải tài khoản môi giới.',
+      title: 'Cổ phiếu token hóa: mua bằng crypto 24/7 — GROM',
+      description: 'Hơn 1.500 token xStocks (NVDAx, TSLAx, MSTRx) cùng token của Ondo và Robinhood Chain. Mua bằng crypto từ ví của bạn, không cần tài khoản môi giới.',
     },
     markets: {
       title: 'Markets và giá trực tiếp — GROM Exchange',
@@ -54,8 +54,8 @@ export const SEO_META_VI_ID = {
       description: 'Ambil posisi pada peristiwa dengan saldo wallet yang terhubung. Resolusi mengikuti aturan pasar; GROM tidak membayar sewenang-wenang.',
     },
     xstocks: {
-      title: 'Aksi tokenisasi (RWA) on-chain 24/7 — GROM Stocks',
-      description: 'Eksposur saham yang ditokenisasi dari wallet Anda, sering di luar jam bursa tradisional. Bukan rekening broker.',
+      title: 'Saham tokenisasi: beli dengan kripto 24/7 — GROM',
+      description: 'Lebih dari 1.500 token xStocks (NVDAx, TSLAx, MSTRx) serta token Ondo dan Robinhood Chain. Beli dengan kripto dari dompet sendiri, tanpa rekening broker.',
     },
     markets: {
       title: 'Markets dan harga live — GROM Exchange',
@@ -182,7 +182,7 @@ export const SEO_COPY_VI = {
     ],
   },
   xstocks: {
-    h1: 'Tokenized Stocks (RWA) từ ví của bạn',
+    h1: 'Cổ phiếu token hóa: mua bằng crypto 24/7',
     lead: 'GROM Stocks mang lại phơi nhiễm cổ phiếu token hóa — token crypto theo dõi công ty niêm yết — để giao dịch kích thước phân đoạn ngoài giờ sàn truyền thống khi venue mở. Settlement về ví của bạn, không vào tài khoản môi giới GROM.',
     appName: 'GROM Stocks',
     appDesc: 'Tokenized stocks và RWA equity token giao dịch từ ví.',
@@ -204,6 +204,8 @@ export const SEO_COPY_VI = {
       },
     ],
     faq: [
+      { q: 'Có thể mua xStocks trên GROM không?', a: 'Có. GROM có hơn 1.500 token xStocks, trong đó có NVDAx, TSLAx, AAPLx và MSTRx, trên Solana, Ethereum, BNB Chain, Arbitrum và các mạng khác. GROM không phải bên phát hành các token này.' },
+      { q: 'Có thể giao dịch cổ phiếu token hóa khi sàn chứng khoán đóng cửa không?', a: 'Các pool on-chain hoạt động suốt ngày đêm, kể cả cuối tuần và ngày lễ. Khi sàn đóng cửa, giá token có thể lệch khỏi giá sàn gần nhất và thanh khoản mỏng hơn; chỉ giao dịch được khi có báo giá.' },
       { q: 'Đây có phải cổ phiếu truyền thống?', a: 'Không. Đây là token crypto theo dõi phơi nhiễm equity. Quyền và lưu ký khác tài khoản môi giới được quản lý.' },
       { q: 'Giao dịch cuối tuần được không?', a: 'Venue có thể cho phép giao dịch crypto 24/7 với token, nhưng thanh khoản và giá có thể khác giờ sàn tuần.' },
       { q: 'Có cần KYC môi giới với GROM?', a: 'GROM không mở tài khoản môi giới cho bạn. Truy cập bằng ví là không lưu ký; issuer hoặc on-ramp có thể áp dụng quy tắc riêng.' },
@@ -359,7 +361,7 @@ export const SEO_COPY_ID = {
     ],
   },
   xstocks: {
-    h1: 'Tokenized Stocks (RWA) dari wallet Anda',
+    h1: 'Saham tokenisasi: beli dengan kripto 24/7',
     lead: 'GROM Stocks memberi eksposur saham yang ditokenisasi — token kripto yang mengikuti perusahaan tercatat — agar Anda bisa berdagang ukuran pecahan di luar jam bursa tradisional saat venue terbuka. Settlement ke wallet Anda, bukan rekening broker GROM.',
     appName: 'GROM Stocks',
     appDesc: 'Tokenized stocks dan token RWA equity yang diperdagangkan dari wallet.',
@@ -381,6 +383,8 @@ export const SEO_COPY_ID = {
       },
     ],
     faq: [
+      { q: 'Bisakah membeli xStocks di GROM?', a: 'Bisa. GROM memuat lebih dari 1.500 token xStocks, di antaranya NVDAx, TSLAx, AAPLx dan MSTRx, di Solana, Ethereum, BNB Chain, Arbitrum dan jaringan lain. GROM bukan penerbit token ini.' },
+      { q: 'Bisakah memperdagangkan saham tokenisasi saat bursa tutup?', a: 'Pool on-chain bekerja sepanjang waktu, termasuk akhir pekan dan hari libur. Saat bursa tutup, harga token bisa menjauh dari harga bursa terakhir dan likuiditas lebih tipis; transaksi hanya bisa dilakukan jika ada kuotasi.' },
       { q: 'Apakah ini saham tradisional?', a: 'Tidak. Ini token kripto yang mengikuti eksposur equity. Hak dan kustodi berbeda dari rekening broker yang teregulasi.' },
       { q: 'Bisa trading di akhir pekan?', a: 'Venue boleh mengizinkan trading kripto 24/7 untuk token, tetapi likuiditas dan harga bisa berbeda dari jam bursa hari kerja.' },
       { q: 'Perlu KYC broker dengan GROM?', a: 'GROM tidak membuka rekening broker untuk Anda. Akses via wallet non-kustodial; issuer atau on-ramp bisa menerapkan aturan sendiri.' },

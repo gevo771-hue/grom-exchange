@@ -224,7 +224,7 @@
   function onUp() {
     if (!drag) return;
     var st = chartState(); drag = null;
-    try { st.chart.applyOptions({ handleScroll: true, handleScale: true }); } catch (_) {}
+    try { st.chart.applyOptions(window.gromTVInput ? window.gromTVInput() : { handleScroll: true, handleScale: true }); } catch (_) {}
   }
 
   /* ---------- 3. order form ---------- */

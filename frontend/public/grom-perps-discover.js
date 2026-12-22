@@ -825,7 +825,8 @@
     /* Logos: start finding and preloading them as soon as the quotes are in, in either mode (17.12). */
     var wt = 0;
     (function warm() { if (markets().length) { warmLogos(); if (++wt < 4) setTimeout(warm, 6000); return; } if (++wt < 80) setTimeout(warm, 400); })();
-    var wantsTrade = /[?&]pair=/.test(location.search);
+    var wantsTrade = /[?&](pair|perp)=/.test(location.search) || !!window.__gromPerpLink; // /futures/btc opens BTC
+    window.__gromPerpLink = '';
     setMode(wantsTrade ? 'trade' : 'discover');
     /* Quotes arrive after the desk boots: re-render until markets are in. */
     var tries = 0;

@@ -7145,6 +7145,8 @@
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 21a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2-8-8-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
     <symbol id="i-deposit" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-swapv" viewBox="0 0 24 24"><path d="M7.5 4.5v14m0 0L4 15m3.5 3.5L11 15M16.5 19.5v-14m0 0L13 9m3.5-3.5L20 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-more4" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="6.5" height="6.5" rx="1.9"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.9"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.9"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.9"/></g></symbol>
     <symbol id="i-futures" viewBox="0 0 24 24"><path d="M4 16l5-5 3 3 8-8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 6h6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-referral" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5M14 14.2c1.7.2 3.3 1.2 4 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V6l8-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -7166,6 +7168,14 @@
 
 <!-- Mobile drawer backdrop -->
 <div class="drawer-backdrop" onclick="document.body.classList.remove('drawer-open')"></div>
+<!-- Phone bottom menu (owner 22.12). Styles: grom-explore.css; behaviour: gromBottomNav() below. -->
+<nav id="gromBnav" class="gbn" aria-label="GROM">
+  <button type="button" data-page="dashboard"><svg aria-hidden="true"><use href="#i-swapv"/></svg><span data-i18n="bnav_swap">Swap</span></button>
+  <button type="button" data-page="futures"><svg aria-hidden="true"><use href="#i-futures"/></svg><span data-i18n="nav_futures">Trade</span></button>
+  <button type="button" data-page="xstocks"><svg aria-hidden="true"><use href="#i-xstocks"/></svg><span data-i18n="nav_xstocks">Stocks</span></button>
+  <button type="button" data-page="predict"><svg aria-hidden="true"><use href="#i-predict"/></svg><span data-i18n="nav_predict">Predictions</span></button>
+  <button type="button" data-bnav-more aria-haspopup="true"><svg aria-hidden="true"><use href="#i-more4"/></svg><span data-i18n="bnav_more">More</span></button>
+</nav>
 
 <!-- TOP BAR -->
 <header class="topbar">
@@ -10873,6 +10883,47 @@ function toggleDrawer(force) {
   const want = force === undefined ? !cur : force;
   document.body.classList.toggle('drawer-open', want);
 }
+
+/* ========== Phone bottom menu (owner 22.12) ==========
+ * Taps go through the common [data-page] handler. Here: the lit section, «More», and hiding —
+ * on scroll down (back on scroll up) and while a text field is in use, so it never sits on the keyboard. */
+(function gromBottomNav() {
+  var nav = document.getElementById('gromBnav');
+  if (!nav) return;
+  var root = document.documentElement;
+  var btns = [].slice.call(nav.querySelectorAll('button'));
+  var more = nav.querySelector('[data-bnav-more]');
+  function mark(page) {
+    var hit = false;
+    btns.forEach(function (b) {
+      var on = !!b.dataset.page && b.dataset.page === page;
+      if (on) hit = true;
+      b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    more.classList.toggle('on', !hit && !!page && page !== 'landing');
+    root.classList.remove('gbn-hide');
+  }
+  mark(root.getAttribute('data-grom-route') || '');
+  window.addEventListener('grom:route-change', function (e) { mark(e.detail && e.detail.page); });
+  more.addEventListener('click', function (e) { e.stopPropagation(); toggleDrawer(true); });
+  var last = 0, lastEl = null;
+  document.addEventListener('scroll', function (e) {
+    var el = e.target === document ? document.scrollingElement : e.target;
+    if (!el || (el.tagName !== 'MAIN' && el !== document.scrollingElement)) return;
+    var y = el.scrollTop;
+    if (el !== lastEl) { lastEl = el; last = y; return; }
+    var end = el.scrollHeight - el.clientHeight;
+    if (y < 40 || y > end - 24) root.classList.remove('gbn-hide');
+    else if (y - last > 8) root.classList.add('gbn-hide');
+    else if (last - y > 8) root.classList.remove('gbn-hide');
+    else return; /* small moves add up */
+    last = y;
+  }, { capture: true, passive: true });
+  function typing(t) { return !!t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|file)$/.test(t.type) && !t.readOnly) || t.isContentEditable); }
+  document.addEventListener('focusin', function (e) { root.classList.toggle('gbn-kb', typing(e.target)); });
+  document.addEventListener('focusout', function () { root.classList.remove('gbn-kb'); });
+})();
 
 /* ========== Landing live stats ========== */
 (function landingStats() {

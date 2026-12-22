@@ -381,8 +381,11 @@
   }
   function nlRender() {
     var dash = document.getElementById('page-dashboard');
-    var anchor = document.getElementById('dashBannersWrap');
-    if (!dash || !anchor) return;
+    if (!dash) return;
+    /* Always the first block (22.12): the swap card now stands above the stories, and anchoring to the stories
+       pushed the strip under the swap on coming back to this page. First in page order: portfolio, swap or stories. */
+    var anchor = dash.querySelector(':scope > #gwMpSlot, :scope > .gw-ds-wrap, :scope > .dash-banners-wrap');
+    if (!anchor) return;
     var sec = document.getElementById('gromNewListings');
     var rows = (NL.rows || []).filter(function (r) { return r && r.sym && r.address && Number.isInteger(r.decimals); });
     /* Fewer than 4 coins looks broken as a running row — the strip waits (e.g. first hours after the first start). */
@@ -399,7 +402,7 @@
         if (r) nlPick(r);
       });
     }
-    /* The dashboard is assembled in stages — keep the strip right above the stories (owner, 15.11). */
+    /* The dashboard is assembled in stages — keep the strip on top. */
     if (anchor.previousElementSibling !== sec) anchor.parentNode.insertBefore(sec, anchor);
     sec.hidden = false;
     var chips = rows.map(nlChip).join('');

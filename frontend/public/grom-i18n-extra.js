@@ -1189,6 +1189,13 @@
   EXTRA.zh.swap_dest_reconnect = "钱包已断开连接，无法核对收款地址。请重新连接钱包，然后再次点击兑换。";
   EXTRA.hi.swap_dest_reconnect = "आपका वॉलेट डिस्कनेक्ट हो गया, इसलिए प्राप्त करने का पता जाँचा नहीं जा सकता। उसे फिर से कनेक्ट करें और दोबारा स्वैप दबाएँ।";
   EXTRA.tr.swap_dest_reconnect = "Cüzdanınızın bağlantısı kesildi, bu yüzden alıcı adres doğrulanamıyor. Yeniden bağlayıp tekrar Takas'a dokunun.";
+  EXTRA.ru.bnav_swap = "Своп"; EXTRA.ru.bnav_more = "Ещё";
+  EXTRA.en.bnav_swap = "Swap"; EXTRA.en.bnav_more = "More";
+  EXTRA.es.bnav_swap = "Swap"; EXTRA.es.bnav_more = "Más";
+  EXTRA.ar.bnav_swap = "مبادلة"; EXTRA.ar.bnav_more = "المزيد";
+  EXTRA.zh.bnav_swap = "兑换"; EXTRA.zh.bnav_more = "更多";
+  EXTRA.hi.bnav_swap = "स्वैप"; EXTRA.hi.bnav_more = "और";
+  EXTRA.tr.bnav_swap = "Takas"; EXTRA.tr.bnav_more = "Diğer";
   EXTRA.ru.swap_dest_mismatch = "Адрес получения не совпадает с вашим подключённым кошельком — обновите маршрут и попробуйте снова.";
   EXTRA.en.swap_dest_mismatch = "The receiving address is not your connected wallet — refresh the route and try again.";
   EXTRA.es.swap_dest_mismatch = "La dirección de recepción no es tu wallet conectada: actualiza la ruta e inténtalo de nuevo.";

@@ -185,11 +185,12 @@ describe('queryDailyDimensions guards (pre-DB)', () => {
     const dbQuery = async (sql) => {
       if (/dimension_index_coverage/i.test(sql)) {
         return {
-          rows: [{
+          rows: ['lifi_analytics', 'grom_routes'].map((source) => ({
+            source,
             covered_from: new Date(start * 1000),
             covered_to: new Date(end * 1000),
             status: 'ok',
-          }],
+          })),
         };
       }
       if (/FROM dimension_fills/i.test(sql)) {

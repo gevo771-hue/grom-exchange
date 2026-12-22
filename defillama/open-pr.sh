@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Create fork PR for DefiLlama dimension-adapters (LI.FI-only aggregators/grom).
+# Create fork PR for DefiLlama dimension-adapters (aggregators/grom).
 # Prerequisites: `gh auth login` (account that can fork, e.g. gevo771-hue).
 set -euo pipefail
 export PATH="${HOME}/bin:${PATH}"
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 SRC="${ROOT}/dimension-adapters"
-TITLE="Add GROM Instant Swap aggregator adapter (LI.FI integrator ledger)"
+TITLE="Add GROM Instant Swap aggregator adapter (confirmed-fill ledger)"
 
 gh auth status >/dev/null
 USER="$(gh api user -q .login)"
@@ -35,10 +35,10 @@ if git diff --cached --quiet; then
   echo "No new changes to commit (files may already match)."
 else
   git commit -m "$(cat <<'EOF'
-Add GROM Instant Swap aggregator adapter (LI.FI integrator ledger)
+Add GROM Instant Swap aggregator adapter (confirmed-fill ledger)
 
 Fail-closed dimensions API client with helpers/aggregators/grom guards.
-Scope is integrator=grom-exchange DONE fills only; no derivatives stub.
+Scope: LI.FI integrator=grom-exchange DONE fills + other GROM routes with on-chain proof; no derivatives stub.
 EOF
 )"
 fi

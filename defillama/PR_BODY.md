@@ -3,7 +3,7 @@
 - Adds `aggregators/grom.ts` + `helpers/aggregators/grom.ts` for GROM Instant Swap volume/fees.
 - Data source: read-only GROM confirmed-fill API
   `GET https://grom.exchange/api/public/dimensions?product=swap&chainKey=…&startTimestamp=…&endTimestamp=…`
-- **Scope is LI.FI integrator-only** (`integrator=grom-exchange`, DONE transfers). Other GROM routers (CoWSwap / xStocks-only venues, etc.) are out of scope until indexed.
+- **Scope:** LI.FI transfers with `integrator=grom-exchange` (DONE), plus swaps on GROM's other routes (Velora, KyberSwap, Squid) **only with on-chain proof that GROM built the route** (GROM fee receiver in the calldata or a fee transfer to it). A day is ready only when both sources scanned it. Swaps without such proof (e.g. Jupiter on Solana without a GROM platform fee) are not counted.
 - Per-chain fetches only (no all-chain total repeated on every chain).
 - Indexed-and-empty windows return **0**; unsynced / pre-index / in-progress UTC day / upstream errors **throw** (no silent zero).
 - Fail closed: `ok === true`, `coverage.status === "ready"`, matching `chainKey` + window, finite non-negative metrics. Guards live in `grom-guards.js`.
@@ -20,12 +20,12 @@
 
 ## Methodology
 
-- Volume = GROM-attributed **executed** Instant Swap fills confirmed in GROM’s ledger for `[start,end)` on that chain (LiFi integrator attribution only).
+- Volume = GROM-attributed **executed** Instant Swap fills confirmed in GROM’s ledger for `[start,end)` on that chain: LI.FI `sending.amountUSD`, or for other routes the input amount the wallet sent × DefiLlama historical price at the block time (confidence ≥ 0.9). Never estimated, never repriced later.
 - Fees = recorded GROM fee receipts on those fills (not fee-wallet transfers ÷ fee rate).
 - Never attributes LiFi / venue global volume to GROM.
 - Indexing start: `2026-08-22` UTC.
 - Coverage is limited to **completed UTC days** (exclusive `to` = start of current UTC day). In-progress / future intervals are not advertised as ready.
-- Seed volume: 2 BSC swaps ~$7.30 on 2026-08-22.
+- Seed volume: 2 BSC swaps ~$7.30 on 2026-08-22. Chains: ethereum, optimism, bsc, polygon, arbitrum, avax, base, solana, linea, robinhood, hyperliquid (HyperEVM), monad, arc, plasma, xlayer, tron, bitcoin.
 - Write-up: https://grom.exchange/api/public/dimensions/meta and repo `defillama/METHODOLOGY.md`.
 
 ## Test plan

@@ -19,6 +19,7 @@ import {
   upsertFill,
   recordIndexCoverage,
   CHAIN_KEY_BY_ID,
+  LIFI_CHAIN_ALIAS,
   INDEXED_FROM,
   maxCoverableToSec,
 } from './store.js';
@@ -27,6 +28,8 @@ export const LIFI_INTEGRATOR = 'grom-exchange';
 /** Paginated analytics API — v1 caps at 1000 with no cursor. */
 export const LIFI_TRANSFERS_V2_URL = 'https://li.quest/v2/analytics/transfers';
 const DEFAULT_PAGE_LIMIT = 100;
+/** LI.FI analytics refuses windows over 90 days without a wallet / token filter. */
+export const MAX_SYNC_WINDOW_SEC = 90 * 86400;
 const MAX_PAGES = 200;
 
 export class LifiTransfersResponseError extends Error {
@@ -63,7 +66,8 @@ export function mapLifiTransferToFill(transfer) {
   const sending = transfer.sending || {};
   const receiving = transfer.receiving || {};
   const txHash = sending.txHash || receiving.txHash;
-  const chainId = Number(sending.chainId || receiving.chainId);
+  const lifiChainId = Number(sending.chainId || receiving.chainId);
+  const chainId = LIFI_CHAIN_ALIAS[lifiChainId] || lifiChainId;
   const ts = Number(sending.timestamp || receiving.timestamp || 0);
   if (!txHash || !Number.isFinite(chainId) || !ts) return null;
 
@@ -99,6 +103,10 @@ export function mapLifiTransferToFill(transfer) {
       lifiExplorerLink: transfer.lifiExplorerLink || null,
       sendingAmountUSD: sending.amountUSD,
       receivingAmountUSD: receiving.amountUSD,
+      /* For the public pairs feed (21.12): a pair is listed only when both sides are on one chain. */
+      receivingChainId: receiving.chainId != null ? (LIFI_CHAIN_ALIAS[Number(receiving.chainId)] || Number(receiving.chainId)) : null,
+      tokenInSymbol: tokenIn.symbol || null,
+      tokenOutSymbol: tokenOut.symbol || null,
       feeCosts: transfer.feeCosts || [],
       note: 'Confirmed via LiFi DONE transfer with grom-exchange integrator metadata.',
     },
@@ -124,6 +132,13 @@ export function assertSyncWindow({ fromTimestamp, toTimestamp, nowMs = Date.now(
   if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) {
     const err = new Error('invalid_sync_window');
     err.code = 'invalid_sync_window';
+    throw err;
+  }
+  /* LI.FI answers 400 for longer windows without a wallet filter (checked 21.12). */
+  if (to - from > MAX_SYNC_WINDOW_SEC) {
+    const err = new Error('sync_window_too_long');
+    err.code = 'sync_window_too_long';
+    err.details = { maxDays: MAX_SYNC_WINDOW_SEC / 86400 };
     throw err;
   }
   if (from * 1000 < INDEXED_FROM.getTime()) {

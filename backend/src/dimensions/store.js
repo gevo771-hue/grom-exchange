@@ -30,7 +30,27 @@ export const CHAIN_KEY_BY_ID = Object.freeze({
   43114: 'avax',
   8453: 'base',
   1000001: 'solana',
+  /* Swap networks added after September (21.12): ids as GROM's swap and LI.FI name them. */
+  59144: 'linea',
+  4663: 'robinhood',
+  999: 'hyperevm',
+  143: 'monad',
+  5042: 'arc',
+  9745: 'plasma',
+  196: 'xlayer',
+  728126428: 'tron',
+  20000000000001: 'bitcoin',
 });
+
+/** LI.FI chain ids that the ledger stores under another id (Solana is 1000001 here since August). */
+export const LIFI_CHAIN_ALIAS = Object.freeze({ 1151111081099710: 1000001 });
+
+/**
+ * A day is indexed only when every source below has scanned it (21.12):
+ *   lifi_analytics — LI.FI transfers with integrator grom-exchange;
+ *   grom_routes    — every GROM swap record on another route (Velora, KyberSwap, Squid…) checked on-chain.
+ */
+export const REQUIRED_COVERAGE_SOURCES = Object.freeze(['lifi_analytics', 'grom_routes']);
 
 export const CHAIN_ID_BY_KEY = Object.freeze(
   Object.fromEntries(Object.entries(CHAIN_KEY_BY_ID).map(([id, key]) => [key, Number(id)]))
@@ -82,6 +102,12 @@ export function intervalFullyCovered(intervals, startMs, endMs, { nowMs = Date.n
     if (cursor >= end) return true;
   }
   return cursor >= end;
+}
+
+/** [startMs, endMs) covered by ok windows of every required source (each source on its own). */
+export function coveredByAllSources(intervals, startMs, endMs, { nowMs = Date.now(), sources = REQUIRED_COVERAGE_SOURCES } = {}) {
+  return sources.every((src) => intervalFullyCovered(
+    (intervals || []).filter((r) => r.source === src), startMs, endMs, { nowMs }));
 }
 
 /** Start of the current UTC calendar day (unix seconds). */
@@ -272,6 +298,19 @@ export async function listInvalidFutureCoverage({ dbQuery = query, nowMs = Date.
   return rows;
 }
 
+/** Latest covered_to that every required source has reached (0 when a source has none). */
+export function sourcesWatermarkMs(rows, sources = REQUIRED_COVERAGE_SOURCES) {
+  let wm = Infinity;
+  for (const src of sources) {
+    const max = (rows || []).filter((r) => r.source === src).reduce((m, r) => {
+      const t = new Date(r.covered_to || r.watermark).getTime();
+      return Number.isFinite(t) && t > m ? t : m;
+    }, 0);
+    wm = Math.min(wm, max);
+  }
+  return Number.isFinite(wm) ? wm : 0;
+}
+
 export async function assertIntervalCovered({
   product,
   chainId,
@@ -304,12 +343,8 @@ export async function assertIntervalCovered({
     e.coverage = coverageSnapshot({ product, dbOk: false });
     throw e;
   }
-  if (!intervalFullyCovered(intervals, startMs, endMs, { nowMs })) {
-    const watermark = intervals.reduce((max, r) => {
-      const t = new Date(r.covered_to).getTime();
-      return Number.isFinite(t) && t > max ? t : max;
-    }, 0);
-    const clipped = clipWatermarkMs(watermark, nowMs);
+  if (!coveredByAllSources(intervals, startMs, endMs, { nowMs })) {
+    const clipped = clipWatermarkMs(sourcesWatermarkMs(intervals), nowMs);
     const err = new Error('interval_not_indexed');
     err.code = 'NO_DATA';
     err.status = 503;
@@ -322,11 +357,7 @@ export async function assertIntervalCovered({
     });
     throw err;
   }
-  const watermark = intervals.reduce((max, r) => {
-    const t = new Date(r.covered_to).getTime();
-    return Number.isFinite(t) && t > max ? t : max;
-  }, 0);
-  return { watermark: clipWatermarkMs(watermark, nowMs), intervals };
+  return { watermark: clipWatermarkMs(sourcesWatermarkMs(intervals), nowMs), intervals };
 }
 
 /**
@@ -644,17 +675,39 @@ export async function buildMetaPayload({ dbQuery = query, nowMs = Date.now() } =
   let chainsCovered = {};
   try {
     const { rows } = await dbQuery(
-      `SELECT product, chain_id,
+      `SELECT product, chain_id, source,
               MIN(covered_from) AS first_from,
               MAX(covered_to) AS watermark,
               COUNT(*)::int AS windows
        FROM dimension_index_coverage
        WHERE status = 'ok'
-       GROUP BY product, chain_id`
+       GROUP BY product, chain_id, source`
     );
     for (const p of PRODUCTS) {
       const ledgerLive = LEDGER_PRODUCTS.has(p);
-      const productRows = rows.filter((r) => r.product === p);
+      /* One row per chain, ready only where every required source has scanned (21.12). */
+      const byChain = new Map();
+      for (const r of rows.filter((x) => x.product === p)) {
+        const k = String(r.chain_id);
+        if (!byChain.has(k)) byChain.set(k, []);
+        byChain.get(k).push(r);
+      }
+      const productRows = [...byChain.entries()]
+        .map(([chainId, list]) => {
+          const wm = sourcesWatermarkMs(list);
+          if (!(wm > 0)) return null;
+          const firsts = list.map((r) => new Date(r.first_from).getTime()).filter(Number.isFinite);
+          return {
+            chain_id: chainId,
+            watermark: new Date(wm).toISOString(),
+            first_from: firsts.length ? new Date(Math.max(...REQUIRED_COVERAGE_SOURCES.map((src) => {
+              const t = list.filter((r) => r.source === src).map((r) => new Date(r.first_from).getTime());
+              return t.length ? Math.min(...t) : 0;
+            }))).toISOString() : null,
+            windows: list.reduce((n, r) => n + Number(r.windows || 0), 0),
+          };
+        })
+        .filter(Boolean);
       const watermark = productRows.reduce((max, r) => {
         const t = new Date(r.watermark).getTime();
         return Number.isFinite(t) && t > max ? t : max;
@@ -718,7 +771,9 @@ export async function buildMetaPayload({ dbQuery = query, nowMs = Date.now() } =
       'Ok coverage is limited to completed UTC days (exclusive to ≤ start of current UTC day).',
       'Fee-wallet transfers alone are not volume; fees are recorded separately from volume.',
       'A last fill timestamp alone is not an index watermark.',
-      'LiFi integrator=grom-exchange Instant Swap only — other GROM routers are out of scope until indexed.',
+      'A day is indexed only when both sources scanned it: LI.FI transfers with integrator grom-exchange, and every GROM swap record on another route (Velora, KyberSwap, Squid) checked on-chain.',
+      'Other routes count only with on-chain proof that GROM built the transaction (GROM fee receiver in the calldata or a fee transfer to it); volume = the input amount the wallet sent, priced at the block time (DefiLlama historical price, confidence ≥ 0.9). Never estimated, never repriced later.',
+      'Swaps without such proof (for example Jupiter swaps on Solana without a GROM platform fee) are not counted.',
     ],
   };
 }
@@ -735,7 +790,7 @@ export function parentProjectMetadata() {
         id: 'swap',
         label: 'DEX Instant Swap (aggregator)',
         defillamaDashboard: 'aggregators',
-        attribution: 'GROM-routed executed swaps (integrator / partner / fee evidence). Not underlying DEX venue TVL.',
+        attribution: 'GROM-routed executed swaps: LI.FI integrator grom-exchange, or on-chain proof that GROM built the route (GROM fee receiver in calldata / fee transfer). Not underlying DEX venue TVL.',
         ledger: 'ready_when_covered',
         notes: 'xStocks token swaps share Instant Swap rails; counted once under swap when confirmed, not double-counted as separate DEX volume. Public API is ready only for chains/windows with recorded index coverage.',
       },

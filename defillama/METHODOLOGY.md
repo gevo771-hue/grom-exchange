@@ -53,7 +53,7 @@ Half-open UTC window: `[startTimestamp, endTimestamp)`.
 `indexedFrom` is the **earliest day we are willing to index**, not a claim that anything after it was scanned. What was actually scanned lives in table `dimension_index_coverage` (migration `025_dimension_index_coverage.sql`): every sync writes the exact `[covered_from, covered_to)` window it scanned, per product and chain, with `status = 'ok'` or `'failed'`.
 
 - `indexedFrom`: **2026-08-22T00:00:00.000Z** — first day with known LiFi `integrator=grom-exchange` DONE transfers; same value as `START` in `aggregators/grom.ts`
-- **Confirmed Instant Swap source for DefiLlama:** LiFi analytics (`GET /v2/analytics/transfers`, paginated to completion) filtered to `integrator=grom-exchange` + `status=DONE`. Coverage `ok` means that LI.FI integrator window was fully fetched and every attributable fill was written — **not** that CoWSwap, xStocks-only venues, or other GROM routers were scanned.
+- **Confirmed Instant Swap source for DefiLlama:** LiFi analytics (`GET /v2/analytics/transfers`, paginated to completion) filtered to `integrator=grom-exchange` + `status=DONE`. Coverage `ok` (source `lifi_analytics`) means that LI.FI integrator window was fully fetched and every attributable fill was written. Other routes have their own source `grom_routes` (see below); a day needs both.
 - Malformed LI.FI payloads (`{}`, missing/`null`/`{}` transfers), incomplete pagination, unmappable GROM DONE rows, or upsert errors record `status=failed` and must **not** be treated as verified zero.
 - LiFi sync: `POST /api/dimensions/sync-lifi` (admin) or `node src/dimensions/sync-lifi-cli.js --from 2026-08-22 [--to …]`. The window is **required**: without it we cannot record honest coverage, so the endpoint/CLI refuse rather than imply a scan
 - Known seed (as of 2026-09-13): 2 BSC DONE swaps on 2026-08-22, ~$7.30 combined `sending.amountUSD`; GROM `integratorFee` share = $0 on those txs
@@ -75,7 +75,9 @@ Response contract for `[startTimestamp, endTimestamp)` on one chain:
 
 1. Client may `POST /api/dimensions/report` (auth) → `status = reported` (**not counted**). Client reports are **untrusted**: they can never insert `confirmed`, and if a row for the same dedupe key is already `confirmed` they cannot change its product, fill id, router, attribution, volume, fees, evidence or status — the existing row is returned unchanged
 2. Admin `POST /api/dimensions/confirm` and the LiFi indexer are the only **trusted** writers (`upsertFill(..., { trusted: true })`); they set `status = confirmed` with historical `volumeUsd` / `feeUsd`
-3. Future work: LiFi partner export, on-chain receipt verifier, HL builder API, Polymarket builder API — still only after GROM attribution is proven
+3. On-chain route verifier (21.12, `backend/src/dimensions/route-index.js`): every GROM swap record on another route (Velora, KyberSwap, Squid) gets one verdict in `dimension_route_checks`. Counted only when the transaction succeeded, was sent by the recorded wallet, and GROM's fee receiver is in its calldata or receives a token transfer in it. Volume = the input amount the wallet sent (its ERC-20 transfers, or the native value; the recorded amount can only lower it), × DefiLlama historical price at the block time, confidence ≥ 0.9. Fee = token transfers to the fee receiver priced the same way (0 when not visible on-chain), never above 0.25 % of the volume. Coverage source `grom_routes` is recorded only when every record up to that time has a verdict.
+4. A day is ready only when both `lifi_analytics` and `grom_routes` covered it. A leader job (`daily-sync.js`) runs every hour and indexes each completed UTC day one hour after it ends; LI.FI windows are at most 30 days (LI.FI refuses > 90 without a wallet filter).
+5. Future work: HL builder API, Polymarket builder API — still only after GROM attribution is proven
 
 ## Adapter package (local → PR)
 

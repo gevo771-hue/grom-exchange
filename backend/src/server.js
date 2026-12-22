@@ -301,6 +301,13 @@ async function main() {
         })
         .catch((err) => logger.warn({ err: err.message }, 'referral fee capture not started'));
     }
+    /* Public volume index (21.12): daily LI.FI sync + on-chain check of swaps on other routes, so
+       /api/public/dimensions stays current for DefiLlama. GROM_DIMENSIONS_SYNC=0 turns this off. */
+    if (process.env.GROM_DIMENSIONS_SYNC !== '0') {
+      import('./dimensions/daily-sync.js')
+        .then(({ startDimensionsDailySync }) => startDimensionsDailySync({ feeReceiver: config.liquidity?.feeReceiver, logger }))
+        .catch((err) => logger.warn({ err: err.message }, 'dimensions daily index not started'));
+    }
     /* Weekly knowledge-base drafts from questions the assistant could not answer (owner, 11.12).
        Drafts wait for the admin in «Ассистент»; GROM_AI_DRAFTS=0 turns this off. */
     import('./ai/drafts.js')

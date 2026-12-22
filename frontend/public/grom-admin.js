@@ -209,7 +209,7 @@
       var label = r.href
         ? '<a href="' + esc(r.href) + '" target="_blank" rel="noopener">' + esc(r.label) + '</a>'
         : esc(r.label);
-      return '<div class="gadm-bar-row' + (opts.cls ? ' ' + opts.cls : '') + '"><span class="l" title="' + esc(r.title || r.label) + '">' + (r.icon ? r.icon + ' ' : '') + label +
+      return '<div class="gadm-bar-row' + (opts.cls ? ' ' + opts.cls : '') + (r.child ? ' child' : '') + '"><span class="l" title="' + esc(r.title || r.label) + '">' + (r.icon ? r.icon + ' ' : '') + label +
         (r.sub ? '<small>' + esc(r.sub) + '</small>' : '') + '</span><span class="n">' + esc(r.valueText || int(r.value)) + share + '</span>' +
         '<span class="t"><span style="width:' + w.toFixed(1) + '%"></span></span></div>';
     }).join('') + '</div>';
@@ -318,9 +318,13 @@
       note.textContent = lines.join(' ');
     }
     var entries = Number(tr.entries || 0);
-    barList($('gadmSources'), (tr.sources || []).map(function (r) {
-      return { label: r.source, value: r.visitors, sub: (r.hosts || []).length && r.hosts[0] !== r.source.toLowerCase() ? r.hosts.join(', ') : '' };
-    }), { total: entries, empty: 'Пока нет визитов с данными об источнике' });
+    /* Owner 22.12: under «AI-ассистенты» — each assistant on its own line (ChatGPT, Claude, Perplexity…). */
+    var srcRows = [];
+    (tr.sources || []).forEach(function (r) {
+      srcRows.push({ label: r.source, value: r.visitors, sub: !(r.ai || []).length && (r.hosts || []).length && r.hosts[0] !== r.source.toLowerCase() ? r.hosts.join(', ') : '' });
+      (r.ai || []).forEach(function (a) { srcRows.push({ label: a.name, value: a.visitors, child: true }); });
+    });
+    barList($('gadmSources'), srcRows, { total: entries, empty: 'Пока нет визитов с данными об источнике' });
     barList($('gadmCountries'), (tr.countries || []).map(function (r) {
       return { label: countryName(r.country), icon: flag(r.country), value: r.visitors, sub: netSub(r) };
     }), { total: entries, empty: 'Пока нет данных о странах' });

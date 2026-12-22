@@ -60,9 +60,26 @@ export const SWAP_ERROR_LABELS = {
 
 const DEVICE_LABELS = { mobile: 'Телефон', tablet: 'Планшет', desktop: 'Компьютер' };
 
-/* Order matters: AI assistants before Google (gemini.google.com). */
+export const AI_LABEL = 'AI-ассистенты';
+/* Owner 22.12: which assistant sent the visitor. Site host, phone app (android-app://…) and a bare utm_source word. */
+const AI_RULES = [
+  ['ChatGPT', /(^|\.)(chatgpt\.com|chat\.openai\.com)$|^com\.openai\.chatgpt$/, ['chatgpt', 'openai']],
+  ['Claude', /(^|\.)claude\.(ai|com)$|^com\.anthropic\.claude$/, ['claude', 'anthropic']],
+  ['Perplexity', /(^|\.)perplexity\.ai$|^ai\.perplexity\.app\.android$/, ['perplexity']],
+  ['Gemini', /^(gemini|bard)\.google\.com$|^com\.google\.android\.apps\.bard$/, ['gemini']],
+  ['Copilot', /^copilot\.(microsoft\.com|com|cloud\.microsoft)$|^com\.microsoft\.copilot$/, ['copilot']],
+  ['Grok', /(^|\.)grok\.com$|^ai\.x\.grok$/, ['grok']],
+  ['DeepSeek', /(^|\.)deepseek\.com$|^com\.deepseek\.chat$/, ['deepseek']],
+  ['Meta AI', /(^|\.)meta\.ai$/, []],
+  ['Mistral', /^chat\.mistral\.ai$/, ['mistral']],
+  ['Kimi', /(^|\.)kimi\.(com|ai)$|^kimi\.moonshot\.cn$/, ['kimi']],
+  ['Qwen', /^chat\.qwen\.ai$/, ['qwen']],
+  ['Doubao', /(^|\.)doubao\.com$/, ['doubao']],
+  ['You.com', /(^|\.)you\.com$/, []],
+  ['Poe', /(^|\.)poe\.com$/, []],
+];
+
 const SOURCE_RULES = [
-  [/(^|\.)(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com)$/, 'AI-ассистенты'],
   [/(^|\.)google\.[a-z.]+$/, 'Google'],
   [/(^|\.)bing\.com$/, 'Bing'],
   /* Search only: yandex.exchange and other look-alike domains are not Yandex (owner 06.12). */
@@ -105,14 +122,29 @@ export function refHostOf(ref, selfHost = 'grom.exchange') {
   }
 }
 
+const hostOfUtm = (utm) => {
+  const h = utm.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) ? h : null;
+};
+
+/** «ChatGPT», «Claude», … or null. utm_source wins over the referrer, as in classifySource. */
+export function aiAssistantOf(refHost, utmSource) {
+  const utm = String(utmSource || '').trim().toLowerCase();
+  const host = utm ? hostOfUtm(utm) : String(refHost || '').trim().toLowerCase();
+  for (const [name, re, words] of AI_RULES) if ((host && re.test(host)) || (utm && words.includes(utm))) return name;
+  return null;
+}
+
 /** «Google», «X (Twitter)», «Telegram», … from utm_source first, then the referrer host. */
 export function classifySource(refHost, utmSource) {
+  /* Before Google: gemini.google.com. */
+  if (aiAssistantOf(refHost, utmSource)) return AI_LABEL;
   const utm = String(utmSource || '').trim().toLowerCase();
   if (utm) {
     if (UTM_LABELS[utm]) return UTM_LABELS[utm];
     /* utm_source=chatgpt.com (ChatGPT adds it to links) → same group as the referrer would be. */
-    const uh = utm.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
-    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(uh)) for (const [re, label] of SOURCE_RULES) if (re.test(uh)) return label;
+    const uh = hostOfUtm(utm);
+    if (uh) for (const [re, label] of SOURCE_RULES) if (re.test(uh)) return label;
     return utm.slice(0, 40);
   }
   const host = String(refHost || '').trim().toLowerCase();
@@ -476,13 +508,16 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
   const srcMap = new Map();
   for (const r of sourcesR.rows) {
     const label = classifySource(r.ref_host, r.utm_source);
-    const cur = srcMap.get(label) || { source: label, visitors: 0, hosts: new Set() };
+    const cur = srcMap.get(label) || { source: label, visitors: 0, hosts: new Set(), ai: new Map() };
     cur.visitors += num(r.visitors);
+    const ai = aiAssistantOf(r.ref_host, r.utm_source);
+    if (ai) cur.ai.set(ai, (cur.ai.get(ai) || 0) + num(r.visitors));
     if (r.ref_host && !r.utm_source) cur.hosts.add(r.ref_host);
     srcMap.set(label, cur);
   }
   const sources = [...srcMap.values()]
-    .map((s) => ({ source: s.source, visitors: s.visitors, hosts: [...s.hosts].slice(0, 4) }))
+    .map((s) => ({ source: s.source, visitors: s.visitors, hosts: [...s.hosts].slice(0, 4),
+      ...(s.ai.size ? { ai: [...s.ai].map(([name, visitors]) => ({ name, visitors })).sort((a, b) => b.visitors - a.visitors) } : {}) }))
     .sort((a, b) => b.visitors - a.visitors)
     .slice(0, 12);
 

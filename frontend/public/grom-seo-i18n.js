@@ -267,7 +267,7 @@
       markets: {"title":"Crypto Prices Today — Live Charts & Trending Tokens | GROM","description":"Live crypto prices, 24h change and volume, trending DEX tokens and new listings. Open any market straight into swap or trade from your wallet.","keywords":"crypto prices, BTC price, ETH price, live crypto charts, market cap"},
       futures: {"title":"Crypto Perpetual Futures & Live Prices — BTC, ETH, SOL | GROM","description":"Live prices and perpetual futures for BTC, ETH, SOL and hundreds of altcoins. Trade from your own wallet, leverage up to 40× depending on the market.","keywords":"crypto futures, perpetual futures, BTC futures, leverage trading, perp trading"},
       predict: {"title":"Prediction Markets — Politics, Sports, Crypto","description":"Explore event markets and review each market’s rules, collateral and current fees before submitting an order from your wallet. Availability depends on the venue and region.","keywords":"prediction markets, event forecasts, crypto predictions"},
-      xstocks: {"title":"Tokenized Stocks On-Chain, 24/7 — AAPL, TSLA, NVDA","description":"Buy fractional tokenized equities any time, including weekends. Settles to the same wallet you swap and trade perps with. No brokerage account.","keywords":"tokenized stocks, trade stocks crypto, fractional stocks, RWA stocks, AAPL TSLA NVDA"},
+      xstocks: {"title":"Buy Tokenized Stocks & xStocks With Crypto, 24/7 — GROM","description":"Buy tokenized stocks and ETFs with crypto from your own wallet: over 1,500 xStocks (NVDAx, TSLAx, MSTRx) plus Ondo and Robinhood Chain tokens. No brokerage account.","keywords":"tokenized stocks, xStocks, buy stocks with crypto, NVDAx, TSLAx, MSTRx, AAPLx"},
     },
     ru: {
       landing: {"title":"GROM Exchange — некастодиальный DeFi-терминал","description":"Swap, perpetual futures, prediction markets и Tokenized Stocks с вашего кошелька. Без депозита на балансе GROM.","keywords":"крипто биржа, DEX, фьючерсы крипто, рынки прогнозов, Polymarket, токенизированные акции, акции"},
@@ -275,7 +275,7 @@
       markets: {"title":"Markets и живые цены — GROM Exchange","description":"Смотрите цены и открывайте Swap, Trade, Predictions или Stocks. Markets не хранит средства.","keywords":"курс биткоина, цена ETH, криптовалюты онлайн, график BTC, капитализация"},
       futures: {"title":"Spot и Perpetual Futures с вашего кошелька","description":"Торгуйте spot и перпетуалами с подписью из self-custody wallet. Маржа на venue — не на балансе GROM.","keywords":"фьючерсы крипто, бессрочные фьючерсы, BTC фьючерс, торговля с плечом"},
       predict: {"title":"Prediction Markets с вашего кошелька","description":"Позиции на событиях из средств подключённого wallet. Расчёт по правилам рынка, без произвольной выплаты GROM.","keywords":"рынки прогнозов, Polymarket аналог, Kalshi, ставки на события, прогнозы крипто"},
-      xstocks: {"title":"Tokenized Stocks (RWA) on-chain 24/7 — GROM","description":"Токенизированная экспозиция к акциям с вашего кошелька, часто вне часов классической биржи. Это не брокерский счёт.","keywords":"токенизированные акции, акции крипто, AAPL TSLA NVDA, торговля акциями"},
+      xstocks: {"title":"Токенизированные акции: купить за криптовалюту 24/7 — GROM","description":"Более 1 500 токенов xStocks (NVDAx, TSLAx, MSTRx), а также токены Ondo и Robinhood Chain. Покупка за криптовалюту со своего кошелька, без брокерского счёта.","keywords":"токенизированные акции, акции крипто, AAPL TSLA NVDA, торговля акциями"},
     },
     es: {
       landing: {"title":"GROM Exchange — Terminal DeFi sin custodia","description":"Swap, futuros perpetuos, mercados de predicción y Tokenized Stocks desde tu propio monedero. Sin depósito custodial en GROM.","keywords":"exchange cripto, DEX, futuros cripto, mercados predicción, Polymarket, acciones tokenizadas"},
@@ -283,7 +283,7 @@
       markets: {"title":"Markets y precios en vivo — GROM Exchange","description":"Descubre precios y abre Swap, Trade, Predictions o Stocks. Markets no custodia fondos; solo ayuda a elegir el mercado.","keywords":"precio bitcoin, precio ETH, gráficos cripto, capitalización mercado"},
       futures: {"title":"Spot y Perpetual Futures desde tu wallet","description":"Opera spot y perpetuos con firma desde un monedero de autocustodia. El margen vive en el venue, no en un saldo GROM.","keywords":"futuros cripto, futuros perpetuos, apalancamiento cripto, trading BTC"},
       predict: {"title":"Prediction Markets desde tu monedero","description":"Toma posiciones sobre eventos con fondos de tu wallet. Liquidación según las reglas del mercado, no un pago discrecional de GROM.","keywords":"mercados predicción, alternativa Polymarket, Kalshi, pronósticos eventos"},
-      xstocks: {"title":"Tokenized Stocks (RWA) on-chain 24/7","description":"Exposición tokenizada a acciones desde tu monedero, a menudo fuera del horario bursátil tradicional. No es una cuenta de bróker.","keywords":"acciones tokenizadas, trading acciones cripto, AAPL TSLA NVDA"},
+      xstocks: {"title":"Acciones tokenizadas: compra con cripto 24/7 — GROM","description":"Más de 1.500 tokens xStocks (NVDAx, TSLAx, MSTRx) y tokens de Ondo y Robinhood Chain. Compra con cripto desde tu propia wallet, sin cuenta de bróker.","keywords":"acciones tokenizadas, trading acciones cripto, AAPL TSLA NVDA"},
     },
     de: {
       landing: { title: 'GROM — Krypto-DEX, Futures, Prognosen & Aktien', description: 'Nicht-verwahrter Krypto-DEX: Cross-Chain-Swap, Spot, Perpetual-Futures, tokenisierte Aktien und Prognosemärkte im Polymarket/Kalshi-Stil.', keywords: 'Krypto Börse, DEX, Krypto Futures, Prognosemärkte, Polymarket, tokenisierte Aktien' },
@@ -331,7 +331,7 @@
       markets: {"title":"Markets e preços ao vivo — GROM Exchange","description":"Descubra preços e abra Swap, Trade, Predictions ou Stocks. Markets não custodia fundos; só ajuda a escolher o mercado.","keywords":"preço bitcoin, preço ETH, gráficos cripto, capitalização"},
       futures: {"title":"Spot e Perpetual Futures pela sua wallet","description":"Negocie spot e perpétuos com assinatura de uma carteira de autocustódia. A margem fica no venue, não em saldo GROM.","keywords":"futuros cripto, perpétuos, futuros BTC, alavancagem"},
       predict: {"title":"Prediction Markets pela sua carteira","description":"Posições em eventos com fundos da sua wallet. Liquidação pelas regras do mercado — não um pagamento discricionário da GROM.","keywords":"mercados previsão, alternativa Polymarket, Kalshi, previsões eventos"},
-      xstocks: {"title":"Ações tokenizadas (RWA) on-chain 24/7 — GROM Stocks","description":"Exposição tokenizada a ações pela sua carteira, muitas vezes fora do horário da bolsa tradicional. Não é conta de corretora.","keywords":"ações tokenizadas, trading ações cripto, AAPL TSLA NVDA"},
+      xstocks: {"title":"Ações tokenizadas e xStocks: compre com cripto 24/7 — GROM","description":"Mais de 1.500 tokens xStocks (NVDAx, TSLAx, MSTRx) e tokens da Ondo e da Robinhood Chain. Compre com cripto da sua própria carteira, sem conta em corretora.","keywords":"ações tokenizadas, trading ações cripto, AAPL TSLA NVDA"},
     },
     ar: {
       landing: { title: 'GROM — DEX كريبتو، عقود آجلة، توقعات وأسهم', description: 'DEX كريبتو غير حاضن: swap cross-chain، سبوت، عقود دائمة، أسهم مرمّزة وأسواق توقعات بأسلوب Polymarket/Kalshi.', keywords: 'بورصة كريبتو, DEX, عقود آجلة, أسواق توقعات, Polymarket, أسهم مرمّزة' },
@@ -347,7 +347,7 @@
       markets: {"title":"Markets ve canlı fiyatlar — GROM Exchange","description":"Fiyatları keşfedin; Swap, Trade, Predictions veya Stocks’a geçin. Markets fon saklamaz.","keywords":"bitcoin fiyatı, ETH fiyatı, kripto grafik, piyasa değeri"},
       futures: {"title":"Cüzdanınızdan Spot ve Perpetual Futures","description":"Öz-saklama cüzdanıyla spot ve perpetual işlem. Marj venue’de kalır — GROM bakiyenizi tutmaz.","keywords":"kripto vadeli, perpetual, BTC vadeli, kaldıraçlı işlem"},
       predict: {"title":"Cüzdanınızdan Prediction Markets","description":"Bağlı cüzdan bakiyesiyle olay piyasalarında pozisyon. Çözüm piyasa kurallarına göre; GROM keyfi ödeme yapmaz.","keywords":"tahmin piyasaları, Polymarket alternatifi, Kalshi, olay tahminleri"},
-      xstocks: {"title":"Tokenized Stocks (RWA) — zincir üstü 7/24","description":"Kendi cüzdanınızdan tokenleştirilmiş hisse maruziyeti; geleneksel borsa saatleri dışında da. Broker hesabı değil.","keywords":"tokenize hisseler, kripto ile hisse, AAPL TSLA NVDA"},
+      xstocks: {"title":"Tokenize hisseler: kriptoyla 7/24 al — GROM","description":"1.500’den fazla xStocks tokeni (NVDAx, TSLAx, MSTRx) ile Ondo ve Robinhood Chain tokenleri. Kendi cüzdanından kriptoyla al, aracı kurum hesabı gerekmez.","keywords":"tokenize hisseler, kripto ile hisse, AAPL TSLA NVDA"},
     },
     hi: {
       landing: { title: 'GROM Exchange — Non-Custodial DeFi Terminal', description: 'Swaps, perpetual futures, prediction markets and tokenized stocks from your own wallet. No sign-up, no deposits, no KYC for swaps.', keywords: 'crypto exchange, DEX, crypto futures, prediction markets, tokenized stocks' },
@@ -363,7 +363,7 @@
       markets: {"title":"Markets và giá trực tiếp — GROM Exchange","description":"Khám phá giá rồi mở Swap, Trade, Predictions hoặc Stocks. Markets không lưu trữ tiền.","keywords":"giá bitcoin, giá ETH, biểu đồ crypto, vốn hóa"},
       futures: {"title":"Spot và Perpetual Futures từ ví của bạn","description":"Giao dịch spot và perpetual bằng chữ ký từ ví tự lưu ký. Margin nằm ở venue — GROM không giữ số dư.","keywords":"futures crypto, perpetual, BTC futures, đòn bẩy"},
       predict: {"title":"Prediction Markets từ ví của bạn","description":"Mở vị thế sự kiện bằng số dư ví đã kết nối. Thanh toán theo quy tắc thị trường; GROM không trả tùy ý.","keywords":"thị trường dự đoán, Polymarket, Kalshi, dự báo sự kiện"},
-      xstocks: {"title":"Tokenized Stocks (RWA) on-chain 24/7 — GROM Stocks","description":"Phơi nhiễm cổ phiếu token hóa từ ví của bạn, thường ngoài giờ sàn truyền thống. Không phải tài khoản môi giới.","keywords":"cổ phiếu token, giao dịch cổ phiếu crypto, AAPL TSLA NVDA"},
+      xstocks: {"title":"Cổ phiếu token hóa: mua bằng crypto 24/7 — GROM","description":"Hơn 1.500 token xStocks (NVDAx, TSLAx, MSTRx) cùng token của Ondo và Robinhood Chain. Mua bằng crypto từ ví của bạn, không cần tài khoản môi giới.","keywords":"cổ phiếu token, giao dịch cổ phiếu crypto, AAPL TSLA NVDA"},
     },
     id: {
       landing: {"title":"GROM Exchange — Terminal DeFi non-kustodial","description":"Swap, perpetual futures, prediction markets, dan Tokenized Stocks dari wallet Anda. Tanpa deposit kustodial di GROM.","keywords":"exchange kripto, DEX, futures kripto, pasar prediksi, Polymarket, saham tokenisasi"},
@@ -371,7 +371,7 @@
       markets: {"title":"Markets dan harga live — GROM Exchange","description":"Jelajahi harga lalu buka Swap, Trade, Predictions, atau Stocks. Markets tidak menyimpan dana.","keywords":"harga bitcoin, harga ETH, grafik kripto, kapitalisasi pasar"},
       futures: {"title":"Spot dan Perpetual Futures dari wallet Anda","description":"Perdagangkan spot dan perpetual dengan tanda tangan dari wallet self-custody. Margin di venue — GROM tidak menyimpan saldo.","keywords":"futures kripto, perpetual, BTC futures, leverage"},
       predict: {"title":"Prediction Markets dari wallet Anda","description":"Ambil posisi pada peristiwa dengan saldo wallet yang terhubung. Resolusi mengikuti aturan pasar; GROM tidak membayar sewenang-wenang.","keywords":"pasar prediksi, alternatif Polymarket, Kalshi, prakiraan event"},
-      xstocks: {"title":"Aksi tokenisasi (RWA) on-chain 24/7 — GROM Stocks","description":"Eksposur saham yang ditokenisasi dari wallet Anda, sering di luar jam bursa tradisional. Bukan rekening broker.","keywords":"saham tokenisasi, trading saham kripto, AAPL TSLA NVDA"},
+      xstocks: {"title":"Saham tokenisasi: beli dengan kripto 24/7 — GROM","description":"Lebih dari 1.500 token xStocks (NVDAx, TSLAx, MSTRx) serta token Ondo dan Robinhood Chain. Beli dengan kripto dari dompet sendiri, tanpa rekening broker.","keywords":"saham tokenisasi, trading saham kripto, AAPL TSLA NVDA"},
     },
     th: {
       landing: { title: 'GROM — DEX คริปโต, futures, ทำนาย & หุ้น', description: 'DEX คริปโต แบบ non-custodial: swap cross-chain, spot, perpetual futures, หุ้นโทเคนไนซ์, ตลาดทำนายแบบ Polymarket/Kalshi', keywords: 'exchange คริปโต, DEX, futures คริปโต, ตลาดทำนาย, Polymarket, หุ้นโทเคน' },

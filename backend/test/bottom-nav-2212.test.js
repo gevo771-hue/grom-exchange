@@ -29,3 +29,11 @@ test('bottom menu: phones only, under dialogs, gives way to the buy/sell bars', 
 test('NEW strip is anchored to the first block of the page', () => {
   assert.match(read('grom-home-hero.js'), /querySelector\(':scope > #gwMpSlot, :scope > \.gw-ds-wrap, :scope > \.dash-banners-wrap'\)/);
 });
+
+test('stock page on phones: price on the token level, star and share on the breadcrumb line', () => {
+  const css = read('grom-stocks.css');
+  const at = css.indexOf("the price stands on the token's level");
+  assert.ok(at > css.indexOf('#page-xstocks .gs-dpx{order:3'), 'must come after the older phone rules');
+  assert.match(css.slice(at), /\.gs-dpx \.gs-px\{grid-column:3;grid-row:1;/);
+  assert.match(css.slice(at), /\.gs-dacts\{position:absolute;/);
+});

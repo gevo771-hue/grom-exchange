@@ -394,6 +394,20 @@ html.gs-lock,html.gs-lock body{overflow:hidden!important}
   #page-xstocks .gs-search input,#page-xstocks .gs-recv input{font-size:16px} /* no iOS focus zoom */
   #page-xstocks .gs-cnt{width:100%;margin-left:0}
 }
+@media(max-width:760px){
+  /* Phone (owner 22.12): the price stands on the token's level, right; star and share go up to the breadcrumb line. */
+  #page-xstocks .gs-root.gs-detail{position:relative}
+  #page-xstocks .gs-dhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;row-gap:8px;align-items:center;margin-bottom:12px}
+  #page-xstocks .gs-dpx{display:contents}
+  #page-xstocks .gs-dpx .gs-px{grid-column:3;grid-row:1;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px}
+  #page-xstocks .gs-dpx .gs-px b{font-size:20px;line-height:1.2}
+  #page-xstocks .gs-dpx .gs-ref{grid-column:1/-1;grid-row:2}
+  #page-xstocks .gs-dhead .gs-dacts{position:absolute;top:-6px;right:0;gap:6px}
+  #page-xstocks .gs-dhead .gs-ghost.gs-ic{width:29px;height:29px;border-radius:9px}
+  #page-xstocks .gs-detail .gs-crumb{padding-right:80px}
+  #page-xstocks .gs-dhead .gs-ghost.gs-ic svg{width:14px;height:14px}
+  #page-xstocks .gs-dhead .gs-meta span:last-child{flex:none}
+}
 /* 4K and wider: scale the section like the landing (sharp vectors and 2× logos). */
 @media (min-width:2600px){#page-xstocks .gs-root{zoom:1.4}}
 @media (min-width:3400px){#page-xstocks .gs-root{zoom:1.75}}

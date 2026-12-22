@@ -7170,6 +7170,7 @@
 <div class="drawer-backdrop" onclick="document.body.classList.remove('drawer-open')"></div>
 <!-- Phone bottom menu (owner 22.12). Styles: grom-explore.css; behaviour: gromBottomNav() below. -->
 <nav id="gromBnav" class="gbn" aria-label="GROM">
+  <i class="gbn-spot" aria-hidden="true"></i>
   <button type="button" data-page="dashboard"><svg aria-hidden="true"><use href="#i-swapv"/></svg><span data-i18n="bnav_swap">Swap</span></button>
   <button type="button" data-page="futures"><svg aria-hidden="true"><use href="#i-futures"/></svg><span data-i18n="nav_futures">Trade</span></button>
   <button type="button" data-page="xstocks"><svg aria-hidden="true"><use href="#i-xstocks"/></svg><span data-i18n="nav_xstocks">Stocks</span></button>
@@ -10893,6 +10894,14 @@ function toggleDrawer(force) {
   var root = document.documentElement;
   var btns = [].slice.call(nav.querySelectorAll('button'));
   var more = nav.querySelector('[data-bnav-more]');
+  var spot = nav.querySelector('.gbn-spot');
+  /* The light stands under the lit button; on the first page, where none is lit, it is off. */
+  function light() {
+    var b = nav.querySelector('button.on');
+    if (b && b.offsetWidth) spot.style.setProperty('--gbn-x', (b.offsetLeft + b.offsetWidth / 2) + 'px');
+    spot.classList.toggle('on', !!b);
+  }
+  window.addEventListener('resize', light);
   function mark(page) {
     var hit = false;
     btns.forEach(function (b) {
@@ -10902,6 +10911,7 @@ function toggleDrawer(force) {
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     more.classList.toggle('on', !hit && !!page && page !== 'landing');
+    light();
     root.classList.remove('gbn-hide');
   }
   mark(root.getAttribute('data-grom-route') || '');

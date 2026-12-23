@@ -989,7 +989,7 @@
       return '<div class="s ' + (rt ? 'rt ' : '') + (c || '') + (on ? ' on' : '') + '" data-s="' + k + '">' + esc(label) + (on ? (S.dir < 0 ? ' ↓' : ' ↑') : '') + '</div>';
     }
     var head = '<div class="gs-tr h"><div></div>' + hs('n', t('h_name')) + hs('p', t('h_price'), 1, 'c-p') + hs('ca', t('h_chga'), 1, 'c-ca') + hs('c', t('h_chg'), 1, 'c-c')
-      + '<div class="rt c-sp">' + esc(t('h_5d')) + '</div>' + hs('mc', t('h_mc'), 1, 'c-mc') + hs('v', t('h_exvol'), 1, 'c-v') + hs('pe', t('h_pe'), 1, 'c-pe') + '<div class="c-n">' + esc(t('h_nets')) + '</div><div class="c-b"></div></div>';
+      + '<div class="rt c-sp">' + esc(t('h_5d')) + '</div>' + hs('mc', t('h_mc'), 1, 'c-mc') + hs('v', t('h_vol'), 1, 'c-v') + hs('pe', t('h_pe'), 1, 'c-pe') + '<div class="c-n">' + esc(t('h_nets')) + '</div><div class="c-b"></div></div>';
     var body = vis.map(function (r) {
       var a = chgAbs(r);
       var netsH = r.nets.slice(0, 4).map(function (k) { return ci(k, 18); }).join('') + (r.nets.length > 4 ? '<em>+' + (r.nets.length - 4) + '</em>' : '');
@@ -1153,13 +1153,15 @@
       return true;
     });
   }
+  /* A quote counts for «Auto» only when it is fair; a poor one must never win because the others are silent. */
+  function fairQ(v) { return v.q >= 95 ? v.q : 0; }
   function bestVariant(d, payKey) {
     var vs = tradable(d);
     if (payKey === 'solana') vs = vs.filter(function (v) { return v.net === 'solana'; });
     if (!vs.length) return null;
     var known = vs.some(function (v) { return v.liq != null; });
     vs = vs.slice().sort(function (a, b) {
-      if (known) return ((b.liq || 0) - (a.liq || 0)) || ((b.q || 0) - (a.q || 0));
+      if (known) return ((b.liq || 0) - (a.liq || 0)) || (fairQ(b) - fairQ(a));
       var pr = function (v) { return v.net === 'solana' ? 0 : (v.c === 1 ? 1 : 2); };
       return pr(a) - pr(b);
     });
@@ -1242,7 +1244,7 @@
         else if (byQuote && v.q == null) b = '<span class="gs-badge b-none">' + esc(t('b_nodata')) + '</span>';
         else if (byQuote && v.q < 1) b = '<span class="gs-badge b-none">' + esc(t('b_rfq_no')) + '</span>';
         else if (byQuote && v.q < 95) b = '<span class="gs-badge b-low">' + esc(t('b_rfq_bad')) + '</span>';
-        else if (byQuote) b = best && vkey(v) === vkey(best) ? '<span class="gs-badge b-best">' + esc(t('b_best')) + '</span>' : '<span class="gs-badge b-mid">' + esc(t('b_rfq')) + '</span>';
+        else if (byQuote) b = best && !best.liq && vkey(v) === vkey(best) ? '<span class="gs-badge b-best">' + esc(t('b_best')) + '</span>' : '<span class="gs-badge b-mid">' + esc(t('b_rfq')) + '</span>';
         else b = '<span class="gs-badge b-none">' + esc(t('b_none')) + '</span>';
         var w = v.liq && maxL ? Math.max(3, Math.round(v.liq / maxL * 100)) : 0;
         return '<div class="r"><div class="cn">' + ci(v.net, 22) + '<span style="min-width:0">' + esc((CH[v.net] || {}).name || v.net) + '<small>' + esc(v.s) + '</small></span></div>'

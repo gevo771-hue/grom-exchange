@@ -1,6 +1,62 @@
 /* Match the loaded cards before the deferred wallet module arrives. */
 #page-dashboard > #gwDsWrap,
 #page-dashboard #gwDsCard { min-height: 556px; }
+/* Coin panel beside the swap (owner 23.12): swap on the left, the coin's chart and facts on the right.
+   Below 1200px, and on phones, the panel stands under the swap card. */
+.gw-tc { box-sizing: border-box; min-width: 0; min-height: 420px; padding: 18px 20px; border-radius: 24px; background: #18212d;
+  outline: 1px solid rgba(136,192,208,.2); outline-offset: -1px; color: #eceff4; font-size: 13px; line-height: 1.4;
+  display: flex; flex-direction: column; margin: 0 0 22px; }
+.gw-tc * { box-sizing: border-box; }
+@media (min-width: 1200px) {
+  #page-dashboard > .gw-ds-wrap { display: grid; grid-template-columns: calc(440px * var(--gx-z, 1)) minmax(0, 1fr); gap: 16px; align-items: stretch; margin: 6px 0 22px; }
+  html:root:root #page-dashboard > .gw-ds-wrap > #gwDsCard { max-width: none !important; margin: 0 !important; }
+  .gw-tc { margin: 0; }
+}
+.gw-tc-h { display: flex; align-items: center; gap: 12px; }
+.gw-tc-lg { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #223040; font-size: 12px; font-weight: 700; }
+.gw-tc-lg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gw-tc-n { min-width: 0; font-size: 17px; font-weight: 700; line-height: 1.2; }
+.gw-tc-n span, .gw-tc-n small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gw-tc-n small { margin-top: 2px; font-size: 12px; font-weight: 500; color: #a9b8ca; }
+.gw-tc-p { margin-inline-start: auto; text-align: end; font-size: 19px; font-weight: 700; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gw-tc-p small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 650; }
+.gw-tc .up { color: #2bd486; } .gw-tc .dn { color: #ff6b76; }
+.gw-tc-b { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 8px; flex-wrap: wrap; }
+.gw-tc-seg { display: flex; padding: 3px; border-radius: 10px; background: #111923; }
+.gw-tc-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px; padding: 4px 11px; border: 0; border-radius: 8px; background: none; color: #a9b8ca; font: 600 12px/1.2 inherit; font-family: inherit; cursor: pointer; }
+.gw-tc-seg button:hover { color: #fff; }
+.gw-tc-seg button.on { background: #223040; color: #fff; }
+.gw-tc-seg button:focus-visible, .gw-tc-ln :focus-visible { outline: 2px solid #5cd2f3; outline-offset: 1px; }
+.gw-tc-seg img { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; }
+.gw-tc-c { position: relative; flex: 1 1 auto; min-height: 280px; }
+.gw-tc-cv { position: absolute; inset: 0; }
+.gw-tc-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: #a9b8ca; pointer-events: none; }
+.gw-tc-msg i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(136,192,208,.25); border-top-color: #5cd2f3; animation: gwTcSpin .8s linear infinite; }
+@keyframes gwTcSpin { to { transform: rotate(360deg); } }
+.gw-tc-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.gw-tc-g div { min-width: 0; padding: 9px 12px; border-radius: 12px; background: #111923; }
+.gw-tc-g small { display: block; font-size: 11.5px; color: #a9b8ca; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gw-tc-g b { display: block; margin-top: 2px; font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gw-tc-t { margin-top: 12px; font-size: 12px; }
+.gw-tc-t p { white-space: nowrap; display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; color: #a9b8ca; }
+.gw-tc-t p span:nth-child(2) { font-size: 11.5px; text-align: center; }
+.gw-tc-bar { display: flex; gap: 3px; height: 4px; }
+.gw-tc-bar i { display: block; min-width: 4px; border-radius: 4px; }
+.gw-tc-ln { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.gw-tc-ln > * { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 5px 11px; border: 1px solid rgba(160,190,220,.12); border-radius: 9px; background: #1d2836; color: #dbe5f0; font: 600 12px/1.2 inherit; font-family: inherit; text-decoration: none; }
+.gw-tc-ln a:hover, .gw-tc-ln button:hover { border-color: rgba(92,210,243,.5); color: #fff; }
+.gw-tc-ln button { cursor: pointer; } .gw-tc-ln .plain { border-color: transparent; background: none; padding-inline: 4px; color: #a9b8ca; font-weight: 500; }
+.gw-tc-src { margin: 10px 0 0; font-size: 11px; color: #8495a9; }
+@media (max-width: 1199px) { .gw-tc { max-width: 100%; } .gw-tc-c { flex: 0 0 320px; } }
+@media (max-width: 700px) {
+  .gw-tc { padding: 16px 14px; border-radius: 18px; margin: 14px 0 18px; }
+  .gw-tc-c { flex-basis: 250px; min-height: 250px; }
+  .gw-tc-g { grid-template-columns: 1fr 1fr; }
+  .gw-tc-b { flex-wrap: nowrap; gap: 6px; }
+  .gw-tc-seg button { padding-inline: 8px; min-height: 32px; }
+  .gw-tc-seg button[data-side] { max-width: 88px; overflow: hidden; }
+  .gw-tc.nodata { display: none; }
+}
 /* Same gap above and below Trending as between every other dashboard card (--dash-stack-gap, 24.11). */
 #page-dashboard > #gwTrendingCard { margin: var(--dash-stack-gap, 22px) 0 0; }
 #gwDsWrap[data-gw-ds-pending],

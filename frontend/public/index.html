@@ -1337,9 +1337,9 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="/favicon.ico" sizes="48x48" />
 <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96" />
-<link rel="icon" type="image/png" href="/icon-192.png?v=20260608a" sizes="192x192" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260608a" sizes="180x180" />
-<link rel="apple-touch-icon-precomposed" href="/apple-touch-icon.png?v=20260608a" />
+<link rel="icon" type="image/png" href="/icon-192.png?v=20261223a" sizes="192x192" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261223a" sizes="180x180" />
+<link rel="apple-touch-icon-precomposed" href="/apple-touch-icon.png?v=20261223a" />
 <meta name="apple-mobile-web-app-title" content="GROM" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="application-name" content="GROM" />
@@ -7074,7 +7074,7 @@
   html:root:root #gwDsFlip { background: #223040 !important; color: var(--grom-primary) !important; box-shadow: none !important; }
   html:root:root .gw-ds-card { background: #18212d !important; background-image: none !important; outline-color: rgba(136,192,208,.26) !important; }
   html:root:root .gw-ds-card :is(.gw-ds-row, .gw-ds-route) { background: #111923 !important; }
-  /* Desktop: the swap card is a compact column, the amount and the result stand together. */
+  /* Desktop: the swap card is a compact column; from 1200px the coin panel stands to its right (grom-dashboard-shell.css). */
   @media (min-width: 901px) {
     html:root:root #page-dashboard #gwDsCard { width: 100% !important; max-width: calc(500px * var(--gx-z, 1)) !important; margin: 22px auto 28px !important; box-sizing: border-box; }
   }
@@ -7697,6 +7697,7 @@
           <div class="gw-boot-rate gw-boot-line" aria-hidden="true"></div>
           <div class="gw-boot-cta" aria-hidden="true"></div>
         </div>
+        <aside class="gw-tc" aria-hidden="true"></aside>
       </div>
       <div class="dash-banners-wrap" id="dashBannersWrap">
         <div id="gromHomeHero" class="ghh-host"><div class="ghh-skel" aria-hidden="true"><div class="l"><i class="eb"></i><i class="h"></i><i class="p"></i><i class="p s"></i><span class="b"><i></i><i></i></span></div><div class="r"><i></i></div><div class="bars"><i></i><i></i><i></i><i></i></div></div></div>
@@ -8748,6 +8749,7 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
     packs: { src: '/grom-packs.js', ready: function () { return window.gromPacks; } },
     packstrip: { src: '/grom-packs-strip.js', ready: function () { return window.gromPackStrip; } },
     home: { src: '/grom-home-hero.js', ready: function () { return window.gromHomeStories; } },
+    swapChart: { src: '/grom-swap-chart.js', ready: function () { return window.gromSwapChart; } },
     trade: { src: '/grom-hyperliquid.js', ready: function () { return window.gromHL; } },
     admin: { src: '/grom-admin.js', ready: function () { return window.gromAdmin; } },
     perpsDiscover: { src: '/grom-perps-discover.js', ready: function () { return window.gromPerpsDiscover; } },

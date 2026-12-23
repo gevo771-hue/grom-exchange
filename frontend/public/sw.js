@@ -14,7 +14,7 @@
 const VER = '__GROM_SW_VER__';
 const CACHE = 'grom-offline-' + VER;
 const OFFLINE_URL = '/offline.html';
-const PRECACHE = [OFFLINE_URL, '/icon-192.png?v=20260921o'];
+const PRECACHE = [OFFLINE_URL, '/icon-192.png?v=20261223a'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -42,7 +42,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   // The offline page's own icon, from the precache.
-  if (url.pathname === '/icon-192.png' && url.search === '?v=20260921o') {
+  if (url.pathname === '/icon-192.png' && url.search === '?v=20261223a') {
     event.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
     return;
   }

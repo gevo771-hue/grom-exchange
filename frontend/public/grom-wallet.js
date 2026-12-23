@@ -19314,6 +19314,72 @@ function gwDsExampleWire() {
 });
 
 /** Keep the executable-quote flag and CTA state in sync. */
+/** Receiving network is Solana / Tron, the pay network is EVM, and no address is known there. */
+function gwDsRecvAddrMissing(fromCid, toCid) {
+  const sol = Number(toCid) === GW_LIFI_SOL_CHAIN;
+  const tron = Number(toCid) === GW_TRON_CHAIN_ID;
+  const evmFrom = Number(fromCid) > 0 && Number(fromCid) !== GW_LIFI_SOL_CHAIN && Number(fromCid) !== GW_TRON_CHAIN_ID
+    && Number(fromCid) !== 20000000000001;
+  if ((!sol && !tron) || !evmFrom) return false;
+  let a = '';
+  try {
+    a = sol
+      ? ((typeof gwSolPubkey === 'function' && gwSolPubkey()) || window.__gwSolAddr || localStorage.getItem('grom_sol_addr') || '')
+      : ((typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || window.__gwTronAddr || localStorage.getItem('grom_tron_addr') || '');
+  } catch (_) {}
+  return sol ? !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(a)) : !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(String(a));
+}
+function gwDsRecvHint(toCid) {
+  return Number(toCid) === GW_TRON_CHAIN_ID
+    ? gwTx('swap_need_tron_wallet', null, 'Connect a TRON wallet (for example TronLink) — this route needs your TRON address.')
+    : gwTx('swap_need_sol_wallet', null, 'Connect a Solana wallet (for example Phantom) — this route needs your Solana address.');
+}
+/**
+ * Price of a swap whose receiving address is not known yet. Returns numbers only: the answer is made for a stand-in
+ * address, so its transaction is dropped here and can never reach signing (gwLifiQuote still refuses such a pair).
+ */
+async function gwDsRecvPreview({ fromCid, toCid, from, to, amtStr }) {
+  const sol = Number(toCid) === GW_LIFI_SOL_CHAIN;
+  try {
+    if (typeof gwLifiEnsureChainTokens === 'function') {
+      await Promise.race([
+        Promise.all([gwLifiEnsureChainTokens(fromCid), gwLifiEnsureChainTokens(toCid)]).catch(() => null),
+        new Promise((r) => setTimeout(r, 1500)),
+      ]);
+    }
+    const inn = gwResolveEvmToken(fromCid, from, 'from');
+    let out = gwResolveEvmToken(toCid, to, 'to');
+    if (!out?.address) {
+      const s = sol ? gwSolResolveToken(to, 'to') : gwTronResolveToken(to, 'to');
+      if (s) out = { address: sol ? s.mint : s.address, decimals: s.decimals };
+    }
+    if (sol && String(to).toUpperCase() === 'SOL') out = { address: '11111111111111111111111111111111', decimals: 9 };
+    if (!inn?.address || !out?.address) return { out: 0 };
+    const zero = '0x0000000000000000000000000000000000000000';
+    const native = String(inn.address).toLowerCase() === String(GW_META_NATIVE).toLowerCase();
+    const qs = new URLSearchParams({
+      fromChain: String(fromCid), toChain: String(toCid),
+      fromToken: native ? zero : inn.address, toToken: out.address,
+      fromAmount: gwAmtToBaseUnits(amtStr, Number.isFinite(inn.decimals) ? inn.decimals : 18).toString(),
+      fromAddress: GW_LIFI_QUOTE_DUMMY,
+      toAddress: sol ? '11111111111111111111111111111112' : 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb',
+      slippage: String(gwSwapSlippageFraction()), order: 'RECOMMENDED',
+    });
+    const ctrl = new AbortController();
+    const kill = setTimeout(() => ctrl.abort(), 14000);
+    let r;
+    try { r = await fetch(`/api/swap/lifi-x/quote?${qs}`, { headers: { accept: 'application/json' }, signal: ctrl.signal }); } finally { clearTimeout(kill); }
+    if (!r.ok) return { out: 0, noRoute: r.status === 404 };
+    const j = await r.json();
+    if (!gwLifiCoinOk(j, out.address)) return { out: 0, noRoute: true };
+    const dec = Number(j?.action?.toToken?.decimals);
+    const raw = Number(j?.estimate?.toAmount);
+    return { out: raw > 0 && Number.isInteger(dec) ? raw / 10 ** dec : 0 };
+  } catch (_) {
+    return { out: 0 };
+  }
+}
+
 function gwDsSetQuoteExecReady(ready, reason) {
   window.__gwDsQuoteExecReady = !!ready;
   if (ready && !gwDsExampleOn()) { try { if (typeof window.gromFunnel === 'function') window.gromFunnel('swap', 'quote'); } catch (_) {} }
@@ -19687,6 +19753,15 @@ function gwUxCta() {
     hash:op?.hash, signature:op?.signature, boc:op?.boc,
     pairValid:!!from && !!to && (from !== to || gwDsSameAssetBridgeAllowed(from,to)),
     ready:!!window.__gwDsQuoteExecReady, restored:!gwHasSigningProvider(), error:window.__gwDsQuoteExecReason });
+  /* Connected, but no address on the receiving network: the button connects that wallet instead of «retry» (23.12). */
+  let recvNet = '';
+  try {
+    const recvCid = gwDsResolveBridgeDest(gwDsNormSym(from), gwDsNormSym(to), Number(gwGetActiveUiChainId()) || 0);
+    if (m.key === 'retry' && gwDsRecvAddrMissing(gwGetActiveUiChainId(), recvCid)) {
+      recvNet = Number(recvCid) === GW_TRON_CHAIN_ID ? 'TRON' : 'Solana';
+      m.action = recvNet === 'TRON' ? 'connect-tron' : 'connect-sol';
+    }
+  } catch (_) {}
   const labels={connect:['Подключить кошелёк','Connect wallet'],amount:['Введите сумму','Enter amount'],pair:['Выберите другой токен','Choose another token'],swap:['Обменять','Swap'],reconnect:['Подключить и обменять','Reconnect and swap'],loading:['Ищем маршрут…','Finding route…'],retry:['Обновить маршрут','Refresh route'],balance:['Проверьте баланс и газ','Check balance and gas'],preparing:['Подготавливаем обмен…','Preparing swap…'],pending:['Обмен в процессе…','Swap in progress…'],unknown:['Проверьте запрос в кошельке','Check wallet request'],unresolved:['Предыдущий обмен не завершён','Previous swap unresolved']};
   const fundsKey = ['amount','swap','loading','retry','balance','reconnect'].includes(m.key);
   const zero = fundsKey ? gwUxFromZero() : null;
@@ -19714,7 +19789,7 @@ function gwUxCta() {
     cta.dataset.uxAction = wait === 'failed' ? 'balance-refresh' : '';
     cta.classList.add('not-ready'); cta.title = ''; gwUxProgress(); return true;
   }
-  cta.textContent=op?.purpose==='gas_topup' && op.hash ? gwUxText('Пополняем газ…','Funding gas…') : gwUxText(...labels[m.key]); cta.disabled=!m.enabled; cta.dataset.uxAction=m.action || '';
+  cta.textContent=op?.purpose==='gas_topup' && op.hash ? gwUxText('Пополняем газ…','Funding gas…') : recvNet ? gwTx('swap_cta_connect_net', { net: recvNet }, `Connect ${recvNet} wallet`) : gwUxText(...labels[m.key]); cta.disabled=!m.enabled; cta.dataset.uxAction=m.action || '';
   cta.classList.toggle('not-ready',!m.enabled); cta.title=window.__gwDsQuoteExecReason || '';
   gwUxProgress(); return true;
 }
@@ -21023,6 +21098,39 @@ async function gwDsRefreshRate() {
     console.warn('[GROM] nonevm bridge quote', e?.message || e);
   }
 
+  /* 23.12: EVM → Solana / Tron without an address there. No quote was asked and the box said «no route» although
+   * the route exists (0.1 ETH → POPCAT, BONK, JUP by a link). Show the real price as a preview, with Swap locked,
+   * and say which wallet to connect. */
+  let recvMissing = false;
+  try {
+    const srcCid = (typeof gwGetActiveUiChainId === 'function' ? Number(gwGetActiveUiChainId()) : 0)
+      || Number(window.__gwDsUserPickedFrom?.chainId) || 0;
+    if (mode === 'onchain' && amt > 0 && gwDsRecvAddrMissing(srcCid, bridgeDestEarly)) {
+      recvMissing = true;
+      rateLine.textContent = t.getting || 'Finding bridge route…';
+      const pv = await gwDsRecvPreview({ fromCid: srcCid, toCid: bridgeDestEarly, from, to,
+        amtStr: typeof gwDsReadSwapAmtStr === 'function' ? gwDsReadSwapAmtStr() : String(amt) });
+      if (!stillMine()) return;
+      if (pv.out > 0) {
+        const hint = gwDsRecvHint(bridgeDestEarly);
+        window.__gwLastAggQuotes = null;
+        applyOut(pv.out, { rate: pv.out / amt });
+        routeEl.className = 'gw-ds-route';
+        routeEl.innerHTML = `
+          <span class="k">${t.route}</span><span class="v">${gwUxEsc(gwTx('swap_badge_need_wallet', null, 'wallet needed'))}</span>
+          <span class="k full" id="gwDsRateLine">1 ${gwUxEsc(from)} ≈ ${(pv.out / amt).toFixed(6)} ${gwUxEsc(to)}</span>
+          <span class="k full" style="color:#9ecbff">${gwUxEsc(hint)}</span>
+        `;
+        gwDsSetQuoteExecReady(false, hint);
+        finishPreview();
+        return;
+      }
+      recvMissing = !pv.noRoute;
+    }
+  } catch (e) {
+    console.warn('[GROM] receive preview', e?.message || e);
+  }
+
   // === ON-CHAIN meta-aggregator ===
   if (mode === 'onchain') {
     try {
@@ -21203,7 +21311,7 @@ async function gwDsRefreshRate() {
           }
           return;
         }
-        if (!quotes.length && amt > 0 && typeof gwDsReportNoRoute === 'function') gwDsReportNoRoute({ chainId, from, to, amt });
+        if (!quotes.length && amt > 0 && !recvMissing && typeof gwDsReportNoRoute === 'function') gwDsReportNoRoute({ chainId, from, to, amt });
       }
     } catch (e) {
       console.warn('[GROM] meta-agg quote (UI) failed, falling back to cross-rate:', e?.message || e);
@@ -21349,6 +21457,10 @@ async function gwDsRefreshRate() {
       failMsg = gwTx('swap_no_route_pair', { from, a, to, b: bl }, `No route ${from} (${a}) → ${to} (${bl}) right now. Try another amount, another receive token, or pay with USDC/ETH.`);
     } else if (typeof gwTokenChainHint === 'function') {
       failMsg = gwTokenChainHint(to, uiCid || 0);
+    }
+    if (recvMissing) {
+      failMsg = gwDsRecvHint(bridgeDestEarly);
+      gwDsSetQuoteExecReady(false, failMsg);
     }
   } catch (_) {}
   rateLine.textContent = failMsg;
@@ -24973,7 +25085,7 @@ async function gwLifiQuote({ chainId, fromSym, toSym, amtNum, account, toChainId
         fromCid, toCid, inAddr, outAddr, fromAmount, fromAddress,
         destAddress: destAddress || fromAddress, slip,
       });
-      if (adv) {
+      if (adv && gwLifiCoinOk(adv, outAddr)) {
         try {
           adv._gromToChainId = toCid;
           adv._gromFromChainId = fromCid;
@@ -24994,6 +25106,10 @@ async function gwLifiQuote({ chainId, fromSym, toSym, amtNum, account, toChainId
     return null;
   }
   let j = await r.json();
+  if (!gwLifiCoinOk(j, outAddr)) {
+    console.warn('[GROM] lifi route delivers another coin — refused', j?.action?.toToken?.symbol, 'instead of', toSym);
+    return null;
+  }
   /* Same rule as the backend proxy: a 15–20 min bridge loses to an instant one
    * that keeps ≥ 99.5% of the output. */
   if (cross && gwLifiDurationSec(j) > GW_LIFI_SLOW_ROUTE_SEC) {
@@ -25009,6 +25125,20 @@ async function gwLifiQuote({ chainId, fromSym, toSym, amtNum, account, toChainId
     j._toChainId = toCid;
   } catch (_) {}
   return j;
+}
+
+/**
+ * Does the route deliver the coin that was asked for? (23.12) ETH → HTX came back as the first leg of a two-leg
+ * route: TRX, shown as HTX. Such an answer is refused before it is shown or signed.
+ */
+function gwLifiCoinOk(q, outAddr) {
+  const got = String(q?.action?.toToken?.address || '');
+  const want = String(outAddr || '');
+  if (!got || !want) return true;
+  const native = ['0x0000000000000000000000000000000000000000', '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+    'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb', '11111111111111111111111111111111', 'So11111111111111111111111111111111111111112'];
+  const norm = (a) => { const v = /^0x/i.test(a) ? a.toLowerCase() : a; return native.includes(v) ? 'native' : v; };
+  return norm(got) === norm(want);
 }
 
 const GW_LIFI_SLOW_ROUTE_SEC = 600;
@@ -25069,9 +25199,9 @@ async function gwLifiAdvancedQuote({
     const routes = Array.isArray(jj?.routes) ? jj.routes : [];
     if (!routes.length) return null;
     routes.sort((a, b) => Number(b.toAmount || 0) - Number(a.toAmount || 0));
-    for (const route of routes.slice(0, 4)) {
-      const step = route?.steps?.[0];
-      if (!step) continue;
+    /* Only one-step routes: the page signs one transaction, a second step would never run (23.12). */
+    for (const route of routes.filter((x) => x?.steps?.length === 1).slice(0, 4)) {
+      const step = route.steps[0];
       try {
         const sr = await fetch(`${GW_LIFI_ENDPOINT}/advanced/stepTransaction`, {
           method: 'POST',
@@ -29899,6 +30029,13 @@ function gwInjectDashSwapPanel() {
   const cta = document.getElementById('gwDsCta');
   if (cta) cta.addEventListener('click', () => {
     if (cta.dataset.uxAction === 'connect') { openConnectModal(); return; }
+    if (cta.dataset.uxAction === 'connect-sol' || cta.dataset.uxAction === 'connect-tron') {
+      const tron = cta.dataset.uxAction === 'connect-tron';
+      Promise.resolve().then(() => (tron ? gwTronConnect() : gwSolConnect()))
+        .catch(() => { gwToast(gwDsRecvHint(tron ? GW_TRON_CHAIN_ID : GW_LIFI_SOL_CHAIN), 'warn'); })
+        .finally(() => { try { gwDsRefreshRate(); } catch (_) {} });
+      return;
+    }
     if (cta.dataset.uxAction === 'refresh') { gwDsRefreshRate(); return; }
     if (cta.dataset.uxAction === 'balance-refresh') {
       window.__gwDsFromBalState = null; window.__gwUxBalKick = gwDsFromBalCtx();

@@ -62,7 +62,7 @@ async function gwRenderRebalance() {
       <h3 class="gw-mg-h">⚖ Portfolio Rebalance</h3>
       <p class="gw-mg-sub">Задай целевое распределение — посчитаем свапы по твоему кошельку и исполним через DEX</p>
     </div><span class="gw-mg-badge">ONE-CLICK</span></div>
-    <div id="gwRbCurrent" style="font-size:12px;color:#98a8c0;margin:0 0 10px;line-height:1.5">Connect wallet to see current allocation…</div>
+    <div id="gwRbCurrent" style="font-size:12px;color:#acbbcc;margin:0 0 10px;line-height:1.5">Connect wallet to see current allocation…</div>
     <div class="gw-rb-wrap">
       <div class="gw-rb-bar" id="gwRbBar">
         <div class="gw-rb-seg btc" id="gwRbBarBtc" style="width:50%"></div>
@@ -80,7 +80,7 @@ async function gwRenderRebalance() {
       <button class="gw-mg-cta o" id="gwRbGo" style="flex:1;justify-content:center;min-width:160px">Compute swap plan →</button>
       <button class="gw-mg-cta" id="gwRbExec" style="flex:1;justify-content:center;min-width:160px;display:none;background:linear-gradient(135deg,#22c17c,#0ea5e9);border:0;color:#04121f;font-weight:800">Execute plan →</button>
     </div>
-    <div id="gwRbOut" style="margin-top:12px;font-size:12.5px;color:#98a8c0;line-height:1.55"></div>
+    <div id="gwRbOut" style="margin-top:12px;font-size:12.5px;color:#acbbcc;line-height:1.55"></div>
   </div>`;
 
   const BUCKETS = ['BTC', 'ETH', 'USDT'];
@@ -402,7 +402,7 @@ async function gwRenderRebalance() {
       <ol style="margin:0;padding-left:18px">
         ${plan.map((p, i) => `<li style="margin:4px 0;color:${p.kind === 'skip' ? '#f5b94d' : '#98a8c0'}">${p.label}${p.usd && p.kind === 'swap' ? ` · ~${gwRbFmtUsd(p.usd)}` : ''}</li>`).join('')}
       </ol>
-      <div style="margin-top:8px;font-size:11.5px;color:#6b7a92">Каждый шаг — подпись в кошельке (approve + swap). Можно остановить, отклонив транзакцию.</div>`;
+      <div style="margin-top:8px;font-size:11.5px;color:#9eb0c4">Каждый шаг — подпись в кошельке (approve + swap). Можно остановить, отклонив транзакцию.</div>`;
     if (execBtn) execBtn.style.display = swaps.length ? 'inline-flex' : 'none';
   };
 

@@ -64,7 +64,7 @@
   color: inherit;
   min-height: 44px;
   border: 1px solid #46576a;
-  background: #253244;
+  background: #18212c;
   padding: 8px 12px;
   border-radius: 9px;
 }
@@ -73,7 +73,7 @@
 }
 #page-earn button:where(:not(.grom-ai-launcher)):hover {
   border-color: #82c4d8;
-  background: #30495c;
+  background: #1b2632;
 }
 #page-earn button:focus-visible,
 #page-earn a:focus-visible {
@@ -134,7 +134,7 @@
 }
 #page-earn .earn-list,
 #page-earn .earn-detail {
-  background: #222d3c;
+  background: #17202a;
   border: 1px solid #415064;
   border-radius: 14px;
   overflow: hidden;
@@ -155,7 +155,7 @@
   border: 0;
 }
 #page-earn .earn-row:hover {
-  background: #2a3749;
+  background: #19222e;
 }
 #page-earn .earn-row span,
 #page-earn .earn-metrics div {
@@ -252,7 +252,7 @@
   border-radius: 50%;
   overflow: hidden;
   color: #b5e7ec;
-  background: #324958;
+  background: #1b2532;
   font-size: 12px;
   font-weight: 700;
 }
@@ -262,7 +262,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #253444;
+  background: #18212c;
 }
 #page-earn .earn-asset-copy { overflow-wrap: anywhere; }
 #page-earn .earn-list:empty { display: none; }

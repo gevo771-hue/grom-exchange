@@ -544,6 +544,49 @@ export function createStockLiquidity({ fetchPairs, now = Date.now, ttlMs = 20 * 
   return { forItem, peek, variantKey };
 }
 
+/** What $100 buys on each network where a stock has no open pool (23.12, owner: HON showed «$0 · No pools»
+ *  everywhere, while market makers do sell it by quote). fetchQuote(variant) → tokens for $100, 0 = no quote,
+ *  throws = unknown. Asked only when somebody opens such a page; kept 10 minutes. */
+export function createStockQuotes({ fetchQuote, now = Date.now, ttlMs = 10 * 60_000, maxPerMinute = 60 } = {}) {
+  const cache = boundedCache(400);
+  const inflight = new Map();
+  let windowStart = 0;
+  let used = 0;
+  async function forItem(item, want = () => true) {
+    const key = item.sym;
+    const hit = cache.get(key, ttlMs, now());
+    if (hit) return hit;
+    if (inflight.has(key)) return inflight.get(key);
+    const jobs = item.variants.filter((v) => want(v) && (v.c === 'solana' ? STOCK_CHAINS.solana : STOCK_CHAINS[v.c])).slice(0, 14);
+    if (now() - windowStart >= 60_000) { windowStart = now(); used = 0; }
+    if (used + jobs.length > maxPerMinute) return {};
+    used += jobs.length;
+    const pending = (async () => {
+      const out = {};
+      await Promise.all(jobs.map(async (v) => {
+        try {
+          const n = Number(await fetchQuote(v));
+          if (Number.isFinite(n) && n >= 0) out[variantKey(v)] = n;
+        } catch (_) { /* unknown, the page says «no data» */ }
+      }));
+      cache.set(key, out, now());
+      return out;
+    })();
+    inflight.set(key, pending);
+    try { return await pending; } finally { inflight.delete(key); }
+  }
+  const peek = (sym) => cache.get(String(sym || ''), ttlMs, now());
+  return { forItem, peek };
+}
+
+/** Tokens for $100 → dollars of shares received, by the reference price (Solana tokens carry a share multiplier). */
+export function quoteWorth(tokens, variant, ref) {
+  const price = Number(ref?.price) || 0;
+  if (!(price > 0) || !(tokens >= 0)) return null;
+  const mult = variant.c === 'solana' && variant.k === 'x' ? Number(ref?.solMultiplier) || 1 : 1;
+  return Math.round(tokens * mult * price * 100) / 100;
+}
+
 /** Company logo from the public logo host (PNG). Returns null when there is no logo. */
 export async function fetchStockLogoFmp(sym) {
   const ctl = new AbortController();
@@ -567,6 +610,7 @@ export async function fetchStockLogoFmp(sym) {
 export function registerStocksRoutes(router, {
   universe,
   liquidity,
+  quotes = null,
   fetchReference,
   fetchSpark,
   fetchIndices,
@@ -647,7 +691,21 @@ export function registerStocksRoutes(router, {
       }
       payload.liquidityKnown = !!liqMap;
       payload.ref = ref || null;
-      return res.set('Cache-Control', liqMap ? 'public, max-age=30' : 'no-store').json(payload);
+      /* No open pool on a network: say what market makers give there for $100 instead of a bare «$0». */
+      const empty = (v) => (liqMap?.[variantKey(v)] || {}).liq === 0;
+      if (quotes && liqMap && payload.variants.some((v) => v.liq === 0)) {
+        /* No share price yet (first seconds after a restart) → nothing to compare with, look again. */
+        const got = !(ref?.price > 0) ? null : quotes.peek(item.sym)
+          || await Promise.race([quotes.forItem(item, empty).catch(() => ({})), new Promise((r) => setTimeout(() => r(null), 1500))]);
+        if (!got) payload.quotesPending = true; // still asking: the page looks again in a moment
+        else {
+          for (const v of payload.variants) {
+            const n = v.liq === 0 ? got[variantKey(v)] : null;
+            if (n != null) v.q = quoteWorth(n, v, ref);
+          }
+        }
+      }
+      return res.set('Cache-Control', payload.liquidityKnown && !payload.quotesPending ? 'public, max-age=30' : 'no-store').json(payload);
     } catch (_) {
       return res.status(502).json({ error: 'stock_unavailable' });
     }

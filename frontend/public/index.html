@@ -1358,6 +1358,8 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <script>if('serviceWorker' in navigator&&window.isSecureContext){addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})})}</script>
 <script src="/grom-pwa-install.js" defer></script>
+<script src="/grom-side-menu.js" defer></script>
+<link rel="stylesheet" href="/grom-side-menu.css" />
 <style>
 #refSignInBtn[hidden],#refLinkRetry[hidden]{display:none!important}
 
@@ -7405,19 +7407,21 @@
 
 <!-- SHELL -->
 <div class="shell">
-  <aside class="sidebar">
+  <aside class="sidebar gsm">
+    <div class="gsm-g" data-i18n="nav_g_trade">Trading</div>
     <div class="nav-item" data-page="dashboard"><span class="ico"><svg width="18" height="18"><use href="#i-dashboard"/></svg></span><span class="nav-label" data-i18n="nav_dashboard">Dashboard</span></div>
     <div class="nav-item" data-page="futures"><span class="ico"><svg width="18" height="18"><use href="#i-futures"/></svg></span><span class="nav-label" data-i18n="nav_futures">Trade</span></div>
-    <div class="nav-item" data-page="markets"><span class="ico"><svg width="18" height="18"><use href="#i-markets"/></svg></span><span class="nav-label" data-i18n="nav_markets">Markets</span></div>
-    <div class="nav-item" id="gwNav_predict" data-page="predict"><span class="ico"><svg width="18" height="18" aria-hidden="true"><use href="#i-predict"/></svg></span><span class="nav-label" data-i18n="nav_predict">Predictions</span></div>
     <div class="nav-item" id="gwNav_xstocks" data-page="xstocks"><span class="ico"><svg width="18" height="18" aria-hidden="true"><use href="#i-xstocks"/></svg></span><span class="nav-label" data-i18n="nav_xstocks">Stocks</span></div>
+    <div class="nav-item" id="gwNav_predict" data-page="predict"><span class="ico"><svg width="18" height="18" aria-hidden="true"><use href="#i-predict"/></svg></span><span class="nav-label" data-i18n="nav_predict">Predictions</span></div>
+    <div class="nav-item" data-page="markets"><span class="ico"><svg width="18" height="18"><use href="#i-markets"/></svg></span><span class="nav-label" data-i18n="nav_markets">Markets</span></div>
+    <div class="gsm-g" data-i18n="nav_g_earn">Earn &amp; play</div>
     <div class="nav-item" id="gwNav_packs" data-page="packs"><span class="ico"><svg width="18" height="18" aria-hidden="true"><use href="#i-packs"/></svg></span><span class="nav-label" data-i18n="nav_packs">Gacha</span><span class="badge new" data-i18n="badge_new">NEW</span></div>
     <div class="nav-item" data-page="earn"><span class="ico"><svg width="18" height="18"><use href="#i-earn"/></svg></span><span class="nav-label">Earn</span></div>
-    <div class="nav-item" data-page="wallet"><span class="ico"><svg width="18" height="18"><use href="#i-wallet"/></svg></span><span class="nav-label" data-i18n="nav_wallet">Portfolio</span></div>
     <div class="nav-item" data-page="referral"><span class="ico"><svg width="18" height="18"><use href="#i-referral"/></svg></span><span class="nav-label" data-i18n="nav_referral">Referral</span></div>
+    <div class="gsm-g" data-i18n="nav_g_mine">My account</div>
+    <div class="nav-item" data-page="wallet"><span class="ico"><svg width="18" height="18"><use href="#i-wallet"/></svg></span><span class="nav-label" data-i18n="nav_wallet">Portfolio</span></div>
     <div class="nav-item" data-page="history"><span class="ico"><svg width="18" height="18"><use href="#i-history"/></svg></span><span class="nav-label" data-i18n="nav_history">History</span></div>
-
-    <h4>General</h4>
+    <div class="gsm-g" data-i18n="nav_g_more">More</div>
     <div class="nav-item" data-page="help"><span class="ico"><svg width="18" height="18"><use href="#i-help"/></svg></span><span class="nav-label" data-i18n="nav_help">Help</span></div>
     <div class="nav-item" data-page="backoffice" id="navBackoffice" style="display:none"><span class="ico"><svg width="18" height="18"><use href="#i-shield"/></svg></span><span class="nav-label">Админка</span><span class="badge new">ADMIN</span></div>
     <div class="nav-item" role="button" tabindex="0" data-grom-app-install><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 2.75h8A2.25 2.25 0 0 1 18.25 5v14A2.25 2.25 0 0 1 16 21.25H8A2.25 2.25 0 0 1 5.75 19V5A2.25 2.25 0 0 1 8 2.75zM12 7.5v6.5M9.3 11.4 12 14l2.7-2.6"/></svg></span><span class="nav-label" data-grom-app-install-label>Install app</span></div>

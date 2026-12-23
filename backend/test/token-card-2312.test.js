@@ -73,6 +73,25 @@ test('the chart comes from CoinGecko when the DEX source is busy', async () => {
   assert.equal((await cards.chart(resolveCardToken({ chain: 1, address: PEPE }), 'w')).candles.length, 2);
   assert.ok(asked[0].endsWith('/coins/ethereum/market_chart') && asked[1].endsWith(`/coins/ethereum/contract/${PEPE}/market_chart`));
 });
+test('a busy DEX source: DefiLlama draws the chart, a brand-new coin gets the address for the browser', async () => {
+  let known = true; const asked = [];
+  const cards = createTokenCards({ gate: { ...free, cooling: () => true }, now: () => 10_000_000_000, get: async (url, o) => {
+    if (/dexscreener/.test(url)) return { data: [{ pairAddress: '0xpool', baseToken: { address: PEPE }, priceUsd: '1', liquidity: { usd: 5 } }] };
+    if (/coins\.llama/.test(url)) {
+      asked.push([decodeURIComponent(url), o.params]);
+      return { data: { coins: known ? { x: { confidence: 0.9, prices: Array.from({ length: 168 }, (_, i) => ({ timestamp: (i + 1) * 3600 - 2, price: i + 1 })) } } : {} } };
+    }
+    throw new Error('429');
+  } });
+  const token = resolveCardToken({ chain: 1, address: PEPE });
+  const got = await cards.chart(token, 'w');
+  assert.equal(got.candles.length, 168);
+  assert.deepEqual(got.candles[1], [7200, 1, 2, 1, 2, 0]);
+  assert.ok(asked[0][0].endsWith('/chart/ethereum:' + PEPE));
+  assert.equal(asked[0][1].period, '60m');
+  known = false;
+  await assert.rejects(cards.chart(token, 'd'), (e) => /^eth\/pools\/0xpool\/ohlcv\/minute\?aggregate=15&limit=96&currency=usd&token=0x/i.test(e.direct));
+});
 test('a waiting person skips the 6 s step only while the minute is quiet', async () => {
   let t = 0; const waits = [];
   const g = createGtGate({ now: () => t, pause: async (ms) => { waits.push(ms); t += ms; } });

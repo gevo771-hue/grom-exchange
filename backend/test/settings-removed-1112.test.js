@@ -73,7 +73,7 @@ function slipContext(saved) {
 test('slippage sits in «Детали обмена», not in the swap header (12.12)', () => {
   const build = slice(wallet, 'function gwDsBuildPanel() {', '/** Patch swap panel labels on lang change');
   assert.doesNotMatch(build, /gw-ds-slip-btn|gw-ds-slip-panel/);
-  assert.match(build, /<h3 class="gw-ds-title">\$\{t\.h\}<\/h3>\s*<span class="gw-ds-badge">LIVE<\/span>/);
+  assert.match(build, /<h3 class="gw-ds-title" data-no-tr>Swap<\/h3>\s*<span class="gw-ds-badge">LIVE<\/span>/);
   assert.match(build, /gwDsSlipWire\(wrap\)/);
   const details = slice(wallet, 'function gwUxDetails(', 'function gwUxCanDismissWalletRequest(');
   assert.match(details, /Детали обмена[\s\S]*\$\{gwDsSlipRowHtml\(\)\}<span>\$\{gwUxText\('Минимум получите'/);

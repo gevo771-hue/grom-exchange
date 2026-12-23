@@ -549,6 +549,7 @@ export function createStockLiquidity({ fetchPairs, now = Date.now, ttlMs = 20 * 
  *  throws = unknown. Asked only when somebody opens such a page; kept 10 minutes. */
 export function createStockQuotes({ fetchQuote, now = Date.now, ttlMs = 10 * 60_000, maxPerMinute = 60 } = {}) {
   const cache = boundedCache(400);
+  const seen = boundedCache(400);
   const inflight = new Map();
   let windowStart = 0;
   let used = 0;
@@ -569,7 +570,13 @@ export function createStockQuotes({ fetchQuote, now = Date.now, ttlMs = 10 * 60_
           if (Number.isFinite(n) && n >= 0) out[variantKey(v)] = n;
         } catch (_) { /* unknown, the page says «no data» */ }
       }));
-      cache.set(key, out, now());
+      /* Market makers answer on and off around the closing bell: «no» lives 90 s, and a price seen in the last
+         ten minutes is kept over it. */
+      const old = seen.get(key, ttlMs, now()) || {};
+      const kept = {};
+      for (const [k, n] of Object.entries(old)) if (n > 0 && !(out[k] > 0)) { out[k] = n; kept[k] = 1; }
+      if (!Object.keys(kept).length && Object.values(out).some((n) => n > 0)) seen.set(key, out, now());
+      cache.set(key, out, Object.keys(kept).length || jobs.some((v) => !(out[variantKey(v)] > 0)) ? now() - ttlMs + 90_000 : now());
       return out;
     })();
     inflight.set(key, pending);

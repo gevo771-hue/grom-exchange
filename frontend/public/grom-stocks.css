@@ -531,4 +531,29 @@ html.gs-lock,html.gs-lock body{overflow:hidden!important}
   #page-xstocks .gs-tape-navs{display:none}
   #page-xstocks .gs-tape-w .gs-tape-sc,#page-xstocks .gs-tape-w.at-s .gs-tape-sc{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent 100%);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent 100%)}
 }
-
+/* Headings stand exactly over their columns (owner, 23.12): the head and every row were separate grids, each with its
+   own widths. Now they share the table's columns. */
+@supports (grid-template-columns:subgrid){
+  @media(min-width:761px){
+    #page-xstocks .gs-tbl{display:grid;grid-template-columns:44px minmax(170px,2.2fr) 1fr .9fr .9fr 104px 1fr 1fr .6fr minmax(96px,auto) auto;column-gap:12px}
+    #page-xstocks .gs-tbl>*{grid-column:1/-1}
+    #page-xstocks .gs-tbl>.gs-tr{grid-template-columns:subgrid;column-gap:12px}
+  }
+  @media(min-width:1281px) and (max-width:1420px){
+    #page-xstocks .gs-tbl{grid-template-columns:28px minmax(150px,2.2fr) 1fr .9fr .9fr 100px 1fr 1fr minmax(92px,auto) auto;column-gap:9px}
+    #page-xstocks .gs-tbl>.gs-tr{column-gap:9px}
+    #page-xstocks .gs-tr .c-pe{display:none}
+  }
+  @media(min-width:761px) and (max-width:1280px){
+    #page-xstocks .gs-tbl{grid-template-columns:30px minmax(170px,2fr) 1fr .8fr 1fr 1fr minmax(92px,auto) auto}
+  }
+  @media(min-width:761px) and (max-width:1120px){
+    #page-xstocks .gs-tbl{grid-template-columns:28px minmax(140px,2fr) 1fr .8fr 1fr minmax(92px,auto) auto;column-gap:10px}
+    #page-xstocks .gs-tbl>.gs-tr{column-gap:10px}
+    #page-xstocks .gs-tr .c-v{display:none}
+  }
+  @media(min-width:901px) and (max-width:1020px){
+    #page-xstocks .gs-tbl{grid-template-columns:28px minmax(120px,2fr) 1fr .8fr 1fr auto;column-gap:10px}
+    #page-xstocks .gs-tr .c-n{display:none}
+  }
+}

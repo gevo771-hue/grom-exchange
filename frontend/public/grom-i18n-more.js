@@ -682,6 +682,7 @@
      "swap_hint_not_on": "{sym} não está disponível na {chain}. Troque de rede acima ou escolha outro token.",
      "swap_hint_available": "{sym} não está na {chain}. Disponível em: {list}. Troque de rede acima e tente de novo.",
      "tk_search_count": "Buscar entre {n} tokens",
+     "tk_group_verified_other": "Verificado · outra rede",
      "tk_search_other_none": "{sym} não está na {chain} — encontrado em outras redes",
      "cn_foot_html": "Ao conectar, você concorda com os <a href=\"/terms\" target=\"_blank\" rel=\"noopener\">Termos</a> e a <a href=\"/privacy\" target=\"_blank\" rel=\"noopener\">Privacidade</a> da GROM. Sem e-mail, sem KYC — entre apenas com a assinatura da sua carteira."
     },
@@ -1696,6 +1697,7 @@
      "swap_hint_not_on": "{sym} không có trên {chain}. Hãy đổi mạng ở trên hoặc chọn token khác.",
      "swap_hint_available": "{sym} không có trên {chain}. Có trên: {list}. Hãy đổi mạng ở trên rồi thử lại.",
      "tk_search_count": "Tìm trong {n} token",
+     "tk_group_verified_other": "Đã xác minh · mạng khác",
      "tk_search_other_none": "{sym} không có trên {chain} — tìm thấy trên các mạng khác",
      "cn_foot_html": "Khi kết nối, bạn đồng ý với <a href=\"/terms\" target=\"_blank\" rel=\"noopener\">Điều khoản</a> và <a href=\"/privacy\" target=\"_blank\" rel=\"noopener\">Quyền riêng tư</a> của GROM. Không email, không KYC — chỉ cần đăng nhập bằng chữ ký ví."
     },
@@ -2710,6 +2712,7 @@
      "swap_hint_not_on": "{sym} tidak tersedia di {chain}. Ganti jaringan di atas, atau pilih token lain.",
      "swap_hint_available": "{sym} tidak ada di {chain}. Tersedia di: {list}. Ganti jaringan di atas, lalu coba lagi.",
      "tk_search_count": "Cari {n} token",
+     "tk_group_verified_other": "Terverifikasi · jaringan lain",
      "tk_search_other_none": "{sym} tidak ada di {chain} — ditemukan di jaringan lain",
      "cn_foot_html": "Dengan menghubungkan, Anda menyetujui <a href=\"/terms\" target=\"_blank\" rel=\"noopener\">Ketentuan</a> dan <a href=\"/privacy\" target=\"_blank\" rel=\"noopener\">Privasi</a> GROM. Tanpa email, tanpa KYC — masuk hanya dengan tanda tangan dompet Anda."
     },

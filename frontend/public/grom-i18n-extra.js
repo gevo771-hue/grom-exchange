@@ -1469,6 +1469,13 @@
   EXTRA.zh.tk_search_count = "在 {n} 个代币中搜索";
   EXTRA.hi.tk_search_count = "{n} टोकन में खोजें";
   EXTRA.tr.tk_search_count = "{n} token içinde ara";
+  EXTRA.ru.tk_group_verified_other = "Проверено · другая сеть";
+  EXTRA.en.tk_group_verified_other = "Verified · another network";
+  EXTRA.es.tk_group_verified_other = "Verificado · otra red";
+  EXTRA.ar.tk_group_verified_other = "موثّق · شبكة أخرى";
+  EXTRA.zh.tk_group_verified_other = "已验证 · 其他网络";
+  EXTRA.hi.tk_group_verified_other = "सत्यापित · दूसरा नेटवर्क";
+  EXTRA.tr.tk_group_verified_other = "Doğrulanmış · başka ağ";
   EXTRA.ru.tk_search_other_none = "{sym} нет в сети {chain} — нашли в других сетях";
   EXTRA.en.tk_search_other_none = "{sym} is not on {chain} — found on other networks";
   EXTRA.es.tk_search_other_none = "{sym} no está en {chain}: lo encontramos en otras redes";

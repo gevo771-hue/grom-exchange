@@ -67,6 +67,8 @@ export function buildReadQuery(op, query = {}) {
     qs.set(k, s);
   }
   for (const k of spec.required) if (!qs.has(k)) return { error: `missing ${k}` };
+  /* Without it LI.FI sends no 24h volume, and the token list had nothing to be sorted by (owner, 23.12). */
+  if (op === 'tokens') qs.set('extended', 'true');
   if (op === 'quote') {
     const slip = Number(qs.get('slippage') || 0.005);
     if (!(slip > 0 && slip <= 0.5)) return { error: 'bad slippage' };

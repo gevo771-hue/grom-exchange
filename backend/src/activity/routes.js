@@ -306,6 +306,8 @@ export default function createActivityRouter({ requireAuth }) {
    */
   r.post('/issue', issueLimiter, async (req, res, next) => {
     try {
+      /* Search robots open the pages with the example amount and «fail» to get a quote (Baidu, 23.12): not a visitor. */
+      if (deviceFromUa(req.headers?.['user-agent']) === 'bot') return res.json({ ok: true, ignored: 'bot' });
       const clean = cleanIssueBody(issueSchema.parse(req.body || {}));
       if (!clean.ok) return res.status(400).json({ error: 'validation', field: clean.error });
       const body = clean.body;

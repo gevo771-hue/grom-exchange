@@ -225,14 +225,23 @@
     var els = document.querySelectorAll('.gpd-logo[data-lk="' + k.replace(/["\\]/g, '') + '"]:not(.gpd-tf)');
     for (var i = 0; i < els.length; i++) { try { els[i].outerHTML = tfBadge(k, tf); } catch (_) {} }
   }
+  /* On the Spot tab a pair means the spot token, not the perp of the same name. */
+  function spotDesk() {
+    try { return !!(window.futDeskState && window.futDeskState.tradeMode === 'spot') && document.documentElement.getAttribute('data-grom-route') === 'futures'; } catch (_) { return false; }
+  }
+  function logoDark(r) { try { return !!(r && (r.d || window.gromHL.logoIsDark(r.u))); } catch (_) { return !!(r && r.d); } }
   function logoCoin(x) {
     var c = String(x || '');
+    if (c.indexOf('/') > 0 && spotDesk()) {
+      try { if (window.gromHL.spotLogoUrls(c).length) return 'SPOT@' + c.split('/')[0].toUpperCase(); } catch (_) {}
+    }
     if (c.indexOf('/') > 0) {
       try { if (window.gromHL && typeof window.gromHL.coinFromPair === 'function') c = window.gromHL.coinFromPair(c) || c.split('/')[0]; else c = c.split('/')[0]; } catch (_) { c = c.split('/')[0]; }
     }
     return c;
   }
   function logoSrcs(coin) {
+    if (coin.indexOf('SPOT@') === 0) { try { return window.gromHL.spotLogoUrls(coin.slice(5)); } catch (_) { return []; } }
     var p = coin.split(':'), base = (p[1] || p[0]).replace(/[^A-Za-z0-9._-]/g, ''), dex = p[1] ? p[0].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
     var out = [];
     var ex = EXTRA_ICO[String(coin).toUpperCase()];
@@ -266,7 +275,7 @@
     var els = document.querySelectorAll('.gpd-logo[data-lk="' + k.replace(/["\\]/g, '') + '"]');
     for (var i = 0; i < els.length; i++) {
       var el = els[i], img = el.querySelector('img');
-      el.classList.toggle('dk', !!r.d);
+      el.classList.toggle('dk', logoDark(r));
       if (el.classList.contains('ok') && img && img.getAttribute('src') === r.u) continue;
       if (img) img.remove();
       el.insertAdjacentHTML('beforeend', logoImgHtml(r.u, true));
@@ -361,7 +370,7 @@
   }
   function monoHue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
   function logoHtml(x, label) {
-    var coin = logoCoin(x), base = (coin.split(':')[1] || coin.split(':')[0] || '?');
+    var coin = logoCoin(x), base = (coin.split(':')[1] || coin.split(':')[0] || '?').replace(/^SPOT@/, '');
     var txt = String(label || base).replace(/^[kK](?=[A-Z])/, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
     var k = logoKey(coin), h = monoHue(base), r = logoKnown(k), raw = logoRes[k];
     var hit = raw && raw.u ? raw : null, ready = !!(hit && logoReady[hit.u]);
@@ -371,7 +380,7 @@
     if (!ready || !r) logoWant(k, true);
     logoHealthArm();
     var img = hit ? logoImgHtml(hit.u, ready) : '';
-    return '<span class="gpd-logo' + (ready ? ' ok' : '') + (hit && hit.d ? ' dk' : '') + '" data-lk="' + esc(k) + '" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i>' + img + '</span>';
+    return '<span class="gpd-logo' + (ready ? ' ok' : '') + (logoDark(hit) ? ' dk' : '') + '" data-lk="' + esc(k) + '" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i>' + img + '</span>';
   }
   /* Admin «Здоровье» → «Логотипы рынков» (owner 21.12: letters instead of logos went unnoticed there).
      Once per visit, 12 s after a market list is on screen, report whether its logos really show:
@@ -840,7 +849,7 @@
       var siteIco = window.futuresRowIcoHtml;
       var gpdIco = function (sym) {
         try {
-          var c = logoCoin(sym), hit = (window.__hlCtx && window.__hlCtx[String(c).toUpperCase()]) || (window.__hlMarkets || []).some(function (m) { return m.sym === sym; });
+          var c = logoCoin(sym), hit = c.indexOf('SPOT@') === 0 || (window.__hlCtx && window.__hlCtx[String(c).toUpperCase()]) || (window.__hlMarkets || []).some(function (m) { return m.sym === sym; });
           if (hit) return logoHtml(sym);
         } catch (_) {}
         return siteIco(sym);
@@ -849,5 +858,5 @@
       window.futuresRowIcoHtml = gpdIco;
     }
   } catch (_) {}
-  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, warmLogos: warmLogos, markets: markets, preIpoNote: preIpoNote, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
+  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, logoSrcs: function (c) { return logoSrcs(logoKey(c)); }, badge: tfIcon, warmLogos: warmLogos, markets: markets, preIpoNote: preIpoNote, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
 })();

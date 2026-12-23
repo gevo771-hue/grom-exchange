@@ -10,6 +10,50 @@
   const BUILDER_FALLBACK = '0xCFeF272536D6E91A4945063d40ac7CbA7Eb657B5';
   /** Unit wrapped majors: show BTC not UBTC. Other Unit tickers keep native names (UFART, UPUMP…). */
   const UNIT_DISPLAY = { UBTC: 'BTC', UETH: 'ETH', USOL: 'SOL' };
+  /* Spot tokens have their own pictures on Hyperliquid (coins/NAME_spot.svg). These are the ones that do not:
+     bridged coins take the picture of the coin itself, the rest their CoinGecko one. Each was matched on 23.12
+     by the token contract or by the live price — a same-named token must not borrow a known coin's logo
+     (spot ANT at $0.02 is not Anthropic). A token missing here and there keeps its two letters. */
+  const SPOT_LOGO = {
+    UBTC: 'BTC', UETH: 'ETH', USOL: 'SOL',
+    UZEC: 'ZEC', HXMR: 'XMR', XMR2: 'XMR',
+    UPUMP: 'PUMP', ONEAR: 'NEAR', UENA: 'ENA',
+    UFART: 'FARTCOIN', UXPL: 'XPL', HSEI: 'SEI',
+    UAVAX: 'AVAX', UUUSPX: 'SPX', HPENGU: 'PENGU',
+    UMON: 'MON', UVIRT: 'VIRTUAL', USDT0: '53705/large/usdt0.jpg',
+    XAUT0: '10481/large/logo.png', BRIDGE: '69080/large/hybridge.png', LZCC: '70468/large/Canton-Ticker_%281%29.png',
+    ANON: '52961/large/AAI__ANON_SQ_Wb_250x250.png', UANSEM: '102175499/large/hyperunit.jpeg', KITTEN: '67152/large/kitten.jpg',
+    KITE: '70426/large/KITE-ICON.png', PAIR: '50484/large/pearlogo.jpg', THBILL: '67650/large/thBILL.png',
+    UBONK: '28600/large/bonk.jpg', USDUC: '56006/large/usduc-logo.jpg', SENT: '53803/large/DObQwY_J_400x400.jpg',
+    AUTIST: '52543/large/coingecko.png', CZ: '50406/large/czonhyperliquid.png', PRFI: '55355/large/Prime_Numbers_Icon_%281%29.png',
+    PERP: '67137/large/m_MqmQq1_400x400.jpg', STLOOP: '56009/large/stLOOP.png', WOULD: '52316/large/QmXJR6Q2zkqpotTY2nMP6k76LykKW7z4tgfQfH1ZUo57Dt.jpeg',
+    UDZ: '68339/large/Coingecko_-_PFP.png', HWAVE: '70215/large/1000010605.png', MMOVE: '39345/large/movement-testnet-token.png',
+    XAUM: '51962/large/xaum_200px_logo_1x.png', LSK: '385/large/LSK-logo.png', HYBR: '102174048/large/HYBR.png',
+    DIAM: '54369/large/diam.jpg', FLR: '28624/large/FLR-icon200x200.png', FXRP: '44/large/xrp-symbol-white-128.png',
+    WMNT: '30980/large/MNT_Token_Logo.png', HNIL: '39082/large/nillion.jpg',
+  };
+  const COIN_ICO = 'https://app.hyperliquid.xyz/coins/';
+  const CG_ICO = 'https://coin-images.coingecko.com/coins/images/';
+  /* White marks on a transparent background: they need the dark badge. */
+  const DARK_ICO = /\/coins\/(IO|S|SAGA|SOPH|STABLE|STABLE_spot|AXL_spot|LAUNCH_spot)\.svg$/;
+  function logoIsDark(url) { return DARK_ICO.test(String(url || '')); }
+  /** Pictures to try for a spot market; [] when the pair is not a spot market. */
+  function spotLogoUrls(pairOrCoin) {
+    const c = String(pairOrCoin || '').toUpperCase().split('/')[0];
+    const ctx = window.__hlSpotCtx && window.__hlSpotCtx[c];
+    if (!ctx) return [];
+    const token = String(ctx.tokenName || c).replace(/[^A-Z0-9._-]/g, '');
+    const own = Object.prototype.hasOwnProperty.call(SPOT_LOGO, token) ? SPOT_LOGO[token] : '';
+    if (own) return [own.indexOf('/') > 0 ? CG_ICO + own : COIN_ICO + own + '.svg'];
+    return [COIN_ICO + token + '_spot.svg'];
+  }
+  /** The perp of the same name is the same coin only when both prices agree. */
+  function spotMatchesPerp(coin) {
+    const c = String(coin || '').toUpperCase().split('/')[0];
+    const s = Number(window.__hlSpotMids && window.__hlSpotMids[c]);
+    const p = Number(window.__hlMids && window.__hlMids[c]);
+    return s > 0 && p > 0 && Math.abs(s / p - 1) < 0.05;
+  }
   const SPOT_PIN = { BTC: 0, ETH: 1, SOL: 2, HYPE: 3, PURR: 4 };
 
   let _cfg = null;
@@ -3374,6 +3418,9 @@
     filterListedMarkets,
     normalizeSpotSym,
     displaySpotCoin,
+    spotLogoUrls,
+    spotMatchesPerp,
+    logoIsDark,
     isSpotMode,
     candleSnapshot,
     sparkCloses,

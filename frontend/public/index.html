@@ -7072,8 +7072,18 @@
   }
   html:root:root #page-futures #hlFundPerpBtn::before, html:root:root #page-futures #hlFundPerpBtn::after { display: none !important; }
   html:root:root #gwDsFlip { background: #223040 !important; color: var(--grom-primary) !important; box-shadow: none !important; }
-  html:root:root .gw-ds-card { background: #18212d !important; background-image: none !important; outline-color: rgba(136,192,208,.26) !important; }
+  /* Swap card: a halftone wave in the site's cyan and violet, so it stands out from the page (owner, 23.12, variant 2). */
+  html:root:root .gw-ds-card { isolation: isolate !important; background: linear-gradient(165deg, #1f3145 0%, #1b2537 48%, #211f3a 100%) !important; outline-color: transparent !important; box-shadow: 0 18px 60px -22px rgba(92,210,243,.5), 0 0 0 1px rgba(150,190,225,.1) !important; }
+  .gw-ds-bg, .gw-ds-bg::before, .gw-ds-bg::after { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+  .gw-ds-bg { z-index: -1; overflow: hidden; background: radial-gradient(60% 34% at 88% 2%, rgba(92,210,243,.4), transparent), radial-gradient(70% 34% at 6% 100%, rgba(143,123,255,.36), transparent); }
+  .gw-ds-bg::before { content: ''; opacity: .42; background: linear-gradient(200deg, #5cd2f3, #76a6f9 55%, #8f7bff); -webkit-mask: url(/assets/swap-dots.svg?v=1) 50% 0 / 620px 1100px repeat; mask: url(/assets/swap-dots.svg?v=1) 50% 0 / 620px 1100px repeat; }
+  .gw-ds-bg::after { content: ''; padding: 1.5px; background: linear-gradient(200deg, #5cd2f3, rgba(150,190,225,.2) 38%, rgba(150,190,225,.2) 62%, #8f7bff); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
   html:root:root .gw-ds-card :is(.gw-ds-row, .gw-ds-route) { background: #111923 !important; }
+  html:root:root .gw-ds-card .gw-ds-badge { background: #14303f !important; }
+  html:root:root .gw-ds-card .gw-ds-chain:not(.on) { background: #1c2736 !important; }
+  html:root:root .gw-ds-card .gw-ds-chain.on { background: #173a4b !important; }
+  html:root:root .gw-ds-card .gw-order-mode-panel { margin-top: 10px !important; padding: 14px !important; border: 0 !important; border-radius: 16px; background: #111923 !important; }
+  html:root:root #gwDsCard.gw-ds-card #gwDsCta:disabled:not(.gw-ux-nofunds-cta) { opacity: 1 !important; background: #4a8a9f !important; }
   /* Desktop: the swap card is a compact column; from 1200px the coin panel stands to its right (grom-dashboard-shell.css). */
   @media (min-width: 901px) {
     html:root:root #page-dashboard #gwDsCard { width: 100% !important; max-width: calc(500px * var(--gx-z, 1)) !important; margin: 22px auto 28px !important; box-sizing: border-box; }

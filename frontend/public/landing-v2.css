@@ -1,15 +1,15 @@
 /* Landing v2 final — tokens from LANDING-V2-MOCKUP.html */
 html.lv2-on {
   /* Nord Polar Night — match app shell */
-  --lv2-bg: #343a46;
-  --lv2-bg-2: #3b4252;
-  --lv2-panel: #2f3543;
-  --lv2-panel-2: #202737;
+  --lv2-bg: #0f151e;
+  --lv2-bg-2: #1b2632;
+  --lv2-panel: #18222d;
+  --lv2-panel-2: #161f29;
   --lv2-border: rgba(136, 192, 208, 0.14);
   --lv2-border-strong: rgba(136, 192, 208, 0.22);
   --lv2-text: #eceff4;
   --lv2-text-dim: #d8dee9;
-  --lv2-text-muted: #7a8291;
+  --lv2-text-muted: #a0b2c5;
   --lv2-accent: #88c0d0;
   --lv2-accent-2: #a3be8c;
   --lv2-danger: #bf616a;
@@ -202,7 +202,7 @@ html.lv2-on #page-landing .lp-h1-sub {
 }
 
 html.lv2-on #page-landing .lp-btn-primary {
-  background: linear-gradient(135deg, #88c0d0 0%, #81a1c1 100%) !important;
+  background: linear-gradient(#5cd2f3, #5cd2f3) !important;
   color: #1f2a38 !important;
   box-shadow: 0 10px 28px -10px rgba(136, 192, 208, 0.45) !important;
 }
@@ -254,7 +254,7 @@ html.lv2-on #page-landing .lv2-trust .ok {
   display: flex;
   gap: 4px;
   padding: 4px;
-  background: rgba(47, 53, 67, 0.92);
+  background: rgba(24, 34, 45, 0.92);
   border: 1px solid rgba(136, 192, 208, 0.14);
   border-radius: 12px;
   margin-bottom: 18px;
@@ -306,7 +306,7 @@ html.lv2-on #page-landing .lv2-trust .ok {
 }
 
 .lv2-swap-field {
-  background: linear-gradient(180deg, rgba(47, 53, 67, 0.95), rgba(32, 39, 55, 0.92));
+  background: linear-gradient(180deg, rgba(24, 34, 45, 0.95), rgba(22, 31, 41, 0.92));
   border: 1px solid rgba(136, 192, 208, 0.14);
   border-radius: 14px;
   padding: 14px 16px;
@@ -412,7 +412,7 @@ html.lv2-on #page-landing .lv2-trust .ok {
   padding: 13px;
   margin-top: 14px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #88c0d0, #81a1c1);
+  background: linear-gradient(#5cd2f3, #5cd2f3);
   color: #1f2a38;
   border: none;
   font: inherit;
@@ -438,7 +438,7 @@ html.lv2-on #page-landing .lv2-trust .ok {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: color-mix(in srgb, var(--lv2-coin, #4ea9ff) 22%, #1f2a38);
+  background: color-mix(in srgb, var(--lv2-coin, #4ea9ff) 22%, #161f29);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lv2-coin, #4ea9ff) 45%, transparent);
   overflow: hidden;
   position: relative;
@@ -510,14 +510,14 @@ html.lv2-on #page-landing .lv2-trust .ok {
   margin: 0 0 8px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 12px;
-  background: #252833;
+  background: #161f29;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
 }
 .lv2-mkt:last-of-type { margin-bottom: 0; }
 .lv2-mkt:hover {
   border-color: rgba(255, 255, 255, 0.12);
-  background: #2a2e3a;
+  background: #17202b;
 }
 .lv2-mkt-head {
   display: flex;
@@ -547,7 +547,7 @@ html.lv2-on #page-landing .lv2-trust .ok {
 .lv2-mkt-chance span {
   font-size: 9px;
   font-weight: 700;
-  color: #8b93a7;
+  color: #a6b6c9;
   letter-spacing: 0.02em;
 }
 .lv2-mkt-ring {
@@ -565,9 +565,9 @@ html.lv2-on #page-landing .lv2-trust .ok {
   position: absolute;
   inset: 5px;
   border-radius: 50%;
-  background: #252833;
+  background: #161f29;
 }
-.lv2-mkt:hover .lv2-mkt-ring::after { background: #2a2e3a; }
+.lv2-mkt:hover .lv2-mkt-ring::after { background: #17202b; }
 .lv2-mkt-ring b {
   position: relative;
   z-index: 1;
@@ -619,7 +619,7 @@ html.lv2-on #page-landing .lv2-trust .ok {
   min-height: 0;
 }
 .lv2-stk-cell {
-  background: linear-gradient(180deg, rgba(48, 54, 66, 0.95), rgba(37, 45, 58, 0.92));
+  background: linear-gradient(180deg, rgba(24, 34, 45, 0.95), rgba(23, 32, 42, 0.92));
   border: 1px solid rgba(136, 192, 208, 0.14);
   border-radius: 12px;
   padding: 14px 12px;
@@ -943,7 +943,7 @@ html.lv2-on #landing-v2-cmp,
 }
 .lv2-updates { margin-top: 0; }
 .lv2-ticker {
-  background: linear-gradient(180deg, #303642 0%, #252d3a 100%);
+  background: linear-gradient(180deg, #18222d 0%, #17202a 100%);
   border: 1px solid rgba(136, 192, 208, 0.28);
   border-radius: 999px;
   padding: 14px 24px;
@@ -1184,7 +1184,7 @@ html.lv2-on #landing-v2-cmp,
   /* Keep the desktop tab design on phones, with all four destinations visible. */
   .lv2-hw-tabs {
     display:flex;flex-wrap:nowrap;gap:2px;padding:3px;margin:0 0 12px;
-    border-radius:12px;background:rgba(47,53,67,.92);
+    border-radius:12px;background:rgba(24, 34, 45, 0.92);
     border:1px solid rgba(136,192,208,.14);overflow-x:auto;scrollbar-width:none;
   }
   .lv2-hw-tab {
@@ -1310,7 +1310,7 @@ html.lv2-on #landing-v2-cmp,
     padding: 18px 14px 16px;
     border-radius: 20px;
     margin-bottom: 0;
-    background: linear-gradient(180deg, #2f3543 0%, #202737 100%);
+    background: linear-gradient(180deg, #18222d 0%, #161f29 100%);
     border: 1px solid rgba(136, 192, 208, 0.16);
     box-shadow: 0 16px 36px -22px rgba(0, 0, 0, 0.55);
   }
@@ -1325,7 +1325,7 @@ html.lv2-on #landing-v2-cmp,
     padding: 16px 12px 14px;
     background:
       radial-gradient(280px 160px at 50% 46%, rgba(136, 192, 208, 0.14), transparent 68%),
-      linear-gradient(165deg, #303746 0%, #202737 58%, #1b2433 100%);
+      linear-gradient(165deg, #19232e 0%, #161f29 58%, #151e27 100%);
     border-color: rgba(136, 192, 208, 0.2);
     box-shadow:
       0 18px 40px -24px rgba(0, 0, 0, 0.7),
@@ -1462,26 +1462,26 @@ html.lv2-on #page-landing .lp-hero .lp-cta-row,
 html.lv2-on #page-landing .lp-final-cta .lp-cta-row{display:flex;flex-wrap:wrap;align-items:stretch;gap:12px}
 html.lv2-on #page-landing .lp-cta-row .lp-btn-primary,
 html.lv2-on #page-landing .lp-cta-row .lp-btn-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:48px;height:auto;padding:13px 23px;border-radius:10px;font-size:14px;font-weight:600;line-height:1.4;letter-spacing:0;transition:background .18s,border-color .18s,box-shadow .18s}
-html.lv2-on #page-landing .lp-cta-row .lp-btn-primary{background:linear-gradient(110deg,#88c0d0,#81a1c1);border:1px solid #a6d9e34a;color:#172a39;box-shadow:inset 0 1px #ffffff20,0 6px 20px #10172418}
-html.lv2-on #page-landing .lp-cta-row .lp-btn-secondary{background:#20273745;border:1px solid #88c0d040;color:#d8dee9;box-shadow:none}
-html.lv2-on #page-landing .lp-cta-row .lp-btn-primary:hover{background:linear-gradient(110deg,#9bcedb,#91b2d0);box-shadow:0 6px 24px #88c0d018}
+html.lv2-on #page-landing .lp-cta-row .lp-btn-primary{background:linear-gradient(#5cd2f3, #5cd2f3);border:1px solid #a6d9e34a;color:#172a39;box-shadow:inset 0 1px #ffffff20,0 6px 20px #10172418}
+html.lv2-on #page-landing .lp-cta-row .lp-btn-secondary{background:rgba(22, 31, 41, 0.271);border:1px solid #88c0d040;color:#d8dee9;box-shadow:none}
+html.lv2-on #page-landing .lp-cta-row .lp-btn-primary:hover{background:#7bdcf6;box-shadow:none}
 html.lv2-on #page-landing .lp-cta-row .lp-btn-secondary:hover{background:#88c0d00c;border-color:#88c0d080}
 html.lv2-on #page-landing .lp-cta-row button:focus-visible{outline:2px solid #88c0d0;outline-offset:4px}
-html.lv2-on #page-landing .lv2-orbit-diagram{background:linear-gradient(145deg,#2f3543,#202737);border:1px solid #88c0d026;border-radius:20px;padding:28px 28px 24px;box-shadow:inset 0 1px #ffffff03}
+html.lv2-on #page-landing .lv2-orbit-diagram{background:linear-gradient(145deg,#18222d,#161f29);border:1px solid #88c0d026;border-radius:20px;padding:28px 28px 24px;box-shadow:inset 0 1px #ffffff03}
 html.lv2-on #page-landing .lv2-orbit-diagram:before{background:radial-gradient(ellipse at center,#88c0d009,transparent 65%)}
 .lv2-orbit-map{position:relative;max-width:850px;height:375px;margin:auto;isolation:isolate}
 .lv2-orbit-track{position:absolute;left:50%;top:50%;width:76%;height:48%;border:1px solid #88c0d022;border-radius:50%;transform:translate(-50%,-50%) rotate(-24deg);pointer-events:none;z-index:-1}
 .lv2-orbit-track-b{transform:translate(-50%,-50%) rotate(24deg)}
 .lv2-orbit-track-c{width:35%;height:82%;transform:translate(-50%,-50%) rotate(65deg);border-color:#88c0d012}
-.lv2-orbit-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:152px;height:152px;border:1px solid #88c0d050;border-radius:50%;background:radial-gradient(ellipse at top,#88c0d00c,transparent 70%),#252e3d;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px #88c0d004,0 0 0 11px #88c0d012}
+.lv2-orbit-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:152px;height:152px;border:1px solid #88c0d050;border-radius:50%;background:radial-gradient(ellipse at top,#88c0d00c,transparent 70%),#17202b;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px #88c0d004,0 0 0 11px #88c0d012}
 .lv2-orbit-core img{width:100px;height:100px;object-fit:contain}
-.lv2-orbit-core>span{position:absolute;top:calc(100% + 22px);left:50%;transform:translateX(-50%);white-space:nowrap;color:#8d9fb4;font-size:9px;letter-spacing:1.3px;text-transform:uppercase}
+.lv2-orbit-core>span{position:absolute;top:calc(100% + 22px);left:50%;transform:translateX(-50%);white-space:nowrap;color:#a9b8ca;font-size:9px;letter-spacing:1.3px;text-transform:uppercase}
 .lv2-orbit-node{position:absolute;display:flex;flex-direction:column;align-items:center;gap:14px;width:140px;transform:translate(-50%,-50%)}
 .lv2-orbit-swap{left:20%;top:24%}.lv2-orbit-perps{left:80%;top:24%}.lv2-orbit-predict{left:20%;top:77%}.lv2-orbit-stocks{left:80%;top:77%}
-.lv2-orbit-icon{width:74px;height:74px;border:1px solid #88c0d039;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#2f3543,#252d3c);box-shadow:inset 0 1px #ffffff05;color:#a8bbc9}
+.lv2-orbit-icon{width:74px;height:74px;border:1px solid #88c0d039;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#18222d,#17202b);box-shadow:inset 0 1px #ffffff05;color:#a8bbc9}
 .lv2-orbit-icon svg{width:27px!important;height:27px!important;margin:0!important;stroke-width:1.35}
 .lv2-orbit-label{font-size:12px;letter-spacing:.04em;color:#c2cbd8;line-height:1.4;text-align:center}
-html.lv2-on #page-landing .lv2-orbit-diagram .lv2-diagram-cap{font-size:12px;line-height:1.8;color:#97a6ba;border-top:1px solid #88c0d015;padding-top:20px;margin:10px 0 0}
+html.lv2-on #page-landing .lv2-orbit-diagram .lv2-diagram-cap{font-size:12px;line-height:1.8;color:#abbacc;border-top:1px solid #88c0d015;padding-top:20px;margin:10px 0 0}
 html.lv2-on #page-landing .lv2-orbit-diagram .lv2-diagram-cap strong{color:#cbd6e1;font-weight:500}
 @media(max-width:960px){html.lv2-on #page-landing .lp-hero .lp-cta-row,html.lv2-on #page-landing .lp-final-cta .lp-cta-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;width:100%}html.lv2-on #page-landing .lp-cta-row .lp-btn-primary,html.lv2-on #page-landing .lp-cta-row .lp-btn-secondary{width:100%!important;min-width:0!important;margin:0!important;padding:12px!important;min-height:46px;font-size:12px!important;white-space:normal!important;text-align:center}}
 @media(max-width:760px){.lv2-orbit-map{height:325px}.lv2-orbit-track{width:90%;height:45%}.lv2-orbit-core{width:112px;height:112px}.lv2-orbit-core img{width:78px;height:78px}.lv2-orbit-core>span{font-size:7px;top:calc(100% + 18px);letter-spacing:.8px}.lv2-orbit-icon{width:58px;height:58px}.lv2-orbit-icon svg{width:23px!important;height:23px!important}.lv2-orbit-node{width:100px;gap:10px}.lv2-orbit-label{font-size:11px}.lv2-orbit-swap,.lv2-orbit-predict{left:17%}.lv2-orbit-perps,.lv2-orbit-stocks{left:83%}.lv2-orbit-swap,.lv2-orbit-perps{top:19%}.lv2-orbit-predict,.lv2-orbit-stocks{top:82%}html.lv2-on #page-landing .lv2-orbit-diagram{padding:18px 18px 20px;border-radius:16px}html.lv2-on #page-landing .lv2-orbit-diagram .lv2-diagram-cap{font-size:11px;padding-top:16px}}
@@ -1544,13 +1544,13 @@ html.lv2-on body:has(#page-landing.active) #gromSeoRouteCopy .grom-seo-summary {
   padding:10px 0!important;font-size:13px!important;font-weight:500;
 }
 html.lv2-on #page-landing .lv2-hw-tabs {
-  background:#1c2b38;border:1px solid #88c0d029;border-radius:16px;padding:4px;
+  background:#161e28;border:1px solid #88c0d029;border-radius:16px;padding:4px;
 }
 html.lv2-on #page-landing .lv2-hw-tabs button {
   border-radius:12px;min-width:0;font-weight:600;
 }
 html.lv2-on #page-landing .lv2-hw-tabs button.is-on {
-  background:linear-gradient(160deg,#394956,#283847);box-shadow:inset 0 0 0 1px #88c0d04d;
+  background:linear-gradient(160deg,#1b2632,#18222d);box-shadow:inset 0 0 0 1px #88c0d04d;
 }
 @media(max-width:600px){
   html.lv2-on #page-landing .lv2-diagram-sec .lv2-sec-head h2 {
@@ -1578,9 +1578,9 @@ html.lv2-on #page-landing .lv2-hw-tabs button.is-on {
 
 .lv2-preview-chains>span{display:inline-flex;align-items:center;gap:7px}
 .lv2-preview-chains img{display:block;width:18px;height:18px;object-fit:contain;border-radius:50%}
-html.lv2-on #page-landing .lv2-hw-tabs{position:relative;display:flex;gap:4px;padding:4px;border-radius:16px;background:linear-gradient(135deg,#1c2c38,#1c2a36);border:1px solid #88c0d029}
+html.lv2-on #page-landing .lv2-hw-tabs{position:relative;display:flex;gap:4px;padding:4px;border-radius:16px;background:linear-gradient(135deg,#161e28,#161e28);border:1px solid #88c0d029}
 html.lv2-on #page-landing .lv2-hw-tab{position:relative;flex:1;padding:10px 8px;border:1px solid transparent;border-radius:12px;font-size:12px;font-weight:600;background:transparent;box-shadow:none}
-html.lv2-on #page-landing .lv2-hw-tab[aria-selected="true"]{background:linear-gradient(160deg,#394956,#283847);border-color:#88c0d04d;box-shadow:inset 0 1px 1px #ffffff14;color:#edf4fb}
+html.lv2-on #page-landing .lv2-hw-tab[aria-selected="true"]{background:linear-gradient(160deg,#1b2632,#18222d);border-color:#88c0d04d;box-shadow:inset 0 1px 1px #ffffff14;color:#edf4fb}
 html.lv2-on #page-landing .lv2-hw-tab[aria-selected="true"]::after{content:"";position:absolute;bottom:4px;width:20px;height:2px;background:#88c0d0;border-radius:2px;left:calc(50% - 10px)}
 @media(max-width:400px){html.lv2-on #page-landing .lv2-hw-tab{font-size:10px;padding:10px 4px}}
 /* 2026-11-14 (owner, phone): «Predictions» ran out of its tab and over «Stocks». On phones a tab is never
@@ -1622,14 +1622,14 @@ html.lv2-on body:has(#page-landing.active) #gromSeoRouteCopy .grom-seo-details{w
 html.lv2-on {
   /* Page background stays the exchange's own Nord canvas (owner, 2026-11-15); cards sit a step darker. */
   --l3-ink: rgba(20, 25, 34, 0.35);
-  --l3-ink-2: #272d38;
-  --l3-card: #2a303c;
-  --l3-card-2: #303746;
+  --l3-ink-2: #17202a;
+  --l3-card: #17212b;
+  --l3-card-2: #19232e;
   --l3-line: rgba(216, 222, 233, 0.09);
   --l3-line-2: rgba(216, 222, 233, 0.16);
   --l3-tx: #eceff4;
-  --l3-mute: #96a1b2;
-  --l3-dim: #7a8496;
+  --l3-mute: #aab9cb;
+  --l3-dim: #a1b2c6;
   --l3-up: #2bd486;
   --l3-dn: #ff6152;
   --l3-stk: #f6b93b;
@@ -2046,7 +2046,7 @@ html.lv2-on #page-landing .l3-trend-host #gwLandingTrendingCard { margin: 0 !imp
   /* The list scrolls: soften the row cut at the bottom edge. */
   html.lv2-on #page-landing #l3TrendHost .gw-tr-card::after {
     content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; z-index: 2;
-    background: linear-gradient(180deg, rgba(31, 42, 56, 0), #1f2a38 78%);
+    background: linear-gradient(180deg, rgba(31, 42, 56, 0), #161f29 78%);
     pointer-events: none;
   }
 }
@@ -2245,7 +2245,7 @@ html.lv2-on #page-landing .l3-hc { display: none; }
     --k: var(--l3-stk);
     display: flex; align-items: center; gap: 7px; width: 100%; height: 100%; margin: 0; padding: 0 9px 0 7px; box-sizing: border-box;
     border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); border-radius: 12px;
-    background: linear-gradient(180deg, #2d3749, #1c2431); box-shadow: 0 6px 16px rgba(6, 10, 18, .35);
+    background: linear-gradient(180deg, #19232e, #151e27); box-shadow: 0 6px 16px rgba(6, 10, 18, .35);
     color: #eef3f9; font-family: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   html.lv2-on #page-landing .l3-hc-c.is-prp { --k: var(--l3-prp); }

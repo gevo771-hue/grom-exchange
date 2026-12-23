@@ -8,7 +8,7 @@
 .gw-boot-swap, .gw-boot-trending {
   box-sizing: border-box; overflow: hidden; padding: 22px 22px 20px;
   border-radius: 24px; color: #e7eef8;
-  background: linear-gradient(160deg,#2f3543 0%,#202737 55%,#1f2a38 100%);
+  background: linear-gradient(160deg,#18222d 0%,#161f29 55%,#161f29 100%);
   outline: 1px solid #88c0d024; outline-offset: -1px;
 }
 .gw-boot-swap { min-height: 556px; display: flex; flex-direction: column; gap: 10px; }
@@ -50,7 +50,7 @@
 #gwTradingHubCard { min-height:132px; }
 [data-gw-balance-pending] {
   box-sizing:border-box; margin:14px 0 20px; padding:18px; border-radius:18px;
-  background:radial-gradient(120% 140% at 0% 0%,#00c2ff14,transparent 55%),linear-gradient(155deg,#252d3ab8,#202737eb);
+  background:radial-gradient(120% 140% at 0% 0%,#00c2ff14,transparent 55%),linear-gradient(155deg,rgba(23, 32, 42, 0.722),rgba(22, 31, 41, 0.922));
   border:1px solid #00c2ff24;
 }
 .gw-boot-balance-lines { display:grid; gap:22px; padding:24px 0; }
@@ -112,7 +112,7 @@
 .gpx-boot .cats i { flex: 0 0 76px; height: 32px; border-radius: 999px; }
 .gpx-boot .srch { width: 240px; height: 38px; border-radius: 12px; }
 .gpx-boot .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-.gpx-boot .c { display: flex; flex-direction: column; gap: 10px; min-height: 172px; box-sizing: border-box; padding: 14px; border-radius: 12px; background: #252833; border: 1px solid rgba(255,255,255,.06); }
+.gpx-boot .c { display: flex; flex-direction: column; gap: 10px; min-height: 172px; box-sizing: border-box; padding: 14px; border-radius: 12px; background: #161f29; border: 1px solid rgba(255,255,255,.06); }
 .gpx-boot .hd { display: flex; gap: 10px; align-items: center; margin-bottom: 4px; }
 .gpx-boot .hd .ic { flex: none; width: 40px; height: 40px; }
 .gpx-boot .hd .t { flex: 1; height: 16px; }

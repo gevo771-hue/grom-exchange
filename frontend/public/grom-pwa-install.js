@@ -181,7 +181,7 @@
     '.lp-final-cta .grom-app-badges{justify-content:center;margin:18px 0 0}' +
     '.grom-app-hidden{display:none!important}' +
     '.gai-modal{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;background:#05080dcc;backdrop-filter:blur(4px)}' +
-    '.gai-card{position:relative;width:100%;max-width:440px;max-height:calc(100vh - 36px);overflow:auto;padding:24px 22px 22px;border-radius:20px;border:1px solid #9bbbd833;background:linear-gradient(160deg,#2b3442,#1d2430);color:#e8edf5;box-shadow:0 24px 60px #0008}' +
+    '.gai-card{position:relative;width:100%;max-width:440px;max-height:calc(100vh - 36px);overflow:auto;padding:24px 22px 22px;border-radius:20px;border:1px solid #9bbbd833;background:linear-gradient(160deg,#18222d,#151e27);color:#e8edf5;box-shadow:0 24px 60px #0008}' +
     '.gai-card{outline:none}' +
     '.gai-head{display:flex;align-items:flex-start;gap:10px;margin:0 0 14px}' +
     '.gai-card h3{margin:0 0 14px;font-size:19px;line-height:1.3}' +

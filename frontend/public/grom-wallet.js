@@ -1122,7 +1122,7 @@ function gwShowWcModal(walletKey, wcUri, opts) {
       lead.textContent = 'Preparing QR for ' + cfg.label + '…';
       qrWrap.style.display = '';
       if (qrBox) {
-        qrBox.innerHTML = '<div style="padding:48px 16px;text-align:center;color:#98a8c0;font-size:13px">Preparing QR…</div>';
+        qrBox.innerHTML = '<div style="padding:48px 16px;text-align:center;color:#acbbcc;font-size:13px">Preparing QR…</div>';
       }
       hint.textContent = window.GROM_SAFARI
         ? 'Loading WalletConnect… (Safari may take a few seconds)'
@@ -1356,7 +1356,7 @@ function gwShowRemoteSignCoach(opts) {
             border:0;border-radius:12px;padding:11px 14px;font-size:13.5px;font-weight:800;cursor:pointer;
             background:linear-gradient(180deg,#38bdf8,#0ea5e9);color:#041018}
           #gwSignCoach .gw-sign-coach-open:active{transform:scale(.98)}
-          #gwSignCoach .gw-sign-coach-x{border:0;background:transparent;color:#6b7a92;font-size:20px;line-height:1;cursor:pointer;padding:0 2px;margin-left:4px}
+          #gwSignCoach .gw-sign-coach-x{border:0;background:transparent;color:#9eb0c4;font-size:20px;line-height:1;cursor:pointer;padding:0 2px;margin-left:4px}
           #gwSignCoach .gw-sign-coach-x:hover{color:#e7eef8}
           @media(max-width:640px){#gwSignCoach{bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
         `;
@@ -3588,7 +3588,7 @@ async function gwOpenMoreWalletsExplorer() {
   }
 
   const grid = modal.querySelector('.gw-expl-grid');
-  grid.innerHTML = '<div class="gw-expl-loading" style="grid-column:1/-1;padding:28px;text-align:center;color:#98a8c0;font-size:13px">Loading wallets…</div>';
+  grid.innerHTML = '<div class="gw-expl-loading" style="grid-column:1/-1;padding:28px;text-align:center;color:#acbbcc;font-size:13px">Loading wallets…</div>';
   modal.querySelector('.gw-expl-search').value = '';
   modal.style.display = 'flex';
 
@@ -6158,13 +6158,13 @@ function gwInjectDexPagesCss() {
     .gw-dp-card {
       padding: 22px 24px; border-radius: 22px; color: #e7eef8; position: relative; overflow: hidden;
       background: radial-gradient(140% 200% at 100% 0%, rgba(0,194,255,.08), transparent 55%),
-                  linear-gradient(160deg, rgba(37,45,58,.75), rgba(32,39,55,.92));
+                  linear-gradient(160deg, rgba(23, 32, 42, 0.75), rgba(22, 31, 41, 0.92));
       border: 1px solid rgba(0,194,255,.20);
     }
     .gw-dp-card.g { border-color: rgba(34,193,124,.22); }
     .gw-dp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
     .gw-dp-h { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
-    .gw-dp-sub { margin: 4px 0 0; font-size: 12.5px; color: #98a8c0; line-height: 1.5; }
+    .gw-dp-sub { margin: 4px 0 0; font-size: 12.5px; color: #acbbcc; line-height: 1.5; }
     .gw-dp-badge { padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .12em;
       border: 1px solid rgba(0,194,255,.30); background: rgba(0,194,255,.10); color: #5dd5ff; }
     .gw-dp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
@@ -6177,13 +6177,13 @@ function gwInjectDexPagesCss() {
     .gw-dp-action:hover { background: rgba(0,194,255,.08); border-color: rgba(0,194,255,.35); transform: translateY(-1px); }
     .gw-dp-action .ic { font-size: 20px; flex: 0 0 auto; }
     .gw-dp-action .lbl { flex: 1; }
-    .gw-dp-action .hint { font-size: 10.5px; letter-spacing: .1em; color: #6b7a92; text-transform: uppercase; font-weight: 800; }
+    .gw-dp-action .hint { font-size: 10.5px; letter-spacing: .1em; color: #9eb0c4; text-transform: uppercase; font-weight: 800; }
 
     .gw-dp-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; align-items: center;
       border-bottom: 1px solid rgba(255,255,255,.04); }
     .gw-dp-row:last-child { border-bottom: 0; }
     .gw-dp-row .k { color: #cfdfee; font-size: 13.5px; font-weight: 700; }
-    .gw-dp-row .k small { display: block; color: #6b7a92; font-size: 11.5px; font-weight: 500; margin-top: 2px; }
+    .gw-dp-row .k small { display: block; color: #9eb0c4; font-size: 11.5px; font-weight: 500; margin-top: 2px; }
     .gw-dp-inp { padding: 8px 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
       border-radius: 10px; color: #e7eef8; font-size: 13px; font-family: inherit; outline: none; min-width: 90px; text-align: right; }
     .gw-dp-sel { padding: 8px 30px 8px 12px; background: rgba(255,255,255,.04) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%2398a8c0' fill='none' stroke-width='1.5'/></svg>") right 10px center no-repeat;
@@ -6194,7 +6194,7 @@ function gwInjectDexPagesCss() {
       transition: background .2s; cursor: pointer; }
     .gw-dp-toggle .slider::before { content: ''; position: absolute; height: 18px; width: 18px; left: 3px; top: 3px;
       background: #cfdfee; border-radius: 50%; transition: transform .2s, background .2s; }
-    .gw-dp-toggle input:checked + .slider { background: linear-gradient(135deg, #88c0d0, #81a1c1); }
+    .gw-dp-toggle input:checked + .slider { background: linear-gradient(#5cd2f3, #5cd2f3); }
     .gw-dp-toggle input:checked + .slider::before { transform: translateX(20px); background: #fff; }
 
     @media (max-width: 768px) {
@@ -6803,7 +6803,7 @@ function gwInjectTelegramCss() {
       background:
         radial-gradient(120% 140% at 100% 0%, rgba(41,169,235,0.16), transparent 55%),
         radial-gradient(80% 100% at 0% 100%, rgba(41,169,235,0.10), transparent 55%),
-        linear-gradient(160deg, rgba(37,45,58,0.75) 0%, rgba(32,39,55,0.92) 100%);
+        linear-gradient(160deg, rgba(23, 32, 42, 0.75) 0%, rgba(22, 31, 41, 0.92) 100%);
       border: 1px solid rgba(41,169,235,0.28);
       color: #e7eef8;
       box-shadow: 0 16px 42px -20px rgba(0,0,0,0.55);
@@ -6825,7 +6825,7 @@ function gwInjectTelegramCss() {
     .gw-tg-body { flex: 1; min-width: 0; }
     .gw-tg-h { margin: 0 0 4px; font-size: 18px; font-weight: 800; letter-spacing: -0.01em;
       background: linear-gradient(180deg,#fff,#c7d8ec); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-    .gw-tg-sub { margin: 0 0 12px; font-size: 12.5px; color: #98a8c0; line-height: 1.55; }
+    .gw-tg-sub { margin: 0 0 12px; font-size: 12.5px; color: #acbbcc; line-height: 1.55; }
     .gw-tg-bullets { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: #cfdfee; }
     .gw-tg-bullets li { display: flex; gap: 8px; align-items: baseline; }
     .gw-tg-bullets li::before { content: "✓"; color: #29a9eb; font-weight: 800; }
@@ -6840,7 +6840,7 @@ function gwInjectTelegramCss() {
     }
     .gw-tg-cta:hover { transform: translateY(-1px); box-shadow: 0 14px 30px -8px rgba(41,169,235,0.75); }
     .gw-tg-cta:active { transform: translateY(0); }
-    .gw-tg-foot { margin: 10px 0 0; font-size: 11px; color: #6b7a92; }
+    .gw-tg-foot { margin: 10px 0 0; font-size: 11px; color: #9eb0c4; }
     @media (max-width: 600px) {
       .gw-tg-hero { flex-direction: column; }
       .gw-tg-logo { width: 48px; height: 48px; border-radius: 14px; }
@@ -7112,33 +7112,33 @@ function gwInjectOnchainCardCss() {
       border-radius: 18px;
       background:
         radial-gradient(120% 140% at 0% 0%, rgba(0,194,255,0.08), transparent 55%),
-        linear-gradient(155deg, rgba(37,45,58,0.72) 0%, rgba(32,39,55,0.92) 100%);
+        linear-gradient(155deg, rgba(23, 32, 42, 0.72) 0%, rgba(22, 31, 41, 0.92) 100%);
       border: 1px solid rgba(0,194,255,0.14);
       color: #e7eef8;
       box-shadow: 0 12px 32px -20px rgba(0,0,0,0.55);
     }
     .gw-oc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
-    .gw-oc-title { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: #6b7a92; margin: 0 0 4px; }
+    .gw-oc-title { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: #9eb0c4; margin: 0 0 4px; }
     .gw-oc-total { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; margin: 0;
       background: linear-gradient(180deg,#fff,#c7d8ec); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-    .gw-oc-addr { font-family: 'SF Mono', ui-monospace, monospace; font-size: 11px; color: #98a8c0; }
+    .gw-oc-addr { font-family: 'SF Mono', ui-monospace, monospace; font-size: 11px; color: #acbbcc; }
     .gw-oc-refresh { padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(200,212,232,0.12);
       background: rgba(255,255,255,0.04); color: #cfdfee; font-size: 11.5px; font-weight: 600; cursor: pointer; }
     .gw-oc-refresh:hover { background: rgba(255,255,255,0.08); }
     .gw-oc-dust-btn {
       padding: 4px 9px; border-radius: 8px; border: 1px solid rgba(200,212,232,0.10);
-      background: transparent; color: #8a9bb0; font-size: 11px; font-weight: 600;
+      background: transparent; color: #a8b7c9; font-size: 11px; font-weight: 600;
       letter-spacing: 0.01em; cursor: pointer; min-height: 28px;
     }
     .gw-oc-dust-btn:hover { color: #cfdfee; border-color: rgba(200,212,232,0.22); background: rgba(255,255,255,0.04); }
     .gw-oc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
     .gw-oc-status { order: 3; flex-basis: 100%; color: #a7b8cc; font-size: 11px; line-height: 1.5; text-align: right; }
-    .gw-oc-dust { color: #6b7a92 !important; }
+    .gw-oc-dust { color: #9eb0c4 !important; }
     .gw-oc-list { display: flex; flex-direction: column; gap: 8px; }
     .gw-oc-chain { padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); }
     .gw-oc-chain-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .gw-oc-chain-name { font-weight: 700; font-size: 13.5px; }
-    .gw-oc-chain-usd { font-size: 12.5px; color: #98a8c0; font-variant-numeric: tabular-nums; }
+    .gw-oc-chain-usd { font-size: 12.5px; color: #acbbcc; font-variant-numeric: tabular-nums; }
     .gw-oc-toks { display: flex; flex-direction: column; gap: 6px; }
     .gw-oc-tok-row {
       display: grid; grid-template-columns: minmax(52px, auto) 1fr auto; gap: 10px; align-items: center;
@@ -7155,7 +7155,7 @@ function gwInjectOnchainCardCss() {
       transition: background .15s ease, border-color .15s ease; -webkit-tap-highlight-color: transparent; }
     .gw-oc-tok-row.gw-oc-sell:hover, .gw-oc-tok-row.gw-oc-sell:focus-visible { background: rgba(93,213,255,0.07); border-color: rgba(93,213,255,0.28); outline: none; }
     .gw-oc-tok-row.gw-oc-sell:active { background: rgba(93,213,255,0.12); }
-    .gw-oc-tok-go { color: #6b7a92; font-size: 16px; line-height: 1; text-align: right; }
+    .gw-oc-tok-go { color: #9eb0c4; font-size: 16px; line-height: 1; text-align: right; }
     .gw-oc-tok-row.gw-oc-sell:hover .gw-oc-tok-go { color: #5dd5ff; }
     .gw-oc-tok-amt { font-family: 'SF Mono', ui-monospace, monospace; font-size: 12px; color: #9bb3c7;
       font-variant-numeric: tabular-nums; text-align: right; }
@@ -7163,10 +7163,10 @@ function gwInjectOnchainCardCss() {
       font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
     .gw-oc-tok-row.gw-oc-dust .gw-oc-tok-sym,
     .gw-oc-tok-row.gw-oc-dust .gw-oc-tok-amt,
-    .gw-oc-tok-row.gw-oc-dust .gw-oc-tok-usd { color: #6b7a92; }
-    .gw-oc-tok-more { font-size: 11px; color: #6b7a92; padding: 2px 4px; }
-    .gw-oc-empty { padding: 22px; text-align: center; color: #6b7a92; font-size: 13px; }
-    .gw-oc-loading { padding: 18px; text-align: center; color: #98a8c0; font-size: 12.5px; }
+    .gw-oc-tok-row.gw-oc-dust .gw-oc-tok-usd { color: #9eb0c4; }
+    .gw-oc-tok-more { font-size: 11px; color: #9eb0c4; padding: 2px 4px; }
+    .gw-oc-empty { padding: 22px; text-align: center; color: #9eb0c4; font-size: 13px; }
+    .gw-oc-loading { padding: 18px; text-align: center; color: #acbbcc; font-size: 12.5px; }
     @media (max-width: 560px) {
       .gw-oc-head { flex-wrap: wrap; gap: 8px; align-items: center; }
       .gw-oc-actions { width: 100%; justify-content: space-between; gap: 8px; }
@@ -7174,7 +7174,7 @@ function gwInjectOnchainCardCss() {
       .gw-oc-status { text-align: left; }
       .gw-oc-dust-btn {
         padding: 8px 10px; min-height: 40px; font-size: 11px; font-weight: 600;
-        border-radius: 8px; color: #9aabc0;
+        border-radius: 8px; color: #adbccd;
       }
       .gw-oc-refresh { padding: 8px 10px; min-height: 40px; font-size: 11.5px; border-radius: 8px; }
     }
@@ -7843,19 +7843,19 @@ function gwInjectHubCss() {
     .gw-hub-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
     .gw-hub-tile { padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,0.03);
       border: 1px solid rgba(255,255,255,0.05); }
-    .gw-hub-tile .lbl { font-size: 11px; color: #98a8c0; font-weight: 700; letter-spacing: .04em; }
+    .gw-hub-tile .lbl { font-size: 11px; color: #acbbcc; font-weight: 700; letter-spacing: .04em; }
     .gw-hub-tile .val { font-size: 17px; font-weight: 800; color: #eaf2ff; font-variant-numeric: tabular-nums; margin-top: 3px; }
-    .gw-hub-tile .sub { font-size: 10px; color: #6b7a92; margin-top: 2px; line-height: 1.35; }
+    .gw-hub-tile .sub { font-size: 10px; color: #9eb0c4; margin-top: 2px; line-height: 1.35; }
     .gw-hub-hold { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px;
       background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); }
-    .gw-hub-hold-title { font-size: 11px; font-weight: 800; letter-spacing: .04em; color: #98a8c0; margin: 0 0 8px; }
-    .gw-hub-hold-hint { font-size: 10.5px; color: #6b7a92; line-height: 1.45; margin: 8px 0 0; }
-    .gw-hub-hold-empty { font-size: 12px; color: #6b7a92; padding: 4px 0; }
+    .gw-hub-hold-title { font-size: 11px; font-weight: 800; letter-spacing: .04em; color: #acbbcc; margin: 0 0 8px; }
+    .gw-hub-hold-hint { font-size: 10.5px; color: #9eb0c4; line-height: 1.45; margin: 8px 0 0; }
+    .gw-hub-hold-empty { font-size: 12px; color: #9eb0c4; padding: 4px 0; }
     .gw-hub-hold-row { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr) auto; gap: 8px; align-items: center;
       padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.05); }
     .gw-hub-hold-row:first-of-type { border-top: none; padding-top: 0; }
     .gw-hub-hold-asset { font-size: 13px; font-weight: 800; color: #eaf2ff; }
-    .gw-hub-hold-sz { font-size: 11px; color: #98a8c0; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .gw-hub-hold-sz { font-size: 11px; color: #acbbcc; font-variant-numeric: tabular-nums; margin-top: 2px; }
     .gw-hub-hold-val { font-size: 13px; font-weight: 700; color: #eaf2ff; font-variant-numeric: tabular-nums; text-align: right; }
     .gw-hub-hold-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
     .gw-hub-hold-actions button {
@@ -7869,7 +7869,7 @@ function gwInjectHubCss() {
       background: rgba(136,192,208,0.12); border-color: rgba(136,192,208,0.35); color: #a8d4e0; }
     .gw-hub-hold-actions button[disabled] { opacity: .45; cursor: not-allowed; }
     .gw-hub-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .gw-hub-form label { font-size: 10.5px; color: #98a8c0; font-weight: 700; letter-spacing: .04em; display: block; margin-bottom: 4px; }
+    .gw-hub-form label { font-size: 10.5px; color: #acbbcc; font-weight: 700; letter-spacing: .04em; display: block; margin-bottom: 4px; }
     .gw-hub-form select, .gw-hub-form input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px;
       background: rgba(10,16,28,0.6); border: 1px solid rgba(255,255,255,0.08); color: #eaf2ff; font-size: 13px; font-weight: 700; }
     .gw-hub-amt-row { display: flex; align-items: stretch; gap: 8px; }
@@ -7883,14 +7883,14 @@ function gwInjectHubCss() {
     .gw-hub-go {
       grid-column: 1 / -1; width: 100%; justify-content: center; min-height: 36px;
       padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
-      background: linear-gradient(135deg, #88c0d0 0%, #81a1c1 100%) !important;
+      background: linear-gradient(#5cd2f3, #5cd2f3) !important;
       color: #1f2a38 !important;
       border: 1px solid rgba(136, 192, 208, 0.45) !important;
       box-shadow: 0 10px 28px -10px rgba(136, 192, 208, 0.45) !important;
     }
     .gw-hub-go[disabled] { opacity: .45; cursor: not-allowed; transform: none !important; }
-    .gw-hub-status { grid-column: 1 / -1; font-size: 11.5px; color: #98a8c0; min-height: 15px; }
-    .gw-hub-hint { grid-column: 1 / -1; font-size: 10.5px; color: #6b7a92; line-height: 1.5; }
+    .gw-hub-status { grid-column: 1 / -1; font-size: 11.5px; color: #acbbcc; min-height: 15px; }
+    .gw-hub-hint { grid-column: 1 / -1; font-size: 10.5px; color: #9eb0c4; line-height: 1.5; }
     @media (max-width: 560px) {
       .gw-hub-tiles { grid-template-columns: 1fr; }
       .gw-hub-form { grid-template-columns: 1fr; }
@@ -7963,7 +7963,7 @@ async function gwRenderTradingHubCard(opts) {
     if (seq !== _gwHubRenderSeq) return;
     card.innerHTML = `
       <div class="gw-oc-head"><div><p class="gw-oc-title">${gwHubT('title')}</p>
-        <p class="gw-oc-sub" style="margin:4px 0 0;font-size:11px;color:#98a8c0">${gwHubT('sub')}</p></div></div>
+        <p class="gw-oc-sub" style="margin:4px 0 0;font-size:11px;color:#acbbcc">${gwHubT('sub')}</p></div></div>
       <div class="gw-oc-empty">Loading Spot / Perp…</div>`;
     /* Cap wait — never block the wallet UI for 14s. */
     const ok = await gwWaitForGromHl(4000);
@@ -8066,7 +8066,7 @@ async function gwRenderTradingHubCard(opts) {
       <div>
         <p class="gw-oc-title">${gwHubT('title')}</p>
         <p class="gw-oc-total">${gwHubMoney((Number(b.perp) || 0) + spotEquity)}</p>
-        <p class="gw-oc-sub" style="margin:4px 0 0;font-size:11px;color:#98a8c0">${gwHubT('sub')}</p>
+        <p class="gw-oc-sub" style="margin:4px 0 0;font-size:11px;color:#acbbcc">${gwHubT('sub')}</p>
       </div>
       <button type="button" class="gw-oc-refresh" id="gwHubRefresh">${gwOcT('refresh')}</button>
     </div>
@@ -8468,10 +8468,10 @@ function gwInjectMetaPortfolioCss() {
   s.textContent = `
     .gw-mp-wrap { margin: 0; background: transparent !important; }
     .gw-mp-card { position:relative; overflow:hidden; padding:18px 20px; border-radius:22px;
-      background:linear-gradient(160deg,#2f3543 0%,#202737 55%,#1f2a38 100%);
+      background:linear-gradient(160deg,#18222d 0%,#161f29 55%,#161f29 100%);
       outline:1px solid rgba(136,192,208,.14); outline-offset:-1px; color:#e7eef8; }
     .gw-mp-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:10px; }
-    .gw-mp-eyebrow { margin:0 0 3px; font-size:10.5px; letter-spacing:.18em; color:#7e8ea7; font-weight:800; }
+    .gw-mp-eyebrow { margin:0 0 3px; font-size:10.5px; letter-spacing:.18em; color:#a4b5c8; font-weight:800; }
     .gw-mp-total { margin:0; font-size:32px; line-height:1.08; font-weight:800; letter-spacing:-.02em;
       background:linear-gradient(180deg,#fff,#c7d8ec); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; font-variant-numeric:tabular-nums; }
     .gw-mp-bar { display:flex; height:7px; margin:10px 0 8px; overflow:hidden; border-radius:999px; background:rgba(255,255,255,.04); }
@@ -8482,11 +8482,11 @@ function gwInjectMetaPortfolioCss() {
     .gw-mp-cat.trade { --mp-accent:#00c2ff; border-color:rgba(0,194,255,.34); background:rgba(0,194,255,.045); }
     .gw-mp-cat.predict { --mp-accent:#ed72d2; border-color:rgba(237,114,210,.32); background:rgba(237,114,210,.045); }
     .gw-mp-cat.stocks { --mp-accent:#f5b942; border-color:rgba(245,185,66,.34); background:rgba(245,185,66,.045); }
-    .gw-mp-cat-lbl { display:flex; align-items:center; gap:6px; color:#7e8ea7; font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .gw-mp-cat-lbl { display:flex; align-items:center; gap:6px; color:#a4b5c8; font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
     .gw-mp-dot { width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:var(--mp-accent,#00c2ff); box-shadow:0 0 8px var(--mp-accent,#00c2ff); }
     .gw-mp-cat-val { margin-top:4px; color:#e7eef8; font-size:18px; font-weight:800; font-variant-numeric:tabular-nums; }
-    .gw-mp-cat-sub { margin-top:2px; color:#6f8099; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .gw-mp-loading { color:#98a8c0; font-size:12.5px; padding:4px 0; }
+    .gw-mp-cat-sub { margin-top:2px; color:#a0b1c5; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .gw-mp-loading { color:#acbbcc; font-size:12.5px; padding:4px 0; }
     @media (max-width:720px) { .gw-mp-cats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width:600px) { .gw-mp-card { padding:12px; border-radius:16px; } .gw-mp-total { font-size:25px; } .gw-mp-cats { gap:6px; } .gw-mp-cat { padding:8px; } .gw-mp-cat-val { font-size:15px; } }
   `;
@@ -8928,7 +8928,7 @@ function gwInjectConnectModalCss() {
     #connectModal.open {
       position: fixed !important; inset: 0 !important; z-index: 2400 !important;
       display: flex !important; align-items: center !important; justify-content: center !important;
-      background: rgba(46, 55, 71, .78); padding: 16px;
+      background: rgba(25, 35, 46, 0.78); padding: 16px;
     }
     @media (max-width: 700px) {
       #connectModal.open {
@@ -8942,7 +8942,7 @@ function gwInjectConnectModalCss() {
       overflow-x: hidden;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      background: #303642 !important;
+      background: #18222d !important;
       border: 1px solid rgba(136,192,208,.16) !important;
       color: #eceff4 !important;
     }
@@ -8957,7 +8957,7 @@ function gwInjectConnectModalCss() {
     }
     #connectModal .cn-list button.cn-row {
       display: flex !important;
-      background: #1f2a38 !important;
+      background: #161f29 !important;
       border-color: rgba(136,192,208,.14) !important;
       color: #eceff4 !important;
       position: relative;
@@ -9031,7 +9031,7 @@ function gwInjectConnectModalCss() {
       border: 1px solid #e6e6e6; background: #f4f4f4;
       color: #141414; font: inherit; font-size: 15px;
     }
-    #gwTronSheet .gw-tron-search::placeholder { color: #9a9a9a; }
+    #gwTronSheet .gw-tron-search::placeholder { color: #a7b7c9; }
     #gwTronSheet .gw-tron-grid {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px;
       padding: 8px 14px 24px; overflow-y: auto; flex: 1;
@@ -9073,7 +9073,7 @@ function gwInjectConnectModalCss() {
     #gwTronSheet .gw-tron-qr-box.on { display: block; }
     #gwTronSheet .gw-tron-qr-box .gw-tron-qr { display: flex; justify-content: center; }
     #gwTronSheet .gw-tron-qr-hint {
-      display: none; margin: 0 16px 18px; font-size: 13px; color: #6d6d6d; line-height: 1.4; text-align: center;
+      display: none; margin: 0 16px 18px; font-size: 13px; color: #99abc0; line-height: 1.4; text-align: center;
     }
     #gwTronSheet .gw-tron-qr-hint.on { display: block; }
     #gwTronSheet.gw-tron-qr-mode .gw-tron-grid { display: none; }
@@ -9094,7 +9094,7 @@ function gwInjectConnectModalCss() {
       background: rgba(136,192,208,.16) !important;
       border-color: rgba(136,192,208,.4) !important;
     }
-    #connectModal .cn-foot { color: #7a8291 !important; }
+    #connectModal .cn-foot { color: #a0b2c5 !important; }
     #connectModal .cn-foot a { color: #88c0d0 !important; }
     html.gw-wc-flow w3m-modal,
     html.gw-wc-flow wcm-modal,
@@ -9111,12 +9111,12 @@ function gwInjectConnectModalCss() {
       align-items: center; justify-content: center;
     }
     .gw-wc-backdrop, .gw-trust-wc-backdrop {
-      position: absolute; inset: 0; background: rgba(46,55,71,.82);
+      position: absolute; inset: 0; background: rgba(25, 35, 46, 0.82);
       display: flex; align-items: center; justify-content: center; padding: 16px;
     }
     .gw-wc-panel--binance, .gw-expl-panel {
       position: relative; z-index: 1; width: min(420px, 100%);
-      background: #303642; border: 1px solid rgba(136,192,208,.16);
+      background: #18222d; border: 1px solid rgba(136,192,208,.16);
       border-radius: 16px; padding: 0 0 20px; color: #eceff4;
       box-shadow: 0 24px 80px rgba(0,0,0,.65);
       max-height: min(90dvh, 640px); overflow: hidden; display: flex; flex-direction: column;
@@ -9127,14 +9127,14 @@ function gwInjectConnectModalCss() {
     }
     .gw-wc-top-title { flex: 1; text-align: center; font-weight: 700; font-size: 15px; color: #eceff4; }
     .gw-wc-back, .gw-wc-close {
-      border: 0; background: transparent; color: #7a8291; font-size: 20px;
+      border: 0; background: transparent; color: #a0b2c5; font-size: 20px;
       line-height: 1; cursor: pointer; width: 32px; height: 32px; border-radius: 8px;
     }
     .gw-wc-back:hover, .gw-wc-close:hover { background: rgba(255,255,255,.06); color: #eceff4; }
     .gw-wc-brand { text-align: center; padding: 18px 20px 8px; }
     .gw-wc-icon-lg { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; margin-bottom: 10px; }
     .gw-wc-brand .gw-wc-title { margin: 0; font-size: 18px; font-weight: 700; color: #eceff4; }
-    .gw-wc-lead { margin: 0; padding: 0 20px; text-align: center; font-size: 13px; color: #7a8291; }
+    .gw-wc-lead { margin: 0; padding: 0 20px; text-align: center; font-size: 13px; color: #a0b2c5; }
     .gw-wc-qr-wrap {
       display: flex; justify-content: center; margin: 16px 20px 10px;
     }
@@ -9150,7 +9150,7 @@ function gwInjectConnectModalCss() {
     }
     .gw-wc-scan-hint {
       margin: 0; padding: 0 24px; text-align: center;
-      font-size: 13px; line-height: 1.5; color: #7a8291;
+      font-size: 13px; line-height: 1.5; color: #a0b2c5;
     }
     .gw-wc-open {
       display: block; width: calc(100% - 40px); margin: 16px auto 0;
@@ -9161,7 +9161,7 @@ function gwInjectConnectModalCss() {
     .gw-wc-open:hover { filter: brightness(1.06); }
     .gw-expl-search {
       margin: 12px 16px 8px; padding: 12px 14px; border-radius: 10px;
-      border: 1px solid rgba(136,192,208,.18); background: #1f2a38;
+      border: 1px solid rgba(136,192,208,.18); background: #161f29;
       color: #eceff4; font-size: 14px; outline: none; width: calc(100% - 32px); box-sizing: border-box;
     }
     .gw-expl-search:focus { border-color: rgba(240,185,11,.45); }
@@ -9173,7 +9173,7 @@ function gwInjectConnectModalCss() {
     .gw-expl-item {
       display: flex; flex-direction: column; align-items: center; gap: 8px;
       padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(136,192,208,.12);
-      background: #1f2a38; color: #eceff4; cursor: pointer; font: inherit; font-size: 11px;
+      background: #161f29; color: #eceff4; cursor: pointer; font: inherit; font-size: 11px;
       font-weight: 600; text-align: center; min-width: 0;
     }
     .gw-expl-item:hover { background: rgba(240,185,11,.08); border-color: rgba(240,185,11,.25); }
@@ -10374,11 +10374,11 @@ function gwInjectSimpleModeCss() {
   if (document.getElementById('gw-ds-simple-css')) return;
   const css = `
     .gw-ds-mode-tabs { display: flex; gap: 3px; padding: 3px; border-radius: 10px; width: 100%;
-      background: rgba(37,45,58,0.95); border: 1px solid rgba(136,192,208,0.14); box-sizing: border-box; }
-    .gw-ds-mode-tab { flex: 1; padding: 8px 10px; border: 0; background: transparent; color: #7a8291;
+      background: rgba(23, 32, 42, 0.95); border: 1px solid rgba(136,192,208,0.14); box-sizing: border-box; }
+    .gw-ds-mode-tab { flex: 1; padding: 8px 10px; border: 0; background: transparent; color: #a0b2c5;
       font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
       border-radius: 8px; cursor: pointer; transition: color .15s, background .15s; text-align: center; }
-    .gw-ds-mode-tab.on { color: #1f2a38; background: linear-gradient(135deg, #88c0d0, #81a1c1); }
+    .gw-ds-mode-tab.on { color: #1f2a38; background: linear-gradient(#5cd2f3, #5cd2f3); }
     /* Simple mode strip */
     .gw-ds-simple { display: none; margin: 10px 0 6px; }
     .gw-ds-mode-simple .gw-ds-simple { display: block; }
@@ -10388,7 +10388,7 @@ function gwInjectSimpleModeCss() {
     .gw-ds-mode-simple .gw-ds-pct { display: none; }
     .gw-ds-mode-simple .gw-ds-route { display: none; }
     .gw-ds-mode-simple .gw-ds-flip-wrap { display: none; }
-    .gw-ds-sim-lbl { font-size: 10.5px; letter-spacing: .14em; color: #6b7a92;
+    .gw-ds-sim-lbl { font-size: 10.5px; letter-spacing: .14em; color: #9eb0c4;
       font-weight: 800; text-transform: uppercase; margin: 0 0 8px; }
     .gw-ds-sim-bal { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
     .gw-ds-sim-row {
@@ -10405,15 +10405,15 @@ function gwInjectSimpleModeCss() {
       font-size: 10px; font-weight: 800; color: #5dd5ff; overflow: hidden; }
     .gw-ds-sim-row .ico img { width: 100%; height: 100%; object-fit: cover; }
     .gw-ds-sim-row .body .sym { color: #e7eef8; font-weight: 800; font-size: 13.5px; }
-    .gw-ds-sim-row .body .chain { color: #98a8c0; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-top: 1px; }
+    .gw-ds-sim-row .body .chain { color: #acbbcc; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-top: 1px; }
     .gw-ds-sim-row .amt .primary { color: #e7eef8; font-weight: 800; font-size: 13.5px; font-variant-numeric: tabular-nums; text-align: right; }
-    .gw-ds-sim-row .amt .usd { color: #98a8c0; font-size: 11px; margin-top: 1px; text-align: right; }
-    .gw-ds-sim-empty { padding: 18px; text-align: center; color: #6b7a92; font-size: 12.5px;
+    .gw-ds-sim-row .amt .usd { color: #acbbcc; font-size: 11px; margin-top: 1px; text-align: right; }
+    .gw-ds-sim-empty { padding: 18px; text-align: center; color: #9eb0c4; font-size: 12.5px;
       border-radius: 12px; background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.08); }
-    .gw-ds-sim-arrow { display: flex; justify-content: center; margin: 8px 0; color: #6b7a92; font-size: 20px; }
+    .gw-ds-sim-arrow { display: flex; justify-content: center; margin: 8px 0; color: #9eb0c4; font-size: 20px; }
     .gw-ds-sim-target { margin-bottom: 12px; }
     .gw-ds-sim-target-group { margin: 8px 0 12px; }
-    .gw-ds-sim-target-group-lbl { font-size: 10.5px; letter-spacing: .12em; color: #6b7a92;
+    .gw-ds-sim-target-group-lbl { font-size: 10.5px; letter-spacing: .12em; color: #9eb0c4;
       font-weight: 800; text-transform: uppercase; margin: 0 0 6px; }
     .gw-ds-sim-search {
       width: 100%; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px;
@@ -10447,27 +10447,27 @@ function gwInjectSimpleModeCss() {
     .gw-ds-sim-amt { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end;
       padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.03);
       border: 1px solid rgba(255,255,255,0.06); }
-    .gw-ds-sim-amt .lbl { font-size: 10.5px; letter-spacing: .12em; color: #6b7a92; font-weight: 800; text-transform: uppercase; }
+    .gw-ds-sim-amt .lbl { font-size: 10.5px; letter-spacing: .12em; color: #9eb0c4; font-weight: 800; text-transform: uppercase; }
     .gw-ds-sim-amt input { background: transparent; border: 0; outline: none; color: #e7eef8;
       font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; width: 100%; padding: 4px 0 0; font-family: inherit; }
     .gw-ds-sim-amt .max { padding: 6px 12px; border-radius: 8px; background: rgba(0,194,255,0.14);
       border: 1px solid rgba(0,194,255,0.35); color: #5dd5ff; font-size: 11px; font-weight: 800; cursor: pointer; }
-    .gw-ds-sim-hint { color: #98a8c0; font-size: 12px; padding: 10px 12px; border-radius: 10px;
+    .gw-ds-sim-hint { color: #acbbcc; font-size: 12px; padding: 10px 12px; border-radius: 10px;
       background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.08); text-align: center;
       margin-top: 8px; }
     /* Simple mode — live output preview (you get + rate). */
     .gw-ds-sim-preview { margin-top: 10px; padding: 14px 14px 12px; border-radius: 14px;
       background: linear-gradient(180deg, rgba(34,193,124,0.06), rgba(0,194,255,0.03));
       border: 1px solid rgba(34,193,124,0.20); }
-    .gw-ds-sim-out-lbl { color: #6b7a92; font-size: 10.5px; letter-spacing: .14em; font-weight: 800;
+    .gw-ds-sim-out-lbl { color: #9eb0c4; font-size: 10.5px; letter-spacing: .14em; font-weight: 800;
       text-transform: uppercase; margin: 0 0 4px; }
     .gw-ds-sim-out-val { color: #22c17c; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums;
       line-height: 1.15; word-break: break-all; }
-    .gw-ds-sim-out-val.pending { color: #98a8c0; font-size: 14px; font-weight: 700; }
+    .gw-ds-sim-out-val.pending { color: #acbbcc; font-size: 14px; font-weight: 700; }
     .gw-ds-sim-rate { display: flex; justify-content: space-between; gap: 8px;
       margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.08);
       color: #cfdfee; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-    .gw-ds-sim-rate .lbl { color: #98a8c0; font-weight: 700; }
+    .gw-ds-sim-rate .lbl { color: #acbbcc; font-weight: 700; }
     .gw-ds-sim-rate .val { color: #e7eef8; font-weight: 800; }
     .gw-ds-sim-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; margin-top: 8px;
       color: #b7c6da; font-size: 12px; letter-spacing: .02em; line-height: 1.35; text-align: center; }
@@ -11459,7 +11459,7 @@ function gwDsSimRenderTargets(chainId, fromSym) {
     </div>
     <div class="gw-ds-sim-target-group" data-group="same" id="gwDsSimPopularSame">
       <p class="gw-ds-sim-target-group-lbl">Same chain (${chainMeta.label}) · cheap · fast</p>
-      <div class="chip-list">${same.map((s) => chip(s, 'same')).join('') || '<span style="color:#6b7a92;font-size:12px">No same-chain routes</span>'}${same.length ? moreChip : ''}</div>
+      <div class="chip-list">${same.map((s) => chip(s, 'same')).join('') || '<span style="color:#9eb0c4;font-size:12px">No same-chain routes</span>'}${same.length ? moreChip : ''}</div>
     </div>
     <div class="gw-ds-sim-target-group" data-group="cross" id="gwDsSimPopularCross">
       <p class="gw-ds-sim-target-group-lbl">Cross-chain bridge · timing depends on route and network finality</p>
@@ -11572,7 +11572,7 @@ function gwDsSimRenderTargets(chainId, fromSym) {
     const list = (window.__gwLifiCatalog?.[cid]?.list) || [];
     if (!list.length) {
       resultsLbl.textContent = 'Loading full catalog…';
-      resultsList.innerHTML = '<span style="color:#98a8c0;font-size:12.5px;padding:6px 2px">Fetching tokens for this network…</span>';
+      resultsList.innerHTML = '<span style="color:#acbbcc;font-size:12.5px;padding:6px 2px">Fetching tokens for this network…</span>';
       if (typeof gwLifiEnsureChainTokens === 'function') {
         gwLifiEnsureChainTokens(cid).then(() => {
           const inp = document.getElementById('gwDsSimSearchInput');
@@ -11620,7 +11620,7 @@ function gwDsSimRenderTargets(chainId, fromSym) {
       : `No matches for «${qRaw.trim()}» in ${list.length.toLocaleString()} tokens`;
     resultsList.innerHTML = shown.length
       ? shown.map((t) => chip(t, 'search')).join('')
-      : `<span style="color:#98a8c0;font-size:12.5px;padding:6px 2px">Try another symbol, name, or 0x address</span>`;
+      : `<span style="color:#acbbcc;font-size:12.5px;padding:6px 2px">Try another symbol, name, or 0x address</span>`;
     wireChips(resultsList);
   };
 
@@ -11889,7 +11889,7 @@ function gwInjectDashSwapCss() {
     .gw-ds-card {
       position: relative;
       padding: 22px 22px 20px; border-radius: 24px;
-      background: linear-gradient(160deg, #2f3543 0%, #202737 55%, #1f2a38 100%);
+      background: linear-gradient(160deg, #18222d 0%, #161f29 55%, #161f29 100%);
       border: none; box-shadow: none;
       outline: 1px solid rgba(136,192,208,0.14); outline-offset: -1px;
       color: #e8eaeb;
@@ -11911,7 +11911,7 @@ function gwInjectDashSwapCss() {
     .gw-ds-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin: 0;
       background: linear-gradient(180deg,#fff,#c7d8ec); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
       display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; white-space: nowrap; }
-    .gw-ds-sub { font-size: 12px; color: #7a8fa4; line-height: 1.4; margin: 0; }
+    .gw-ds-sub { font-size: 12px; color: #a3b4c7; line-height: 1.4; margin: 0; }
     .gw-ds-slip-btn { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; background: rgba(255,255,255,0.05); color: #c7d8ec; border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; font-variant-numeric: tabular-nums; }
     .gw-ds-slip-btn:hover, .gw-ds-slip-btn[aria-expanded="true"] { border-color: rgba(0,194,255,0.5); color: #fff; }
     .gw-ds-slip-btn:focus-visible { outline: 2px solid #3ac2ff; outline-offset: 2px; }
@@ -11927,15 +11927,15 @@ function gwInjectDashSwapCss() {
     .gw-ds-slip-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(84px, 1.5fr); gap: 2px; max-width: 420px; padding: 2px; border-radius: 10px; background: rgba(255,255,255,0.018); border: 1px solid rgba(255,255,255,0.045); }
     /* 13.12: hairline frame on retina screens (owner asked for a thinner frame). */
     @media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) { .gw-ds-slip-opts { border-width: 0.5px; border-color: rgba(255,255,255,0.08); } .gw-ds-slip-opts button.on, .gw-ds-slip-custom.on { box-shadow: inset 0 0 0 0.5px rgba(0,194,255,0.45); } }
-    .gw-ds-slip-opts button { height: 30px; min-width: 0; padding: 0 2px; margin: 0; border: 0; border-radius: 8px; background: transparent; color: #8a9bb2; font-size: 12px; font-weight: 600; letter-spacing: .01em; line-height: 1; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; -webkit-tap-highlight-color: transparent; }
+    .gw-ds-slip-opts button { height: 30px; min-width: 0; padding: 0 2px; margin: 0; border: 0; border-radius: 8px; background: transparent; color: #a8b8ca; font-size: 12px; font-weight: 600; letter-spacing: .01em; line-height: 1; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; -webkit-tap-highlight-color: transparent; }
     .gw-ds-slip-opts button:hover { background: rgba(255,255,255,0.045); color: #dbe6f3; }
     .gw-ds-slip-opts button:focus-visible, .gw-ds-slip-custom:focus-within { outline: none; box-shadow: inset 0 0 0 1px rgba(0,194,255,0.45); }
     .gw-ds-slip-opts button.on, .gw-ds-slip-custom.on { background: rgba(0,194,255,0.12); color: #6fd8ff; box-shadow: inset 0 0 0 1px rgba(0,194,255,0.35); }
-    .gw-ds-slip-custom { position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; height: 30px; min-width: 0; margin: 0; padding: 0 8px; border-radius: 8px; background: transparent; color: #6f8197; font-size: 12px; font-weight: 600; line-height: 1; cursor: text; transition: background .15s, color .15s, box-shadow .15s; }
+    .gw-ds-slip-custom { position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; height: 30px; min-width: 0; margin: 0; padding: 0 8px; border-radius: 8px; background: transparent; color: #a0b1c5; font-size: 12px; font-weight: 600; line-height: 1; cursor: text; transition: background .15s, color .15s, box-shadow .15s; }
     .gw-ds-slip-custom::before { content: ""; position: absolute; left: -2px; top: 7px; bottom: 7px; width: 1px; background: rgba(255,255,255,0.08); }
     .gw-ds-slip-custom.on::before, .gw-ds-slip-custom:focus-within::before { display: none; }
     .gw-ds-slip-custom input { flex: 0 1 auto; width: 4.6em; min-width: 0; height: 100%; margin: 0; padding: 0; background: transparent; border: 0; outline: 0; box-shadow: none; color: #dbe6f3; font: inherit; line-height: normal; text-align: right; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; border-radius: 0; }
-    .gw-ds-slip-custom input::placeholder { color: #8a9bb2; opacity: 1; }
+    .gw-ds-slip-custom input::placeholder { color: #a8b8ca; opacity: 1; }
     @supports (field-sizing: content) { .gw-ds-slip-custom input { field-sizing: content; width: auto; min-width: 1.5em; max-width: 100%; text-align: center; } }
     .gw-ds-slip-custom.on input { color: #6fd8ff; }
     @media (max-width: 900px) {
@@ -11954,7 +11954,7 @@ function gwInjectDashSwapCss() {
     /* Mode toggle */
     .gw-ds-modes { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px;
       background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); margin-bottom: 12px; }
-    .gw-ds-mode { padding: 9px 8px; border: 0; border-radius: 9px; background: transparent; color: #98a8c0; font-weight: 700; font-size: 12.5px; cursor: pointer; transition: all .2s; letter-spacing: 0; }
+    .gw-ds-mode { padding: 9px 8px; border: 0; border-radius: 9px; background: transparent; color: #acbbcc; font-weight: 700; font-size: 12.5px; cursor: pointer; transition: all .2s; letter-spacing: 0; }
     .gw-ds-mode:hover { color: #e7eef8; }
     .gw-ds-mode.on { background: linear-gradient(135deg, rgba(0,194,255,0.2), rgba(110,141,255,0.14)); color: #3ac2ff; box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset; }
 
@@ -11964,8 +11964,8 @@ function gwInjectDashSwapCss() {
       background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
       transition: border-color .2s, background .2s; }
     .gw-ds-row:focus-within { border-color: rgba(0,194,255,0.35); background: rgba(255,255,255,0.04); }
-    .gw-ds-row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 10.5px; letter-spacing: .16em; color: #6b7a92; font-weight: 800; }
-    .gw-ds-row-bal { color: #98a8c0; text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 600; }
+    .gw-ds-row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 10.5px; letter-spacing: .16em; color: #9eb0c4; font-weight: 800; }
+    .gw-ds-row-bal { color: #acbbcc; text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 600; }
     .gw-ds-row-bal.clickable { cursor: pointer; }
     .gw-ds-row-bal.clickable:hover { color: #3ac2ff; }
     .gw-ds-row-main { display: flex; align-items: center; gap: 10px; }
@@ -11988,8 +11988,8 @@ function gwInjectDashSwapCss() {
       font-family: inherit; font-size: 22px; font-weight: 800;
       font-variant-numeric: tabular-nums; outline: none;
     }
-    .gw-ds-amt input::placeholder { color: #4a5a75; }
-    .gw-ds-usd { text-align: right; font-size: 11px; color: #6b7a92; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .gw-ds-amt input::placeholder { color: #95a8be; }
+    .gw-ds-usd { text-align: right; font-size: 11px; color: #9eb0c4; margin-top: 4px; font-variant-numeric: tabular-nums; }
     .gw-ds-usd.gw-ds-usd-odd { color: #f5a524; text-decoration: line-through; }
 
     /* 22.12: the example amount is dimmed; the card keeps its usual layout (owner chose the mockup, not the Uniswap one). */
@@ -11997,7 +11997,7 @@ function gwInjectDashSwapCss() {
 
     /* Percentage chips row */
     .gw-ds-chips { display: flex; gap: 6px; margin-top: 8px; }
-    .gw-ds-chip { flex: 1; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.04); color: #98a8c0; border: 1px solid rgba(255,255,255,0.06); font-size: 11px; font-weight: 800; letter-spacing: .04em; cursor: pointer; transition: all .15s; }
+    .gw-ds-chip { flex: 1; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.04); color: #acbbcc; border: 1px solid rgba(255,255,255,0.06); font-size: 11px; font-weight: 800; letter-spacing: .04em; cursor: pointer; transition: all .15s; }
     .gw-ds-chip:hover { background: rgba(255,255,255,0.08); color: #e7eef8; }
     .gw-ds-chip.max { background: linear-gradient(135deg, rgba(0,194,255,0.15), rgba(110,141,255,0.10)); color: #3ac2ff; border-color: rgba(0,194,255,0.25); }
     .gw-ds-chip.on { background: linear-gradient(180deg, #00c2ff, #0091c4); color: #00131c; border-color: transparent; }
@@ -12009,7 +12009,7 @@ function gwInjectDashSwapCss() {
       width: 38px; height: 38px;
       display: inline-flex; align-items: center; justify-content: center;
       border-radius: 50%; border: 2px solid #252d3a;
-      background: linear-gradient(135deg, #88c0d0, #81a1c1);
+      background: linear-gradient(#5cd2f3, #5cd2f3);
       color: #1f2a38; cursor: pointer;
       font-size: 16px; font-weight: 900;
       transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .2s;
@@ -12022,13 +12022,13 @@ function gwInjectDashSwapCss() {
     .gw-ds-route { position: relative; z-index: 1; margin-top: 10px; padding: 12px 14px; border-radius: 12px;
       background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05);
       display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 12px; }
-    .gw-ds-route .k { color: #6b7a92; font-weight: 600; }
+    .gw-ds-route .k { color: #9eb0c4; font-weight: 600; }
     .gw-ds-route .v { color: #cfdfee; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
     .gw-ds-route .full { grid-column: 1 / -1; }
     .gw-ds-route.warn { border-color: rgba(245,185,77,0.25); background: rgba(245,185,77,0.05); }
     .gw-ds-route.warn .v { color: #f5b94d; }
     .gw-ds-route .gw-tron-warn { color: #f5b94d; font-weight: 600; margin-top: 2px; }
-    .gw-ds-route .gw-tron-alt { color: #98a8c0; font-weight: 600; }
+    .gw-ds-route .gw-tron-alt { color: #acbbcc; font-weight: 600; }
     .gw-ds-route.err { border-color: rgba(239,68,68,0.25); background: rgba(239,68,68,0.05); }
     .gw-ds-route.err .v { color: #f87171; }
     /* Phase 7 — chain-chip row inside swap panel */
@@ -12055,18 +12055,18 @@ function gwInjectDashSwapCss() {
     .gw-ds-chain:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.12); }
     .gw-ds-chain.on { background: rgba(0,194,255,0.14); border-color: rgba(0,194,255,0.35); color: #e7eef8; }
     .gw-ds-chain.soon { opacity: 0.65; }
-    .gw-ds-chain .soon-tag { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: #98a8c0; margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); }
+    .gw-ds-chain .soon-tag { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: #acbbcc; margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); }
 
     /* Phase 7 v2 — token picker modal */
-    #gw-tk-overlay { position: fixed; inset: 0; z-index: 900; background: rgba(46,55,71,0.55); backdrop-filter: blur(6px);
+    #gw-tk-overlay { position: fixed; inset: 0; z-index: 900; background: rgba(25, 35, 46, 0.55); backdrop-filter: blur(6px);
       display: none; align-items: center; justify-content: center; }
     #gw-tk-overlay.open { display: flex; }
     #gw-tk-panel { width: min(440px, 92vw); max-height: min(84vh, 720px); display: flex; flex-direction: column;
-      background: linear-gradient(160deg, rgba(37,45,58,0.98), rgba(32,39,55,0.98)); border: 1px solid rgba(255,255,255,0.08);
+      background: linear-gradient(160deg, rgba(23, 32, 42, 0.98), rgba(22, 31, 41, 0.98)); border: 1px solid rgba(255,255,255,0.08);
       border-radius: 20px; overflow: hidden; box-shadow: 0 20px 60px -12px rgba(0,0,0,0.65); }
     #gw-tk-panel .head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.05); }
     #gw-tk-panel .head h4 { margin: 0; font-size: 14.5px; font-weight: 800; color: #e7eef8; flex: 1; }
-    #gw-tk-panel .head .close { padding: 4px 8px; border: 0; background: transparent; color: #98a8c0; font-size: 18px; cursor: pointer; }
+    #gw-tk-panel .head .close { padding: 4px 8px; border: 0; background: transparent; color: #acbbcc; font-size: 18px; cursor: pointer; }
     #gw-tk-panel .search { padding: 12px 14px; }
     #gw-tk-panel .search input { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.05);
       border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #e7eef8; font-size: 14.5px; outline: none; font-family: inherit; }
@@ -12080,7 +12080,7 @@ function gwInjectDashSwapCss() {
     }
     .gw-tk-chain {
       padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.10);
-      background: rgba(255,255,255,0.04); color: #98a8c0; font-size: 11px; font-weight: 800;
+      background: rgba(255,255,255,0.04); color: #acbbcc; font-size: 11px; font-weight: 800;
       letter-spacing: 0.04em; cursor: pointer; font-family: inherit;
     }
     .gw-tk-chain.on, .gw-tk-chain:hover {
@@ -12130,7 +12130,7 @@ function gwInjectDashSwapCss() {
       font-size: 18px; font-weight: 300; color: #5dd5ff; line-height: 1; opacity: .85;
     }
     .gw-tk-xchain-banner .t { font-size: 12.5px; font-weight: 800; color: #e7eef8; line-height: 1.25; }
-    .gw-tk-xchain-banner .s { font-size: 11px; color: #98a8c0; margin-top: 1px; line-height: 1.3;
+    .gw-tk-xchain-banner .s { font-size: 11px; color: #acbbcc; margin-top: 1px; line-height: 1.3;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .gw-tk-group.gw-tk-group--xjump {
       scroll-margin-top: 6px;
@@ -12161,8 +12161,8 @@ function gwInjectDashSwapCss() {
 
     .gw-tk-bal { text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; }
     .gw-tk-bal .amt { font-weight: 800; font-size: 13px; color: #e7eef8; }
-    .gw-tk-bal .usd { font-size: 11px; color: #6b7a92; margin-top: 2px; }
-    .gw-tk-group { padding: 12px 12px 6px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: #6b7a92; font-weight: 800; }
+    .gw-tk-bal .usd { font-size: 11px; color: #9eb0c4; margin-top: 2px; }
+    .gw-tk-group { padding: 12px 12px 6px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: #9eb0c4; font-weight: 800; }
     .gw-tk-row .sym { font-weight: 800; font-size: 13.5px; }
     .gw-tk-row .sym .gw-tk-tag { display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700;
       line-height: 15px; letter-spacing: .01em; vertical-align: 1px; color: #a9b8cc; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); }
@@ -12170,8 +12170,8 @@ function gwInjectDashSwapCss() {
     .gw-tk-row .sym .gw-tk-tag-stable { color: #7fe0b0; border-color: rgba(18,215,125,.28); background: rgba(18,215,125,.06); }
     .gw-tk-row .sym .gw-tk-tag-meme { color: #ffb0d8; border-color: rgba(255,120,190,.28); background: rgba(255,120,190,.06); }
     .gw-tk-row .sym .gw-tk-tag-lst { color: #c9b6ff; border-color: rgba(160,130,255,.30); background: rgba(160,130,255,.07); }
-    .gw-tk-row .name { font-size: 11.5px; color: #98a8c0; }
-    .gw-tk-empty { padding: 30px 16px; text-align: center; color: #6b7a92; font-size: 13px; }
+    .gw-tk-row .name { font-size: 11.5px; color: #acbbcc; }
+    .gw-tk-empty { padding: 30px 16px; text-align: center; color: #9eb0c4; font-size: 13px; }
     .gw-tk-more {
       display: flex; align-items: center; justify-content: center; gap: 8px;
       width: calc(100% - 16px); margin: 10px 8px 6px; padding: 13px 16px;
@@ -12217,7 +12217,7 @@ function gwInjectDashSwapCss() {
     .gw-tk-netmenu {
       position: absolute; right: 14px; top: calc(100% - 4px); z-index: 20; width: 270px;
       padding: 8px; border-radius: 16px; box-sizing: border-box;
-      background: #262e3c; border: 1px solid rgba(255,255,255,0.10);
+      background: #17202b; border: 1px solid rgba(255,255,255,0.10);
       box-shadow: 0 18px 40px -12px rgba(0,0,0,0.65);
     }
     .gw-tk-netmenu[hidden] { display: none !important; }
@@ -12237,7 +12237,7 @@ function gwInjectDashSwapCss() {
     .gw-tk-netitem img { width: 24px; height: 24px; border-radius: 50%; flex: 0 0 24px; }
     .gw-tk-netitem span:first-of-type { flex: 1; }
     .gw-tk-netitem .ck { color: #5dd5ff; font-weight: 800; }
-    .gw-tk-netempty { padding: 14px 10px; color: #6b7a92; font-size: 13px; text-align: center; }
+    .gw-tk-netempty { padding: 14px 10px; color: #9eb0c4; font-size: 13px; text-align: center; }
     @media (max-width: 480px) {
       #gw-tk-panel .search.gw-tk-search--net input { padding-right: 132px; }
       .gw-tk-netbtn { max-width: 118px; right: 18px; font-size: 12px; }
@@ -12250,11 +12250,11 @@ function gwInjectDashSwapCss() {
       font-size: 13.5px; font-weight: 800; cursor: pointer; }
     .gw-ds-tkbtn:hover { background: rgba(255,255,255,0.07); border-color: rgba(0,194,255,0.25); }
     .gw-ds-tkbtn .ico-wrap { position: relative; width: 22px; height: 22px; flex-shrink: 0; }
-    .gw-ds-tkbtn .ico { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, #88c0d0, #81a1c1); color: #1f2a38;
+    .gw-ds-tkbtn .ico { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(#5cd2f3, #5cd2f3); color: #1f2a38;
       display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; overflow: hidden; }
     .gw-ds-tkbtn .ico-wrap .gw-tk-chain-badge { width: 12px; height: 12px; font-size: 0; border-width: 1.5px; }
-    .gw-ds-tkbtn .caret { color: #98a8c0; font-size: 10px; margin-left: 2px; }
-    .gw-ds-tkbtn .net { font-size: 10px; font-weight: 700; color: #6b7a92; margin-left: 2px; }
+    .gw-ds-tkbtn .caret { color: #acbbcc; font-size: 10px; margin-left: 2px; }
+    .gw-ds-tkbtn .net { font-size: 10px; font-weight: 700; color: #9eb0c4; margin-left: 2px; }
 
     /* Heavy loss on the quote (thin liquidity) */
     .gw-ds-loss { margin: 10px 0; padding: 11px 13px; border-radius: 12px; font-size: 13px; line-height: 1.45; }
@@ -12272,7 +12272,7 @@ function gwInjectDashSwapCss() {
 
     /* Phase 7 v2 — price impact bar */
     .gw-ds-pimp { margin-top: 6px; }
-    .gw-ds-pimp .lbl { display: flex; justify-content: space-between; font-size: 10.5px; color: #98a8c0; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; margin-bottom: 4px; }
+    .gw-ds-pimp .lbl { display: flex; justify-content: space-between; font-size: 10.5px; color: #acbbcc; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; margin-bottom: 4px; }
     .gw-ds-pimp .bar { height: 6px; border-radius: 4px; background: rgba(255,255,255,0.05); overflow: hidden; }
     .gw-ds-pimp .fill { height: 100%; width: 0; transition: width .3s, background .3s; background: #22c17c; }
     .gw-ds-pimp.warn .fill { background: #f5b94d; }
@@ -12283,11 +12283,11 @@ function gwInjectDashSwapCss() {
     .gw-ds-hops { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(0,194,255,0.05); border: 1px solid rgba(0,194,255,0.14); font-size: 11.5px; color: #cfdfee; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
     .gw-ds-hops .h { padding: 3px 6px; border-radius: 6px; background: rgba(255,255,255,0.05); font-weight: 700; }
     .gw-ds-hops .arrow { color: #5dd5ff; font-weight: 800; margin: 0 2px; }
-    .gw-ds-hops .via { color: #98a8c0; font-size: 10.5px; }
+    .gw-ds-hops .via { color: #acbbcc; font-size: 10.5px; }
     /* Meta-aggregator comparison strip (Phase 2) */
-    .gw-ds-route .agg-cmp { color: #6b7a92; font-size: 10.5px; margin-top: 4px; letter-spacing: .01em;
+    .gw-ds-route .agg-cmp { color: #9eb0c4; font-size: 10.5px; margin-top: 4px; letter-spacing: .01em;
       display: flex; flex-wrap: wrap; gap: 6px 10px; }
-    .gw-ds-route .agg-cmp .agg { color: #98a8c0; }
+    .gw-ds-route .agg-cmp .agg { color: #acbbcc; }
     .gw-ds-route .agg-cmp .agg.win { color: #22c17c; font-weight: 800; }
     /* Phase 3 — AI split-recommend banner */
     .gw-ds-ai-tip {
@@ -12309,7 +12309,7 @@ function gwInjectDashSwapCss() {
     .gw-ds-cta {
       margin-top: 12px; width: 100%;
       padding: 12px 16px; border-radius: 10px; border: 1px solid rgba(136, 192, 208, 0.45);
-      background: linear-gradient(135deg, #88c0d0 0%, #81a1c1 100%);
+      background: linear-gradient(#5cd2f3, #5cd2f3);
       color: #1f2a38; font-weight: 700; font-size: 13px; letter-spacing: .01em;
       cursor: pointer;
       box-shadow: 0 10px 28px -10px rgba(136, 192, 208, 0.45);
@@ -12330,11 +12330,11 @@ function gwInjectDashSwapCss() {
 
     /* Recent swaps */
     .gw-ds-recent { position: relative; z-index: 1; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); }
-    .gw-ds-recent-title { font-size: 10.5px; letter-spacing: .16em; color: #6b7a92; font-weight: 800; margin-bottom: 8px; }
+    .gw-ds-recent-title { font-size: 10.5px; letter-spacing: .16em; color: #9eb0c4; font-weight: 800; margin-bottom: 8px; }
     .gw-ds-recent-list { display: flex; flex-direction: column; gap: 6px; }
     .gw-ds-recent-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.02); font-size: 12px; }
     .gw-ds-recent-row .r-pair { color: #cfdfee; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .gw-ds-recent-row .r-time { color: #6b7a92; font-size: 10.5px; }
+    .gw-ds-recent-row .r-time { color: #9eb0c4; font-size: 10.5px; }
 
     /* Success flash */
     .gw-ds-toast {
@@ -12941,7 +12941,7 @@ function gwShowTronWcSheet(wcUri) {
         : `<span class="gw-tron-wal-fb">${fb}</span>`;
       const on = onId && w.id === onId ? ' on' : '';
       return `<button type="button" class="gw-tron-wal${on}" data-wal="${w.id}">${ico}<span>${w.label}</span></button>`;
-    }).join('') || '<div style="grid-column:1/-1;color:#9a9a9a;font-size:13px;padding:8px 0">No wallets match</div>';
+    }).join('') || '<div style="grid-column:1/-1;color:#a7b7c9;font-size:13px;padding:8px 0">No wallets match</div>';
   };
   const search = sheet.querySelector('#gwTronWalSearch');
   fillGrid(search?.value);
@@ -14414,21 +14414,21 @@ function gwBtcRevOpenModal() {
   ov.innerHTML = `
     <div id="gwBtcRevPanel" style="width:min(500px,94vw);max-height:92vh;overflow-y:auto;padding:22px;
          border-radius:20px;color:#e7eef8;
-         background:linear-gradient(160deg,rgba(37,45,58,.98),rgba(32,39,55,.98));
+         background:linear-gradient(160deg,rgba(23, 32, 42, 0.98),rgba(22, 31, 41, 0.98));
          border:1px solid rgba(247,147,26,.28);box-shadow:0 20px 60px -12px rgba(0,0,0,.65)">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
         <span style="width:32px;height:32px;border-radius:50%;background:#F7931A;color:#fff;font-weight:800;
                      display:inline-flex;align-items:center;justify-content:center;font-size:14px">₿</span>
         <h3 style="margin:0;font-size:15.5px;font-weight:800">Bitcoin → EVM through THORchain</h3>
-        <button id="gwBtcRevClose" style="margin-left:auto;background:transparent;border:0;color:#98a8c0;
+        <button id="gwBtcRevClose" style="margin-left:auto;background:transparent;border:0;color:#acbbcc;
                 font-size:20px;cursor:pointer">×</button>
       </div>
-      <p style="margin:0 0 14px;font-size:12.5px;color:#98a8c0;line-height:1.55">
+      <p style="margin:0 0 14px;font-size:12.5px;color:#acbbcc;line-height:1.55">
         Ты отправляешь BTC со своего Bitcoin-кошелька на выданный THORchain vault-адрес.
         ETA ~10 мин (1 confirmation Bitcoin + свап THORchain).
       </p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-        <label style="font-size:11px;letter-spacing:.14em;color:#98a8c0;font-weight:800">TO CHAIN
+        <label style="font-size:11px;letter-spacing:.14em;color:#acbbcc;font-weight:800">TO CHAIN
           <select id="gwBtcRevChain" style="width:100%;padding:9px 10px;margin-top:4px;background:rgba(255,255,255,.05);
                   border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#e7eef8;font-size:13px;font-family:inherit">
             <option value="1">Ethereum</option>
@@ -14440,7 +14440,7 @@ function gwBtcRevOpenModal() {
             <option value="43114">Avalanche</option>
           </select>
         </label>
-        <label style="font-size:11px;letter-spacing:.14em;color:#98a8c0;font-weight:800">RECEIVE
+        <label style="font-size:11px;letter-spacing:.14em;color:#acbbcc;font-weight:800">RECEIVE
           <select id="gwBtcRevAsset" style="width:100%;padding:9px 10px;margin-top:4px;background:rgba(255,255,255,.05);
                   border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#e7eef8;font-size:13px;font-family:inherit">
             <option value="USDT">USDT</option>
@@ -14451,21 +14451,21 @@ function gwBtcRevOpenModal() {
         </label>
       </div>
       <div style="margin-bottom:10px">
-        <label style="font-size:11px;letter-spacing:.14em;color:#98a8c0;font-weight:800">BTC AMOUNT (SEND)</label>
+        <label style="font-size:11px;letter-spacing:.14em;color:#acbbcc;font-weight:800">BTC AMOUNT (SEND)</label>
         <input id="gwBtcRevAmt" type="number" step="0.0001" placeholder="0.01"
           style="width:100%;padding:10px 12px;margin-top:4px;background:rgba(255,255,255,.05);
                  border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#e7eef8;font-size:14px;
                  font-family:inherit;outline:none" />
       </div>
       <div style="margin-bottom:10px">
-        <label style="font-size:11px;letter-spacing:.14em;color:#98a8c0;font-weight:800">DESTINATION EVM ADDRESS</label>
+        <label style="font-size:11px;letter-spacing:.14em;color:#acbbcc;font-weight:800">DESTINATION EVM ADDRESS</label>
         <input id="gwBtcRevEvm" type="text" placeholder="0x…"
           style="width:100%;padding:10px 12px;margin-top:4px;background:rgba(255,255,255,.05);
                  border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#e7eef8;font-size:12px;
                  font-family:'JetBrains Mono',monospace;outline:none" />
       </div>
       <div style="margin-bottom:14px">
-        <label style="font-size:11px;letter-spacing:.14em;color:#98a8c0;font-weight:800">YOUR BTC ADDRESS (refund on failure)</label>
+        <label style="font-size:11px;letter-spacing:.14em;color:#acbbcc;font-weight:800">YOUR BTC ADDRESS (refund on failure)</label>
         <input id="gwBtcRevSrc" type="text" placeholder="bc1q… или 1… / 3…"
           style="width:100%;padding:10px 12px;margin-top:4px;background:rgba(255,255,255,.05);
                  border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#e7eef8;font-size:12px;
@@ -14500,7 +14500,7 @@ function gwBtcRevOpenModal() {
     if (!gwBtcAddrValid(btcSrc)) return gwToast('BTC-refund адрес некорректный', 'warn');
     gwBtcAddrSet(btcSrc);
     const res = document.getElementById('gwBtcRevResult');
-    res.innerHTML = `<div style="color:#98a8c0;font-size:12.5px;padding:10px">Fetching THORchain vault…</div>`;
+    res.innerHTML = `<div style="color:#acbbcc;font-size:12.5px;padding:10px">Fetching THORchain vault…</div>`;
     try {
       const q = await gwBtcRevQuote({ toChainId: chainId, toSym, btcAmt, evmDestAddr: evmDest, btcRefundAddr: btcSrc });
       const vault = q?.transactionRequest?.to;
@@ -14512,18 +14512,18 @@ function gwBtcRevOpenModal() {
       const outHuman = outUnits / 10 ** outDec;
       if (!vault) throw new Error('LiFi returned no vault address');
       const memoHtml = memo
-        ? `<div style="margin-top:10px;font-size:11.5px;color:#98a8c0;letter-spacing:.12em;text-transform:uppercase">Memo (required — paste in wallet)</div>
+        ? `<div style="margin-top:10px;font-size:11.5px;color:#acbbcc;letter-spacing:.12em;text-transform:uppercase">Memo (required — paste in wallet)</div>
             <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#e7eef8;word-break:break-all;margin-top:4px">${memo}</div>
             <button data-copy="${memo}" style="padding:5px 10px;margin-top:4px;border:0;border-radius:7px;background:rgba(255,255,255,.06);color:#e7eef8;font-size:11px;font-weight:700;cursor:pointer">Copy memo</button>`
         : `<div style="margin-top:10px;font-size:12px;color:#f87171;line-height:1.45">No valid THOR memo in this quote. Do <b>not</b> send BTC manually — refresh the quote.</div>`;
       res.innerHTML = `
         <div style="padding:14px;border-radius:14px;background:rgba(247,147,26,.06);border:1px solid rgba(247,147,26,.22)">
-          <div style="font-size:11.5px;color:#98a8c0;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Send exactly ${btcAmt} BTC to</div>
+          <div style="font-size:11.5px;color:#acbbcc;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">Send exactly ${btcAmt} BTC to</div>
           <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#e7eef8;word-break:break-all;margin-bottom:6px">${vault}</div>
           <button data-copy="${vault}" style="padding:5px 10px;border:0;border-radius:7px;background:rgba(255,255,255,.06);color:#e7eef8;font-size:11px;font-weight:700;cursor:pointer">Copy address</button>
           ${memoHtml}
           <div style="margin-top:12px;font-size:12.5px;color:#cfdfee">You get ≈ <b style="color:#22c17c">${outHuman.toFixed(4)} ${toSym}</b> on ${GW_DS_CHAINS.find((c) => c.chainId === chainId)?.name || 'chain'}</div>
-          <div id="gwBtcRevStatus" style="margin-top:8px;font-size:11.5px;color:#98a8c0">Status: waiting for your BTC deposit txid…</div>
+          <div id="gwBtcRevStatus" style="margin-top:8px;font-size:11.5px;color:#acbbcc">Status: waiting for your BTC deposit txid…</div>
         </div>
       `;
       res.querySelectorAll('button[data-copy]').forEach((b) => b.onclick = () => {
@@ -14598,19 +14598,19 @@ function gwBtcDirectionPick() {
     } else { ov.style.display = 'flex'; }
     ov.innerHTML = `
       <div style="width:min(460px,92vw);padding:22px;border-radius:20px;color:#e7eef8;
-                   background:linear-gradient(160deg,rgba(37,45,58,.98),rgba(32,39,55,.98));
+                   background:linear-gradient(160deg,rgba(23, 32, 42, 0.98),rgba(22, 31, 41, 0.98));
                    border:1px solid rgba(247,147,26,.28);box-shadow:0 20px 60px -12px rgba(0,0,0,.65)">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
           <span style="width:32px;height:32px;border-radius:50%;background:#F7931A;color:#fff;font-weight:800;
                         display:inline-flex;align-items:center;justify-content:center;font-size:14px">₿</span>
           <h3 style="margin:0;font-size:15px;font-weight:800;flex:1">${t.h}</h3>
-          <button data-c="close" style="background:transparent;border:0;color:#98a8c0;font-size:20px;cursor:pointer">×</button>
+          <button data-c="close" style="background:transparent;border:0;color:#acbbcc;font-size:20px;cursor:pointer">×</button>
         </div>
         <button data-c="evm-to-btc" style="display:block;width:100%;text-align:left;padding:14px 16px;margin-bottom:10px;
                 border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#e7eef8;
                 cursor:pointer;font-family:inherit">
           <div style="font-weight:800;font-size:14px">→ ${t.a}</div>
-          <div style="font-size:12px;color:#98a8c0;margin-top:3px">${t.aSub}</div>
+          <div style="font-size:12px;color:#acbbcc;margin-top:3px">${t.aSub}</div>
         </button>
         <button data-c="btc-to-evm" style="display:block;width:100%;text-align:left;padding:14px 16px;
                 border-radius:12px;background:linear-gradient(135deg,rgba(247,147,26,.12),rgba(255,180,80,.06));
@@ -15382,14 +15382,14 @@ async function gwBtcPromptAddress() {
       });
       ov.innerHTML = `
         <div style="width:min(440px,92vw);padding:22px;border-radius:20px;color:#e7eef8;
-                    background:linear-gradient(160deg,rgba(37,45,58,.98),rgba(32,39,55,.98));
+                    background:linear-gradient(160deg,rgba(23, 32, 42, 0.98),rgba(22, 31, 41, 0.98));
                     border:1px solid rgba(247,147,26,.28);box-shadow:0 20px 60px -12px rgba(0,0,0,.65)">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
             <span style="width:28px;height:28px;border-radius:50%;background:#F7931A;color:#fff;
                           font-weight:800;display:inline-flex;align-items:center;justify-content:center">₿</span>
             <h3 style="margin:0;font-size:15px;font-weight:800">Ваш Bitcoin-адрес получения</h3>
           </div>
-          <p style="margin:0 0 12px;font-size:12.5px;color:#98a8c0;line-height:1.55">
+          <p style="margin:0 0 12px;font-size:12.5px;color:#acbbcc;line-height:1.55">
             LiFi отправит BTC на этот адрес через THORchain после того как ты подпишешь EVM-транзакцию.
             Проверь дважды — вернуть нельзя.
           </p>
@@ -16283,16 +16283,16 @@ function gwCustomTokenOpenModal() {
   } else { ov.style.display = 'flex'; }
   ov.innerHTML = `
     <div style="width:min(440px,92vw);padding:22px;border-radius:20px;color:#e7eef8;
-                 background:linear-gradient(160deg,rgba(37,45,58,.98),rgba(32,39,55,.98));
+                 background:linear-gradient(160deg,rgba(23, 32, 42, 0.98),rgba(22, 31, 41, 0.98));
                  border:1px solid rgba(0,194,255,.28);box-shadow:0 20px 60px -12px rgba(0,0,0,.65)">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-        <span style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg, #88c0d0, #81a1c1);color:#1f2a38;
+        <span style="width:32px;height:32px;border-radius:50%;background:linear-gradient(#5cd2f3, #5cd2f3);color:#1f2a38;
                      display:inline-flex;align-items:center;justify-content:center;font-weight:800">★</span>
         <h3 style="margin:0;font-size:15px;font-weight:800;flex:1">Add custom token</h3>
-        <button id="gwCtClose" style="background:transparent;border:0;color:#98a8c0;font-size:20px;cursor:pointer">×</button>
+        <button id="gwCtClose" style="background:transparent;border:0;color:#acbbcc;font-size:20px;cursor:pointer">×</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-        <label style="font-size:11px;letter-spacing:.14em;color:#98a8c0;font-weight:800">CHAIN
+        <label style="font-size:11px;letter-spacing:.14em;color:#acbbcc;font-weight:800">CHAIN
           <select id="gwCtChain" style="width:100%;padding:9px 10px;margin-top:4px;background:rgba(255,255,255,.05);
                   border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#e7eef8;font-size:13px;font-family:inherit">
             <option value="1">Ethereum</option>
@@ -16311,7 +16311,7 @@ function gwCustomTokenOpenModal() {
         <div></div>
       </div>
       <div style="margin-bottom:12px">
-        <label style="font-size:11px;letter-spacing:.14em;color:#98a8c0;font-weight:800">TOKEN CONTRACT / MINT</label>
+        <label style="font-size:11px;letter-spacing:.14em;color:#acbbcc;font-weight:800">TOKEN CONTRACT / MINT</label>
         <input id="gwCtAddr" type="text" placeholder="0x… · T… · Sol mint"
           style="width:100%;padding:10px 12px;margin-top:4px;background:rgba(255,255,255,.05);
                  border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#e7eef8;font-size:12px;
@@ -16319,7 +16319,7 @@ function gwCustomTokenOpenModal() {
         <div id="gwCtErr" style="font-size:11.5px;color:#f87171;min-height:14px;margin-top:4px"></div>
       </div>
       <button id="gwCtLookup" style="width:100%;padding:12px 16px;border-radius:12px;border:0;
-              background:linear-gradient(135deg, #88c0d0, #81a1c1);color:#1f2a38;font-weight:800;font-size:14px;
+              background:linear-gradient(#5cd2f3, #5cd2f3);color:#1f2a38;font-weight:800;font-size:14px;
               cursor:pointer">Validate & add →</button>
       <div id="gwCtResult" style="margin-top:14px"></div>
     </div>`;
@@ -16334,7 +16334,7 @@ function gwCustomTokenOpenModal() {
       err.textContent = 'Paste EVM 0x…, Tron T…, or Solana mint address';
       return;
     }
-    res.innerHTML = `<div style="color:#98a8c0;font-size:12.5px;padding:10px">Looking up token on LiFi…</div>`;
+    res.innerHTML = `<div style="color:#acbbcc;font-size:12.5px;padding:10px">Looking up token on LiFi…</div>`;
     const t = await gwCustomTokenValidate({ chainId, address });
     if (!t) { res.innerHTML = `<div style="color:#f87171;font-size:12.5px;padding:10px">Token not found on that chain — LiFi has no route for it.</div>`; return; }
     // Add to GW_DS_ASSETS + persist
@@ -16351,7 +16351,7 @@ function gwCustomTokenOpenModal() {
           ${t.logo ? `<img src="${gwEscAttr(t.logo)}" style="width:32px;height:32px;border-radius:50%"/>` : ''}
           <div>
             <div style="font-weight:800">${gwEscHtml(t.sym)} · ${gwEscHtml(t.name)}</div>
-            <div style="font-size:11.5px;color:#98a8c0;font-family:'JetBrains Mono',monospace">${gwEscHtml(t.address)}</div>
+            <div style="font-size:11.5px;color:#acbbcc;font-family:'JetBrains Mono',monospace">${gwEscHtml(t.address)}</div>
           </div>
         </div>
         <div style="color:#22c17c;font-size:12.5px;font-weight:700;margin-top:8px">✓ Added to your picker</div>
@@ -17688,7 +17688,7 @@ async function gwTkRender(q) {
       if (!noticeHtml) { if (noticeEl) noticeEl.remove(); }
       else {
         if (!noticeEl) {
-          list.insertAdjacentHTML('beforeend', `<div class="gw-tk-from-notice" style="padding:8px;text-align:center;font-size:11px;color:#98a8c0" aria-live="polite" title="${gwUxText('Не все сети ответили; известные балансы сохранены.', 'Some networks did not respond; known balances are retained.')}"></div>`);
+          list.insertAdjacentHTML('beforeend', `<div class="gw-tk-from-notice" style="padding:8px;text-align:center;font-size:11px;color:#acbbcc" aria-live="polite" title="${gwUxText('Не все сети ответили; известные балансы сохранены.', 'Some networks did not respond; known balances are retained.')}"></div>`);
           noticeEl = list.querySelector('.gw-tk-from-notice');
         }
         if (noticeEl.__html !== noticeHtml) { noticeEl.innerHTML = noticeHtml; noticeEl.__html = noticeHtml; }
@@ -19486,14 +19486,14 @@ function gwUxCss() {
     #gwDsCard .gw-ds-route{grid-template-columns:auto minmax(0,1fr);padding:10px 12px;gap:4px 12px}#gwDsCard .gw-ds-route .v{overflow-wrap:anywhere}
     #gwDsCard .gw-ux-details summary{padding:5px 0}#gwDsCard .gw-ux-details>.agg-cmp{display:block;margin:6px 0}#gwDsCard .gw-ux-details{font-size:12px}
     #gwSwapProgress a,#gwSwapProgress button{color:#9bdcea}#gwSwapProgress button,.gw-ux-picker-tabs button,.gw-ux-star{background:transparent;border:1px solid #506174;border-radius:9px;padding:7px;cursor:pointer;color:inherit}
-    .gw-ux-picker-tabs{display:flex;flex-wrap:nowrap;gap:4px;margin:0 14px 12px;padding:5px;overflow:visible!important;scrollbar-width:none!important;-ms-overflow-style:none!important;min-height:48px;border:1px solid rgba(151,178,199,.16);border-radius:15px;background:linear-gradient(145deg,rgba(20,30,43,.94),rgba(30,43,58,.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 5px 14px -12px rgba(0,0,0,.9)}.gw-ux-picker-tabs::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}.gw-ux-picker-tabs button{position:relative;white-space:nowrap;flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 5px!important;border:1px solid transparent!important;border-radius:10px!important;color:#b8c5d4!important;font-size:12px!important;line-height:1.2!important;font-weight:680!important;visibility:visible!important;opacity:1!important;background:transparent!important;box-shadow:none;transition:color .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}.gw-ux-picker-tabs button:hover{color:#edf6fb!important;border-color:rgba(164,205,221,.15)!important;background:rgba(145,180,197,.09)!important}.gw-ux-picker-tabs button.on{color:#edf5f9!important;border-color:rgba(174,207,222,.18)!important;background:linear-gradient(180deg,rgba(133,154,170,.28),rgba(83,103,122,.24))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 9px -7px rgba(0,0,0,.9)}.gw-ux-picker-tabs button.on:after{content:"";position:absolute;left:50%;bottom:3px;width:18px;height:2px;border-radius:2px;background:linear-gradient(90deg,#78c8d9,#a9dce5);transform:translateX(-50%);opacity:.9}.gw-ux-picker-tabs button:focus-visible{outline:2px solid rgba(120,200,217,.72);outline-offset:2px;z-index:1}
+    .gw-ux-picker-tabs{display:flex;flex-wrap:nowrap;gap:4px;margin:0 14px 12px;padding:5px;overflow:visible!important;scrollbar-width:none!important;-ms-overflow-style:none!important;min-height:48px;border:1px solid rgba(151,178,199,.16);border-radius:15px;background:linear-gradient(145deg,rgba(20,30,43,.94),rgba(22, 31, 41, 0.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 5px 14px -12px rgba(0,0,0,.9)}.gw-ux-picker-tabs::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}.gw-ux-picker-tabs button{position:relative;white-space:nowrap;flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 5px!important;border:1px solid transparent!important;border-radius:10px!important;color:#b8c5d4!important;font-size:12px!important;line-height:1.2!important;font-weight:680!important;visibility:visible!important;opacity:1!important;background:transparent!important;box-shadow:none;transition:color .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}.gw-ux-picker-tabs button:hover{color:#edf6fb!important;border-color:rgba(164,205,221,.15)!important;background:rgba(145,180,197,.09)!important}.gw-ux-picker-tabs button.on{color:#edf5f9!important;border-color:rgba(174,207,222,.18)!important;background:linear-gradient(180deg,rgba(133,154,170,.28),rgba(83,103,122,.24))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 9px -7px rgba(0,0,0,.9)}.gw-ux-picker-tabs button.on:after{content:"";position:absolute;left:50%;bottom:3px;width:18px;height:2px;border-radius:2px;background:linear-gradient(90deg,#78c8d9,#a9dce5);transform:translateX(-50%);opacity:.9}.gw-ux-picker-tabs button:focus-visible{outline:2px solid rgba(120,200,217,.72);outline-offset:2px;z-index:1}
     .gw-ux-star{flex:0 0 auto!important;margin-left:6px;color:#a6cddd!important;min-width:32px}.gw-ux-star.on{color:#f3d381!important}
     #gwDsCard.gw-ux-nofunds #gwDsAmt,#gwDsCard.gw-ux-nofunds #gwDsBalFrom,#gwDsCard.gw-ux-nofunds #gwDsBalFrom:hover{color:#ff6b6b}
-    #gwDsCard .gw-ds-cta.gw-ux-nofunds-cta,#gwDsCard .gw-order-create.gw-ux-nofunds-cta{background:#2b3747;border:1px solid rgba(151,178,199,.18);color:#a8b6c6;box-shadow:none;opacity:1;filter:none;cursor:not-allowed;transform:none}
+    #gwDsCard .gw-ds-cta.gw-ux-nofunds-cta,#gwDsCard .gw-order-create.gw-ux-nofunds-cta{background:#18222d;border:1px solid rgba(151,178,199,.18);color:#a8b6c6;box-shadow:none;opacity:1;filter:none;cursor:not-allowed;transform:none}
     .gw-ux-extra{grid-column:1/-1}.gw-ux-note{font-size:12px;color:#9eafc4;margin:8px 0;line-height:1.5}
     .gw-ux-order-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0;border-top:1px solid #3b4d60}.gw-ux-order-row p{margin:0;flex:1;min-width:180px}
-    .gw-ux-order-form{display:flex;flex-wrap:wrap;gap:10px}.gw-ux-order-form label{flex:1;min-width:150px}.gw-ux-order-form input,.gw-ux-order-form select{width:100%;box-sizing:border-box;background:#263445;color:#e7eef8;border:1px solid #506174;border-radius:8px;padding:10px}.gw-ux-order-form button,.gw-ux-order-row button{background:#88c0d0;color:#162c36;border:0;border-radius:9px;padding:10px;cursor:pointer}
-    .gw-swap-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border:1px solid rgba(151,178,199,.16);border-radius:15px;background:linear-gradient(145deg,rgba(20,30,43,.94),rgba(30,43,58,.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 5px 14px -12px rgba(0,0,0,.9)}
+    .gw-ux-order-form{display:flex;flex-wrap:wrap;gap:10px}.gw-ux-order-form label{flex:1;min-width:150px}.gw-ux-order-form input,.gw-ux-order-form select{width:100%;box-sizing:border-box;background:#18212c;color:#e7eef8;border:1px solid #506174;border-radius:8px;padding:10px}.gw-ux-order-form button,.gw-ux-order-row button{background:#88c0d0;color:#162c36;border:0;border-radius:9px;padding:10px;cursor:pointer}
+    .gw-swap-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;border:1px solid rgba(151,178,199,.16);border-radius:15px;background:linear-gradient(145deg,rgba(20,30,43,.94),rgba(22, 31, 41, 0.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 5px 14px -12px rgba(0,0,0,.9)}
     .gw-swap-modes button{position:relative;min-height:36px;font-size:13px;border:1px solid transparent;border-radius:10px;padding:8px 10px;background:transparent;color:#b8c5d4;font-weight:680;letter-spacing:.01em;cursor:pointer;transition:color .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}.gw-swap-modes button:hover{color:#edf6fb;background:rgba(145,180,197,.09);border-color:rgba(164,205,221,.15)}.gw-swap-modes button.on{color:#edf5f9;border-color:rgba(174,207,222,.18);background:linear-gradient(180deg,rgba(133,154,170,.28),rgba(83,103,122,.24));box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 9px -7px rgba(0,0,0,.9)}.gw-swap-modes button.on:after{content:"";position:absolute;left:50%;bottom:3px;width:18px;height:2px;border-radius:2px;background:linear-gradient(90deg,#78c8d9,#a9dce5);transform:translateX(-50%);opacity:.9}
     .gw-order-mode-panel{margin-top:2px;padding:14px 0 2px;border-top:1px solid rgba(136,192,208,.14)}.gw-order-mode-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.gw-order-mode-head p{margin:0}.gw-order-create{width:100%;margin-top:10px;background:#88c0d0;color:#162c36;border:0;border-radius:11px;padding:12px;font-weight:800;cursor:pointer}
     @media (max-width: 600px) {
@@ -24206,13 +24206,13 @@ function gwInjectXstocksWalletCss() {
   s.id = 'gw-xstocks-wallet-css';
   s.textContent = [
     '.gw-xst-block{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06)}',
-    '.gw-xst-h{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#98a8c0;margin:0 0 8px}',
+    '.gw-xst-h{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#acbbcc;margin:0 0 8px}',
     '.gw-xst-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;margin:0 0 6px;border-radius:12px;border:1px solid rgba(245,185,77,.18);background:rgba(245,185,77,.06);color:inherit;font:inherit;cursor:pointer;transition:.15s}',
     '.gw-xst-row:hover{background:rgba(245,185,77,.12);border-color:rgba(245,185,77,.35)}',
     '.gw-xst-ico{width:28px;height:28px;border-radius:8px;object-fit:contain;background:#fff;flex:none}',
     '.gw-xst-ico-fb{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:10px;font-weight:800;background:rgba(245,185,77,.25);color:#f5b94d;flex:none}',
     '.gw-xst-meta{flex:1;min-width:0}.gw-xst-meta b{display:block;font-size:13px;font-weight:800;color:#e7eef8}',
-    '.gw-xst-meta small{display:block;font-size:11px;color:#98a8c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.gw-xst-meta small{display:block;font-size:11px;color:#acbbcc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.gw-xst-usd{font-size:13px;font-weight:800;color:#f5b94d;font-variant-numeric:tabular-nums}',
   ].join('');
   document.head.appendChild(s);
@@ -27053,14 +27053,14 @@ function gwInjectAdvancedCss() {
       position: relative; isolation: isolate;
       padding: 22px 22px 20px; border-radius: 24px; color: #e7eef8;
       max-width: 100%; box-sizing: border-box; overflow: hidden;
-      background: linear-gradient(160deg, #2f3543 0%, #202737 55%, #1f2a38 100%);
+      background: linear-gradient(160deg, #18222d 0%, #161f29 55%, #161f29 100%);
       border: none;
       box-shadow: 0 0 0 1px rgba(136,192,208,0.12), 0 16px 42px -20px rgba(0,0,0,0.55);
       backdrop-filter: none; -webkit-backdrop-filter: none;
       -webkit-mask-image: none; mask-image: none;
     }
     .gw-adv-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-    .gw-adv-tab { flex: 0 0 auto; padding: 7px 12px; border-radius: 8px; background: rgba(255,255,255,0.04); color: #98a8c0; border: 1px solid rgba(255,255,255,0.06); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .gw-adv-tab { flex: 0 0 auto; padding: 7px 12px; border-radius: 8px; background: rgba(255,255,255,0.04); color: #acbbcc; border: 1px solid rgba(255,255,255,0.06); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .gw-adv-tab.on { background: rgba(0,194,255,0.14); color: #5dd5ff; border-color: rgba(0,194,255,0.28); }
     .gw-adv-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 8px; margin-bottom: 10px; width: 100%; min-width: 0; }
     @media (max-width: 640px) {
@@ -27083,7 +27083,7 @@ function gwInjectAdvancedCss() {
       }
       .gw-adv-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; margin-bottom: 8px; }
       .gw-adv-form select#gdInt { grid-column: 1 / -1; }
-      .gw-adv-form button { grid-column: 1 / -1; padding: 10px 12px; font-size: 13px; width: 100%; max-width: 100%; box-sizing: border-box; border-radius: 10px; background: linear-gradient(135deg, #88c0d0, #81a1c1); color: #1f2a38; border: 0; font-weight: 800; cursor: pointer; }
+      .gw-adv-form button { grid-column: 1 / -1; padding: 10px 12px; font-size: 13px; width: 100%; max-width: 100%; box-sizing: border-box; border-radius: 10px; background: linear-gradient(#5cd2f3, #5cd2f3); color: #1f2a38; border: 0; font-weight: 800; cursor: pointer; }
       .gw-adv-form input, .gw-adv-form select { font-size: 14px; padding: 9px 10px; min-height: 40px; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; border-radius: 10px; }
       .gw-adv-row { grid-template-columns: minmax(0, 1fr) auto !important; padding: 9px 10px; border-radius: 10px; }
       .gw-adv-row .state:not(:first-of-type) { grid-column: 1 / -1; }
@@ -27096,15 +27096,15 @@ function gwInjectAdvancedCss() {
     }
     .gw-adv-form input:focus, .gw-adv-form select:focus { border-color: rgba(0,194,255,0.35); outline: none; }
     .gw-adv-form button {
-      padding: 9px 14px; border-radius: 10px; background: linear-gradient(135deg, #88c0d0, #81a1c1);
+      padding: 9px 14px; border-radius: 10px; background: linear-gradient(#5cd2f3, #5cd2f3);
       color: #1f2a38; border: 0; font-weight: 800; font-size: 12.5px; cursor: pointer;
     }
     .gw-adv-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
     .gw-adv-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05); font-size: 12.5px; }
     .gw-adv-row .desc { color: #cfdfee; }
-    .gw-adv-row .state { color: #98a8c0; font-size: 11px; }
+    .gw-adv-row .state { color: #acbbcc; font-size: 11px; }
     .gw-adv-row .kill { background: transparent; color: #f87171; border: 0; cursor: pointer; font-size: 15px; }
-    .gw-adv-empty { color: #6b7a92; font-size: 12px; text-align: center; padding: 12px 0; }
+    .gw-adv-empty { color: #9eb0c4; font-size: 12px; text-align: center; padding: 12px 0; }
   `;
   const s = document.createElement('style'); s.id = 'gw-adv-css'; s.textContent = css; document.head.appendChild(s);
 }
@@ -27903,7 +27903,7 @@ function gwBuyCss() {
     .gw-buy-cta:hover{filter:brightness(1.05)}
     .gw-buy-pay{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;margin-top:-4px}
     .gw-buy-pay span{display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:0 8px;border-radius:7px;border:1px solid rgba(151,178,199,.16);font-size:11px;font-weight:650;color:#a9bacb;line-height:1}
-    .gw-buy-note{margin:0 auto;max-width:560px;font-size:11.5px;line-height:1.55;color:#93a5b9;text-align:center}
+    .gw-buy-note{margin:0 auto;max-width:560px;font-size:11.5px;line-height:1.55;color:#aabacb;text-align:center}
     .gw-buy-alt{margin:0;font-size:12px;color:#a9bacb;text-align:center}
     .gw-buy-alt a{color:#9bdcea;text-decoration:none;font-weight:650;margin:0 5px}
     .gw-buy-alt a:hover{text-decoration:underline}
@@ -30333,7 +30333,7 @@ function gwInjectDashBannersCss() {
       border-radius: 22px !important;
       background:
         radial-gradient(120% 140% at 0% 0%, rgba(255,255,255,0.06), transparent 55%),
-        linear-gradient(155deg, rgba(37,45,58,0.72) 0%, rgba(32,39,55,0.85) 100%) !important;
+        linear-gradient(155deg, rgba(23, 32, 42, 0.72) 0%, rgba(22, 31, 41, 0.85) 100%) !important;
       border: 1px solid rgba(255,255,255,0.07) !important;
       box-shadow:
         0 1px 0 rgba(255,255,255,0.06) inset,
@@ -30466,7 +30466,7 @@ function gwInjectDashBannersCss() {
     }
     .dash-banners .dash-banner p {
       font-size: 12.5px !important;
-      color: #98a8c0 !important;
+      color: #acbbcc !important;
       line-height: 1.5 !important;
       margin: 0 !important;
     }
@@ -30922,14 +30922,14 @@ function gwInjectAiCoachCss() {
 
     #gw-ai-overlay {
       position: fixed; inset: 0;
-      background: rgba(46,55,71,0.55); backdrop-filter: blur(6px);
+      background: rgba(25, 35, 46, 0.55); backdrop-filter: blur(6px);
       z-index: 500; display: none; align-items: flex-end; justify-content: center;
     }
     #gw-ai-overlay.open { display: flex; animation: gwAiFade .25s ease both; }
     @keyframes gwAiFade { from { opacity: 0; } to { opacity: 1; } }
     #gw-ai-panel {
       width: min(560px, 100vw); max-height: 92dvh; height: 88dvh;
-      background: linear-gradient(160deg, rgba(37,45,58,0.98) 0%, rgba(32,39,55,0.98) 100%);
+      background: linear-gradient(160deg, rgba(23, 32, 42, 0.98) 0%, rgba(22, 31, 41, 0.98) 100%);
       border: 1px solid rgba(0,194,255,0.28);
       border-radius: 22px 22px 0 0;
       display: flex; flex-direction: column; overflow: hidden;
@@ -30948,7 +30948,7 @@ function gwInjectAiCoachCss() {
     #gw-ai-panel .head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.05); }
     #gw-ai-panel .head h3 { margin: 0; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px;
       background: linear-gradient(180deg,#fff,#c7d8ec); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-    #gw-ai-panel .head .close { padding: 6px 10px; border-radius: 8px; background: transparent; border: 0; color: #98a8c0; cursor: pointer; font-size: 18px; }
+    #gw-ai-panel .head .close { padding: 6px 10px; border-radius: 8px; background: transparent; border: 0; color: #acbbcc; cursor: pointer; font-size: 18px; }
     #gw-ai-panel .head .close:hover { color: #fff; }
     #gw-ai-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     #gw-ai-log .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
@@ -30959,7 +30959,7 @@ function gwInjectAiCoachCss() {
     #gw-ai-log .msg .gw-ai-md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; background: rgba(255,255,255,0.06); padding: 0.1em 0.35em; border-radius: 4px; }
     #gw-ai-log .msg .gw-ai-md a { color: #9fe0ee; }
     #gw-ai-log .msg .gw-ai-md hr { border: 0; border-top: 1px solid rgba(255,255,255,0.12); margin: 0.7em 0; }
-    #gw-ai-log .msg .gw-ai-msg-tag { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #7f93ab; margin-bottom: 6px; }
+    #gw-ai-log .msg .gw-ai-msg-tag { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #a5b5c8; margin-bottom: 6px; }
     #gw-ai-log .msg .gw-ai-fb { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     #gw-ai-log .msg .gw-ai-fb button { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #cfdfee; border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
     #gw-ai-log .msg .gw-ai-fb-reasons { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -30967,12 +30967,12 @@ function gwInjectAiCoachCss() {
     #gw-ai-panel .head .gw-ai-head-actions { display: flex; gap: 6px; align-items: center; }
     #gw-ai-panel .head .gw-ai-head-actions button.gw-ai-tool {
       padding: 6px 10px; border-radius: 8px; background: transparent; border: 1px solid rgba(255,255,255,0.1);
-      color: #98a8c0; cursor: pointer; font-size: 12px;
+      color: #acbbcc; cursor: pointer; font-size: 12px;
     }
     #gw-ai-log .msg.user { align-self: flex-end; background: linear-gradient(135deg, rgba(0,194,255,0.16), rgba(110,141,255,0.12)); color: #e7eef8; border: 1px solid rgba(0,194,255,0.22); }
     #gw-ai-log .msg.assistant { align-self: flex-start; background: rgba(255,255,255,0.04); color: #cfdfee; border: 1px solid rgba(255,255,255,0.06); }
-    #gw-ai-log .msg.system { align-self: center; color: #6b7a92; font-size: 11.5px; padding: 6px 10px; background: transparent; border: 0; }
-    #gw-ai-log .msg.thinking { color: #98a8c0; font-style: italic; }
+    #gw-ai-log .msg.system { align-self: center; color: #9eb0c4; font-size: 11.5px; padding: 6px 10px; background: transparent; border: 0; }
+    #gw-ai-log .msg.thinking { color: #acbbcc; font-style: italic; }
     #gw-ai-log .gw-ai-login {
       align-self: stretch; margin: 24px 8px; padding: 22px 20px; border-radius: 18px;
       background: linear-gradient(160deg, rgba(0,194,255,0.14), rgba(78,169,255,0.08));
@@ -30980,7 +30980,7 @@ function gwInjectAiCoachCss() {
     }
     #gw-ai-log .gw-ai-login h4 { margin: 0 0 6px; font-size: 16px; font-weight: 800; }
     #gw-ai-log .gw-ai-login p { margin: 0 0 14px; color: #cfdfee; font-size: 13px; line-height: 1.55; }
-    #gw-ai-log .gw-ai-login button { padding: 11px 22px; border-radius: 12px; border: 0; background: linear-gradient(135deg, #88c0d0, #81a1c1); color: #1f2a38; font-weight: 800; cursor: pointer; font-size: 13px; }
+    #gw-ai-log .gw-ai-login button { padding: 11px 22px; border-radius: 12px; border: 0; background: linear-gradient(#5cd2f3, #5cd2f3); color: #1f2a38; font-weight: 800; cursor: pointer; font-size: 13px; }
     #gw-ai-log .gw-ai-hello { align-self: stretch; margin: 8px 4px 12px; padding: 14px 16px; border-radius: 14px; background: rgba(0,194,255,0.08); border: 1px solid rgba(0,194,255,0.20); color: #e7eef8; font-size: 13.5px; line-height: 1.55; }
     #gw-ai-log .gw-ai-action {
       align-self: stretch; margin: 2px 0 4px; padding: 12px 14px; border-radius: 14px;
@@ -30991,17 +30991,17 @@ function gwInjectAiCoachCss() {
       font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #88c0d0; margin: 0 0 6px;
     }
     #gw-ai-log .gw-ai-action .gw-ai-act-sum { font-size: 13.5px; font-weight: 700; line-height: 1.4; margin: 0 0 6px; }
-    #gw-ai-log .gw-ai-action .gw-ai-act-meta { font-size: 11.5px; color: #98a8c0; line-height: 1.45; margin: 0 0 10px; }
+    #gw-ai-log .gw-ai-action .gw-ai-act-meta { font-size: 11.5px; color: #acbbcc; line-height: 1.45; margin: 0 0 10px; }
     #gw-ai-log .gw-ai-action .gw-ai-act-risk { font-size: 11px; color: #f5b94d; margin: -4px 0 10px; }
     #gw-ai-log .gw-ai-action .gw-ai-act-btns { display: flex; flex-wrap: wrap; gap: 8px; }
     #gw-ai-log .gw-ai-action .gw-ai-act-btns button {
       padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer; border: 0;
     }
     #gw-ai-log .gw-ai-action .gw-ai-act-ok {
-      background: linear-gradient(135deg, #88c0d0, #81a1c1); color: #1f2a38;
+      background: linear-gradient(#5cd2f3, #5cd2f3); color: #1f2a38;
     }
     #gw-ai-log .gw-ai-action .gw-ai-act-cancel {
-      background: rgba(255,255,255,0.06); color: #98a8c0; border: 1px solid rgba(255,255,255,0.1) !important;
+      background: rgba(255,255,255,0.06); color: #acbbcc; border: 1px solid rgba(255,255,255,0.1) !important;
     }
     #gw-ai-log .gw-ai-action.is-done { opacity: 0.75; }
     #gw-ai-log .gw-ai-action .gw-ai-act-status { font-size: 11.5px; color: #22c17c; margin-top: 8px; font-weight: 700; }
@@ -31021,7 +31021,7 @@ function gwInjectAiCoachCss() {
     #gw-ai-input { display: flex; gap: 8px; padding: 12px 14px; padding-bottom: max(12px, env(safe-area-inset-bottom)); border-top: 1px solid rgba(255,255,255,0.05); }
     #gw-ai-input textarea { flex: 1; min-height: 44px; max-height: 120px; resize: none; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px 12px; color: #e7eef8; font-family: inherit; font-size: 16px; line-height: 1.4; outline: none; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
     #gw-ai-input textarea:focus { border-color: rgba(0,194,255,0.45); }
-    #gw-ai-input button { padding: 10px 16px; border-radius: 10px; background: linear-gradient(135deg, #88c0d0, #81a1c1); color: #04121f; border: 0; font-weight: 800; cursor: pointer; font-size: 14px; }
+    #gw-ai-input button { padding: 10px 16px; border-radius: 10px; background: linear-gradient(#5cd2f3, #5cd2f3); color: #04121f; border: 0; font-weight: 800; cursor: pointer; font-size: 14px; }
     #gw-ai-input button[disabled] { opacity: 0.5; cursor: not-allowed; }
     @media (min-width: 720px) { #gw-ai-panel { border-radius: 22px; margin-bottom: 20px; } }
     #gw-ai-overlay { background: rgba(4,10,20,.60); backdrop-filter: blur(5px); align-items: center; padding: 16px; box-sizing: border-box; }
@@ -31036,17 +31036,17 @@ function gwInjectAiCoachCss() {
     #gw-ai-log .gw-ai-welcome h4 { margin: 0 0 10px; color: #f2f6fc; font-size: clamp(24px,4vw,32px); line-height: 1.15; letter-spacing: -.9px; font-weight: 650; }
     #gw-ai-log .gw-ai-welcome p { margin: 0 0 22px; color: #a9b9cb; font-size: 14px; line-height: 1.6; }
     #gw-ai-log .gw-ai-products { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    #gw-ai-log .gw-ai-product { text-align: start; background: #1a2839; color: #eff6ff; border: 1px solid #304358; border-radius: 14px; padding: 17px; cursor: pointer; font: inherit; transition: background .15s; }
-    #gw-ai-log .gw-ai-product:hover { background: #23394c; border-color: #80bdcc; }
+    #gw-ai-log .gw-ai-product { text-align: start; background: #161e28; color: #eff6ff; border: 1px solid #304358; border-radius: 14px; padding: 17px; cursor: pointer; font: inherit; transition: background .15s; }
+    #gw-ai-log .gw-ai-product:hover { background: #18222d; border-color: #80bdcc; }
     #gw-ai-log .gw-ai-product strong { display: block; font-size: 15px; font-weight: 600; margin-bottom: 7px; }
     #gw-ai-log .gw-ai-product span { display: block; color: #a9b9cb; font-size: 12px; line-height: 1.5; }
     #gw-ai-log .gw-ai-guide-link { display: inline-block; margin-top: 12px; color: #9fe0ee; text-decoration: underline; text-underline-offset: 4px; }
     #gw-ai-connect-row { padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #26374b; color: #a9b9cb; font-size: 12px; }
-    #gw-ai-connect-row button { flex-shrink: 0; background: #21394a; border: 1px solid #3d6678; color: #c7edf4; border-radius: 9px; padding: 8px 12px; font: inherit; cursor: pointer; }
+    #gw-ai-connect-row button { flex-shrink: 0; background: #18212c; border: 1px solid #3d6678; color: #c7edf4; border-radius: 9px; padding: 8px 12px; font: inherit; cursor: pointer; }
     #gw-ai-suggest { padding: 10px 24px; gap: 6px; border: 0; }
     #gw-ai-suggest button { font-size: 12px; font-weight: 500; padding: 7px 10px; }
     #gw-ai-input { padding: 12px 24px 20px; align-items: flex-end; }
-    #gw-ai-input textarea { min-width: 0; min-height: 44px; box-sizing: border-box; background: #1b293b; border-color: #35465a; border-radius: 13px; }
+    #gw-ai-input textarea { min-width: 0; min-height: 44px; box-sizing: border-box; background: #161f29; border-color: #35465a; border-radius: 13px; }
     #gw-ai-input button { min-height: 46px; background: #a5d9e5; font-weight: 650; }
     #gw-ai-panel button:focus-visible, #gw-ai-panel a:focus-visible { outline: 2px solid #a5d9e5; outline-offset: 3px; }
     @media (max-width: 600px) {
@@ -31058,7 +31058,7 @@ function gwInjectAiCoachCss() {
       #gw-ai-input { padding: 10px 16px max(14px, env(safe-area-inset-bottom)); }
       #gw-ai-log .gw-ai-product { padding: 12px; }
     }
-    #gw-ai-panel { background: radial-gradient(ellipse at 12% 0%,#34446666,transparent 45%),linear-gradient(160deg,#202738,#151e2c); border-color:#7790bb55; }
+    #gw-ai-panel { background: radial-gradient(ellipse at 12% 0%,rgba(28, 39, 52, 0.4),transparent 45%),linear-gradient(160deg,#161f29,#151e2c); border-color:#7790bb55; }
     #gw-ai-panel .head { background:linear-gradient(110deg,#78bdff0d,#9d78ff0d); gap:12px; }
     #gw-ai-panel .head h3 { background:none;-webkit-text-fill-color:initial;color:#d9ebff;white-space:nowrap;gap:9px;font-size:19px;letter-spacing:.01em; }
     #gw-ai-panel .head h3 svg { width:34px;height:34px;flex:none;filter:drop-shadow(0 0 8px #7d9aff55); }
@@ -31069,7 +31069,7 @@ function gwInjectAiCoachCss() {
     #gw-ai-log .gw-ai-welcome h4 { font-size:28px;letter-spacing:-.5px; }
     #gw-ai-log .gw-ai-products { grid-template-columns:1fr;gap:9px; }
     #gw-ai-log .gw-ai-product { display:flex;align-items:center;gap:13px;padding:13px 15px;min-height:66px;background:#9ba9c30b;border-color:#a7b8d218;position:relative; }
-    #gw-ai-log .gw-ai-product::after { content:'›';margin-left:auto;color:#7b8ba5;font-size:23px; }
+    #gw-ai-log .gw-ai-product::after { content:'›';margin-left:auto;color:#a4b4c7;font-size:23px; }
     #gw-ai-log .gw-ai-product strong { font-size:14px;margin:0 0 3px; }
     #gw-ai-log .gw-ai-product span { font-size:11.5px; }
     #gw-ai-log .gw-ai-product .gw-ai-product-icon { display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:11px;color:#62dec2;background:#62dec212; }
@@ -32758,23 +32758,23 @@ function gwInjectYieldCss() {
   const css = `
     .gw-yl-wrap { margin: 16px 0 4px; }
     .gw-yl-card { position: relative; isolation: isolate; padding: 20px; border-radius: 22px;
-      background: radial-gradient(120% 140% at 100% 0%, rgba(34,193,124,0.10), transparent 55%), linear-gradient(160deg, rgba(37,45,58,0.72), rgba(32,39,55,0.92));
+      background: radial-gradient(120% 140% at 100% 0%, rgba(34,193,124,0.10), transparent 55%), linear-gradient(160deg, rgba(23, 32, 42, 0.72), rgba(22, 31, 41, 0.92));
       border: 1px solid rgba(34,193,124,0.20); color: #e7eef8; overflow: hidden;
     }
     .gw-yl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
     .gw-yl-title { margin: 0; font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-    .gw-yl-sub { margin: 4px 0 0; font-size: 12px; color: #98a8c0; }
+    .gw-yl-sub { margin: 4px 0 0; font-size: 12px; color: #acbbcc; }
     .gw-yl-badge { padding: 4px 8px; border-radius: 999px; background: rgba(34,193,124,0.14); color: #22c17c; font-size: 10px; font-weight: 800; letter-spacing: .12em; border: 1px solid rgba(34,193,124,0.28); }
     .gw-yl-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-    .gw-yl-tab { padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.04); color: #98a8c0; border: 1px solid rgba(255,255,255,0.06); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .gw-yl-tab { padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.04); color: #acbbcc; border: 1px solid rgba(255,255,255,0.06); font-size: 12px; font-weight: 700; cursor: pointer; }
     .gw-yl-tab.on { background: rgba(34,193,124,0.15); color: #22c17c; border-color: rgba(34,193,124,0.28); }
     .gw-yl-list { display: flex; flex-direction: column; gap: 6px; }
     .gw-yl-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05); }
     .gw-yl-row .who { display: flex; flex-direction: column; }
     .gw-yl-row .who .p { font-weight: 800; font-size: 13px; }
-    .gw-yl-row .who .c { font-size: 11px; color: #6b7a92; }
+    .gw-yl-row .who .c { font-size: 11px; color: #9eb0c4; }
     .gw-yl-apy { font-weight: 800; font-size: 15px; color: #22c17c; font-variant-numeric: tabular-nums; }
-    .gw-yl-tvl { font-size: 11px; color: #98a8c0; font-variant-numeric: tabular-nums; }
+    .gw-yl-tvl { font-size: 11px; color: #acbbcc; font-variant-numeric: tabular-nums; }
     .gw-yl-cta { padding: 6px 10px; border-radius: 8px; background: linear-gradient(135deg, rgba(34,193,124,0.20), rgba(14,203,129,0.14)); color: #22c17c; border: 1px solid rgba(34,193,124,0.28); font-size: 11.5px; font-weight: 800; cursor: pointer; text-decoration: none; }
     .gw-yl-cta:hover { background: linear-gradient(135deg, rgba(34,193,124,0.30), rgba(14,203,129,0.20)); }
     @media (max-width: 600px) { .gw-yl-row { grid-template-columns: 1fr auto; gap: 8px; } .gw-yl-tvl, .gw-yl-cta { grid-column: 1 / -1; text-align: right; } }
@@ -32837,14 +32837,14 @@ async function gwRenderYield() {
         <button class="gw-yl-tab" data-asset="USDC">USDC</button>
         <button class="gw-yl-tab" data-asset="DAI">DAI</button>
       </div>
-      <div class="gw-yl-list" id="gwYlList"><div style="color:#6b7a92;text-align:center;padding:20px;font-size:12.5px">Loading…</div></div>
+      <div class="gw-yl-list" id="gwYlList"><div style="color:#9eb0c4;text-align:center;padding:20px;font-size:12.5px">Loading…</div></div>
     </div>
   `;
   const pools = await gwYlFetch();
   const render = (asset) => {
     const list = document.getElementById('gwYlList'); if (!list) return;
     const filtered = (asset === 'ALL' ? pools : pools.filter((p) => (p.symbol || '').toUpperCase() === asset)).slice(0, 6);
-    if (!filtered.length) { list.innerHTML = `<div style="color:#6b7a92;text-align:center;padding:20px;font-size:12.5px">No live pools right now — retry in a bit.</div>`; return; }
+    if (!filtered.length) { list.innerHTML = `<div style="color:#9eb0c4;text-align:center;padding:20px;font-size:12.5px">No live pools right now — retry in a bit.</div>`; return; }
     list.innerHTML = filtered.map((p) => {
       const link = p.project === 'aave-v3' ? `https://app.aave.com/reserve-overview/?underlyingAsset=${p.underlyingTokens?.[0] || ''}&marketName=proto_${p.chain.toLowerCase()}_v3`
         : p.project === 'compound-v3' ? 'https://app.compound.finance/'
@@ -32935,7 +32935,7 @@ function gwInjectTrendingCss() {
       position: relative;
       padding: 22px 22px 20px; border-radius: 24px; color: #e7eef8;
       overflow: hidden; max-width: 100%; box-sizing: border-box;
-      background: linear-gradient(160deg, #2f3543 0%, #202737 55%, #1f2a38 100%);
+      background: linear-gradient(160deg, #18222d 0%, #161f29 55%, #161f29 100%);
       border: none; box-shadow: none;
       outline: 1px solid rgba(136,192,208,0.14); outline-offset: -1px;
       backdrop-filter: none; -webkit-backdrop-filter: none;
@@ -32945,7 +32945,7 @@ function gwInjectTrendingCss() {
     .gw-tr-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; position: relative; z-index: 1; }
     .gw-tr-title { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em;
       background: linear-gradient(180deg,#fff,#c7d8ec); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-    .gw-tr-sub { margin: 4px 0 0; font-size: 12px; color: #7a8fa4; }
+    .gw-tr-sub { margin: 4px 0 0; font-size: 12px; color: #a3b4c7; }
     .gw-tr-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
       background: rgba(0,194,255,0.12); color: #3ac2ff; font-size: 9px; font-weight: 800; letter-spacing: .12em;
       border: 1px solid rgba(0,194,255,0.22); flex-shrink: 0; }
@@ -32958,7 +32958,7 @@ function gwInjectTrendingCss() {
     .gw-tr-nets::-webkit-scrollbar { display: none; }
     .gw-tr-net {
       padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.10);
-      background: rgba(255,255,255,0.04); color: #98a8c0; font-size: 11px; font-weight: 800;
+      background: rgba(255,255,255,0.04); color: #acbbcc; font-size: 11px; font-weight: 800;
       letter-spacing: 0.04em; cursor: pointer; font-family: inherit; flex-shrink: 0;
     }
     .gw-tr-net.on, .gw-tr-net:hover {
@@ -32979,7 +32979,7 @@ function gwInjectTrendingCss() {
     .gw-tr-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 3px; }
     .gw-tr-row { display: grid; grid-template-columns: 28px 36px minmax(0, 1fr) auto auto; gap: 8px 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05); align-items: center; cursor: pointer; min-width: 0; min-height: var(--gw-tr-row-h); box-sizing: border-box; }
     .gw-tr-row:hover, .gw-tr-row:active { background: rgba(255,255,255,0.06); border-color: rgba(0,194,255,0.22); }
-    .gw-tr-rank { font-size: 11px; font-weight: 800; color: #6b7a92; text-align: center; font-variant-numeric: tabular-nums; }
+    .gw-tr-rank { font-size: 11px; font-weight: 800; color: #9eb0c4; text-align: center; font-variant-numeric: tabular-nums; }
     .gw-tr-row .gw-tr-ico { position: relative; width: 32px; height: 32px; flex-shrink: 0; }
     .gw-tr-row img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: rgba(255,255,255,0.05); display: block; }
     .gw-tr-row .avatar { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px; color: #e7eef8; background: linear-gradient(135deg, rgba(0,194,255,0.28), rgba(110,141,255,0.28)); border: 1px solid rgba(255,255,255,0.1); }
@@ -32992,12 +32992,12 @@ function gwInjectTrendingCss() {
     .gw-tr-row .net-dot.net-dot--logo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: transparent; }
     .gw-tr-row .meta { min-width: 0; overflow: hidden; }
     .gw-tr-row .name { font-weight: 800; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .gw-tr-row .chain { font-size: 10.5px; letter-spacing: .1em; color: #6b7a92; text-transform: uppercase; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gw-tr-row .chain { font-size: 10.5px; letter-spacing: .1em; color: #9eb0c4; text-transform: uppercase; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .gw-tr-row .px { font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 700; color: #e7eef8; text-align: right; white-space: nowrap; }
     .gw-tr-row .chg { padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: 800; text-align: right; min-width: 58px; white-space: nowrap; }
     .gw-tr-row .chg.up { color: #22c17c; background: rgba(34,193,124,0.14); border: 1px solid rgba(34,193,124,0.28); }
     .gw-tr-row .chg.dn { color: #f87171; background: rgba(232,87,107,0.14); border: 1px solid rgba(232,87,107,0.28); }
-    .gw-tr-empty { color: #6b7a92; font-size: 13px; text-align: center; padding: 20px 0; }
+    .gw-tr-empty { color: #9eb0c4; font-size: 13px; text-align: center; padding: 20px 0; }
     @media (max-width: 640px) {
       .gw-tr-card { padding: 16px 14px 14px; border-radius: 18px;
         box-shadow: 0 12px 28px -18px rgba(0,0,0,0.5); }
@@ -33630,21 +33630,21 @@ function gwInjectMegaCss() {
   s.textContent = `
     .gw-mg-wrap { margin: 16px 0 4px; }
     .gw-mg-card { padding: 20px; border-radius: 22px; color: #e7eef8; position: relative; overflow: hidden;
-      background: linear-gradient(160deg, rgba(37,45,58,.72), rgba(32,39,55,.92)); }
-    .gw-mg-card.nft   { border: 1px solid rgba(168,85,247,.24); background: radial-gradient(140% 160% at 100% 0%, rgba(168,85,247,.08), transparent 55%), linear-gradient(160deg, rgba(37,45,58,.72), rgba(32,39,55,.92)); }
-    .gw-mg-card.perp  { border: 1px solid rgba(58,194,255,.24); background: radial-gradient(140% 160% at 0% 100%, rgba(58,194,255,.08), transparent 55%), linear-gradient(160deg, rgba(37,45,58,.72), rgba(32,39,55,.92)); }
-    .gw-mg-card.rebal { border: 1px solid rgba(245,185,77,.24); background: radial-gradient(140% 160% at 0% 0%, rgba(245,185,77,.08), transparent 55%), linear-gradient(160deg, rgba(37,45,58,.72), rgba(32,39,55,.92)); }
-    .gw-mg-card.ref   { border: 1px solid rgba(34,193,124,.24); background: radial-gradient(140% 160% at 100% 100%, rgba(34,193,124,.08), transparent 55%), linear-gradient(160deg, rgba(37,45,58,.72), rgba(32,39,55,.92)); }
+      background: linear-gradient(160deg, rgba(23, 32, 42, 0.72), rgba(22, 31, 41, 0.92)); }
+    .gw-mg-card.nft   { border: 1px solid rgba(168,85,247,.24); background: radial-gradient(140% 160% at 100% 0%, rgba(168,85,247,.08), transparent 55%), linear-gradient(160deg, rgba(23, 32, 42, 0.72), rgba(22, 31, 41, 0.92)); }
+    .gw-mg-card.perp  { border: 1px solid rgba(58,194,255,.24); background: radial-gradient(140% 160% at 0% 100%, rgba(58,194,255,.08), transparent 55%), linear-gradient(160deg, rgba(23, 32, 42, 0.72), rgba(22, 31, 41, 0.92)); }
+    .gw-mg-card.rebal { border: 1px solid rgba(245,185,77,.24); background: radial-gradient(140% 160% at 0% 0%, rgba(245,185,77,.08), transparent 55%), linear-gradient(160deg, rgba(23, 32, 42, 0.72), rgba(22, 31, 41, 0.92)); }
+    .gw-mg-card.ref   { border: 1px solid rgba(34,193,124,.24); background: radial-gradient(140% 160% at 100% 100%, rgba(34,193,124,.08), transparent 55%), linear-gradient(160deg, rgba(23, 32, 42, 0.72), rgba(22, 31, 41, 0.92)); }
     .gw-mg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
     .gw-mg-h { margin: 0; font-size: 17px; font-weight: 800; }
-    .gw-mg-sub { margin: 4px 0 0; font-size: 12px; color: #98a8c0; }
+    .gw-mg-sub { margin: 4px 0 0; font-size: 12px; color: #acbbcc; }
     .gw-mg-badge { padding: 4px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .12em; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #cfdfee; }
     .gw-mg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
     .gw-mg-item { padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.05); font-size: 12.5px; }
-    .gw-mg-item .k { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #6b7a92; font-weight: 800; }
+    .gw-mg-item .k { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #9eb0c4; font-weight: 800; }
     .gw-mg-item .v { font-weight: 800; font-size: 14px; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .gw-mg-item .s { font-size: 11.5px; color: #98a8c0; margin-top: 3px; }
-    .gw-mg-cta { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; border: 0; background: linear-gradient(135deg, #88c0d0, #81a1c1); color: #1f2a38; font-weight: 800; font-size: 12.5px; cursor: pointer; text-decoration: none; margin-top: 10px; }
+    .gw-mg-item .s { font-size: 11.5px; color: #acbbcc; margin-top: 3px; }
+    .gw-mg-cta { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; border: 0; background: linear-gradient(#5cd2f3, #5cd2f3); color: #1f2a38; font-weight: 800; font-size: 12.5px; cursor: pointer; text-decoration: none; margin-top: 10px; }
     .gw-mg-cta.g { background: linear-gradient(135deg, #22c17c, #10a06a); color: #04160a; }
     .gw-mg-cta.p { background: linear-gradient(135deg, #a855f7, #6e8dff); color: #fff; }
     .gw-mg-cta.o { background: linear-gradient(135deg, #f5b94d, #d9942c); color: #04160a; }
@@ -33658,7 +33658,7 @@ function gwInjectMegaCss() {
     .gw-rb-seg { background: var(--rb-c, #88c0d0); opacity: 0.95; }
     .gw-rb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .gw-rb-item { padding: 12px 10px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .gw-rb-item .k { display: flex; align-items: center; gap: 6px; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #98a8c0; font-weight: 800; min-height: 22px; }
+    .gw-rb-item .k { display: flex; align-items: center; gap: 6px; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #acbbcc; font-weight: 800; min-height: 22px; }
     .gw-rb-sym { flex: 1 1 auto; min-width: 0; }
     .gw-rb-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--rb-c, #88c0d0); }
     .gw-rb-rm {
@@ -33691,7 +33691,7 @@ function gwInjectMegaCss() {
       flex: 0 0 auto; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(136,192,208,.28);
       background: rgba(136,192,208,.12); color: #88c0d0; font-weight: 750; font-size: 12px; cursor: pointer;
     }
-    .gw-rb-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: #98a8c0; }
+    .gw-rb-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: #acbbcc; }
     .gw-rb-sum { font-weight: 800; font-variant-numeric: tabular-nums; }
     .gw-rb-sum.ok { color: #22c17c; }
     .gw-rb-sum.bad { color: #f87171; }
@@ -34075,7 +34075,7 @@ async function gwRenderRebalance() {
         <h3 class="gw-mg-h">⚖ ${gwRbT('h')}</h3>
         <p class="gw-mg-sub">${gwRbT('sub')}</p>
       </div><span class="gw-mg-badge">DEX</span></div>
-      <div id="gwRbCurrent" style="font-size:12px;color:#98a8c0;margin:0 0 10px;line-height:1.5">${gwRbT('connect')}</div>
+      <div id="gwRbCurrent" style="font-size:12px;color:#acbbcc;margin:0 0 10px;line-height:1.5">${gwRbT('connect')}</div>
       <div class="gw-rb-wrap">
         <div class="gw-rb-bar" id="gwRbBar"></div>
         <div class="gw-rb-grid" id="gwRbGrid"></div>
@@ -34089,7 +34089,7 @@ async function gwRenderRebalance() {
         <button class="gw-mg-cta o" id="gwRbGo" style="flex:1;justify-content:center;min-width:160px">${gwRbT('go')}</button>
         <button class="gw-mg-cta" id="gwRbExec" style="flex:1;justify-content:center;min-width:160px;display:none;background:linear-gradient(135deg,#22c17c,#88c0d0);border:0;color:#1f2a38;font-weight:800">${gwRbT('exec')}</button>
       </div>
-      <div id="gwRbOut" style="margin-top:12px;font-size:12.5px;color:#98a8c0;line-height:1.55"></div>
+      <div id="gwRbOut" style="margin-top:12px;font-size:12.5px;color:#acbbcc;line-height:1.55"></div>
     </div>`;
   }
 
@@ -34539,7 +34539,7 @@ async function gwRenderRebalance() {
       <ol style="margin:0;padding-left:18px">
         ${plan.map((p) => `<li style="margin:4px 0;color:${p.kind === 'skip' ? '#f5b94d' : '#98a8c0'}">${p.label}${p.usd && p.kind === 'swap' ? ` · ~${gwRbFmtUsd(p.usd)}` : ''}</li>`).join('')}
       </ol>
-      <div style="margin-top:8px;font-size:11.5px;color:#6b7a92">${gwRbT('signHint')}</div>`;
+      <div style="margin-top:8px;font-size:11.5px;color:#9eb0c4">${gwRbT('signHint')}</div>`;
     if (execBtn) execBtn.style.display = swaps.length ? 'inline-flex' : 'none';
   };
 
@@ -34628,7 +34628,7 @@ async function gwRenderPerp() {
       <h3 class="gw-mg-h">📈 Perpetuals via Hyperliquid</h3>
       <p class="gw-mg-sub">On-chain perps, до 100× плечо · funding каждый час</p>
     </div><span class="gw-mg-badge">100× MAX</span></div>
-    <div id="gwPerpList"><div style="color:#6b7a92;font-size:12.5px">Loading contracts…</div></div>
+    <div id="gwPerpList"><div style="color:#9eb0c4;font-size:12.5px">Loading contracts…</div></div>
     <a href="https://app.hyperliquid.xyz" target="_blank" rel="noopener" class="gw-mg-cta">Open Hyperliquid terminal →</a>
   </div>`;
   try {
@@ -34888,24 +34888,24 @@ function gwInjectAirdropCss() {
   const css = `
     .gw-ad-wrap { margin: 16px 0 4px; }
     .gw-ad-card { padding: 20px; border-radius: 22px; color: #e7eef8;
-      background: radial-gradient(120% 140% at 0% 0%, rgba(245,185,77,0.10), transparent 55%), linear-gradient(160deg, rgba(37,45,58,0.72), rgba(32,39,55,0.92));
+      background: radial-gradient(120% 140% at 0% 0%, rgba(245,185,77,0.10), transparent 55%), linear-gradient(160deg, rgba(23, 32, 42, 0.72), rgba(22, 31, 41, 0.92));
       border: 1px solid rgba(245,185,77,0.20); position: relative; overflow: hidden; }
     .gw-ad-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
     .gw-ad-title { margin: 0; font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-    .gw-ad-sub { margin: 4px 0 0; font-size: 12px; color: #98a8c0; }
+    .gw-ad-sub { margin: 4px 0 0; font-size: 12px; color: #acbbcc; }
     .gw-ad-badge { padding: 4px 8px; border-radius: 999px; background: rgba(245,185,77,0.14); color: #f5b94d; font-size: 10px; font-weight: 800; letter-spacing: .12em; border: 1px solid rgba(245,185,77,0.28); }
     .gw-ad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
     .gw-ad-item { padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; gap: 4px; }
     .gw-ad-item .top { display: flex; justify-content: space-between; align-items: center; }
     .gw-ad-item .name { font-weight: 800; font-size: 13.5px; }
-    .gw-ad-item .cat { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #6b7a92; }
+    .gw-ad-item .cat { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #9eb0c4; }
     .gw-ad-item .est { font-size: 12px; color: #f5b94d; font-weight: 700; margin-top: 2px; }
-    .gw-ad-item .fee { font-size: 11px; color: #98a8c0; }
+    .gw-ad-item .fee { font-size: 11px; color: #acbbcc; }
     .gw-ad-item .desc { font-size: 11.5px; color: #cfdfee; margin: 4px 0 8px; line-height: 1.4; }
     .gw-ad-item .cta { padding: 6px 10px; border-radius: 8px; text-align: center; text-decoration: none; background: rgba(245,185,77,0.15); color: #f5b94d; border: 1px solid rgba(245,185,77,0.28); font-size: 11.5px; font-weight: 800; }
     .gw-ad-item .cta:hover { background: rgba(245,185,77,0.25); }
     .gw-ad-item.done { opacity: 0.5; }
-    .gw-ad-item .mark { padding: 4px 8px; border-radius: 6px; background: transparent; border: 1px dashed rgba(255,255,255,0.15); color: #98a8c0; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+    .gw-ad-item .mark { padding: 4px 8px; border-radius: 6px; background: transparent; border: 1px dashed rgba(255,255,255,0.15); color: #acbbcc; font-size: 10.5px; font-weight: 700; cursor: pointer; }
     .gw-ad-item .mark.done { background: rgba(34,193,124,0.14); color: #22c17c; border-style: solid; }
   `;
   const s = document.createElement('style'); s.id = 'gw-ad-css'; s.textContent = css; document.head.appendChild(s);
@@ -34977,20 +34977,20 @@ function gwInjectCrossMarginCss() {
   const css = `
     .gw-cm-wrap { margin: 16px 0 4px; }
     .gw-cm-card { padding: 24px; border-radius: 24px; color: #e7eef8; position: relative; overflow: hidden;
-      background: radial-gradient(140% 160% at 0% 100%, rgba(0,194,255,0.12), transparent 55%), radial-gradient(80% 100% at 100% 0%, rgba(168,85,247,0.10), transparent 55%), linear-gradient(160deg, rgba(37,45,58,0.72), rgba(32,39,55,0.92));
+      background: radial-gradient(140% 160% at 0% 100%, rgba(0,194,255,0.12), transparent 55%), radial-gradient(80% 100% at 100% 0%, rgba(168,85,247,0.10), transparent 55%), linear-gradient(160deg, rgba(23, 32, 42, 0.72), rgba(22, 31, 41, 0.92));
       border: 1px solid rgba(0,194,255,0.24); }
     .gw-cm-eyebrow { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: #3ac2ff; font-weight: 800; margin: 0 0 6px; }
     .gw-cm-title { margin: 0 0 8px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em;
       background: linear-gradient(180deg,#fff,#c7d8ec); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-    .gw-cm-sub { margin: 0 0 14px; font-size: 13px; color: #98a8c0; line-height: 1.55; max-width: 620px; }
+    .gw-cm-sub { margin: 0 0 14px; font-size: 13px; color: #acbbcc; line-height: 1.55; max-width: 620px; }
     .gw-cm-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 16px; }
     .gw-cm-col { padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); }
-    .gw-cm-col .k { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #6b7a92; font-weight: 800; }
+    .gw-cm-col .k { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #9eb0c4; font-weight: 800; }
     .gw-cm-col .v { font-size: 15px; font-weight: 800; margin-top: 3px; }
-    .gw-cm-col .s { font-size: 11px; color: #98a8c0; margin-top: 2px; }
+    .gw-cm-col .s { font-size: 11px; color: #acbbcc; margin-top: 2px; }
     .gw-cm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .gw-cm-btn { padding: 10px 18px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; border: 0; text-decoration: none; }
-    .gw-cm-btn.primary { background: linear-gradient(135deg, #88c0d0, #81a1c1); color: #1f2a38; }
+    .gw-cm-btn.primary { background: linear-gradient(#5cd2f3, #5cd2f3); color: #1f2a38; }
     .gw-cm-btn.ghost { background: rgba(255,255,255,0.05); color: #cfdfee; border: 1px solid rgba(255,255,255,0.08); }
   `;
   const s = document.createElement('style'); s.id = 'gw-cm-css'; s.textContent = css; document.head.appendChild(s);
@@ -35130,14 +35130,14 @@ async function gwRunDeviceSiweIfNeeded() {
         <div class="t" id="gwDeviceSiweT">Вход GROM</div>
         <div class="s" id="gwDeviceSiweS">Подготовка…</div>
         <button type="button" id="gwDeviceSiweTrustBtn" class="gw-dev-siwe-btn gw-dev-siwe-trust">Открыть в Trust Wallet</button>
-        <button type="button" id="gwDeviceSiweBtn" class="gw-dev-siwe-btn" style="display:none;margin-top:8px;background:#1a2838;color:#e7eef8;border:1px solid rgba(0,194,255,.35)">Подписать вход</button>
+        <button type="button" id="gwDeviceSiweBtn" class="gw-dev-siwe-btn" style="display:none;margin-top:8px;background:#161e28;color:#e7eef8;border:1px solid rgba(0,194,255,.35)">Подписать вход</button>
       </div>`;
     const css = document.createElement('style');
     css.textContent = `
       #gwDeviceSiwe{position:fixed;inset:0;z-index:100000;background:rgba(4,10,18,.94);display:flex;align-items:center;justify-content:center;padding:24px}
       #gwDeviceSiwe .gw-dev-siwe-card{max-width:420px;width:100%;padding:22px 20px;border-radius:16px;background:linear-gradient(160deg,#142030,#0c1420);border:1px solid rgba(0,194,255,.35);color:#e7eef8;text-align:center}
       #gwDeviceSiwe .t{font-size:18px;font-weight:800;margin-bottom:8px}
-      #gwDeviceSiwe .s{font-size:13px;color:#98a8c0;line-height:1.45;margin-bottom:16px}
+      #gwDeviceSiwe .s{font-size:13px;color:#acbbcc;line-height:1.45;margin-bottom:16px}
       #gwDeviceSiwe .gw-dev-siwe-btn{width:100%;padding:14px;border:0;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer}
       #gwDeviceSiwe .gw-dev-siwe-trust{background:#00c2ff;color:#041018}
       #gwDeviceSiwe .gw-dev-siwe-btn:disabled{opacity:.5}`;

@@ -11,7 +11,7 @@
     radial-gradient(60% 80% at 85% 40%,rgba(126,228,255,.16),transparent 60%),
     radial-gradient(50% 70% at 100% 100%,rgba(169,139,255,.18),transparent 60%),
     radial-gradient(40% 60% at 0% 0%,rgba(94,240,176,.07),transparent 60%),
-    linear-gradient(135deg,#1d2736 0%,#151d2a 55%,#121925 100%)}
+    linear-gradient(135deg,#161e28 0%,#151d2a 55%,#121925 100%)}
 #page-referral .rf-hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:34px 34px;
   -webkit-mask-image:radial-gradient(70% 90% at 75% 45%,#000,transparent);mask-image:radial-gradient(70% 90% at 75% 45%,#000,transparent)}
@@ -31,14 +31,14 @@
 
 /* invite card (Binance-style: code, link, big button, share row) */
 #page-referral .ref-invite-panel{position:relative;padding:22px;margin:0;border-radius:20px;border:1px solid rgba(200,212,232,.16);
-  background:linear-gradient(180deg,#232d3d,#1b2331);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 30px 60px -24px rgba(0,0,0,.7)}
+  background:linear-gradient(180deg,#17202a,#1b2331);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 30px 60px -24px rgba(0,0,0,.7)}
 #page-referral .rf-card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px}
 #page-referral .rf-card-h b{font-size:18px;color:#f1f6fb;letter-spacing:-.01em}
 #page-referral .rf-live{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;color:#bff5dc;background:rgba(94,240,176,.1);border:1px solid rgba(94,240,176,.25)}
 #page-referral .rf-live i{width:6px;height:6px;border-radius:50%;background:#5ef0b0}
 #page-referral .ref-code-line{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:12px 12px 12px 14px;border:1px solid rgba(200,212,232,.12);border-radius:14px;background:rgba(8,14,24,.35)}
 #page-referral .ref-invite-main{padding:12px 12px 0 14px;border:1px solid rgba(200,212,232,.12);border-radius:14px;background:rgba(8,14,24,.35)}
-#page-referral .ref-lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#93a8bf}
+#page-referral .ref-lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#abbbcc}
 #page-referral .ref-invite-main #refLink{font-size:14px;font-weight:600;color:#f0f7fc;margin:6px 0 12px;padding:0;overflow-wrap:anywhere;user-select:all;letter-spacing:.01em}
 #page-referral .ref-share-actions{display:grid;grid-template-columns:1fr;gap:8px;margin:0 -12px 0 -14px;padding:12px 12px 0 14px;border-top:1px solid rgba(200,212,232,.1)}
 #page-referral .ref-share-actions .btn-primary{min-height:50px!important;font-size:15px!important}
@@ -49,7 +49,7 @@
 #page-referral .ref-code-line #refCode{font-size:15px;font-weight:800;margin:0 0 0 auto;padding:0;background:none;color:#e9f7ff;letter-spacing:.05em;overflow-wrap:anywhere;min-width:0;text-align:right}
 #page-referral .ref-code-line button{padding:7px 12px;font-size:12px;font-weight:700;border:1px solid rgba(200,212,232,.16);background:rgba(255,255,255,.05);color:#dbe7f2;min-height:34px;border-radius:9px;flex:none}
 #page-referral .rf-share-ico{display:flex;align-items:center;gap:8px;margin:0 -12px 0 -14px;padding:12px 14px 14px}
-#page-referral .rf-share-ico>span{font-size:12px;color:#93a8bf;margin-right:auto}
+#page-referral .rf-share-ico>span{font-size:12px;color:#abbbcc;margin-right:auto}
 #page-referral .rf-share-ico button{display:grid;place-items:center;width:40px;height:40px;min-height:40px;border-radius:12px;border:1px solid rgba(200,212,232,.14);background:rgba(255,255,255,.05);color:#dbe7f2;cursor:pointer;transition:transform .15s,background .2s}
 #page-referral .rf-share-ico button:hover{transform:translateY(-1px);background:rgba(255,255,255,.1)}
 #page-referral .rf-share-ico button.tg{color:#fff;background:#229ED9;border-color:#229ED9}
@@ -69,7 +69,7 @@
 #page-referral .rf-links path:nth-child(3n){animation-duration:5s}
 @keyframes rfFlow{to{stroke-dashoffset:-56}}
 #page-referral .rf-core{position:absolute;left:50%;top:50%;width:25%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:30%;display:grid;place-items:center;
-  background:radial-gradient(circle at 50% 35%,#24344a,#111a27);border:1px solid rgba(126,228,255,.35);
+  background:radial-gradient(circle at 50% 35%,#18222d,#111a27);border:1px solid rgba(126,228,255,.35);
   box-shadow:0 0 0 10px rgba(126,228,255,.06),0 0 60px rgba(126,228,255,.35),inset 0 1px 0 rgba(255,255,255,.1)}
 #page-referral .rf-core img{width:66%;height:auto;filter:drop-shadow(0 4px 14px rgba(0,150,255,.45))}
 #page-referral .rf-node{position:absolute;width:12.5%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);
@@ -83,7 +83,7 @@
   box-shadow:0 6px 18px -4px rgba(94,240,176,.6);opacity:0;animation:rfPop 6s ease-in-out infinite}
 #page-referral .rf-plus.p1{left:28%;top:9%}#page-referral .rf-plus.p2{left:86%;top:52%;animation-delay:-2s}#page-referral .rf-plus.p3{left:12%;top:70%;animation-delay:-4s}
 @keyframes rfPop{0%,60%,100%{opacity:0;transform:translateY(6px) scale(.9)}68%,85%{opacity:1;transform:none}}
-#page-referral .rf-cap{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8fb2c7}
+#page-referral .rf-cap{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#acbbcc}
 
 /* ---------- steps ---------- */
 #page-referral .rf-steps{margin:0 0 22px}
@@ -126,7 +126,7 @@
 #page-referral .ref-stats-access{display:flex;flex-wrap:wrap;padding:16px 22px;gap:12px;align-items:center}
 #page-referral #refStatsStatus{flex:1 1 280px;margin:0;font-size:12.5px;line-height:1.65}
 #page-referral #refSignInBtn{flex:0 0 auto;min-height:44px;padding:10px 18px;border:1px solid rgba(126,228,255,.3);border-radius:12px;background:rgba(126,228,255,.1);color:#d8f3fb;font-size:13px;font-weight:700;line-height:1.4;white-space:normal}
-#page-referral .ref-table th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8ea3b9}
+#page-referral .ref-table th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#aab9cb}
 #page-referral .ref-table th,#page-referral .ref-table td{padding:12px 22px}
 #page-referral .ref-table td.ref-list-empty{padding:34px 22px 34px 78px;position:relative;color:#a7b8ca}
 #page-referral .ref-table td.ref-list-empty:before{content:"";position:absolute;left:22px;top:50%;width:40px;height:40px;transform:translateY(-50%);border-radius:12px;
@@ -141,12 +141,12 @@
 #page-referral .ref-conditions p{max-width:760px;margin:0 0 12px}
 
 /* ---------- share dialog (unchanged layout) ---------- */
-#refShareDialog{width:min(450px,calc(100vw - 32px));max-height:90dvh;overflow:auto;box-sizing:border-box;border:1px solid rgba(176,204,222,.2);border-radius:22px;background:#252e3c;color:#e3edf5;padding:20px;box-shadow:0 24px 100px #0006}
+#refShareDialog{width:min(450px,calc(100vw - 32px));max-height:90dvh;overflow:auto;box-sizing:border-box;border:1px solid rgba(176,204,222,.2);border-radius:22px;background:#17202b;color:#e3edf5;padding:20px;box-shadow:0 24px 100px #0006}
 #refShareDialog::backdrop{background:rgba(8,13,22,.7);backdrop-filter:blur(6px)}
 .ref-dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.ref-dialog-head h2{font-size:17px;margin:0}.ref-dialog-head button{border:0;background:none;font-size:27px;color:#b7c7d7;cursor:pointer;min-width:36px}
-.ref-poster{position:relative;overflow:hidden;padding:26px;border-radius:14px;border:1px solid rgba(136,192,208,.18);background:radial-gradient(circle at 110% 15%,rgba(136,192,208,.12),transparent 65%),#1e2937}
+.ref-poster{position:relative;overflow:hidden;padding:26px;border-radius:14px;border:1px solid rgba(136,192,208,.18);background:radial-gradient(circle at 110% 15%,rgba(136,192,208,.12),transparent 65%),#161f29}
 .ref-poster:before{content:'';position:absolute;right:-110px;top:-100px;width:300px;height:300px;border:1px solid rgba(136,192,208,.16);border-radius:50%;pointer-events:none}
-.ref-poster-brand{font-size:17px;letter-spacing:.22em;color:#d8e9f2;font-weight:750}.ref-poster-brand span{display:block;font-size:7px;color:#8fafc4;letter-spacing:.28em;margin-top:4px}
+.ref-poster-brand{font-size:17px;letter-spacing:.22em;color:#d8e9f2;font-weight:750}.ref-poster-brand span{display:block;font-size:7px;color:#acbbcc;letter-spacing:.28em;margin-top:4px}
 .ref-poster h3{position:relative;font-size:30px;letter-spacing:-.035em;line-height:1.2;max-width:300px;margin:34px 0 12px}.ref-poster p{font-size:13px;color:#adc0d2;margin:0}
 .ref-poster-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:36px}.ref-poster-bottom>span{font-size:12px;color:#9ecbda}
 #page-referral #refShareDialog #refQr{width:92px;height:92px;border-radius:8px;background:white;padding:5px;box-sizing:content-box;flex:none}#page-referral #refShareDialog #refQr canvas,#page-referral #refShareDialog #refQr img{width:92px;height:92px}

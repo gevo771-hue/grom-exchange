@@ -80,7 +80,8 @@
 #page-xstocks .gs-search svg{width:15px;height:15px;opacity:.6;flex:none}
 #page-xstocks .gs-sel{position:relative}
 #page-xstocks .gs-sel>button{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--gs-line2)!important;border-radius:12px;font-weight:700;font-size:12.5px;background:rgba(20,24,32,.25)!important;white-space:nowrap}
-#page-xstocks .gs-menu{position:absolute;top:46px;left:0;z-index:30;min-width:230px;max-height:360px;overflow:auto;padding:6px;border-radius:14px;background:#18212c;border:1px solid var(--gs-line2);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+#page-xstocks .num,#page-xstocks .gs-ntbl b{white-space:nowrap}
+#page-xstocks .gs-menu{position:absolute;top:46px;left:0;z-index:30;min-width:230px;max-width:calc(100vw - 20px);max-height:360px;overflow:auto;padding:6px;border-radius:14px;background:#18212c;border:1px solid var(--gs-line2);box-shadow:0 18px 40px rgba(0,0,0,.4)}
 #page-xstocks .gs-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:9px;text-align:left;font-size:13px}
 #page-xstocks .gs-menu button:hover,#page-xstocks .gs-menu button.on{background:rgba(255,255,255,.06)}
 #page-xstocks .gs-menu button .r{margin-left:auto;color:var(--gs-mu);font-size:12px}

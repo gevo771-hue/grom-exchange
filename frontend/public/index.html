@@ -268,6 +268,18 @@
                                  window.matchMedia('(display-mode: fullscreen)').matches))) {
         document.documentElement.classList.add('grom-standalone');
       }
+      if (window.navigator.standalone === true && /iPhone|iPod/.test(navigator.userAgent || '')) {
+        var _de = document.documentElement;
+        _de.classList.add('grom-pwa-ios');
+        var _gap = function () {
+          var g = window.innerHeight > window.innerWidth ? Math.round(screen.height - window.innerHeight) : 0;
+          if (g > 80) return; /* the keyboard, not the status bar */
+          _de.style.setProperty('--pwa-gap', (g > 14 ? g : 0) + 'px');
+          if (window.scrollY) window.scrollTo(0, 0);
+        };
+        _gap();
+        ['resize', 'orientationchange', 'pageshow', 'load'].forEach(function (t) { window.addEventListener(t, function () { _gap(); setTimeout(_gap, 350); }); });
+      }
     } catch (_) {}
 
   } catch (_) {}
@@ -6214,6 +6226,12 @@
       min-height: 0 !important;
       max-height: none !important;
     }
+    /* iPhone app from the Home Screen: iOS counts the window without the status bar, so the page ended ~54 px above
+       the edge of the screen and left an empty strip (owner, 23.12). The document asks for the full height; where iOS
+       still answers with the short one, the page is drawn --pwa-gap longer. The menu stays inside the counted window. */
+    html.grom-pwa-ios { min-height: calc(100% + env(safe-area-inset-top, 0px)); }
+    html.grom-pwa-ios body { bottom: calc(-1 * var(--pwa-gap, 0px)) !important; }
+    html.grom-pwa-ios { --gbn-space: calc(72px + env(safe-area-inset-bottom, 0px) + var(--pwa-gap, 0px)); }
     html.grom-standalone .topbar {
       box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) !important;
     }
@@ -7061,6 +7079,8 @@
 <link rel="stylesheet" href="/grom-referral.css">
 <script defer src="/grom-referral-share.js"></script>
 <style id="grom-theme-graphite">
+  /* No double-tap zoom: Safari held back quick taps waiting for the second one. */
+  :where(*) { touch-action: manipulation; }
   /* Site colours, owner 23.12 (mockups approved): deep graphite-blue page, clearer cards, lighter small text and ONE
      primary button colour. Surfaces and greys were converted in the stylesheets themselves; here are the shared pieces.
      New primary button: background var(--grom-primary), text var(--grom-primary-tx), no gradient. */
@@ -8976,6 +8996,44 @@ if (location.protocol !== 'file:') {
 <script>
 window.GROM_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || window.innerWidth < 900;
 window.gromPageActive = function () { return !document.hidden; };
+/* Taps are never lost (owner, 23.12: «кнопки перестают кликаться, когда много клацаю»). Live prices redraw a row or
+   the number inside a button while the finger is still down; iOS then sends no click at all. If the touched node is
+   gone when the finger lifts and no click came, the same button (or its fresh copy in the same place) gets it.
+   Buttons that move money are left alone: those always need a real tap. */
+(function () {
+  if (!('ontouchstart' in window)) return;
+  var SEL = 'button,a[href],[role="button"],[role="tab"],summary,label,[onclick],[data-coin],[data-go]';
+  var MONEY = /cta|submit|confirm|approve|sign|place|buy|sell|order|withdraw|send|close/i;
+  var lastClick = 0;
+  document.addEventListener('click', function () { lastClick = Date.now(); }, true);
+  function sig(el) {
+    return [el.tagName, el.id, String(el.className).replace(/\b(up|down|dn|on|active|flash\S*)\b/g, '').replace(/\s+/g, ' ').trim(),
+      el.getAttribute('data-coin') || el.getAttribute('data-go') || el.getAttribute('data-v') || el.getAttribute('href') || '',
+      (el.textContent || '').replace(/[\d.,+\-−%$▲▼\s]+/g, '').slice(0, 40)].join('|');
+  }
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) return;
+    var node = e.target, el = node && node.closest && node.closest(SEL);
+    if (!el || MONEY.test(el.id + ' ' + el.className)) return;
+    var p = e.touches[0], x = p.clientX, y = p.clientY, at = Date.now(), key = sig(el);
+    node.addEventListener('touchend', function (ev) {
+      if (node.isConnected) return;
+      var q = ev.changedTouches && ev.changedTouches[0];
+      if (!q || Math.abs(q.clientX - x) > 10 || Math.abs(q.clientY - y) > 10 || Date.now() - at > 700) return;
+      var up = Date.now();
+      setTimeout(function () {
+        if (lastClick >= up) return;
+        var to = el;
+        if (!el.isConnected) {
+          var hit = document.elementFromPoint(x, y);
+          to = hit && hit.closest ? hit.closest(SEL) : null;
+          if (!to || sig(to) !== key) return;
+        }
+        if (!to.disabled) to.click();
+      }, 90);
+    }, { once: true, passive: true });
+  }, { capture: true, passive: true });
+})();
 window.addEventListener('resize', function () {
   var wasMobile = window.GROM_MOBILE;
   window.GROM_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || window.innerWidth < 900;

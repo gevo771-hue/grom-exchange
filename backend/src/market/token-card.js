@@ -47,6 +47,10 @@ export const CHART_RANGES = {
 const CG_PLATFORM = { 1: 'ethereum', 56: 'binance-smart-chain', 137: 'polygon-pos', 43114: 'avalanche', 42161: 'arbitrum-one',
   10: 'optimistic-ethereum', 8453: 'base', 59144: 'linea', 999: 'hyperevm', 143: 'monad', 9745: 'plasma', 196: 'x-layer',
   4663: 'robinhood', 728126428: 'tron', 1151111081099710: 'solana' };
+/** Swap network → DefiLlama's name (backup chart by contract; no strict limit). Checked 23.12. */
+const LLAMA_CHAIN = { 1: 'ethereum', 56: 'bsc', 137: 'polygon', 43114: 'avax', 42161: 'arbitrum', 10: 'optimism', 8453: 'base',
+  59144: 'linea', 999: 'hyperliquid', 143: 'monad', 9745: 'plasma', 196: 'xlayer', 4663: 'robinhood', 728126428: 'tron', 1151111081099710: 'solana' };
+const LLAMA = 'https://coins.llama.fi/chart';
 const CARD_TTL = 45_000;
 const INFO_TTL = 24 * 3_600_000;
 const STALE_MAX = 6 * 3_600_000;
@@ -131,7 +135,14 @@ export function parseCandles(json) {
     .sort((a, b) => a[0] - b[0]);
 }
 
-/** CoinGecko price points → candles of `step` seconds; each opens where the previous one closed. */
+/** DefiLlama points → the same [ms, price] list as CoinGecko's, each on its nearest step. */
+export function llamaPoints(json, step) {
+  const coin = Object.values(json?.coins || {})[0];
+  if (!coin || Number(coin.confidence) < 0.5) return [];
+  return (coin.prices || []).map((p) => [Math.round(Number(p?.timestamp) / step) * step * 1000, Number(p?.price)]);
+}
+
+/** Price points → candles of `step` seconds; each opens where the previous one closed. */
 export function candlesFromPrices(points, { step, span }) {
   const rows = (Array.isArray(points) ? points : []).map((p) => [Number(p?.[0]) / 1000, Number(p?.[1])]).filter((p) => p[0] > 0 && p[1] > 0);
   if (!rows.length) return [];
@@ -242,29 +253,44 @@ export function createTokenCards({ get = axios.get, now = Date.now, gate = gtGat
     const r = CHART_RANGES[range];
     const key = `c|${t.chain}|${t.address}|${range}`;
     let backup = false;
-    const { value, stale } = await cached(key, r.ttl, async () => {
+    let direct = '';
+    const load = async () => {
       let candles = [];
       let error = null;
       const net = LOGO_CHAINS[t.chain].gt;
       if (net) {
         try {
-          const pool = (await pairs(t)).value.pool;
-          candles = parseCandles(await gt(`${net}/pools/${encodeURIComponent(pool)}/ohlcv/${r.tf}`,
-            { aggregate: r.agg, limit: r.limit, currency: 'usd', token: t.address }, { burst: true, maxWaitMs: 9000 }));
+          const path = `${net}/pools/${encodeURIComponent((await pairs(t)).value.pool)}/ohlcv/${r.tf}`;
+          const params = { aggregate: r.agg, limit: r.limit, currency: 'usd', token: t.address };
+          direct = `${path}?${new URLSearchParams(params)}`;
+          candles = parseCandles(await gt(path, params, { burst: true, maxWaitMs: 1200 }));
         } catch (e) { error = e; }
       }
       if (candles.length < 2) {
-        /* The DEX source is busy or has no chart: CoinGecko's prices, by id or by contract. */
+        /* The DEX source is busy or has no chart. DefiLlama answers first: CoinGecko's free limit is as small. */
+        const want = Math.floor(r.span / r.step);
+        const coin = t.native ? `coingecko:${t.cg}` : LLAMA_CHAIN[t.chain] ? `${LLAMA_CHAIN[t.chain]}:${t.address}` : '';
+        if (coin) try {
+          const { data } = await get(`${LLAMA}/${encodeURIComponent(coin)}`, { timeout: 6000, headers: UA,
+            params: { start: Math.floor(now() / 1000) - r.span, span: want, period: `${r.step / 60}m`, searchWidth: `${Math.round(r.step / 120)}m` } });
+          const alt = candlesFromPrices(llamaPoints(data, r.step), r);
+          if (alt.length > 1) { candles = alt; error = null; backup = true; }
+        } catch (_) {}
+        /* Rarely recorded there (few points) → CoinGecko's prices, by id or by contract. */
         const path = t.native ? `/coins/${t.cg}` : CG_PLATFORM[t.chain] ? `/coins/${CG_PLATFORM[t.chain]}/contract/${encodeURIComponent(t.address)}` : '';
-        if (path) try {
+        if (path && candles.length < want * 0.4) try {
           const { data } = await cg(`${path}/market_chart`, { vs_currency: 'usd', days: r.days });
           const alt = candlesFromPrices(data?.prices, r);
-          if (alt.length > 1) { candles = alt; error = null; backup = true; }
+          if (alt.length > candles.length && alt.length > 1) { candles = alt; error = null; backup = true; }
         } catch (e) { if (!error) error = candles.length ? null : e; }
       }
       if (error) throw error;
       return candles;
-    });
+    };
+    let hit;
+    /* Nobody here has it (a coin of the last hours): the visitor's browser may ask the DEX source itself. */
+    try { hit = await cached(key, r.ttl, load); } catch (e) { if (direct) e.direct = direct; throw e; }
+    const { value, stale } = hit;
     /* The backup has no volume and coarser prices: ask the DEX again in a minute. */
     if (backup && store.has(key)) store.get(key).at = now() - r.ttl + 60_000;
     return { range, candles: value, stale };
@@ -286,7 +312,7 @@ export function registerTokenCardRoutes(router, deps = {}) {
     } catch (e) {
       /* 503, not 502: the CDN swaps a 502 for its own page. */
       const gone = e?.message === 'not_traded' || e?.response?.status === 404;
-      return res.status(gone ? 404 : 503).set('Cache-Control', gone ? 'public, max-age=60' : 'no-store').json({ error: gone ? 'not_traded' : 'unavailable' });
+      return res.status(gone ? 404 : 503).set('Cache-Control', gone ? 'public, max-age=60' : 'no-store').json({ error: gone ? 'not_traded' : 'unavailable', ...(!gone && e?.direct ? { direct: e.direct } : {}) });
     }
   };
   router.get('/token-card', limiter, answer((t) => cards.card(t), 20));

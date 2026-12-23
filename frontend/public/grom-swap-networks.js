@@ -37,10 +37,10 @@
       },
       {
         "symbol": "USDG",
-        "address": "0x0A3B763d66c0e8c7555c986A3701E1DC1Bf3954F",
+        "address": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
         "decimals": 6,
-        "name": "Paxos USDG",
-        "logoURI": "https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/tokens/unknown.svg",
+        "name": "Global Dollar",
+        "logoURI": "https://s2.coinmarketcap.com/static/img/coins/64x64/33793.png",
         "verificationStatus": "verified"
       },
       {

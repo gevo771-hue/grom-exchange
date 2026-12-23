@@ -10,6 +10,8 @@
  * - Trending (what people look at) may use the whole budget.
  * - Background jobs (NEW scan, token logos) start a call only while the last minute had fewer than
  *   `backgroundPerMin` calls — Trending always keeps room.
+ * - A person waiting for a chart (`burst`) does not wait for the 6 s step while the last minute is quiet:
+ *   the provider lets about five quick calls through.
  * - After a 429 nobody calls until the provider's Retry-After (at least a minute) has passed.
  */
 export function createGtGate({
@@ -18,6 +20,7 @@ export function createGtGate({
   perMin = 9,
   backgroundPerMin = 4,
   gapMs = 6000,
+  burstCalls = 4,
 } = {}) {
   const starts = []; // call start times within the last minute
   let next = 0;
@@ -25,7 +28,7 @@ export function createGtGate({
   const prune = (t) => { while (starts.length && t - starts[0] >= 60_000) starts.shift(); };
 
   /** Resolves true when the call may start now (it is counted), false if that would take longer than maxWaitMs. */
-  async function slot({ background = false, maxWaitMs = 60_000 } = {}) {
+  async function slot({ background = false, burst = false, maxWaitMs = 60_000 } = {}) {
     const began = now();
     for (;;) {
       const t = now();
@@ -33,7 +36,7 @@ export function createGtGate({
       const cap = background ? backgroundPerMin : perMin;
       let wait = 0;
       if (t < coolUntil) wait = coolUntil - t;
-      else if (t < next) wait = next - t;
+      else if (t < next && !(burst && starts.length < burstCalls)) wait = next - t;
       else if (starts.length >= cap) wait = starts[0] + 60_000 - t;
       if (wait <= 0) {
         starts.push(t);

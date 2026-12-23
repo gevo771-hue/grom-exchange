@@ -2077,11 +2077,11 @@
       var s1 = row('swap') || setRow('swap', 'ok', t('x_confirm'), ''); s1.className = 'ok';
       var link = '';
       if (res && res.signature) link = 'https://solscan.io/tx/' + encodeURIComponent(res.signature);
-      else if (res && res.hash) link = res.crossChain ? 'https://scan.li.fi/tx/' + encodeURIComponent(res.hash) : ((EXPLORER[res.chainId] || '') ? EXPLORER[res.chainId] + encodeURIComponent(res.hash) : '');
+      else if (res && res.hash) link = res.crossChain || res.later ? 'https://scan.li.fi/tx/' + encodeURIComponent(res.hash) : ((EXPLORER[res.chainId] || '') ? EXPLORER[res.chainId] + encodeURIComponent(res.hash) : '');
       var html = '<div class="ok"><i></i><span>' + esc(t('x_sent')) + (link ? '<small><a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(t('x_view')) + '</a></small>' : '') + '</span></div>';
-      if (res && res.crossChain) {
-        var mins = q._durationSec > 0 ? Math.max(1, Math.round(q._durationSec / 60)) + ' min' : '1–5 min';
-        html += '<div class="run"><i></i><span>' + esc(t('x_bridge', { net: buy ? netName : ((CH[tok.netKey] || {}).name || '') })) + '<small>' + esc(t('x_bridge_sub', { t: mins })) + '</small></span></div>';
+      if (res && (res.crossChain || res.later)) {
+        var mins = res.later ? '1–' + Math.max(2, res.minutes) + ' min' : q._durationSec > 0 ? Math.max(1, Math.round(q._durationSec / 60)) + ' min' : '1–5 min';
+        html += '<div class="run"><i></i><span>' + esc(t('x_bridge', { net: buy || res.later ? netName : ((CH[tok.netKey] || {}).name || '') })) + '<small>' + esc(t('x_bridge_sub', { t: mins })) + '</small></span></div>';
       } else {
         html += '<div class="ok"><i></i><span>' + esc(t('x_done')) + '<small>' + esc(t('x_done_sub', { amt: amtF(buy ? outTokens : outTokens), sym: buy ? sym : tok.sym })) + '</small></span></div>';
       }

@@ -24022,9 +24022,12 @@ window.gwStocksQuote = async function (opts) {
       if (!gwIsSolAddr(toAddress)) { const err = new Error('Add a Solana address to receive'); err.code = 'sol_dest'; throw err; }
     }
     const sameChain = !toSol && Number(from.chainId) === Number(to.chainId);
+    let kyberErr = null;
     if (sameChain && GW_STOCKS_KYBER_CHAINS[Number(from.chainId)]) {
-      const kq = await gwStocksKyberQuote({ chainId: Number(from.chainId), from, to, amountIn: fromAmount, account });
-      if (!kq) { const err = new Error('No route for this amount and network'); err.code = 'no_route'; throw err; }
+      /* Kyber silent or over its limit: LI.FI answers instead; its own error is shown only if both fail. */
+      const kq = await gwStocksKyberQuote({ chainId: Number(from.chainId), from, to, amountIn: fromAmount, account })
+        .catch((e) => { kyberErr = e; return null; });
+      if (kq) {
       kq.outDecimals = Number(to.decimals);
       kq._fromChainId = Number(from.chainId);
       kq._toChainId = Number(to.chainId);
@@ -24032,10 +24035,24 @@ window.gwStocksQuote = async function (opts) {
       kq._durationSec = 15;
       kq._amountIn = fromAmount;
       q = kq;
+      }
     }
     const params = { from, to, fromAmount, fromAddress: account, toAddress };
-    if (!q) {
-    const raw = await gwStocksLifiFetch(gwStocksLifiParams(params));
+    /* Many stocks have no pools: Kyber then finds nothing or a price the guard blocks, while market makers behind
+       LI.FI sell the same stock near its share price (23.12: HON on BNB Chain, $10 against $99 for $100). Such an
+       answer is compared with LI.FI. The GROM fee and the price guard are the same on both. */
+    const thin = q && gwStocksKyberThin(q, { side, amount, refPrice, tokenPx: Number(opts?.tokenPriceUsd) });
+    let raw = null;
+    if (!q || thin) {
+      try { raw = await gwStocksLifiFetch(gwStocksLifiParams(params)); } catch (e) { if (!q) throw (kyberErr?.code ? kyberErr : e); }
+      const want = (x, ref) => !x || ref.isNative || String(x).toLowerCase() === String(ref.address).toLowerCase();
+      if (raw && sameChain && !(want(raw.action?.toToken?.address, to) && want(raw.action?.fromToken?.address, from))) {
+        raw = null; // a different coin in the answer: never used
+        if (!q) { const err = new Error('No route for this amount and network'); err.code = 'no_route'; throw err; }
+      }
+      if (raw && q && !(BigInt(raw.estimate.toAmount) > q.toAmount)) raw = null;
+    }
+    if (raw) {
     const gas = (raw.estimate?.gasCosts || []).reduce((s, g) => s + (Number(g.amountUSD) || 0), 0);
     const fees = (raw.estimate?.feeCosts || []).reduce((s, f) => s + (f.included ? 0 : (Number(f.amountUSD) || 0)), 0);
     q = {
@@ -24065,6 +24082,14 @@ window.gwStocksQuote = async function (opts) {
     : gwSwapFeeBps();
   return gwStocksGuard(q, opts);
 };
+
+/** A Kyber answer the price guard would block: worth more than 5% less than what is paid. */
+function gwStocksKyberThin(q, { side, amount, refPrice, tokenPx }) {
+  const out = Number(q.toAmount) / (10 ** (Number(q.outDecimals) || 18));
+  const paid = side === 'buy' ? (q._kyberIn > 0 ? q._kyberIn : amount * tokenPx) : amount * refPrice;
+  const got = side === 'buy' ? out * refPrice : (q._kyberOut > 0 ? q._kyberOut : out * tokenPx);
+  return !(paid > 0) || !(got > 0) || got < paid * (1 - GW_XSTOCKS_MAX_IMPACT);
+}
 
 /** Apply the xStocks price guard (≤5% value loss vs independent share price). */
 function gwStocksGuard(q, opts) {
@@ -24261,6 +24286,13 @@ window.gwStocksExecute = async function (quote, opts) {
     isNative, amountIn, txValue: tx.value || '0x0', fromSym: params.from.sym || 'token',
     amtHumanStr: String(quote._amount), decimals: Number(params.from.decimals),
   });
+  const crossChain = !!quote._crossChain;
+  if (!crossChain && GW_STOCKS_KYBER_CHAINS[execChain]) {
+    const sim = await gwSimulateSwapTx(execChain, { from: account, to: tx.to, data: tx.data, value: tx.value || '0x0' });
+    if (!sim.ok) throw new Error('This trade would fail on-chain — refresh the quote or change the amount');
+  }
+  /* LI.FI Intents: a market maker delivers the coins some minutes after this transaction — never say «done» at once. */
+  const later = !crossChain && /intent/i.test([raw.tool, ...(raw.includedSteps || []).map((x) => x.tool)].join(' '));
   try {
     window.__gwExpectedNativeWei = isNative ? amountIn.toString() : '0';
     window.__gwAllowLargeNativeTx = false;
@@ -24273,10 +24305,9 @@ window.gwStocksExecute = async function (quote, opts) {
   try {
     hash = await sendTx(provider, { from: account, to: tx.to, data: tx.data, value: tx.value || '0x0' }, 180000, execChain);
   } catch (e) { throw gwStocksTagErr(e, 'swap'); }
-  const crossChain = !!quote._crossChain;
   gwToast(crossChain ? (typeof gwTx === 'function' ? gwTx('swap_toast_submitted_bridge', null, 'Submitted · delivery to the destination network is pending') : 'Submitted · delivery to the destination network is pending') : (typeof gwTx === 'function' ? gwTx('swap_toast_submitted', null, 'Submitted · waiting for confirmation…') : 'Submitted · waiting for confirmation…'), 'info');
   if (!crossChain) await gwWaitReceipt(provider, hash, 90000, false, execChain);
-  return { hash, namespace: 'evm', crossChain, chainId: execChain };
+  return { hash, namespace: 'evm', crossChain, chainId: execChain, later, minutes: later ? Math.max(1, Math.round((Number(raw.estimate?.executionDuration) || 300) / 60)) : 0 };
 };
 
 function gwInjectXstocksWalletCss() {

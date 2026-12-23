@@ -346,13 +346,40 @@
   var ICO = 'https://app.hyperliquid.xyz/coins/';
   var logoOk = Object.create(null);
   function logoUrls(c) {
+    if (c.indexOf('SPOT@') === 0) { try { return window.gromHL.spotLogoUrls(c.slice(5)); } catch (_) { return []; } }
+    /* The same sources as the Trade showcase, so both lists show the same logos (23.12). */
+    try { var same = window.gromPerpsDiscover.logoSrcs(c); if (same && same.length) return same; } catch (_) {}
     var p = c.split(':'), b = (p[1] || p[0]).replace(/[^A-Za-z0-9._-]/g, ''), d = p[1] ? p[0].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
     var out = []; if (d) { out.push(ICO + d + ':' + b + '.svg'); if (d !== 'xyz') out.push(ICO + 'xyz:' + b + '.svg'); }
     out.push(ICO + b + '.svg'); return out;
   }
+  /* Spot tokens and perps of the same name are kept apart. */
+  function logoId(c) { return isSpot() ? 'SPOT@' + c : c; }
+  function putLogo(el, u) {
+    el.style.setProperty('--gpk-lg', 'url("' + u + '")'); el.setAttribute('data-gpk-lg', '1');
+    var dk = false; try { dk = window.gromHL.logoIsDark(u); } catch (_) {}
+    if (dk) el.setAttribute('data-gpk-dk', '1'); else el.removeAttribute('data-gpk-dk');
+    if (/stocks\/logo\/|image-stock\//.test(u)) el.setAttribute('data-gpk-pad', '1'); else el.removeAttribute('data-gpk-pad');
+    el.removeAttribute('data-gpk-tf');
+  }
+  /* Natural gas, copper…: the vector badge of the showcase, when there is no picture anywhere. */
+  function putBadge(el, c) {
+    var tf = null; try { tf = isSpot() ? null : window.gromPerpsDiscover.badge(c); } catch (_) {}
+    if (!tf || !tf.svg) return;
+    var svg = tf.svg.replace(/currentColor/g, tf.fg || '#fff');
+    if (svg.indexOf('xmlns=') < 0) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    el.style.setProperty('--gpk-lg', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+    el.style.setProperty('--gpk-tb', tf.bg);
+    el.removeAttribute('data-gpk-dk'); el.removeAttribute('data-gpk-pad');
+    el.setAttribute('data-gpk-lg', '1'); el.setAttribute('data-gpk-tf', '1');
+  }
+  /* The 24h line comes from the perp: not for a spot token that only shares its name. */
+  function sparkFits(c) { if (!isSpot()) return true; try { return window.gromHL.spotMatchesPerp(c); } catch (_) { return false; } }
   var logoWait = Object.create(null);
   function resolveLogo(c, cb) {
     if (c in logoOk && logoOk[c] !== 'busy') { cb(logoOk[c]); return; }
+    /* Spot markets not here yet: ask again on the next tick, do not remember "no picture". */
+    if (c.indexOf('SPOT@') === 0 && !logoUrls(c).length) { cb(null, true); return; }
     (logoWait[c] = logoWait[c] || []).push(cb);
     if (logoOk[c] === 'busy') return;
     logoOk[c] = 'busy';
@@ -408,35 +435,38 @@
     var ru = !/^en/i.test(document.documentElement.lang || 'ru');
     var txt = isSpot() ? (ru ? 'Спот' : 'Spot') : ((ru ? 'Бессрочный · до ' : 'Perpetual · up to ') + maxLev(c) + '×');
     if (sub.textContent !== txt) sub.textContent = txt;
-    if (ico.dataset.p === p) return;
-    ico.dataset.p = p;
+    var pid = (isSpot() ? 's|' : 'p|') + p;
+    if (ico.dataset.p === pid) return;
+    ico.dataset.p = pid;
     ico.style.setProperty('--gpk-h', String(hue(b)));
     ico.textContent = b.replace(/^K(?=[A-Z]{2})/, '').slice(0, 2);
     ico.style.removeProperty('--gpk-lg'); ico.removeAttribute('data-gpk-lg');
-    if (c) resolveLogo(c, function (u) { if (ico.dataset.p !== p || !u) return; ico.style.setProperty('--gpk-lg', 'url("' + u + '")'); ico.setAttribute('data-gpk-lg', '1'); });
+    if (c) resolveLogo(logoId(c), function (u, early) { if (ico.dataset.p !== pid) return; if (early) ico.dataset.p = ''; if (!u) { putBadge(ico, c); return; } putLogo(ico, u); });
   }
   function decorateList() {
     var host = document.getElementById('futList'); if (!host) return;
     var f = favs();
     host.querySelectorAll('.wl-item[data-pair]').forEach(function (n) {
-      var p = n.dataset.pair, c = String(n.dataset.coin || coinOf(p)).toUpperCase(), b = baseOf(c);
-      if (n.dataset.gpkP !== p) {
-        n.dataset.gpkP = p;
+      var p = n.dataset.pair, c = String(n.dataset.coin || coinOf(p)).toUpperCase(), b = baseOf(c), pid = (isSpot() ? 's|' : 'p|') + p;
+      if (n.dataset.gpkP !== pid) {
+        n.dataset.gpkP = pid;
         n.style.setProperty('--gpk-h', String(hue(b)));
         n.dataset.gpkM = b.replace(/^K(?=[A-Z]{2})/, '').slice(0, 2);
         n.style.removeProperty('--gpk-lg'); n.removeAttribute('data-gpk-lg');
-        resolveLogo(c, function (u) { if (n.dataset.gpkP !== p) return; if (u) { n.style.setProperty('--gpk-lg', 'url("' + u + '")'); n.setAttribute('data-gpk-lg', '1'); } });
+        resolveLogo(logoId(c), function (u, early) { if (n.dataset.gpkP !== pid) return; if (early) n.dataset.gpkP = ''; if (u) putLogo(n, u); else putBadge(n, c); });
         if (io) io.observe(n);
       }
       var fv = f.indexOf(b) >= 0 ? '1' : '0'; if (n.dataset.gpkFav !== fv) n.dataset.gpkFav = fv;
       var s = spark[c], ch = n.children[1];
-      if (ch && s && s.url && ch.style.getPropertyValue('--gpk-sp') !== s.url) ch.style.setProperty('--gpk-sp', s.url);
+      if (ch && s && s.url && sparkFits(c)) { if (ch.style.getPropertyValue('--gpk-sp') !== s.url) ch.style.setProperty('--gpk-sp', s.url); }
+      else if (ch && ch.style.getPropertyValue('--gpk-sp')) ch.style.removeProperty('--gpk-sp');
     });
     var srch = $('#page-futures aside.wl .wl-search input');
     if (srch && srch.placeholder !== t('search') + '…') srch.placeholder = t('search') + '…';
   }
   function wantSpark(n) {
     var p = n.dataset.pair, c = String(n.dataset.coin || coinOf(p)).toUpperCase();
+    if (!sparkFits(c)) return;
     var s = spark[c]; if (s && (s.busy || Date.now() - s.at < 600000)) return;
     spark[c] = { busy: true, at: Date.now() }; sparkQ.push({ c: c, p: p }); pumpSpark();
   }

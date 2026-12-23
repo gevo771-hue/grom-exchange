@@ -45,7 +45,22 @@
   function live() { var p = document.getElementById('page-dashboard'); return !!(p && p.classList.contains('active')) && !document.hidden; }
   function api(path) {
     return fetch('/api/market/' + path, { headers: { accept: 'application/json' }, credentials: 'omit' }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'http_' + r.status); e.status = r.status; throw e; } return j; });
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'http_' + r.status); e.status = r.status; e.direct = j.direct; throw e; } return j; });
+    });
+  }
+  /* Our server's share of the DEX source is used up: this browser asks it once itself. */
+  function candles(side, range) {
+    return api('token-chart?' + q(side) + '&range=' + range).catch(function (e) {
+      if (!/^[a-z0-9_-]+\/pools\/\w+\/ohlcv\/(minute|hour|day)\?[\w=&%.-]+$/.test(e.direct || '')) throw e;
+      return fetch('https://api.geckoterminal.com/api/v2/networks/' + e.direct, { headers: { accept: 'application/json' }, credentials: 'omit', referrerPolicy: 'no-referrer' })
+        .then(function (r) { if (!r.ok) throw e; return r.json(); }, function () { throw e; })
+        .then(function (j) {
+          var seen = {}, list = (((j.data || {}).attributes || {}).ohlcv_list || []).map(function (c) { return c.map(Number); })
+            .filter(function (c) { return c.length > 4 && c.slice(0, 5).every(function (v) { return v > 0 && isFinite(v); }) && !seen[c[0]] && (seen[c[0]] = 1); })
+            .sort(function (a, b) { return a[0] - b[0]; })
+            .map(function (c) { return [c[0], c[1], Math.max(c[1], c[2], c[4]), Math.min(c[1], c[3], c[4]), c[4], c[5] > 0 ? c[5] : 0]; });
+          return { range: range, candles: list };
+        });
     });
   }
   function q(side) { return 'chain=' + side.chain + '&address=' + encodeURIComponent(side.address); }
@@ -157,7 +172,7 @@
     if (S.busyChart === id) return;
     S.busyChart = id; S.nextChart = Date.now() + (range === 'h' ? 60000 : 120000);
     var lib = window.gromEnsureProductModule('charts');
-    Promise.all([api('token-chart?' + q(side) + '&range=' + range), lib]).then(function (r) {
+    Promise.all([candles(side, range), lib]).then(function (r) {
       if (S.key !== key || S.range !== range) return;
       S.fails = 0;
       if ((r[0].candles || []).length < 2) { destroyChart(); msg(T[lang()].nochart); return; }

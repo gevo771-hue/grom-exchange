@@ -265,6 +265,8 @@ function gwTkStockTags() {
 /* Tokenized stock / ETF → the company logo from the Stocks section (owner, 17.11: Robinhood Chain
    stocks all showed the chain's feather, HyperEVM xStocks showed initials). */
 const GW_STOCK_LOGO = ((typeof location !== 'undefined' && location.protocol === 'https:') ? location.origin : 'https://grom.exchange') + '/api/market/stocks/logo/';
+/* Stock tokens the token list of their network does not carry yet: Anthropic on Robinhood Chain (23.12). */
+const GW_STOCK_BY_CONTRACT = { '4663:bbb6c29bcc3a': 'ANT' };
 function gwTkStockLogo(a) {
   try {
     if (!a) return '';
@@ -275,7 +277,7 @@ function gwTkStockLogo(a) {
     const st = window.__gwTkStockTags;
     if (!st || !st.tick) return '';
     const key = /^0x[0-9a-fA-F]{40}$/.test(addr) ? cid + ':' + addr.slice(2, 14).toLowerCase() : 'sol:' + addr.slice(0, 12);
-    const t = st.tick.get(key);
+    const t = st.tick.get(key) || GW_STOCK_BY_CONTRACT[key];
     return t ? GW_STOCK_LOGO + encodeURIComponent(t) + '.png' : '';
   } catch (_) { return ''; }
 }
@@ -8497,8 +8499,8 @@ function gwInjectMetaPortfolioCss() {
       .gw-mp-eyebrow { order:2; font-size:11.5px; gap:1px; min-width:0; }
       .gw-mp-total { font-size:19px; }
       .gw-mp-more { font-size:12px; }
-      .gw-mp-cats { order:3; flex:0 0 100%; margin-top:5px; grid-template-columns:1.3fr 1fr 1fr .9fr; }
-      .gw-mp-cat { padding:0 4px 0 0; border:0; }
+      .gw-mp-cats { order:3; flex:0 0 100%; margin-top:5px; display:flex; justify-content:space-between; gap:10px; }
+      .gw-mp-cat { padding:0; border:0; } .gw-mp-eyebrow span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
       .gw-mp-cat-lbl { gap:5px; font-size:11px; } .gw-mp-dot { width:5px; height:5px; flex-basis:5px; }
       .gw-mp-cat-val { margin-top:1px; font-size:13px; }
       .gw-mp-bar { margin-top:9px; }
@@ -8702,7 +8704,7 @@ function gwMpDexPaint(data, loading) {
   const eye = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${hidden ? '<path d="M4 4l16 16"/>' : ''}</svg>`;
   const eyeT = hidden ? t.show : t.hide;
   wrap.innerHTML = `<div class="gw-mp-card"><div class="gw-mp-r">
-    <div class="gw-mp-t"><p class="gw-mp-eyebrow">${t.eye}<button type="button" class="gw-mp-eye" aria-pressed="${hidden}" aria-label="${eyeT}" title="${eyeT}">${eye}</button></p><p class="gw-mp-total">${loading ? '—' : money(d.total)}</p></div>
+    <div class="gw-mp-t"><p class="gw-mp-eyebrow"><span>${t.eye}</span><button type="button" class="gw-mp-eye" aria-pressed="${hidden}" aria-label="${eyeT}" title="${eyeT}">${eye}</button></p><p class="gw-mp-total">${loading ? '—' : money(d.total)}</p></div>
     ${loading ? `<div class="gw-mp-loading">${t.loading}</div>` : `<div class="gw-mp-cats">${cats.map((c) => `<div class="gw-mp-cat${c[1] > .005 ? '' : ' z'}"${c[4] ? ` title="${c[4]}"` : ''}><div class="gw-mp-cat-lbl"><span class="gw-mp-dot" style="background:${c[3]}"></span>${c[0]}</div><div class="gw-mp-cat-val">${money(c[1])}${c[2] ? `<small>${c[2]}</small>` : ''}</div></div>`).join('')}</div>
     <button type="button" class="gw-mp-more">${t.more} ›</button>`}
   </div>
@@ -11934,8 +11936,8 @@ function gwInjectDashSwapCss() {
     .gw-ds-head { display: flex; flex-direction: column; gap: 0; position: relative; z-index: 1; margin-bottom: 14px; }
     .gw-ds-head-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
     .gw-ds-head-actions { margin-top: 10px; }
-    .gw-ds-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin: 0;
-      background: linear-gradient(180deg,#fff,#c7d8ec); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    .gw-ds-title { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; margin: 0;
+      background: linear-gradient(95deg,#7be3ff 0%,#5b9dff 38px,#b79bff 62px); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
       display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; white-space: nowrap; }
     .gw-ds-sub { font-size: 12px; color: #a3b4c7; line-height: 1.4; margin: 0; }
     .gw-ds-slip-btn { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; background: rgba(255,255,255,0.05); color: #c7d8ec; border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; line-height: 1.2; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -12376,7 +12378,7 @@ function gwInjectDashSwapCss() {
     @media (max-width: 600px) {
       .gw-ds-card { padding: 16px 14px 14px; border-radius: 18px; }
       .gw-ds-head { margin-bottom: 12px; }
-      .gw-ds-title { font-size: 16px; }
+      .gw-ds-title { font-size: 19px; }
       .gw-ds-sub { font-size: 11.5px; }
       .gw-ds-head-actions { margin-top: 8px; }
       .gw-ds-select select { min-width: 110px; font-size: 13.5px; padding: 9px 26px 9px 10px; }
@@ -17796,7 +17798,7 @@ async function gwTkRender(q) {
         wire();
         return;
       }
-      list.innerHTML = `<div class="gw-tk-empty">${tx('tk_addr_miss', 'Token not found on this network — try another chip or Add custom token.')}</div>`;
+      list.innerHTML = `<div class="gw-tk-empty">${tx('tk_addr_miss', 'Token not found on this network — try another network or add a custom token.')}</div>`;
       return;
     } catch (_) {
       if (!stillLive()) return;
@@ -18144,7 +18146,10 @@ function gwTkSyncButton(which) {
   if (!ico) ico = btn.querySelector('.ico');
   const curImg = ico ? ico.querySelector('img') : null;
   /* Tokenized stock → company logo; no logo in the token list → icon by contract (2026-11-14). */
-  const stockSrc = typeof gwTkStockLogo === 'function' ? gwTkStockLogo(asset) : '';
+  /* The chosen contract decides, not the ticker: ANT of Anthropic on Robinhood Chain showed the logo of Aragon (owner, 23.12). */
+  const chosen = [which === 'from' ? window.__gwDsUserPickedFrom : window.__gwDsUserPickedTo, which === 'to' ? window.__gwDsForceBridgeTo : null]
+    .find((x) => x && x.address && String(x.sym || '').toUpperCase() === String(sym || '').toUpperCase()) || null;
+  const stockSrc = typeof gwTkStockLogo === 'function' ? gwTkStockLogo(chosen || asset) : '';
   let logoSrc = stockSrc || (typeof gwTkPickedLogo === 'function' ? gwTkPickedLogo(which, sym) : '') || asset.logo || (typeof gwTkExtraLogo === 'function' ? gwTkExtraLogo(asset) : '')
     || (typeof gwTokenAddrLogo === 'function' ? gwTokenAddrLogo(asset.chainId, asset.address) : '');
   if (!logoSrc) {
@@ -18336,9 +18341,10 @@ function gwDsBuildPanel() {
   wrap.className = 'gw-ds-wrap';
   wrap.innerHTML = `
     <div class="gw-ds-card" id="gwDsCard">
+      <div class="gw-ds-bg" aria-hidden="true"></div>
       <div class="gw-ds-head">
         <div class="gw-ds-head-top">
-          <h3 class="gw-ds-title">${t.h}</h3>
+          <h3 class="gw-ds-title" data-no-tr>Swap</h3>
           <span class="gw-ds-badge">LIVE</span>
         </div>
         <div class="gw-ds-head-actions"></div>
@@ -18415,8 +18421,6 @@ function gwDsApplyI18nLabels() {
   if (!card) return false;
   const t = gwDsLang();
   const mode = (typeof gwDsGetMode === 'function') ? gwDsGetMode() : 'onchain';
-  const title = card.querySelector('.gw-ds-title');
-  if (title) title.textContent = t.h;
   const sub = card.querySelector('.gw-ds-sub');
   if (sub) sub.remove();
   const rows = card.querySelectorAll('.gw-ds-row');
@@ -18741,6 +18745,7 @@ function gwDsAlignReceiveToPayChain(payCid) {
   if (!cid) return;
   const intent = window.__gwDsForceBridgeTo;
   if (intent && (['futures', 'hl', 'predict'].includes(intent.source) || Number(intent.amountUsd) > 0)) return;
+  const linked = gwDsLinkedToActive();
   try { gwDsClearForceBridge('source-network-change'); } catch (_) {}
   try { window.__gwDsToCatalogChain = cid; } catch (_) {}
   try {
@@ -18768,7 +18773,17 @@ function gwDsAlignReceiveToPayChain(payCid) {
     window.__gwDsUserPickedTo = { sym: toSym, chainId: cid, at: Date.now() };
     try { window.__gwTkUserPickedToChain = false; } catch (_) {}
     try { gwTkSyncButton('to'); } catch (_) {}
+    /* Another pay network must not turn the coin of a /token/ link into its namesake there. */
+    if (linked && fromSym !== gwDsNormSym(linked.sym)) gwDsPickToken(linked.sym, 'to', linked);
   } catch (_) {}
+}
+/** The coin opened by a /token/ link, while it is still the one in «You receive». */
+function gwDsLinkedToActive() {
+  const l = window.__gwDsLinkedTo;
+  const p = window.__gwDsUserPickedTo;
+  if (!l || !p || document.getElementById('gwDsTo')?.value !== l.sym) return null;
+  return Number(p.chainId) === l.chainId
+    && String(p.address || '').toLowerCase() === String(l.tokenAddress).toLowerCase() ? l : null;
 }
 try { window.gwDsAlignReceiveToPayChain = gwDsAlignReceiveToPayChain; } catch (_) {}
 
@@ -19372,6 +19387,7 @@ function gwDsExampleShow() {
   if (!el || el.value || el.dataset.example || document.activeElement === el) return;
   if (gwIsWalletUiConnected() || window.__gwDsManualSelection || window.__gwDsForceBridgeTo || window.__gwDsExampleDone) return;
   if (window.__gwOrderMode && window.__gwOrderMode !== 'swap') return;
+  if (!gwDashActive()) return; // no price requests from Earn, Help, Markets…
   if (gwDsNormSym(document.getElementById('gwDsFrom')?.value) !== GW_DS_EXAMPLE.sym) return;
   window.__gwDsExampleDone = true; // once per page: an emptied field stays empty
   el.value = GW_DS_EXAMPLE.amt;
@@ -19390,7 +19406,7 @@ function gwDsExampleWire() {
   /* Another coin, the flip button or a connected wallet: the example no longer fits. */
   document.getElementById('gwDsFrom')?.addEventListener('change', () => gwDsExampleClear(true), true);
   document.getElementById('gwDsFlip')?.addEventListener('click', () => gwDsExampleClear(true), true);
-  setTimeout(gwDsExampleShow, 700);
+  setTimeout(() => gwOnDashboardRoute(gwDsExampleShow), 700);
 }
 ['grom:wallet-connected', 'grom:wallet-address-known', 'grom:tron-connected', 'grom:solana-connected'].forEach((ev) => {
   try { document.addEventListener(ev, () => gwDsExampleClear(true)); } catch (_) {}
@@ -33213,13 +33229,14 @@ async function gwTokenPageBoot() {
   }
   await sleep(700);
   const meta = { sym: t.sym, chainId: Number(t.chainId), tokenAddress: t.address, name: t.name || t.sym, img: t.logo || '', decimals: Number(t.decimals) };
+  window.__gwDsLinkedTo = meta;
   try { gwDsPickToken(t.sym, 'to', meta); } catch (_) { return; }
   const pickedAt = Date.now();
   /* The swap may restore a saved pair right after boot — pick again unless the user chose another coin. */
   setTimeout(() => {
     const sel = document.getElementById('gwDsTo');
-    if (sel && sel.value === t.sym) return;
     const p = window.__gwDsUserPickedTo;
+    if (sel && sel.value === t.sym && gwDsLinkedToActive()) return;
     if (p && Number(p.at) > pickedAt && String(p.address || '').toLowerCase() !== String(t.address).toLowerCase()) return;
     try { gwDsPickToken(t.sym, 'to', meta); } catch (_) {}
   }, 2500);

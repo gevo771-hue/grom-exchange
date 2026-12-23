@@ -17,7 +17,7 @@ beforeEach(() => _resetReadCache());
 
 test('only whitelisted parameters are forwarded; bad values are refused', () => {
   const t = buildReadQuery('tokens', { chains: '1,42161', evil: 'x', integrator: 'y' });
-  assert.equal(t.qs.toString(), 'chains=1%2C42161');
+  assert.equal(t.qs.toString(), 'chains=1%2C42161&extended=true');
   assert.ok(buildReadQuery('tokens', { chains: '1;DROP' }).error);
   assert.equal(buildReadQuery('token', { chain: '56', token: '0x3B4de3c7855C03bB9F50ea252cD2c9FA1125Ab07' }).qs.get('chain'), '56');
   assert.ok(buildReadQuery('token', { chain: '56' }).error, 'token required');

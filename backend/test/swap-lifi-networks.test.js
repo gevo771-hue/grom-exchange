@@ -71,7 +71,7 @@ test('a token selected before catalog hydration does not suppress the network re
   const {c} = setup();
   Object.assign(c.window, {__gwLifiCatalog:{}, __gwLifiBySym:{}, __gwLifiByAddr:{}});
   Object.assign(c, {GW_DS_ASSETS:[], gwSafeSym: String, gwSafeName: String, gwSafeLogo: () => '',
-    gwTokenPopRank: () => 100, gwTkSortByVolume: () => 0, gwTkVolScore: () => 1, gwLifiEndpoint: () => 'https://unused.test'});
+    GW_STOCK_BY_CONTRACT: {}, gwTokenPopRank: () => 100, gwTkSortByVolume: () => 0, gwTkVolScore: () => 1, gwLifiEndpoint: () => 'https://unused.test'});
   for (const name of ['gwLifiIndexChain','gwLifiSeedToken','gwLifiNormalizeToken','gwLifiEnsureChainTokens']) {
     const start = wallet.lastIndexOf('\n', wallet.indexOf('function ' + name + '(')) + 1;
     vm.runInContext(wallet.slice(start, wallet.indexOf('\n}', start) + 2), c);
@@ -85,4 +85,17 @@ test('a token selected before catalog hydration does not suppress the network re
   const old = c.window.__gwLifiCatalog[196].at = Date.now() - 90_000_000;
   c.gwLifiSeedToken(196,{sym:'USD₮0', address:account, decimals:6});
   assert.equal(c.window.__gwLifiCatalog[196].at, old);
+});
+
+test('token list: 24h volume decides, unchecked unknown coins and flagged ones go down, ANT has its own name (24.12)', () => {
+  const src = read('grom-wallet.js');
+  const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
+  const c = vm.createContext({ gwTokenPopRank: (s) => ({ ETH: 3, LINK: 16 }[s] || 9000), gwSafeSym: (x) => x, gwSafeName: (x) => x, gwSafeLogo: (x) => x,
+    GW_LIFI_ZERO: '0x' + '0'.repeat(40), GW_EXTRA_EVM_BY_ID: {}, GW_STOCK_BY_CONTRACT: { '4663:bbb6c29bcc3a': 'ANT' } });
+  vm.runInContext(cut('function gwTkVolScore(', 'function gwLifiNormalizeToken(') + cut('function gwLifiNormalizeToken(', '\n}\n') + '\n}', c);
+  const rows = [['FAKE', 20e6, 'unverified'], ['BAD', 9e9, 'flagged'], ['LINK', 0, 'verified'], ['USDT', 5e10, 'verified'], ['UNI', 9e6, 'verified'], ['ETH', 2e8, 'unverified']]
+    .map(([symbol, volumeUSD24H, verificationStatus]) => c.gwLifiNormalizeToken({ symbol, volumeUSD24H, verificationStatus, address: '0x1', decimals: 18 }, 1));
+  assert.deepEqual(rows.sort(c.gwTkSortByVolume).map((x) => x.sym), ['USDT', 'ETH', 'UNI', 'LINK', 'FAKE', 'BAD']);
+  const ant = c.gwLifiNormalizeToken({ symbol: 'PEACH_DEFI_1', name: 'x', address: '0xbbB6c29bCc3a1028A2B54310DF73F4F7A3bcB373', decimals: 18 }, 4663);
+  assert.equal(ant.sym + ' ' + ant.name, 'ANT Anthropic');
 });

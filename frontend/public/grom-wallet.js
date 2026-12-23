@@ -9712,7 +9712,7 @@ function gwLifiIndexChain(chainId, list, fetchedAt) {
   for (const [, arr] of bySym) {
     arr.sort((a, b) => Number(!!b.verified) - Number(!!a.verified));
   }
-  window.__gwLifiCatalog[cid] = { at: fetchedAt, list, ver: 7 };
+  window.__gwLifiCatalog[cid] = { at: fetchedAt, list, ver: 8 };
   window.__gwLifiBySym[cid] = bySym;
   window.__gwLifiByAddr[cid] = byAddr;
 }
@@ -9780,31 +9780,32 @@ function gwTokenPopRank(sym) {
   return 9000;
 }
 
-/** Higher = more liquid. Prefer 24h volume, then mcap, then curated pop rank. */
+/** 24h volume decides; a token without volume data stands below by popularity (0…1), never above a traded one. */
 function gwTkVolScore(a) {
   if (!a) return 0;
   const vol = Number(a.volumeUSD24H ?? a.volumeUSD) || 0;
-  if (vol > 0) return vol;
-  const mcap = Number(a.marketCapUSD) || 0;
-  if (mcap > 0) return mcap * 0.02;
+  if (vol > 0) return 1 + vol;
   const rank = Number(a.popRank) || (typeof gwTokenPopRank === 'function' ? gwTokenPopRank(a.sym) : 9000);
-  if (rank < 9000) return 1e12 / Math.max(1, rank);
-  return Number(a.priceUSD) || 0;
+  return rank < 9000 ? 1 / Math.max(1, rank) : 0;
 }
 
 function gwTkSortByVolume(a, b) {
+  /* Marked as dangerous by the list's checkers → always last, whatever volume it draws. */
+  if (!!a.flagged !== !!b.flagged) return a.flagged ? 1 : -1;
+  /* Unchecked and unknown → below the checked ones: on TRON such coins paint a $20M volume each (23.12). */
+  const doubt = (x) => x.verified === false && (Number(x.popRank) || gwTokenPopRank(x.sym)) >= 9000;
+  if (doubt(a) !== doubt(b)) return doubt(a) ? 1 : -1;
   const dv = gwTkVolScore(b) - gwTkVolScore(a);
   if (dv) return dv;
-  const ra = Number(a.popRank) || gwTokenPopRank(a.sym);
-  const rb = Number(b.popRank) || gwTokenPopRank(b.sym);
-  if (ra !== rb) return ra - rb;
   const pv = Number(!!b.verified) - Number(!!a.verified);
   if (pv) return pv;
   return (Number(b.priceUSD) || 0) - (Number(a.priceUSD) || 0);
 }
 
 function gwLifiNormalizeToken(t, chainId) {
-  const sym = gwSafeSym(String(t.symbol || '').toUpperCase());
+  /* A stock token still listed under its placeholder name (PEACH_DEFI_1 = Anthropic on Robinhood Chain; the contract says ANT). */
+  const stock = GW_STOCK_BY_CONTRACT[Number(chainId) + ':' + String(t.address || '').slice(2, 14).toLowerCase()];
+  const sym = stock || gwSafeSym(String(t.symbol || '').toUpperCase());
   if (!sym || sym === '???') return null;
   if (GW_EXTRA_EVM_BY_ID[chainId] && (!/^0x[0-9a-f]{40}$/i.test(t.address || '') || Number(t.chainId) !== Number(chainId)
     || !Number.isInteger(t.decimals) || t.decimals < 0 || t.decimals > 255)) return null;
@@ -9814,12 +9815,13 @@ function gwLifiNormalizeToken(t, chainId) {
       && t.verificationStatusBreakdown.some((x) => String(x?.result || '').toLowerCase() === 'verified'));
   return {
     sym,
-    name: gwSafeName(t.name, sym),
+    name: stock ? 'Anthropic' : gwSafeName(t.name, sym),
     logo: gwSafeLogo(t.logoURI || ''),
     address: addr,
     decimals: Number(t.decimals ?? 18),
     chainId: Number(chainId),
-    verified: !!verified,
+    verified: !!verified || !!stock,
+    ...(String(t.verificationStatus || '').toLowerCase() === 'flagged' ? { flagged: true } : {}),
     priceUSD: t.priceUSD != null ? Number(t.priceUSD) : null,
     volumeUSD24H: t.volumeUSD24H != null ? Number(t.volumeUSD24H)
       : (t.volumeUSD != null ? Number(t.volumeUSD) : null),
@@ -9835,7 +9837,7 @@ async function gwLifiEnsureChainTokens(chainId, { force } = {}) {
   if (!cid) return [];
   const hit = window.__gwLifiCatalog[cid];
   // ver 7 = Sol/Tron curated-first + EVM curated USDC/USDT inject
-  if (!force && hit && hit.ver === 7 && Array.isArray(hit.list) && Date.now() - hit.at < 86_400_000) {
+  if (!force && hit && hit.ver === 8 && Array.isArray(hit.list) && Date.now() - hit.at < 86_400_000) {
     return hit.list;
   }
   // Deduplicate in-flight fetches per chain
@@ -9856,6 +9858,10 @@ async function gwLifiEnsureChainTokens(chainId, { force } = {}) {
       const j = await r.json();
       const raw = j.tokens?.[cid];
       if (!Array.isArray(raw)) throw new Error('Missing token catalog for network ' + cid);
+      /* Volume by contract: our own curated rows replace the list's ones and would lose it. */
+      const vols = new Map();
+      for (const t of raw) if (Number(t.volumeUSD24H) > 0) vols.set(String(t.address || '').toLowerCase(), Number(t.volumeUSD24H));
+      (window.__gwTkVolumes = window.__gwTkVolumes || {})[cid] = vols;
       const list = [];
       const seen = new Set();
       const isNonevm = cid === 728126428 || cid === 1151111081099710;
@@ -12184,6 +12190,7 @@ function gwInjectDashSwapCss() {
     .gw-tk-chain-badge--dot { font-size: 0; color: transparent; }
     .gw-tk-row.xchain { background: rgba(0,194,255,0.04); }
     .gw-tk-row.xchain:hover { background: rgba(0,194,255,0.08); }
+    .gw-tk-vol { flex: 0 0 auto; margin-inline-start: auto; padding-inline-start: 8px; font-size: 12.5px; font-weight: 600; color: #a9b8ca; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .gw-tk-row .body { flex: 1; min-width: 0; overflow: hidden; }
     .gw-tk-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -16847,6 +16854,7 @@ function gwTkTargetsFor(fromSym, chainId) {
       address: hit ? hit.address : (curated?.address || (cfg && cfg.tokens[s]) || ''),
       decimals: hit ? hit.decimals : (curated?.decimals ?? (cfg && cfg.decimals[s])),
       crossNetwork: allowSameSym && s === from,
+      ...(hit ? { volumeUSD24H: hit.volumeUSD24H, priceUSD: hit.priceUSD, verified: hit.verified } : {}),
     };
     sameFull.push(row);
     if (row.address) seenAddr.add(String(row.address).toLowerCase());
@@ -16874,6 +16882,7 @@ function gwTkTargetsFor(fromSym, chainId) {
       priceUSD: t.priceUSD,
       volumeUSD24H: t.volumeUSD24H,
       marketCapUSD: t.marketCapUSD,
+      ...(t.flagged ? { flagged: true } : {}),
       crossNetwork: allowSameSym && t.sym === from,
     });
   }
@@ -17430,6 +17439,18 @@ function gwTkOpen(which /* 'from' | 'to' */) {
   search.oninput = () => search._gwTkInputDeb();
 }
 
+/* Popular coins the provider's list left out (PEPE, SHIB on Ethereum): their DEX volume from our own server, once. */
+async function gwTkAskMissingVolumes(cid, rows, vols) {
+  const asked = window.__gwTkVolAsked = window.__gwTkVolAsked || new Set();
+  const miss = rows.filter((a) => !(Number(a.volumeUSD24H) > 0) && a.address && !asked.has(cid + ':' + a.address)).slice(0, 5);
+  if (!miss.length) return;
+  miss.forEach((a) => asked.add(cid + ':' + a.address));
+  const got = await Promise.all(miss.map((a) => fetch('/api/market/token-card?chain=' + cid + '&address=' + encodeURIComponent(a.address), { credentials: 'omit' })
+    .then((x) => (x.ok ? x.json() : null)).then((j) => { const v = Number(j?.volume) || 0; if (v > 0) vols.set(String(a.address).toLowerCase(), v); return v > 0; }).catch(() => false)));
+  const box = document.getElementById('gw-tk-overlay');
+  const field = document.getElementById('gwTkSearch');
+  if (got.some(Boolean) && box?.classList.contains('open') && !field?.value) gwTkRender('');
+}
 async function gwTkRender(q) {
   const overlay = document.getElementById('gw-tk-overlay');
   if (!overlay?.classList.contains('open')) return;
@@ -17477,6 +17498,12 @@ async function gwTkRender(q) {
     </div>`;
   };
 
+  const volHtml = (a) => {
+    const v = Number(a.volumeUSD24H) || 0;
+    if (v < 1) return '';
+    const [d, u] = v >= 1e9 ? [1e9, 'B'] : v >= 1e6 ? [1e6, 'M'] : v >= 1e3 ? [1e3, 'K'] : [1, ''];
+    return `<span class="gw-tk-vol">$${(v / d).toFixed(u && v / d < 100 ? 1 : 0)}${u}</span>`;
+  };
   const wire = () => {
     list.querySelectorAll('.gw-tk-row').forEach((r) => {
       if (r._wired) return; r._wired = true;
@@ -17853,6 +17880,27 @@ async function gwTkRender(q) {
     let rest = targets.same.filter((a) => a.group !== 'popular').filter(match).filter(listable);
     popular.sort(bySearchThenVol);
     rest.sort(bySearchThenVol);
+    /* Browsing: one list from the largest 24h volume down (owner, 23.12); the network's own coin opens it. */
+    const vols = (window.__gwTkVolumes || {})[Number(catalogChain)];
+    if (!query && vols) {
+      const fill = (a) => {
+        const v = Number(a.volumeUSD24H) > 0 ? 0 : vols.get(String(a.address || GW_LIFI_ZERO).toLowerCase());
+        return v ? { ...a, volumeUSD24H: v } : a;
+      };
+      popular = popular.map(fill); rest = rest.map(fill);
+      gwTkAskMissingVolumes(Number(catalogChain), popular, vols);
+    }
+    const byVolume = !query && [...popular, ...rest].some((a) => Number(a.volumeUSD24H) > 0);
+    if (byVolume) {
+      const own = String(GW_TC_NATIVE[Number(catalogChain)] || '').split(' ')[0];
+      const isOwn = (a) => !!own && String(a.sym).toUpperCase() === own;
+      rest = [...popular, ...rest].sort((a, b) => (Number(isOwn(b)) - Number(isOwn(a))) || gwTkSortByVolume(a, b))
+        .filter((a, i, all) => !(i > 0 && isOwn(a) && isOwn(all[0]))); // TRX came twice: our row and the list's
+      popular = [];
+      /* The list counts the native coin apart from its wrapped twin, where the trading is. */
+      const twin = rest.find((a) => own && String(a.sym).toUpperCase() === 'W' + own);
+      if (rest[0] && isOwn(rest[0]) && twin && Number(twin.volumeUSD24H) > Number(rest[0].volumeUSD24H || 0)) rest[0] = { ...rest[0], volumeUSD24H: twin.volumeUSD24H };
+    }
     /* Keep Across networks while searching — filter by query instead of wiping. */
     const crossAll = targets.cross.filter(match);
     const totalCat = targets.catalogSize || (popular.length + rest.length);
@@ -17941,7 +17989,7 @@ async function gwTkRender(q) {
     const sameBlock = () => {
       let h = '';
       if (popular.length || shownRest.length) {
-        h += `<div class="gw-tk-group">${gwUxText('В выбранной сети','On selected network')}${label} · ${shownCat.toLocaleString()} · ${gwUxText('Популярные', 'Popular')}</div>`;
+        h += `<div class="gw-tk-group">${gwUxText('В выбранной сети','On selected network')}${label} · ${shownCat.toLocaleString()} · ${byVolume ? '24H' : gwUxText('Популярные', 'Popular')}</div>`;
         if (popular.length) {
           h += popular.map((a) => rowHtml({ ...a, showChainBadge: true, chain: chainMeta.label || a.chain })).join('');
         }
@@ -17949,7 +17997,7 @@ async function gwTkRender(q) {
           if (popular.length) {
             h += `<div class="gw-tk-group">${gwUxText('Другие токены сети', 'More network tokens')}</div>`;
           }
-          h += shownRest.map((a) => rowHtml({ ...a, showChainBadge: true, chain: chainMeta.label || a.chain })).join('');
+          h += shownRest.map((a) => rowHtml({ ...a, showChainBadge: true, chain: chainMeta.label || a.chain }, byVolume ? volHtml(a) : '')).join('');
         }
       }
       if (left > 0) h += moreBtn('gwTkShowMore', left);
@@ -17982,7 +18030,7 @@ async function gwTkRender(q) {
     const fp = String(xJump ? 1 : 0) + '|' + (window.__gwUxTokenFilter || 'popular') + '|' + fromSym + '|' + query + '|' + catalogChain + '|'
       + featured.map((a) => a.sym + ':' + a.chainId).join(',') + '|'
       + popular.map((a) => a.sym).join(',') + '|'
-      + shownRest.slice(0, 24).map((a) => a.sym + (a.address || '').slice(0, 10)).join(',')
+      + shownRest.slice(0, 24).map((a) => a.sym + (a.address || '').slice(0, 10) + (byVolume ? Math.round(Number(a.volumeUSD24H) || 0) : '')).join(',')
       + '|' + shownCat + '|' + totalCat + '|L' + limit + 'X' + xLimit + 'C' + cLimit
       + '|V' + realTop.map((a) => a.chainId + (a.address || '').slice(0, 8)).join(',')
       + '|O' + otherNet.map((a) => a.chainId + (a.address || '').slice(0, 8)).join(',')

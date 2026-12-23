@@ -8686,6 +8686,7 @@ function gwMpDexPaint(data, loading) {
   slot.hidden = !connected;
   if (!connected) {
     document.getElementById('gwMetaPortfolio')?.remove();
+    try { window.dispatchEvent(new Event('grom:portfolio')); } catch (_) {}
     return;
   }
   gwInjectMetaPortfolioCss();
@@ -8715,6 +8716,7 @@ function gwMpDexPaint(data, loading) {
       gwMpDexPaint(data, loading);
     } else if (e.target.closest('.gw-mp-more')) { try { window.show('wallet'); } catch (_) { location.hash = '#wallet'; } }
   };
+  try { window.dispatchEvent(new Event('grom:portfolio')); } catch (_) {} /* the side menu shows the same sum */
   try { gwDashReconcileOrder(); } catch (_) {}
 }
 

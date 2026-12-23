@@ -1,0 +1,76 @@
+/* Side menu (owner 24.12): a list with live figures on PC, tiles on phone. */
+.sidebar.gsm > * { position: relative; }
+.sidebar.gsm { scrollbar-width: none; }
+.sidebar.gsm::-webkit-scrollbar { display: none; }
+.gsm .nav-item { white-space: nowrap; border: 0 !important; -webkit-tap-highlight-color: transparent; }
+.gsm .nav-item::before { display: none !important; }
+.gsm .nav-item > * { position: relative; z-index: 1; }
+.gsm .nav-item .ico { flex: none; }
+.gsm .nav-item:focus-visible { outline: 2px solid #5cd2f3; outline-offset: 2px; }
+.gsm-v { flex: none; font-size: 11.5px; font-weight: 650; font-variant-numeric: tabular-nums; color: #a9b8ca; direction: ltr; unicode-bidi: isolate; }
+.gsm-v i { font-style: normal; }
+.gsm-v.up { color: #2fd08a; }
+.gsm-v.dn { color: #f2647a; }
+
+@media (min-width: 901px) {
+  html:root:root .sidebar.gsm { background: url(/assets/menu-dots.svg?v=1) 50% 100% / 100% auto no-repeat, linear-gradient(180deg, #131c27, #141a2b) !important; }
+  .gsm-g { margin: 14px 10px 6px; font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #8396ac; }
+  .gsm-g:first-child { margin-top: 0; }
+  .gsm .nav-item { height: 42px; margin: 0 0 2px; padding: 6px 10px 6px 7px; padding-inline: 7px 10px; gap: 11px; border-radius: 14px; font-size: 13.5px; color: #c3d0de; background: none; }
+  .gsm .nav-item .nav-label { flex: none; }
+  .gsm .nav-item .ico { width: 30px; height: 30px; border-radius: 10px; background: #1b2634; color: #9fb3c8; transition: background .2s, color .2s; }
+  .gsm .nav-item:hover { color: #fff; background: rgba(120, 170, 215, .07); }
+  .gsm .nav-item:hover .ico { background: #243448; color: #fff; }
+  .gsm .nav-item.active { overflow: hidden; color: #fff; background: radial-gradient(120% 160% at 0 50%, rgba(92, 210, 243, .30), rgba(118, 166, 249, .16) 45%, rgba(143, 123, 255, .10)); box-shadow: inset 0 0 0 1px rgba(120, 190, 245, .28), 0 8px 24px -12px rgba(92, 210, 243, .7); }
+  .gsm .nav-item.active::after { content: ''; position: absolute; inset: 0; z-index: 0; opacity: .45; background: linear-gradient(90deg, #5cd2f3, #8f7bff);
+    -webkit-mask: radial-gradient(circle, #000 1.1px, transparent 1.5px) 0 0 / 7px 7px, linear-gradient(90deg, transparent 35%, #000); -webkit-mask-composite: source-in;
+    mask: radial-gradient(circle, #000 1.1px, transparent 1.5px) 0 0 / 7px 7px, linear-gradient(90deg, transparent 35%, #000); mask-composite: intersect; }
+  .gsm .nav-item.active .ico { background: linear-gradient(145deg, #5cd2f3, #7a8cff); color: #06202c; box-shadow: 0 4px 14px -4px rgba(92, 210, 243, .8); }
+  .gsm .nav-item .badge { margin-inline: auto 0; }
+  .gsm .nav-item[data-grom-app-install] { gap: 9px; padding-inline-end: 2px; font-size: 12px; letter-spacing: -.01em; }
+  .gsm-s { flex: 0 100 34px; min-width: 0; width: 34px; height: 16px; margin-inline-start: auto; }
+  .gsm-n { display: none; margin-inline-start: auto; font-size: 11px; color: #a9b8ca; }
+  .gsm-v { margin-inline-start: auto; }
+  .gsm-s ~ .gsm-v, .gsm-n ~ .gsm-v { margin-inline-start: 0; }
+  .gsm .nav-item .gsm-n ~ .gsm-v:not(.gsm-s ~ .gsm-v) { margin-inline-start: auto; }
+  .gsm-v i { display: none; }
+  /* Pointing at the row says what the figure is. */
+  .gsm .nav-item:hover .gsm-s { display: none; }
+  .gsm .nav-item:hover .gsm-n { display: block; }
+  .gsm .nav-item:hover .gsm-n ~ .gsm-v { margin-inline-start: 0 !important; }
+  .sidebar.gsm > .grom-socials { margin-top: 10px; padding: 6px 4px; }
+}
+@media (min-width: 901px) and (max-height: 930px) {
+  .gsm .nav-item { height: 39px; padding-block: 5px; border-radius: 13px; }
+  .gsm .nav-item .ico { width: 29px; height: 29px; }
+  .gsm-g { margin: 10px 10px 4px; }
+  .sidebar.gsm { padding-block: 12px; }
+}
+@media (min-width: 901px) and (max-height: 860px) {
+  .gsm .nav-item { height: 34px; margin-bottom: 1px; padding-block: 3px; border-radius: 12px; }
+  .gsm .nav-item .ico { width: 26px; height: 26px; border-radius: 9px; }
+  .gsm-g { margin: 7px 10px 3px; }
+}
+
+@media (max-width: 900px) {
+  .sidebar.gsm { flex-flow: row wrap; align-content: flex-start; gap: 8px; width: 84vw; max-width: 340px; padding-inline: 12px; }
+  .gsm-g, .gsm-s, .gsm-n { display: none; }
+  .gsm .nav-item { flex: 1 1 calc(50% - 4px); min-width: 0; box-sizing: border-box; flex-direction: column; align-items: flex-start; justify-content: space-between; height: 76px; margin: 0; padding: 11px 12px; gap: 0; border-radius: 18px; font-size: 12.5px; color: #dbe5ef; background: linear-gradient(160deg, #1c2736, #18212d); box-shadow: inset 0 0 0 1px rgba(150, 190, 225, .09); transition: transform .12s; }
+  .gsm .nav-item:active { transform: scale(.97); }
+  .gsm .nav-item .nav-label { flex: none; max-width: 100%; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+  .gsm .nav-item .ico { width: 22px; height: 22px; color: #8fd9f2; }
+  .gsm .nav-item .ico svg { width: 21px; height: 21px; }
+  .gsm .nav-item .gsm-v, .gsm .nav-item .badge { position: absolute; top: 13px; inset-inline-end: 11px; margin: 0; }
+  .gsm .nav-item .gsm-v { font-size: 10.5px; line-height: 18px; }
+  .gsm .nav-item .gsm-v i { color: #a9b8ca; font-weight: 550; }
+  /* The open section is the large tile on top. */
+  .gsm .nav-item.active { order: -1; flex-basis: 100%; height: 88px; overflow: hidden; font-size: 15px; color: #fff; background: radial-gradient(90% 140% at 100% 0, rgba(92, 210, 243, .55), transparent 70%), linear-gradient(150deg, #24476a, #2c2a5c); box-shadow: inset 0 0 0 1.5px rgba(125, 205, 250, .5), 0 14px 34px -18px #5cd2f3; }
+  .gsm .nav-item.active::after { content: ''; position: absolute; inset: 0; z-index: 0; opacity: .5; background: linear-gradient(90deg, #5cd2f3, #a99bff); -webkit-mask: url(/assets/swap-dots.svg?v=1) 70% 0 / 620px 1100px; mask: url(/assets/swap-dots.svg?v=1) 70% 0 / 620px 1100px; }
+  .gsm .nav-item.active .ico { color: #fff; }
+  .gsm .nav-item.active .gsm-v { padding: 2px 8px; border-radius: 9px; background: rgba(12, 20, 32, .72); top: 11px; }
+  .gsm .nav-item[data-grom-app-install] { flex-basis: 100%; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; height: 44px; }
+  .sidebar.gsm > .grom-socials { flex: 1 1 100%; margin-top: 4px; padding: 6px 4px 0; }
+  .sidebar.gsm > #sidebarLogout { flex: 1 1 100%; margin-top: 0 !important; padding: 8px 0 0 !important; }
+}
+@media (max-width: 350px) { .gsm .nav-item:not(.active) .gsm-v i { display: none; } }
+@media (prefers-reduced-motion: reduce) { .gsm .nav-item, .gsm .nav-item .ico { transition: none; } }

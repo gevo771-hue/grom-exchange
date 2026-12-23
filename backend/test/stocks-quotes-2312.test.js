@@ -26,3 +26,13 @@ test('only the asked networks are quoted and the minute has a limit', async () =
   assert.deepEqual(await q.forItem({ ...item, sym: 'GE' }), {});
   assert.equal(calls, 1);
 });
+test('a refusal is asked again soon and does not wipe a fresh price', async () => {
+  let t = 1e6; let price = 0.43; let calls = 0;
+  const q = createStockQuotes({ now: () => t, fetchQuote: async () => { calls += 1; return price; } });
+  const bsc = (v) => v.c === 56;
+  await q.forItem(item, bsc);
+  t += 9 * 60_000; await q.forItem(item, bsc); assert.equal(calls, 1);
+  t += 61_000; price = 0; assert.deepEqual(Object.values(await q.forItem(item, bsc)), [0]);
+  t += 91_000; price = 0.44; assert.deepEqual(Object.values(await q.forItem(item, bsc)), [0.44]);
+  assert.equal(calls, 3);
+});

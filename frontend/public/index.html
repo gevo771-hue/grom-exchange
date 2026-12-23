@@ -5767,6 +5767,11 @@
     margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
   }
   #page-wallet .wallet-empty-actions .btn-primary { min-width: 160px; }
+  #page-wallet .wallet-card-off { display: none; padding: 9px 16px; border-radius: 10px; background: rgba(232,87,107,.08); border: 1px solid rgba(232,87,107,.24); color: #ff7a7a; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+  #page-wallet .wallet-card-off:hover { background: rgba(232,87,107,.15); }
+  /* A linked wallet is never offered «Connect»: the English-only check of the button text missed other languages (24.12). */
+  #page-wallet .is-connected .wallet-empty-actions .btn-primary { display: none; }
+  #page-wallet .is-connected .wallet-card-off { display: inline-flex; align-items: center; }
   #page-wallet .wallet-empty-card.is-connected .wallet-empty-visual { display: none; }
   #page-wallet .wallet-empty-card.is-connected .wallet-empty-body {
     align-items: stretch; text-align: left; padding: 14px 16px 16px;
@@ -6233,6 +6238,8 @@
        still answers with the short one, the page is drawn --pwa-gap longer. The menu stays inside the counted window. */
     html.grom-pwa-ios { min-height: calc(100% + env(safe-area-inset-top, 0px)); }
     html.grom-pwa-ios body { bottom: calc(-1 * var(--pwa-gap, 0px)) !important; }
+    html.grom-pwa-ios .sidebar { height: calc(100svh + var(--pwa-gap, 0px)) !important; min-height: calc(100svh + var(--pwa-gap, 0px)) !important; }
+    html.grom-pwa-ios .drawer-backdrop { bottom: calc(-1 * var(--pwa-gap, 0px)); }
     html.grom-pwa-ios { --gbn-space: calc(72px + env(safe-area-inset-bottom, 0px) + var(--pwa-gap, 0px)); }
     html.grom-standalone .topbar {
       box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) !important;
@@ -7905,6 +7912,7 @@
           </div>
           <div class="boff-actions wallet-empty-actions">
             <button type="button" class="btn-primary" onclick="typeof openConnectModal==='function'&&openConnectModal()">Connect wallet</button>
+            <button type="button" class="wallet-card-off" data-i18n="wallet_disconnect" onclick="typeof window.gromFullLogout==='function'&&window.gromFullLogout()">Disconnect wallet</button>
           </div>
         </div>
       </div>
@@ -10560,7 +10568,7 @@ function gwEnsureChipMenu() {
     + '<div class="gw-chip-wallet" style="padding:10px 12px 12px;border-radius:12px;'
     + 'background:rgba(24, 34, 45, 0.85);border:1px solid rgba(136,192,208,.14);margin-bottom:10px">'
     + '<div style="font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;'
-    + 'color:rgba(136,192,208,.75);margin-bottom:8px">Wallet</div>'
+    + 'color:rgba(136,192,208,.75);margin-bottom:8px" data-i18n="wallet_menu_title">Wallet</div>'
     + '<button type="button" data-chip-act="copy" role="menuitem" class="gw-chip-addr" title="Copy address" '
     + 'style="display:block;width:100%;padding:0;border:0;background:transparent;'
     + 'color:#eceff4;font:inherit;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;'
@@ -10573,12 +10581,12 @@ function gwEnsureChipMenu() {
     + 'style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:10px;'
     + 'background:rgba(255,255,255,.04);color:#e5e9f0;font:inherit;font-size:13px;font-weight:600;'
     + 'cursor:pointer;text-align:left;margin-bottom:6px">'
-    + '<span style="opacity:.85">↗</span><span>Open wallet</span></button>'
+    + '<span style="opacity:.85">↗</span><span data-i18n="wallet_menu_open">Open wallet</span></button>'
     + '<button type="button" data-chip-act="logout" role="menuitem" '
     + 'style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:4px;'
     + 'padding:10px 12px;border-radius:10px;'
     + 'background:rgba(232,87,107,.08);border:1px solid rgba(232,87,107,.22);color:#ff7a7a;'
-    + 'font:inherit;font-size:13px;font-weight:700;cursor:pointer">Disconnect</button>';
+    + 'font:inherit;font-size:13px;font-weight:700;cursor:pointer" data-i18n="wallet_disconnect">Disconnect wallet</button>';
   document.body.appendChild(menu);
   menu.addEventListener('click', function (ev) {
     var btn = ev.target && ev.target.closest ? ev.target.closest('[data-chip-act]') : null;
@@ -10628,6 +10636,7 @@ function gwPaintChipMenu() {
       || localStorage.getItem('grom_wallet_label') || '').trim();
   } catch (_) {}
   menu.setAttribute('data-addr', addr);
+  try { applyI18n(menu); } catch (_) {}
   var addrBtn = menu.querySelector('.gw-chip-addr');
   /* Full address in the panel — chip itself stays short. */
   if (addrBtn) addrBtn.textContent = addr || '—';
@@ -10636,8 +10645,7 @@ function gwPaintChipMenu() {
   var ru = typeof window.getGromLang === 'function' && window.getGromLang() === 'ru';
   var status = menu.querySelector('.gw-chip-session');
   if (status) status.textContent = !evm ? '' : live
-    ? (ru ? 'Подключение активно' : 'Connection active')
-    : (ru ? 'Адрес сохранён · подключение не активно' : 'Address saved · connection inactive');
+    ? t('wallet_conn_on') : t('wallet_conn_saved');
   /* 09.12: other addresses of the same wallet (Phantom / Trust: Solana, Tron) — each copies on click. */
   var side = menu.querySelector('.gw-chip-side');
   if (side) {
@@ -10673,7 +10681,7 @@ function gwPaintChipMenu() {
   var restore = menu.querySelector('[data-chip-act="reconnect"]');
   if (restore) {
     restore.style.display = evm && !live ? 'block' : 'none';
-    restore.textContent = ru ? 'Восстановить подключение' : 'Restore connection';
+    restore.textContent = t('wallet_conn_restore');
   }
   return menu;
 }
@@ -15616,17 +15624,6 @@ function exportHistoryCsv() {
     } catch (_) {
       if (balEl) balEl.textContent = 'Could not load on-chain balances';
     }
-    // Toggle primary Connect button → Disconnect when already linked.
-    try {
-      var connectBtn = host.closest('.card-body') && host.closest('.card-body').querySelector('.btn-primary');
-      if (connectBtn && /connect/i.test(connectBtn.textContent || '')) {
-        connectBtn.textContent = 'Disconnect';
-        connectBtn.onclick = function () {
-          if (typeof window.gromFullLogout === 'function') window.gromFullLogout();
-          else if (typeof window.disconnectWallet === 'function') window.disconnectWallet();
-        };
-      }
-    } catch (_) {}
   }
   window.renderConnectedWalletsList = renderConnectedWalletsList;
 

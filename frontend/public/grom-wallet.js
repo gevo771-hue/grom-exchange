@@ -8443,16 +8443,16 @@ function gwMpDexLang() {
   let lang = 'en';
   try { lang = String(localStorage.getItem('grom_lang') || document.documentElement.lang || 'en').split('-')[0]; } catch (_) {}
   const tr = {
-    ru: { eye: 'МЕТА-ПОРТФЕЛЬ', on: 'On-chain', trade: 'Trade', pred: 'Прогнозы', stocks: 'Акции', chains: 'сетей', pos: 'позиций', loading: 'Загружаем портфель…' },
-    en: { eye: 'META PORTFOLIO', on: 'On-chain', trade: 'Trade', pred: 'Predictions', stocks: 'Stocks', chains: 'chains', pos: 'positions', loading: 'Loading portfolio…' },
-    es: { eye: 'METAPORTAFOLIO', on: 'On-chain', trade: 'Trade', pred: 'Predicciones', stocks: 'Acciones', chains: 'redes', pos: 'posiciones', loading: 'Cargando portafolio…' },
-    ar: { eye: 'المحفظة الشاملة', on: 'On-chain', trade: 'Trade', pred: 'التوقعات', stocks: 'الأسهم', chains: 'شبكات', pos: 'مراكز', loading: 'جارٍ تحميل المحفظة…' },
-    zh: { eye: '综合投资组合', on: '链上', trade: 'Trade', pred: '预测', stocks: '股票', chains: '条链', pos: '个持仓', loading: '正在加载投资组合…' },
-    hi: { eye: 'मेटा पोर्टफोलियो', on: 'On-chain', trade: 'Trade', pred: 'प्रेडिक्शन', stocks: 'स्टॉक्स', chains: 'नेटवर्क', pos: 'पोज़िशन', loading: 'पोर्टफोलियो लोड हो रहा है…' },
-    tr: { eye: 'META PORTFÖY', on: 'On-chain', trade: 'Trade', pred: 'Tahminler', stocks: 'Hisseler', chains: 'ağ', pos: 'pozisyon', loading: 'Portföy yükleniyor…' },
-    pt: { eye: 'METAPORTFÓLIO', on: 'On-chain', trade: 'Trade', pred: 'Previsões', stocks: 'Ações', chains: 'redes', pos: 'posições', loading: 'Carregando portfólio…' },
-    vi: { eye: 'DANH MỤC TỔNG', on: 'On-chain', trade: 'Trade', pred: 'Dự đoán', stocks: 'Cổ phiếu', chains: 'mạng', pos: 'vị thế', loading: 'Đang tải danh mục…' },
-    id: { eye: 'META PORTOFOLIO', on: 'On-chain', trade: 'Trade', pred: 'Prediksi', stocks: 'Saham', chains: 'jaringan', pos: 'posisi', loading: 'Memuat portofolio…' },
+    ru: { eye: 'Весь портфель', on: 'Кошелёк', more: 'Подробнее', hide: 'Скрыть суммы', show: 'Показать суммы', trade: 'Trade', pred: 'Прогнозы', stocks: 'Акции', chains: 'сетей', pos: 'позиций', loading: 'Загружаем портфель…' },
+    en: { eye: 'Total portfolio', on: 'Wallet', more: 'Details', hide: 'Hide amounts', show: 'Show amounts', trade: 'Trade', pred: 'Predictions', stocks: 'Stocks', chains: 'chains', pos: 'positions', loading: 'Loading portfolio…' },
+    es: { eye: 'Portafolio total', on: 'Billetera', more: 'Detalles', hide: 'Ocultar importes', show: 'Mostrar importes', trade: 'Trade', pred: 'Predicciones', stocks: 'Acciones', chains: 'redes', pos: 'posiciones', loading: 'Cargando portafolio…' },
+    ar: { eye: 'إجمالي المحفظة', on: 'المحفظة', more: 'التفاصيل', hide: 'إخفاء المبالغ', show: 'إظهار المبالغ', trade: 'Trade', pred: 'التوقعات', stocks: 'الأسهم', chains: 'شبكات', pos: 'مراكز', loading: 'جارٍ تحميل المحفظة…' },
+    zh: { eye: '总资产', on: '钱包', more: '详情', hide: '隐藏金额', show: '显示金额', trade: 'Trade', pred: '预测', stocks: '股票', chains: '条链', pos: '个持仓', loading: '正在加载投资组合…' },
+    hi: { eye: 'कुल पोर्टफोलियो', on: 'वॉलेट', more: 'विवरण', hide: 'राशि छिपाएँ', show: 'राशि दिखाएँ', trade: 'Trade', pred: 'प्रेडिक्शन', stocks: 'स्टॉक्स', chains: 'नेटवर्क', pos: 'पोज़िशन', loading: 'पोर्टफोलियो लोड हो रहा है…' },
+    tr: { eye: 'Toplam portföy', on: 'Cüzdan', more: 'Ayrıntılar', hide: 'Tutarları gizle', show: 'Tutarları göster', trade: 'Trade', pred: 'Tahminler', stocks: 'Hisseler', chains: 'ağ', pos: 'pozisyon', loading: 'Portföy yükleniyor…' },
+    pt: { eye: 'Portfólio total', on: 'Carteira', more: 'Detalhes', hide: 'Ocultar valores', show: 'Mostrar valores', trade: 'Trade', pred: 'Previsões', stocks: 'Ações', chains: 'redes', pos: 'posições', loading: 'Carregando portfólio…' },
+    vi: { eye: 'Tổng danh mục', on: 'Ví', more: 'Chi tiết', hide: 'Ẩn số tiền', show: 'Hiện số tiền', trade: 'Trade', pred: 'Dự đoán', stocks: 'Cổ phiếu', chains: 'mạng', pos: 'vị thế', loading: 'Đang tải danh mục…' },
+    id: { eye: 'Total portofolio', on: 'Dompet', more: 'Detail', hide: 'Sembunyikan jumlah', show: 'Tampilkan jumlah', trade: 'Trade', pred: 'Prediksi', stocks: 'Saham', chains: 'jaringan', pos: 'posisi', loading: 'Memuat portofolio…' },
   };
   return tr[lang] || tr.en;
 }
@@ -8467,28 +8467,42 @@ function gwInjectMetaPortfolioCss() {
   s.id = 'gw-mp-css';
   s.textContent = `
     .gw-mp-wrap { margin: 0; background: transparent !important; }
-    .gw-mp-card { position:relative; overflow:hidden; padding:18px 20px; border-radius:22px;
-      background:linear-gradient(160deg,#18222d 0%,#161f29 55%,#161f29 100%);
-      outline:1px solid rgba(136,192,208,.14); outline-offset:-1px; color:#e7eef8; }
-    .gw-mp-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:10px; }
-    .gw-mp-eyebrow { margin:0 0 3px; font-size:10.5px; letter-spacing:.18em; color:#a4b5c8; font-weight:800; }
-    .gw-mp-total { margin:0; font-size:32px; line-height:1.08; font-weight:800; letter-spacing:-.02em;
-      background:linear-gradient(180deg,#fff,#c7d8ec); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; font-variant-numeric:tabular-nums; }
-    .gw-mp-bar { display:flex; height:7px; margin:10px 0 8px; overflow:hidden; border-radius:999px; background:rgba(255,255,255,.04); }
-    .gw-mp-bar span { height:100%; transition:width .3s ease; }
-    .gw-mp-cats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
-    .gw-mp-cat { min-width:0; padding:10px 11px; border-radius:13px; background:rgba(255,255,255,.025); border:1px solid rgba(255,255,255,.06); }
-    .gw-mp-cat.onchain { --mp-accent:#22c17c; border-color:rgba(34,193,124,.34); background:rgba(34,193,124,.045); }
-    .gw-mp-cat.trade { --mp-accent:#00c2ff; border-color:rgba(0,194,255,.34); background:rgba(0,194,255,.045); }
-    .gw-mp-cat.predict { --mp-accent:#ed72d2; border-color:rgba(237,114,210,.32); background:rgba(237,114,210,.045); }
-    .gw-mp-cat.stocks { --mp-accent:#f5b942; border-color:rgba(245,185,66,.34); background:rgba(245,185,66,.045); }
-    .gw-mp-cat-lbl { display:flex; align-items:center; gap:6px; color:#a4b5c8; font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
-    .gw-mp-dot { width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:var(--mp-accent,#00c2ff); box-shadow:0 0 8px var(--mp-accent,#00c2ff); }
-    .gw-mp-cat-val { margin-top:4px; color:#e7eef8; font-size:18px; font-weight:800; font-variant-numeric:tabular-nums; }
-    .gw-mp-cat-sub { margin-top:2px; color:#a0b1c5; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .gw-mp-loading { color:#acbbcc; font-size:12.5px; padding:4px 0; }
-    @media (max-width:720px) { .gw-mp-cats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media (max-width:600px) { .gw-mp-card { padding:12px; border-radius:16px; } .gw-mp-total { font-size:25px; } .gw-mp-cats { gap:6px; } .gw-mp-cat { padding:8px; } .gw-mp-cat-val { font-size:15px; } }
+    /* Owner 23.12: one low strip instead of four coloured boxes, a hairline in the site's own cool colours. */
+    .gw-mp-card { box-sizing:border-box; padding:14px 20px 15px; border-radius:20px; background:#18212d;
+      outline:1px solid rgba(136,192,208,.16); outline-offset:-1px; color:#eceff4; }
+    .gw-mp-card * { box-sizing:border-box; }
+    .gw-mp-r { display:flex; align-items:center; gap:26px; }
+    .gw-mp-t { flex:0 0 auto; }
+    .gw-mp-eyebrow { display:flex; align-items:center; gap:4px; margin:0; font-size:12px; font-weight:500; color:#a9b8ca; }
+    .gw-mp-eye { display:grid; place-items:center; width:26px; height:22px; padding:0; border:0; background:none; color:#a9b8ca; cursor:pointer; }
+    .gw-mp-eye:hover { color:#fff; } .gw-mp-eye:focus-visible, .gw-mp-more:focus-visible { outline:2px solid #5cd2f3; border-radius:6px; }
+    .gw-mp-total { margin:0; font-size:25px; line-height:1.2; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .gw-mp-cats { flex:1 1 auto; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .gw-mp-cat { min-width:0; padding:2px 8px 2px 20px; border-inline-start:1px solid rgba(160,190,220,.12); }
+    .gw-mp-cat-lbl { display:flex; align-items:center; gap:7px; font-size:12px; color:#a9b8ca; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .gw-mp-dot { width:7px; height:7px; flex:0 0 7px; border-radius:50%; }
+    .gw-mp-cat-val { margin-top:3px; font-size:15.5px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .gw-mp-cat-val small { margin-inline-start:7px; font-size:12px; font-weight:500; color:#93a4b8; }
+    .gw-mp-cat.z .gw-mp-cat-val { font-weight:600; color:#93a4b8; }
+    .gw-mp-more { flex:0 0 auto; padding:8px 0; border:0; background:none; font:650 12.5px/1.2 inherit; font-family:inherit; color:#5cd2f3; cursor:pointer; white-space:nowrap; }
+    .gw-mp-more:hover { color:#a5e6fa; }
+    .gw-mp-bar { display:flex; gap:3px; height:2px; margin-top:13px; border-radius:2px; background:rgba(160,190,220,.1); overflow:hidden; }
+    .gw-mp-bar i { display:block; min-width:10px; border-radius:2px; transition:flex-grow .3s ease; }
+    .gw-mp-loading { color:#acbbcc; font-size:12.5px; }
+    @media (max-width:1100px) { .gw-mp-r { gap:16px; } .gw-mp-cat { padding-inline-start:12px; } .gw-mp-cat-val small { display:none; } }
+    @media (max-width:760px) {
+      .gw-mp-card { padding:10px 14px 11px; border-radius:16px; }
+      .gw-mp-r { flex-wrap:wrap; gap:0; }
+      .gw-mp-t { flex:1 1 auto; display:flex; align-items:center; gap:9px; min-width:0; }
+      .gw-mp-eyebrow { order:2; font-size:11.5px; gap:1px; min-width:0; }
+      .gw-mp-total { font-size:19px; }
+      .gw-mp-more { font-size:12px; }
+      .gw-mp-cats { order:3; flex:0 0 100%; margin-top:5px; grid-template-columns:1.3fr 1fr 1fr .9fr; }
+      .gw-mp-cat { padding:0 4px 0 0; border:0; }
+      .gw-mp-cat-lbl { gap:5px; font-size:11px; } .gw-mp-dot { width:5px; height:5px; flex-basis:5px; }
+      .gw-mp-cat-val { margin-top:1px; font-size:13px; }
+      .gw-mp-bar { margin-top:9px; }
+    }
   `;
   document.head.appendChild(s);
 }
@@ -8677,21 +8691,33 @@ function gwMpDexPaint(data, loading) {
   if (!wrap) { wrap = document.createElement('div'); wrap.id = 'gwMetaPortfolio'; wrap.className = 'gw-mp-wrap'; slot.appendChild(wrap); }
   const t = gwMpDexLang();
   const d = data || gwMpDexZero();
-  const tradeSub = [d.trade.perp > .005 ? `Perp ${gwMpDexFmt(d.trade.perp)}` : '', d.trade.spot > .005 ? `Spot ${gwMpDexFmt(d.trade.spot)}` : ''].filter(Boolean).join(' · ') || '—';
+  const hidden = gwMpHidden();
+  const money = (n) => (hidden ? '••••' : gwMpDexFmt(n));
   const cats = [
-    ['onchain', t.on, d.onchain.usd, d.onchain.chainsN ? `${d.onchain.chainsN} ${t.chains}` : '—', '#22c17c'],
-    ['trade', t.trade, d.trade.usd, tradeSub, '#00c2ff'],
-    ['predict', t.pred, d.pred.usd, d.pred.positionsN ? `${d.pred.positionsN} ${t.pos}` : '—', '#ed72d2'],
-    ['stocks', t.stocks, d.xst.usd, d.xst.positionsN ? `${d.xst.positionsN} ${t.pos}` : '—', '#f5b942'],
+    [t.on, d.onchain.usd, d.onchain.chainsN ? `${d.onchain.chainsN} ${t.chains}` : '', '#5cd2f3'],
+    [t.trade, d.trade.usd, '', '#5b8def', hidden ? '' : [d.trade.perp > .005 ? `Perp ${gwMpDexFmt(d.trade.perp)}` : '', d.trade.spot > .005 ? `Spot ${gwMpDexFmt(d.trade.spot)}` : ''].filter(Boolean).join(' · ')],
+    [t.pred, d.pred.usd, d.pred.positionsN ? `${d.pred.positionsN} ${t.pos}` : '', '#9a8cf0'],
+    [t.stocks, d.xst.usd, d.xst.positionsN ? `${d.xst.positionsN} ${t.pos}` : '', '#b9c9dc'],
   ];
-  wrap.innerHTML = `<div class="gw-mp-card">
-    <div class="gw-mp-head"><div><p class="gw-mp-eyebrow">${t.eye}</p><p class="gw-mp-total">${connected ? gwMpDexFmt(d.total) : '—'}</p></div><span class="gw-ds-badge">DEX</span></div>
-    ${loading ? `<div class="gw-mp-loading">${t.loading}</div>` : ''}
-    ${connected && !loading ? `<div class="gw-mp-bar">${cats.map((c) => `<span style="width:${d.total > 0 ? Math.max(0, c[2] / d.total * 100) : 0}%;background:${c[4]}"></span>`).join('')}</div>
-    <div class="gw-mp-cats">${cats.map((c) => `<div class="gw-mp-cat ${c[0]}"><div class="gw-mp-cat-lbl"><span class="gw-mp-dot"></span>${c[1]}</div><div class="gw-mp-cat-val">${gwMpDexFmt(c[2])}</div><div class="gw-mp-cat-sub">${c[3]}</div></div>`).join('')}</div>` : ''}
-  </div>`;
+  const eye = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${hidden ? '<path d="M4 4l16 16"/>' : ''}</svg>`;
+  const eyeT = hidden ? t.show : t.hide;
+  wrap.innerHTML = `<div class="gw-mp-card"><div class="gw-mp-r">
+    <div class="gw-mp-t"><p class="gw-mp-eyebrow">${t.eye}<button type="button" class="gw-mp-eye" aria-pressed="${hidden}" aria-label="${eyeT}" title="${eyeT}">${eye}</button></p><p class="gw-mp-total">${loading ? '—' : money(d.total)}</p></div>
+    ${loading ? `<div class="gw-mp-loading">${t.loading}</div>` : `<div class="gw-mp-cats">${cats.map((c) => `<div class="gw-mp-cat${c[1] > .005 ? '' : ' z'}"${c[4] ? ` title="${c[4]}"` : ''}><div class="gw-mp-cat-lbl"><span class="gw-mp-dot" style="background:${c[3]}"></span>${c[0]}</div><div class="gw-mp-cat-val">${money(c[1])}${c[2] ? `<small>${c[2]}</small>` : ''}</div></div>`).join('')}</div>
+    <button type="button" class="gw-mp-more">${t.more} ›</button>`}
+  </div>
+  <div class="gw-mp-bar">${loading ? '' : cats.filter((c) => c[1] > .005).map((c) => `<i style="flex:${Number(c[1]).toFixed(2)} 1 0;background:${c[3]}"></i>`).join('')}</div></div>`;
+  wrap.onclick = (e) => {
+    if (e.target.closest('.gw-mp-eye')) {
+      try { localStorage.setItem('grom_mp_hidden', hidden ? '0' : '1'); } catch (_) {}
+      gwMpDexPaint(data, loading);
+    } else if (e.target.closest('.gw-mp-more')) { try { window.show('wallet'); } catch (_) { location.hash = '#wallet'; } }
+  };
   try { gwDashReconcileOrder(); } catch (_) {}
 }
+
+/** The eye on the portfolio strip: amounts are hidden on this device only. */
+function gwMpHidden() { try { return localStorage.getItem('grom_mp_hidden') === '1'; } catch (_) { return false; } }
 
 function gwSyncDashboardStatCards(total, data) {
   const d = data || gwMpDexZero();
@@ -18219,6 +18245,36 @@ function gwTkSyncButton(which) {
 }
 try { window.gwTkSyncButton = gwTkSyncButton; } catch (_) {}
 
+/* Both sides of the pair for the coin panel beside the card (grom-swap-chart.js, owner 23.12): network and exact
+ * contract, the same picks the coin buttons show. Display only — routes and amounts never read this. A contract
+ * we do not know yet gives address '' (the panel waits), never a guess by ticker alone. */
+const GW_TC_NATIVE = { 1: 'ETH', 10: 'ETH', 8453: 'ETH', 42161: 'ETH', 59144: 'ETH', 4663: 'ETH', 56: 'BNB', 137: 'POL MATIC',
+  43114: 'AVAX', 999: 'HYPE', 143: 'MON', 9745: 'XPL', 196: 'OKB', 728126428: 'TRX', 1151111081099710: 'SOL' };
+function gwDsChartSides() {
+  const side = (which) => {
+    const sym = String(document.getElementById(which === 'from' ? 'gwDsFrom' : 'gwDsTo')?.value || '').toUpperCase();
+    if (!sym) return null;
+    const p = which === 'from' ? window.__gwDsUserPickedFrom : window.__gwDsUserPickedTo;
+    const b = which === 'to' ? window.__gwDsForceBridgeTo : null;
+    const mine = (x) => (x && String(x.sym || '').toUpperCase() === sym ? x : null);
+    const pick = mine(b) || mine(p);
+    const chain = Number(pick?.chainId) || (which === 'to' && Number(window.__gwDsToCatalogChain)) || Number(gwGetActiveUiChainId?.()) || 0;
+    let address = '';
+    if (String(GW_TC_NATIVE[chain] || '').split(' ').includes(sym)) address = 'native';
+    else if (pick?.address && (!pick.chainId || Number(pick.chainId) === chain)) address = String(pick.address);
+    else address = String(gwLifiPickToken(chain, sym)?.address || '');
+    if (/^0x(0{40}|e{40})$/i.test(address)) address = GW_TC_NATIVE[chain] ? 'native' : '';
+    const btn = document.getElementById(which === 'from' ? 'gwDsFromBtn' : 'gwDsToBtn');
+    const tx = GW_DS_EXPLORER[chain] || '';
+    return { which, sym, label: btn?.querySelector('.lbl')?.textContent || sym, chain, chainName: chain ? gwChainLabel(chain) : '', address,
+      logo: btn?.querySelector('.ico img')?.getAttribute('src') || '',
+      explorer: address && address !== 'native' ? (chain === 1151111081099710 ? 'https://solscan.io/token/' + address
+        : chain === 728126428 ? 'https://tronscan.org/#/token20/' + address : tx ? tx.replace(/\/tx\/$/, '/token/') + address : '') : '' };
+  };
+  return { from: side('from'), to: side('to') };
+}
+try { window.gwDsChartSides = gwDsChartSides; } catch (_) {}
+
 /** Parse LiFi quote's includedSteps to build a hop-string. */
 function gwDsRouteHopsHtml(winner) {
   try {
@@ -18341,7 +18397,14 @@ function gwDsBuildPanel() {
       </div>
       ${recentHtml}
     </div>
+    <aside class="gw-tc" id="gwTcPanel" aria-busy="true"></aside>
   `;
+  /* Coin panel beside the card: its own small file, asked for again on a weak network; the swap never waits for it. */
+  const panelLoad = (n) => {
+    const p = window.gromEnsureProductModule?.('swapChart');
+    if (p) p.catch(() => { if (n < 6) setTimeout(() => panelLoad(n + 1), 1500 * (n + 1)); });
+  };
+  setTimeout(() => panelLoad(0), 0);
   try { gwDsSlipWire(wrap); } catch (_) {}
   return wrap;
 }

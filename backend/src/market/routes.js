@@ -8,6 +8,7 @@ import fs from 'fs';
 import config from '../config/index.js';
 import { isCurrentPmEnd } from './predict-freshness.js';
 import { registerXstocksChartRoute } from './xstocks-chart.js';
+import { registerTokenCardRoutes } from './token-card.js';
 import { registerXstocksReferenceRoute } from './xstocks-reference.js';
 import { createXstocksCatalogLoader, fetchXstocksCatalogPages } from './xstocks-catalog-fetch.js';
 import { fetchAxelarGmpStatus } from './axelar-gmp.js';
@@ -1613,6 +1614,9 @@ export function createMarketRouter() {
       res.status(502).json({ error: String(e?.message || e) });
     }
   });
+
+  /* Coin panel beside the swap (owner 23.12): price, volume, liquidity, links and candles of one token. */
+  registerTokenCardRoutes(r);
 
   /** GeckoTerminal trending — cached server proxy (avoids browser 429 bursts). */
   r.get('/trending', async (req, res) => {

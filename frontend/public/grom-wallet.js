@@ -16972,6 +16972,20 @@ function gwTkExtraSearch(rawQuery, onUpdate) {
 }
 try { window.gwTkExtraSearch = gwTkExtraSearch; } catch (_) {}
 
+/**
+ * A look-alike must not stand above the real coin (23.12: «IMX» on Base, unverified, was first; the real IMX is on
+ * Ethereum). When the selected network has only unverified tokens with exactly this ticker, the verified ones from
+ * other networks go to the top of the list. → { top, rest }
+ */
+function gwTkVerifiedFirst(query, sameRows, otherRows) {
+  const q = String(query || '').trim().toUpperCase();
+  const exact = (a) => String(a?.sym || '').toUpperCase() === q;
+  const same = (sameRows || []).filter(exact);
+  if (!q || !same.length || same.some((a) => a.verified !== false)) return { top: [], rest: otherRows || [] };
+  const top = (otherRows || []).filter((a) => exact(a) && a.verified === true).slice(0, 3);
+  return { top, rest: (otherRows || []).filter((a) => !top.includes(a)) };
+}
+
 function gwTkSearchOtherNetworks(query, exceptCid, cap) {
   const q = String(query || '').trim().toUpperCase();
   if (q.length < 2) return [];
@@ -17430,7 +17444,7 @@ async function gwTkRender(q) {
     const xCls = (a.group === 'xchain' || a.crossNetwork) ? ' xchain' : '';
     return `<div class="gw-tk-row${xCls}" data-sym="${gwEscAttr(a.sym)}" data-cid="${cid || ''}" data-addr="${gwEscAttr(addr)}" data-dec="${gwEscAttr(dec)}" data-amt="${a.amt != null ? a.amt : ''}" data-xchain="${a.crossNetwork ? '1' : ''}">
       ${ico}
-      <div class="body"><div class="sym">${gwEscHtml(a.sym)}${gwTokenTagHtml(a)}${a.group === 'same' && a.verified === false ? `<span class="gw-tk-unv" title="${gwUxEsc(gwUxText('Токен не проверен — сверьте адрес контракта', 'Unverified token — check the contract address'))}">${gwUxText('не проверен', 'unverified')}</span>` : ''}</div><div class="name">${gwEscHtml(`${a.name || a.sym}${chainLbl ? ' · ' + chainLbl : ''}${short}`)}</div></div>
+      <div class="body"><div class="sym">${gwEscHtml(a.sym)}${gwTokenTagHtml(a)}${(a.group === 'same' || a._src) && a.verified === false ? `<span class="gw-tk-unv" title="${gwUxEsc(gwUxText('Токен не проверен — сверьте адрес контракта', 'Unverified token — check the contract address'))}">${gwUxText('не проверен', 'unverified')}</span>` : ''}</div><div class="name">${gwEscHtml(`${a.name || a.sym}${chainLbl ? ' · ' + chainLbl : ''}${short}`)}</div></div>
       ${meta}
     </div>`;
   };
@@ -17853,8 +17867,9 @@ async function gwTkRender(q) {
       .map((a) => (Number(a.chainId) || Number(catalogChain)) + ':' + String(a.address || '').toLowerCase()));
     const extraNew = extra.rows.filter((r) => !haveK.has(r.chainId + ':' + String(r.address).toLowerCase()));
     const extraSame = extraNew.filter((r) => r.chainId === Number(catalogChain)).slice(0, 12);
-    const otherNet = otherNetLocal.concat(extraNew.filter((r) => r.chainId !== Number(catalogChain)).slice(0, 12));
-    if (!popular.length && !shownRest.length && !cross.length && !featured.length && !otherNet.length && !extraSame.length) {
+    const otherAll = otherNetLocal.concat(extraNew.filter((r) => r.chainId !== Number(catalogChain)).slice(0, 12));
+    const { top: realTop, rest: otherNet } = gwTkVerifiedFirst(query, [...popular, ...shownRest, ...extraSame], otherAll);
+    if (!popular.length && !shownRest.length && !cross.length && !featured.length && !otherAll.length && !extraSame.length) {
       if (extra.loading) {
         list.dataset.tkFp = 'dex-search|' + query + '|' + catalogChain;
         list.innerHTML = `<div class="gw-tk-empty">${gwUxText('Ищем токен на DEX…', 'Searching DEX for this token…')}</div>`;
@@ -17917,6 +17932,10 @@ async function gwTkRender(q) {
       html += xchainBlock();
       html += sameBlock();
     } else {
+      if (realTop.length) {
+        html += `<div class="gw-tk-group">${gwUxEsc(gwTx('tk_group_verified_other', null, 'Verified · another network'))}</div>`;
+        html += realTop.map((a) => rowHtml({ ...a, group: 'xchain', crossNetwork: true, showChainBadge: true })).join('');
+      }
       html += sameBlock();
     }
     if (extraSame.length) {
@@ -17937,6 +17956,7 @@ async function gwTkRender(q) {
       + popular.map((a) => a.sym).join(',') + '|'
       + shownRest.slice(0, 24).map((a) => a.sym + (a.address || '').slice(0, 10)).join(',')
       + '|' + shownCat + '|' + totalCat + '|L' + limit + 'X' + xLimit + 'C' + cLimit
+      + '|V' + realTop.map((a) => a.chainId + (a.address || '').slice(0, 8)).join(',')
       + '|O' + otherNet.map((a) => a.chainId + (a.address || '').slice(0, 8)).join(',')
       + '|D' + extraSame.map((a) => (a.address || '').slice(0, 8)).join(',') + (extra.loading ? '…' : '');
     if (list.dataset.tkFp === fp && list.childElementCount > 0) {
@@ -21465,6 +21485,7 @@ async function gwDsRefreshRate() {
   } catch (_) {}
   rateLine.textContent = failMsg;
   outEl.value = '';
+  try { if (outUsd) outUsd.textContent = ''; } catch (_) {} // no dollars under an empty amount (HTX, 23.12)
   delete outEl.dataset.pair;
   finishPreview();
   } catch (e) {
@@ -27285,6 +27306,12 @@ function gromSwapIssueSnapshot(extra) {
   try {
     d.from = d.from || gwDsNormSym?.(document.getElementById('gwDsFrom')?.value) || '';
     d.to = d.to || gwDsNormSym?.(document.getElementById('gwDsTo')?.value) || '';
+  } catch (_) {}
+  /* The contract behind the ticker (23.12): the admin could not tell the real IMX from a look-alike. */
+  try {
+    const pf = window.__gwDsUserPickedFrom, pt = window.__gwDsUserPickedTo;
+    if (!d.fromToken && pf?.address && gwDsNormSym(pf.sym) === d.from) d.fromToken = String(pf.address).slice(0, 64);
+    if (!d.toToken && pt?.address && gwDsNormSym(pt.sym) === d.to) d.toToken = String(pt.address).slice(0, 64);
   } catch (_) {}
   try {
     if (d.amt == null) {

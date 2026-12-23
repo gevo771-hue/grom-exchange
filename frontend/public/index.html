@@ -22354,6 +22354,8 @@ function boffEventDetailsHtml(ev) {
     { label: 'Код причины', value: ev.cause }, { label: 'Источник данных', value: ev.evidence_label },
     { label: 'Страна', value: /^[A-Z]{2}$/.test(String(ev.country || d.country || '')) ? (ev.country || d.country) : null }]
     .concat(trade.fields || []);
+  var coinAddr = function (v) { return /^(?:0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(String(v || '')) ? v : null; };
+  fields.push({ label: 'Адрес монеты оплаты', value: coinAddr(d.fromToken) }, { label: 'Адрес монеты получения', value: coinAddr(d.toToken) });
   if (trade.commission) fields.push({ label: 'Учёт комиссии', value: trade.commission.evidence });
   var html = fields.filter(function (f) { return f.value != null && f.value !== ''; }).map(function (f) {
     return '<div><dt>' + boffMonitorEsc(f.label) + '</dt><dd>' + boffMonitorEsc(f.value) + '</dd></div>';

@@ -7099,6 +7099,15 @@
   .gw-ds-bg::before { content: ''; opacity: .42; background: linear-gradient(200deg, #5cd2f3, #76a6f9 55%, #8f7bff); -webkit-mask: url(/assets/swap-dots.svg?v=1) 50% 0 / 620px 1100px repeat; mask: url(/assets/swap-dots.svg?v=1) 50% 0 / 620px 1100px repeat; }
   .gw-ds-bg::after { content: ''; padding: 1.5px; background: linear-gradient(200deg, #5cd2f3, rgba(150,190,225,.2) 38%, rgba(150,190,225,.2) 62%, #8f7bff); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
   html:root:root .gw-ds-card :is(.gw-ds-row, .gw-ds-route) { background: #111923 !important; }
+  /* The quote folds into one line, «Swap details · 1 ETH ≈ …»; a tap opens the route, costs and slippage (owner, 23.12).
+     Warnings and errors never fold. */
+  html:root:root .gw-ds-card .gw-ds-route:not(.warn):not(.err):has(> .gw-ux-details:not([open])) { padding: 6px 14px !important; align-items: center; }
+  .gw-ds-route:not(.warn):not(.err):has(> .gw-ux-details:not([open])) > .k:first-child,
+  .gw-ds-route:not(.warn):not(.err):has(> .gw-ux-details:not([open])) > .k:first-child + .v { display: none; }
+  .gw-ds-route:not(.warn):not(.err):has(> .gw-ux-details:not([open])) > #gwDsRateLine { grid-area: 1 / 2; min-width: 0; text-align: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gw-ds-route:not(.warn):not(.err):has(> .gw-ux-details:not([open])) > .gw-ux-details { grid-area: 1 / 1; width: auto; white-space: nowrap; }
+  .gw-ds-route:not(.warn):not(.err):has(> .gw-ux-details:not([open])) > .gw-ux-details > summary::after { content: ''; position: absolute; inset: 0; } /* the whole line opens it */
+  .gw-ds-route:not(.warn):not(.err) > .gw-ux-details[open] { order: -1; }
   html:root:root .gw-ds-card .gw-ds-badge { background: #14303f !important; }
   html:root:root .gw-ds-card .gw-ds-chain:not(.on) { background: #1c2736 !important; }
   html:root:root .gw-ds-card .gw-ds-chain.on { background: #173a4b !important; }

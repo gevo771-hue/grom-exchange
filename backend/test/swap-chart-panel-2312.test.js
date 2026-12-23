@@ -36,7 +36,11 @@ test('the panel sits inside the swap block and loads with the page', () => {
 });
 test('quotes, fees and signing never read the panel', () => {
   assert.equal((wallet.match(/gwDsChartSides/g) || []).length, 2 + 1 - 0);
-  assert.ok(!/gromSwapChart|token-card|token-chart/.test(wallet));
+  /* One reader is allowed: the token list takes the 24h volume for its order, nothing else (24.12). */
+  const at = wallet.indexOf('async function gwTkAskMissingVolumes(');
+  const reader = wallet.slice(at, wallet.indexOf('\n}', at));
+  assert.ok(at > 0 && !/price|quote|toAmount|decimals/i.test(reader));
+  assert.ok(!/gromSwapChart|token-card|token-chart/.test(wallet.replace(reader, '')));
 });
 test('hidden amounts are not left in the hover text', () => {
   assert.match(wallet, /hidden \? '' : \[d\.trade\.perp/);

@@ -105,6 +105,86 @@
   }, true);
 })();
 </script>
+<script id="grom-style-guard">
+/* Style guard (23.12). Trade, Markets, Stocks and Packs load their stylesheet when they are opened. On a phone network
+ * one such file failed once and nothing asked for it again: logos filled the whole screen until the site was
+ * restarted. Now any stylesheet of ours that failed or hangs is asked for again (the un-hashed name every second
+ * time, in case the hashed file is gone), and a section stays under a small spinner until its styles are here.
+ * Has an id so the build keeps it inline. */
+(function () {
+  var SECTIONS = {
+    'grom-perps-discover-style': ['page-futures', 'page-markets'],
+    'grom-perps-desk-style': ['page-futures'],
+    'grom-stocks-style': ['page-xstocks'],
+    'grom-packs-style': ['page-packs'],
+  };
+  var DELAYS = [300, 1500, 4000, 8000, 15000], MAX = 20, HANG = 9000;
+  var origin = location.origin + '/';
+  function ours(l) { return !!l && l.tagName === 'LINK' && /(^|\s)stylesheet(\s|$)/i.test(l.rel || '') && String(l.href || '').indexOf(origin) === 0; }
+  /* Answered, but with nothing usable inside (cut off or a wrong file kept by the browser). */
+  function empty(l) { try { return !!l.sheet && l.sheet.cssRules.length === 0; } catch (_) { return false; } }
+  function ready(l) { return l.__gromCss === 'ok' || (l.__gromCss !== 'bad' && !!l.sheet); }
+  function sync() {
+    var wait = {}, id, l;
+    for (id in SECTIONS) {
+      l = document.getElementById(id);
+      if (l && !ready(l)) SECTIONS[id].forEach(function (s) { wait[s] = 1; });
+    }
+    for (id in SECTIONS) SECTIONS[id].forEach(function (s) {
+      var el = document.getElementById(s);
+      if (!el || el.hasAttribute('data-css-wait') === !!wait[s]) return;
+      if (wait[s]) el.setAttribute('data-css-wait', ''); else el.removeAttribute('data-css-wait');
+    });
+  }
+  function again(l) {
+    if (!l.parentNode || l.__gromCss === 'ok') return;
+    var n = (l.__gromTry || 0) + 1;
+    var base = l.__gromHref || l.href.replace(/[?#].*$/, '');
+    var c = document.createElement('link');
+    c.rel = 'stylesheet';
+    if (l.id) c.id = l.id;
+    if (l.media) c.media = l.media;
+    c.__gromTry = n; c.__gromHref = base; c.__gromAt = Date.now();
+    c.href = (n % 2 ? base : base.replace(/\.[a-f0-9]{8}\.css$/, '.css')) + '?r=' + n;
+    l.parentNode.insertBefore(c, l);
+    l.parentNode.removeChild(l);
+    sync();
+  }
+  function failed(l) {
+    if (l.__gromCss === 'bad') return;
+    l.__gromCss = 'bad';
+    sync();
+    var n = l.__gromTry || 0;
+    if (n < MAX) setTimeout(function () { again(l); }, DELAYS[Math.min(n, DELAYS.length - 1)]);
+  }
+  document.addEventListener('load', function (e) { 
+    var l = e.target;
+    if (!ours(l)) return;
+    if (empty(l)) { failed(l); return; }
+    l.__gromCss = 'ok'; sync();
+  }, true);
+  document.addEventListener('error', function (e) { if (ours(e.target)) failed(e.target); }, true);
+  function sweep() {
+    var ls = document.querySelectorAll('link[rel~="stylesheet"]'), now = Date.now();
+    for (var i = 0; i < ls.length; i++) {
+      var l = ls[i];
+      if (!ours(l) || ready(l) || l.__gromCss === 'bad') continue;
+      if (!l.__gromAt) l.__gromAt = now;
+      else if (now - l.__gromAt > HANG) failed(l);
+    }
+    sync();
+  }
+  function wake() {
+    var ls = document.querySelectorAll('link[rel~="stylesheet"]');
+    for (var i = 0; i < ls.length; i++) if (ours(ls[i]) && ls[i].__gromCss === 'bad') { ls[i].__gromTry = 0; again(ls[i]); }
+  }
+  setInterval(sweep, 2000);
+  window.addEventListener('online', wake);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
+  try { new MutationObserver(sync).observe(document.head, { childList: true }); } catch (_) {}
+  window.gromStyleSync = sync;
+})();
+</script>
 <link rel="dns-prefetch" href="https://verify.walletconnect.org" />
 <link rel="preconnect" href="https://verify.walletconnect.org" crossorigin />
 <script>
@@ -863,6 +943,11 @@
 })();
 </script>
 <style id="grom-route-boot-css">
+  /* The section's stylesheet is still on its way (#grom-style-guard): a spinner instead of an unstyled page. */
+  .page[data-css-wait] { position: relative; min-height: 60vh; max-height: 100vh; overflow: hidden !important; }
+  .page[data-css-wait] * { visibility: hidden !important; }
+  .page[data-css-wait]::after { content: ''; position: absolute; left: 50%; top: 24vh; width: 22px; height: 22px; margin-left: -11px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(136,192,208,.25); border-top-color: #88c0d0; animation: gromCssWait .8s linear infinite; }
+  @keyframes gromCssWait { to { transform: rotate(360deg); } }
   /* Stale-cache gate — body stays invisible until version.json matches APP_VER */
   /* The boot splash stays visible during the version check (it is the same in every build). */
   html.grom-ver-pending body > :not(#gromSplash) { visibility: hidden !important; }
@@ -8652,7 +8737,9 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
     if (pending[name]) return pending[name];
     var script = document.createElement('script');
     script.id = 'grom-product-' + name;
-    script.src = entry.src;
+    /* After a failure ask for the plain file name every second time: the hashed file of an older build may be gone. */
+    var fails = entry.fails || 0;
+    script.src = !fails ? entry.src : (fails % 2 ? entry.src.replace(/\.[a-f0-9]{8}\.js$/, '.js') : entry.src) + (entry.src.charAt(0) === '/' ? '?r=' + fails : '');
     script.async = true;
     var promise = new Promise(function (resolve, reject) {
       script.onload = function () {
@@ -8661,6 +8748,7 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
       };
       script.onerror = function () {
         script.remove();
+        entry.fails = fails + 1;
         reject(new Error('Could not load ' + name + ' module'));
       };
     });
@@ -9776,13 +9864,30 @@ function show(page) {
   }
   if (page === 'futures') window.__gromTVLoadFailed = false;
   if (typeof window.gromLoadPageModules === 'function') {
-    window.gromLoadPageModules(page).catch(function (err) { console.warn('[grom] product module', err); });
+    /* A module that failed on a weak network is asked for again while the visitor stays in the section (23.12). */
+    var loadModules = function (n) {
+      window.gromLoadPageModules(page).then(function () {
+        if (window.__gromLastPage !== page) return;
+        if (page === 'xstocks' && window.gromStocks && (n || window.GROM_STOCKS_LEGACY)) {
+          window.GROM_STOCKS_LEGACY = false;
+          window.gromStocks.mount(document.getElementById('page-xstocks'));
+        }
+        if (!n) return;
+        if (page === 'packs' && typeof window.gromEnsurePacks === 'function') window.gromEnsurePacks();
+        window.dispatchEvent(new CustomEvent('grom:route-change', { detail: { page: page, retry: true } }));
+      }).catch(function (err) {
+        console.warn('[grom] product module', err);
+        if (n < 5) setTimeout(function () { if (window.__gromLastPage === page) loadModules(n + 1); }, [1500, 4000, 8000, 15000, 30000][n]);
+      });
+    };
+    loadModules(0);
   }
   if (page === 'packs' && typeof window.gromEnsurePacks === 'function') window.gromEnsurePacks();
   // Close any mobile drawer / pair picker when navigating
   document.body.classList.remove('drawer-open', 'desk-pair-open', 'spot-pair-open');
   document.querySelectorAll('.spot-pair-pop').forEach(function (el) { el.hidden = true; });
   window.__gromLastPage = page;
+  try { if (window.gromStyleSync) window.gromStyleSync(); } catch (_) {}
   /* gromRouteScrollTop already ran once above — skip duplicate hard reset */
   if (typeof applyI18n === 'function') {
     applyI18n(document.getElementById('page-' + page));
@@ -19015,6 +19120,10 @@ var GROM_XSTOCKS = [
       window.gromEnsureProductModule('stocks').then(function (mod) {
         mod.mount(document.getElementById('page-xstocks'));
       }).catch(function () {
+        /* Two quick repeats first; the old list only after that, and the new section replaces it once it loads (23.12). */
+        var n = window.__gromStocksTries = (window.__gromStocksTries || 0) + 1;
+        if (n < 3) { setTimeout(ensureXstocksPage, n * 1200); return; }
+        if (n < 12) setTimeout(function () { window.GROM_STOCKS_LEGACY = false; ensureXstocksPage(); }, 12000);
         window.GROM_STOCKS_LEGACY = true;
         var s = document.getElementById('page-xstocks');
         if (s) { delete s.dataset.gwxReady; s.innerHTML = ''; }

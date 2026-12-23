@@ -133,9 +133,10 @@ async function advancedFallback(p, fetchImpl) {
   const routes = Array.isArray(rr.body?.routes) ? rr.body.routes : [];
   if (rr.status !== 200 || !routes.length) return null;
   routes.sort((a, b) => Number(b.toAmount || 0) - Number(a.toAmount || 0));
-  for (const route of routes.slice(0, 4)) {
-    const step = route?.steps?.[0];
-    if (!step) continue;
+  /* Only one-step routes: the page signs one transaction. The first step of a longer route delivers another coin
+   * (ETH → HTX came back as ETH → TRX, 23.12). */
+  for (const route of routes.filter((x) => x?.steps?.length === 1).slice(0, 4)) {
+    const step = route.steps[0];
     const sr = await lifiFetch(fetchImpl, `${LIFI}/advanced/stepTransaction`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(step),
     });
@@ -162,7 +163,7 @@ async function advancedFallback(p, fetchImpl) {
 export async function fetchNonEvmQuote(p, deps = {}) {
   const fetchImpl = deps.fetch || fetch;
   const qs = buildQuoteQs(p);
-  const key = 'lifinx:q:v1:' + createHash('sha256').update(qs.toString()).digest('hex');
+  const key = 'lifinx:q:v2:' + createHash('sha256').update(qs.toString()).digest('hex');
   const cache = cacheOf(deps);
   const cached = await cache.get(key);
   if (cached) return cached;

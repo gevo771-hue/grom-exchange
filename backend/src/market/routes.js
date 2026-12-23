@@ -12,7 +12,7 @@ import { registerTokenCardRoutes } from './token-card.js';
 import { registerXstocksReferenceRoute } from './xstocks-reference.js';
 import { createXstocksCatalogLoader, fetchXstocksCatalogPages } from './xstocks-catalog-fetch.js';
 import { fetchAxelarGmpStatus } from './axelar-gmp.js';
-import { createStocksUniverse, createStockLiquidity, registerStocksRoutes, LIFI_STOCK_CHAIN_IDS, pickStockLifiTokens } from './stocks-universe.js';
+import { createStocksUniverse, createStockLiquidity, createStockQuotes, registerStocksRoutes, LIFI_STOCK_CHAIN_IDS, pickStockLifiTokens } from './stocks-universe.js';
 import { currentXstockMultiplier } from './xstocks-reference.js';
 import { bgJob } from '../utils/loop-watch.js';
 import { predictRefreshStart } from '../utils/heavy-gate.js';
@@ -997,6 +997,31 @@ const stockLiquidity = createStockLiquidity({
   },
 });
 
+/* $100 of the network's dollar coin for a stock token without open pools. */
+const STOCK_QUOTE_USD = {
+  1: ['0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', 6], 10: ['0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85', 6],
+  56: ['0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', 18], 8453: ['0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', 6],
+  42161: ['0xaf88d065e77c8cC2239327C5EDb3A432268e5831', 6], 143: ['0x754704Bc059F8C67012fEd69BC8A327a5aafb603', 6],
+  999: ['0xb88339CB7199b77E23DB6E890353E22632Ba630f', 6], 4663: ['0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168', 6],
+};
+const stockQuotes = createStockQuotes({
+  fetchQuote: async (v) => {
+    const opt = { timeout: 9000, headers: { Accept: 'application/json', 'User-Agent': 'grom-exchange/1.0' }, validateStatus: (s) => s === 200 || s === 400 || s === 404 };
+    if (v.c === 'solana') {
+      const { data } = await axios.get('https://lite-api.jup.ag/swap/v1/quote', { ...opt,
+        params: { inputMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', outputMint: v.a, amount: '100000000', slippageBps: 100 } });
+      return (Number(data?.outAmount) || 0) / 10 ** Number(v.d || 8);
+    }
+    const usd = STOCK_QUOTE_USD[v.c];
+    if (!usd) throw new Error('no_dollar_coin');
+    const key = String(config.liquidity?.lifiApiKey || '').trim();
+    if (key) opt.headers['x-lifi-api-key'] = key;
+    const { data } = await axios.get('https://li.quest/v1/quote', { ...opt, params: { fromChain: v.c, toChain: v.c, fromToken: usd[0], toToken: v.a,
+      fromAmount: '100' + '0'.repeat(usd[1]), fromAddress: '0x000000000000000000000000000000000000dEaD' } });
+    return (Number(data?.estimate?.toAmount) || 0) / 10 ** Number(v.d || 18);
+  },
+});
+
 const stockRefCache = new Map();
 const stockMultCache = new Map();
 /** Solana share multiplier changes rarely (dividends) — cache 30 min per token. */
@@ -1195,6 +1220,7 @@ export function createMarketRouter() {
   registerStocksRoutes(r, {
     universe: stocksUniverse,
     liquidity: stockLiquidity,
+  quotes: stockQuotes,
     fetchReference: fetchStockReference,
     fetchSpark: fetchStockSpark,
     fetchIndices: fetchStockIndices,

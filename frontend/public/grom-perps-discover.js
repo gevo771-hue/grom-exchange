@@ -482,16 +482,20 @@
       .then(function (r) { return r.ok ? r.json() : { markets: [] }; })
       .then(function (d) {
         var now = Date.now(), seen = {};
-        state.earn = (d.markets || []).filter(function (m) { return /earnings/i.test(m.slug || '') && m.match && m.endsAt && Date.parse(m.endsAt) > now; })
+        /* The chance is in the first row in every language; `match` comes only with translated answers, so the block was
+           missing in English, Spanish, Arabic, Vietnamese and Indonesian (owner, 23.12). */
+        var yes = function (m) { return Number((m.rows && m.rows[0] && m.rows[0].p) || (m.match && m.match.pa)) || 0; };
+        state.earn = (d.markets || []).filter(function (m) { return /earnings/i.test(m.slug || '') && yes(m) > 0 && m.endsAt && Date.parse(m.endsAt) > now; })
           .map(function (m) {
-            var tk = (String(m.q || '').match(/\(([A-Z]{1,6})\)/) || [])[1] || (String(m.slug || '').match(/^([a-z]{1,6})-quarterly-earnings/) || [])[1];
+            var tk = (String(m.q || '').match(/\(([A-Z]{1,6})\)/) || [])[1] || (String(m.slug || '').match(/(?:^|-)([a-z]{1,6})-(?:quarterly-earnings|beat-)/) || [])[1];
             tk = String(tk || '').toUpperCase();
-            return { tk: tk, id: m.eventId || String(m.id || '').replace(/^pm_/, ''), ends: m.endsAt, yes: Number(m.match.pa) };
+            return { tk: tk, id: m.eventId || String(m.id || '').replace(/^pm_/, ''), ends: m.endsAt, yes: yes(m) };
           })
           .filter(function (e) { if (!e.tk || seen[e.tk]) return false; seen[e.tk] = 1; return true; })
           .sort(function (a, b) { return Date.parse(a.ends) - Date.parse(b.ends); });
+        if (!state.earn.length) state.earnAt = Date.now() - 540000; // an empty answer is asked again in a minute
         return state.earn;
-      }).catch(function () { state.earn = []; return state.earn; });
+      }).catch(function () { state.earn = []; state.earnAt = Date.now() - 540000; return state.earn; });
   }
 
   function card(r) {

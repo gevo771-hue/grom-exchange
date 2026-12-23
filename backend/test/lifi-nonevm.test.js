@@ -65,6 +65,22 @@ test('LI.FI answer is passed through with its status; GROM key is sent', async (
   }
 });
 
+test('the first step of a longer route is never returned as the whole swap (23.12: HTX came back as TRX)', async () => {
+  let steps = 0;
+  const p = parseNonEvmQuery({ fromChain: 1, toChain: 728126428, fromToken: '0x0000000000000000000000000000000000000000',
+    toToken: 'TUPM7K8REVzD2UdV4R5fe5M8XbnR2DdoJ6', fromAmount: '100000000000000000',
+    fromAddress: '0x552008c0f6870c2f77e5cC1d2eb9bdff03e30Ea0', toAddress: 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb' }).params;
+  const reply = (status, body) => ({ status, ok: status < 300, json: async () => body });
+  const out = await fetchNonEvmQuote(p, { noCache: true, fetch: async (u) => {
+    const url = String(u);
+    if (url.endsWith('/advanced/routes')) return reply(200, { routes: [{ toAmount: '9', steps: [{ tool: 'near' }, { tool: 'sunswap' }] }] });
+    if (url.endsWith('/advanced/stepTransaction')) { steps += 1; return reply(200, { transactionRequest: { data: '0x' }, estimate: { toAmount: '5' } }); }
+    return reply(404, { code: 1002, message: 'No available quotes' });
+  } });
+  assert.equal(out.status, 404);
+  assert.equal(steps, 0);
+});
+
 test('no route on /quote → the /advanced fallback runs on the server; validation and fee errors do not', async () => {
   const p = parseNonEvmQuery(base).params;
   const calls = [];

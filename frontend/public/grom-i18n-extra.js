@@ -1161,6 +1161,13 @@
   EXTRA.hi.swap_no_liq_chain = "{chain} पर अभी {from} → {to} के लिए लिक्विडिटी नहीं है। प्राप्ति के लिए दूसरा टोकन या नेटवर्क चुनें।";
   EXTRA.tr.swap_no_liq_chain = "{chain} ağında şu an {from} → {to} için likidite yok. Başka bir alınacak token veya ağ seçin.";
   /* Solana / TRON leg without that wallet connected (24.11). */
+  EXTRA.ru.swap_cta_connect_net = "Подключить кошелёк {net}";
+  EXTRA.en.swap_cta_connect_net = "Connect {net} wallet";
+  EXTRA.es.swap_cta_connect_net = "Conectar wallet de {net}";
+  EXTRA.ar.swap_cta_connect_net = "ربط محفظة {net}";
+  EXTRA.zh.swap_cta_connect_net = "连接 {net} 钱包";
+  EXTRA.hi.swap_cta_connect_net = "{net} वॉलेट कनेक्ट करें";
+  EXTRA.tr.swap_cta_connect_net = "{net} cüzdanı bağla";
   EXTRA.ru.swap_need_sol_wallet = "Подключите кошелёк Solana (например, Phantom) — для этого маршрута нужен ваш адрес в Solana.";
   EXTRA.en.swap_need_sol_wallet = "Connect a Solana wallet (for example Phantom) — this route needs your Solana address.";
   EXTRA.es.swap_need_sol_wallet = "Conecta una wallet de Solana (por ejemplo, Phantom): esta ruta necesita tu dirección de Solana.";

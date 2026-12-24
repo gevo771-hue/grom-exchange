@@ -15,3 +15,12 @@ test('hero buttons: stocks and swap, in every language of the landing', () => {
   const html = read('index.html');
   assert.match(html, /class="lp-btn-primary" onclick="show\('xstocks'\)" data-i18n="lp_hero_cta1"/);
 });
+
+test('hero buttons keep the old shape and have no blue fill; motion can be switched off', () => {
+  const html = read('index.html');
+  const at = html.indexOf('/* Landing, the two main buttons (owner 25.12)');
+  const css = html.slice(at, html.indexOf('/* Phone home: install buttons', at));
+  assert.ok(at > 0 && css.length > 500);
+  assert.ok(!/border-radius|font-size|padding:|#5cd2f3/.test(css));
+  assert.match(css, /prefers-reduced-motion: reduce/);
+});

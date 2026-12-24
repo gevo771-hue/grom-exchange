@@ -21,11 +21,13 @@
   .gsm .nav-item .ico { width: 30px; height: 30px; background: none; color: #9fb3c8; transition: color .2s; }
   .gsm .nav-item:hover { color: #fff; background: rgba(120, 170, 215, .07); }
   .gsm .nav-item:hover .ico { color: #fff; }
-  .gsm .nav-item.active { overflow: hidden; color: #fff; background: radial-gradient(120% 160% at 0 50%, rgba(92, 210, 243, .30), rgba(118, 166, 249, .16) 45%, rgba(143, 123, 255, .10)); box-shadow: none; }
-  .gsm .nav-item.active::after { content: ''; position: absolute; inset: 0; z-index: 0; opacity: .45; background: linear-gradient(90deg, #5cd2f3, #8f7bff);
-    -webkit-mask: radial-gradient(circle, #000 1.1px, transparent 1.5px) 0 0 / 7px 7px, linear-gradient(90deg, transparent 35%, #000); -webkit-mask-composite: source-in;
-    mask: radial-gradient(circle, #000 1.1px, transparent 1.5px) 0 0 / 7px 7px, linear-gradient(90deg, transparent 35%, #000); mask-composite: intersect; }
-  .gsm .nav-item.active .ico { background: none; box-shadow: none; color: #6fd8f5; }
+  /* The open section: the same soft light and dot grid as in the phone bottom menu, no edges (owner 24.12). */
+  .gsm .nav-item.active { overflow: hidden; color: #fff; box-shadow: none; background: radial-gradient(26% 42% at 34% 56%, rgba(150, 178, 250, .28), transparent 100%), radial-gradient(36% 50% at 36% 50%, rgba(82, 132, 226, .62), transparent 100%); }
+  .gsm .nav-item.active::before, .gsm .nav-item.active::after { content: ''; display: block !important; position: absolute; inset: 0; z-index: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; opacity: 1; background-color: transparent; background-position: 50% 50%; background-size: 5px 5px; transform: none; }
+  .gsm .nav-item.active::before { background-image: radial-gradient(circle, rgba(214, 232, 255, .5) .55px, transparent 1px); -webkit-mask-image: radial-gradient(34% 48% at 36% 50%, #000 25%, transparent 100%); mask-image: radial-gradient(34% 48% at 36% 50%, #000 25%, transparent 100%); }
+  .gsm .nav-item.active::after { background-image: radial-gradient(circle, rgba(226, 240, 255, .42) .9px, transparent 1.4px); -webkit-mask-image: radial-gradient(23% 38% at 36% 48%, #000 10%, transparent 100%); mask-image: radial-gradient(23% 38% at 36% 48%, #000 10%, transparent 100%); }
+  .gsm .nav-item.active .ico { background: none; box-shadow: none; color: #fff; filter: drop-shadow(0 0 5px rgba(150, 205, 255, .55)); }
+  .gsm .nav-item.active .nav-label { text-shadow: 0 0 8px rgba(14, 22, 40, .9), 0 0 3px rgba(14, 22, 40, .8); }
   .gsm .nav-item .badge { margin-inline: auto 0; }
   .gsm .nav-item[data-grom-app-install] { gap: 9px; padding-inline-end: 2px; font-size: 12px; letter-spacing: -.01em; }
   .gsm-s { flex: 0 100 34px; min-width: 0; width: 34px; height: 16px; margin-inline-start: auto; }

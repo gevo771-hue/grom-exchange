@@ -23161,7 +23161,8 @@ async function gwSwapPlanBuild({ chainId, fromSym, toSym, amtNum, account, quote
 }
 /** Gas of the bridge transfer that tops up the network coin (measured 24.12 on Ethereum: ≈ 200k units). */
 const GW_GAS_TOPUP_UNITS = 200000;
-const GW_PLAN_WARN_PCT = 5;
+/* 24.12: 5 % turned every small Ethereum swap yellow; the figure itself is always shown. */
+const GW_PLAN_WARN_PCT = 20;
 function gwSwapPlanStepName(k) {
   return k === 'gas' ? gwUxText('Газ', 'Gas') : k === 'approve' ? gwUxText('Разрешение', 'Permission') : gwUxText('Обмен', 'Swap');
 }

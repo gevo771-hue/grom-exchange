@@ -1441,7 +1441,7 @@
     const data = ERC20_BAL + padAddr(addr);
     const urls = [
       'https://arb1.arbitrum.io/rpc',
-      'https://rpc.ankr.com/arbitrum',
+      'https://arbitrum.drpc.org',
       'https://1rpc.io/arb',
     ];
     for (const url of urls) {

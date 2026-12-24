@@ -5425,14 +5425,15 @@ const ONCHAIN_RPC = {
 };
 const ONCHAIN_RPC_FALLBACK = {
   ...Object.fromEntries(GW_EXTRA_EVM_CHAINS.map(c => [c.id, c.wallet.rpcUrls.slice(1)])),
-  1:     ['https://rpc.ankr.com/eth',          'https://eth.llamarpc.com'],
-  42161: ['https://arbitrum.publicnode.com',   'https://rpc.ankr.com/arbitrum',   'https://arbitrum.llamarpc.com'],
-  137:   ['https://polygon-rpc.com',           'https://rpc.ankr.com/polygon'],
-  8453:  ['https://base.publicnode.com',       'https://rpc.ankr.com/base'],
-  56:    ['https://bsc.publicnode.com',        'https://rpc.ankr.com/bsc'],
-  10:    ['https://optimism.publicnode.com',   'https://rpc.ankr.com/optimism'],
-  43114: ['https://avalanche.publicnode.com',  'https://rpc.ankr.com/avalanche'],
-  59144: ['https://linea.publicnode.com',      'https://rpc.ankr.com/linea'],
+  /* 24.12: the former backups (ankr, llamarpc, polygon-rpc) stopped answering without a key, so Ethereum and Polygon had no backup at all. */
+  1:     ['https://rpc.mevblocker.io',         'https://rpc.flashbots.net',       'https://eth.drpc.org'],
+  42161: ['https://arbitrum.publicnode.com',   'https://arbitrum.drpc.org'],
+  137:   ['https://polygon.drpc.org',          'https://polygon.gateway.tenderly.co'],
+  8453:  ['https://base.publicnode.com',       'https://base.drpc.org'],
+  56:    ['https://bsc.publicnode.com',        'https://bsc-dataseed1.bnbchain.org'],
+  10:    ['https://optimism.publicnode.com',   'https://optimism.drpc.org'],
+  43114: ['https://avalanche.publicnode.com',  'https://avalanche.drpc.org'],
+  59144: ['https://linea.publicnode.com',      'https://linea.drpc.org'],
 };
 const ONCHAIN_TOKENS = {
   ...Object.fromEntries(GW_EXTRA_EVM_CHAINS.map(c => [c.id, Object.fromEntries(c.tokens.filter(t => t.address !== c.nativeToken.address).map(t => [t.symbol.toUpperCase(), t.address]))])),
@@ -5509,15 +5510,19 @@ function padAddressData(address) {
  *  returned 0x0 for balanceOf() and the UI showed \$0.81 instead of \$3.81. */
 async function gwRpcTry(chainId, method, params) {
   const urls = [ONCHAIN_RPC[chainId], ...(ONCHAIN_RPC_FALLBACK[chainId] || [])].filter(Boolean);
-  let lastErr;
+  let lastErr, reverted;
   for (const url of urls) {
     try {
       const res = await rpcCall(url, method, params);
       // rpcCall throws on JSON-RPC error, so if we're here it's a valid response.
       return res;
-    } catch (e) { lastErr = e; }
+    } catch (e) {
+      lastErr = e;
+      if (/revert|out of gas/i.test(String(e?.message || ''))) reverted = reverted || e;
+    }
   }
-  throw lastErr || new Error('all RPCs failed');
+  /* The contract's own answer matters more than a later server that refused to talk. */
+  throw reverted || lastErr || new Error('all RPCs failed');
 }
 
 /* ---------------------------------------------------------------------------
@@ -19870,7 +19875,9 @@ async function gwUxFeeCheck() {
   };
   const b = window.__gwDsFromBal;
   const amt = gwDsReadSwapAmt();
-  if (gwDsGetMode() !== 'onchain' || !b || b.ctx !== gwDsFromBalCtx() || !(amt > 0) || amt > b.amt) { set(null); return; }
+  if (gwDsGetMode() !== 'onchain' || !b || b.ctx !== gwDsFromBalCtx() || !(amt > 0)
+    /* The whole balance is written rounded to 8 digits and can be a hair above it: it still needs the fee check. */
+    || amt > b.amt * (1 + 1e-9) + 1e-12) { set(null); return; }
   const from = String(document.getElementById('gwDsFrom')?.value || '').toUpperCase();
   const toSym = document.getElementById('gwDsTo')?.value || '';
   const pick = window.__gwDsUserPickedFrom || {};
@@ -20801,6 +20808,12 @@ async function gwDsRefreshRate() {
 
   try { window.__gwLastAggQuotes = null; } catch (_) {}
   try { gwDsLossGuardPaint(); } catch (_) {}
+  /* Steps and fees belong to one amount and pair: another amount (or none) must not keep the old figures. */
+  try {
+    const k = String(window.__gwSwapPlan?.key || '').split('|');
+    if (k.length > 3 && (Number(k[3]) !== Number(gwDsReadSwapAmt()) || k[1] !== gwDsNormSym(document.getElementById('gwDsFrom')?.value)
+      || k[2] !== gwDsNormSym(document.getElementById('gwDsTo')?.value))) { window.__gwSwapPlan = null; gwSwapPlanPaint(null); }
+  } catch (_) {}
   try { document.getElementById('gwDsValueWarn')?.remove(); } catch (_) {}
   const t = gwDsLang();
   const routeEl = document.getElementById('gwDsRoute');
@@ -21464,7 +21477,8 @@ async function gwDsRefreshRate() {
             const winMark = i === 0 ? '✓ ' : '';
             const bridgeMark = q._crossChain ? ' ⇄' : '';
             const outFmt = out.toLocaleString('en-US', { maximumFractionDigits: Math.min(decFor(q), 6) });
-            return `<span class="agg${i === 0 ? ' win' : ''}">${winMark}${q.aggregator}${bridgeMark} ${outFmt}</span>`;
+            const extra = Number(q._gromExtraUsd) >= 0.01 ? ` <bdi dir="ltr">(−$${Number(q._gromExtraUsd).toFixed(2)})</bdi>` : '';
+            return `<span class="agg${i === 0 ? ' win' : ''}">${winMark}${q.aggregator}${bridgeMark} ${outFmt}${extra}</span>`;
           }).join(' · ');
           const hopsHtml  = gwDsRouteHopsHtml(winner);
           const fromLbl = (typeof gwChainLabel === 'function') ? gwChainLabel(chainId) : String(chainId);
@@ -22699,14 +22713,15 @@ async function gwDsFillNativeMax({ chainId, fromSym, toSym, decimals = 18 }) {
   const current = () => requestId === window.__gwNativeMaxRequest && selection === gwGasSelectionKey()
     && amtEl.value === original && account === (gwReadOnlyAddress() || '') && mode === gwDsGetMode();
   try {
-    const [balance, price] = await Promise.all([
-      gwGasNativeBal(chainId, account), gwGasNativeUsdPrice(gwChainGasSymbol(chainId)),
+    const [balance, price, gasWei] = await Promise.all([
+      gwGasNativeBal(chainId, account), gwGasNativeUsdPrice(gwChainGasSymbol(chainId)), gwGasLivePriceWei(chainId),
     ]);
     if (!current()) return;
     const reserveUsd = gwGasSwapReserveUsd({ chainId, fromSym, toSym, account,
       amtNum: window.__gwLastAggQuotes?.amtNum, nativeInput: !!gwResolveEvmToken(chainId, fromSym, 'from')?.isNative });
     // A small buffer prevents price/rounding drift between MAX and the next quote.
-    const reserve = reserveUsd * 1.1 / price;
+    // MAX is often tapped before any quote: then the live gas price decides, or the button said «not enough for the fee».
+    const reserve = Math.max(reserveUsd * 1.1 / price, gasWei / 1e18 * GW_GAS_FALLBACK_UNITS);
     const precision = Math.min(8, decimals);
     const scale = 10 ** precision;
     const availableUnits = Math.floor(balance * scale);
@@ -22764,7 +22779,12 @@ function gwGasSwapReserveUsd({ chainId, fromSym, toSym, amtNum, account, nativeI
     return Number(q.raw?.priceRoute?.gasCostUSD ?? q.raw?.data?.routeSummary?.gasUsd ?? q.gasUsd);
   }).filter(n => Number.isFinite(n) && n > 0);
   // Native MAX keeps its $0.20 floor: unused gas simply stays in the wallet.
-  if (nativeInput) return Math.max(GW_GAS_MIN_USD, costs.length ? Math.min(...costs) * 1.5 : 0);
+  // Provider dollars can use an old gas price (24.12: LI.FI 0.42 gwei at 1.1): the units at the live price are the floor.
+  if (nativeInput) {
+    const liveUsd = (Number(window.__gwGasWei?.[Number(chainId)]) || 0) / 1e18 * (Number(window.__gwNativePx?.[Number(chainId)]) || 0);
+    const units = liveUsd > 0 ? (cache.quotes || []).filter(gwAggCanExec).map(q => gwSwapQuoteGasUnits(q, chainId)).filter(n => n > 0) : [];
+    return Math.max(GW_GAS_MIN_USD, costs.length ? Math.min(...costs) * 1.5 : 0, units.length ? Math.min(...units) * liveUsd * 1.5 : 0);
+  }
   if (!costs.length) return fallback();
   // ERC-20 input: a multiple of the route's own gas also covers a possible approval; the live price is a sanity floor.
   const mult = GW_GAS_TOKEN_MULT[Number(chainId)] || GW_GAS_TOKEN_MULT_DEFAULT;
@@ -22835,6 +22855,15 @@ function gwSwapQuoteGasUsd(q, chainId) {
   const n = Number(q?.raw?.priceRoute?.gasCostUSD ?? q?.raw?.data?.routeSummary?.gasUsd ?? q?.gasUsd);
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
+/** Gas units of a quote: providers price the same gas differently (24.12: LI.FI 0.42 gwei, Kyber 1.15), units compare. */
+function gwSwapQuoteGasUnits(q, chainId) {
+  const items = (q?.raw?.route?.estimate || q?.raw?.estimate)?.gasCosts;
+  const n = Array.isArray(items) && items.length
+    ? items.filter(c => !c.token?.chainId || Number(c.token.chainId) === Number(chainId))
+      .reduce((sum, c) => sum + (Number(c.estimate || c.gasLimit || c.limit) || 0), 0)
+    : Number(q?.raw?.priceRoute?.gasCost ?? q?.raw?.data?.routeSummary?.gas);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
 /** Paid on top of the amount in the network coin (bridge fee): request value minus the amount itself. */
 function gwSwapAttachedNative(q, isNative, amountIn) {
   try {
@@ -22850,13 +22879,13 @@ async function gwSwapPlanBuild({ chainId, fromSym, toSym, amtNum, account, quote
   const units = gwAmtToBaseUnits(String(amtNum), Number.isFinite(inn.decimals) ? inn.decimals : 18);
   const gasSym = gwChainGasSymbol(cid);
   const [bal, px, gasPriceWei] = await Promise.all([
-    gwGasNativeBal(cid, account), gwGasNativeUsdPrice(gasSym), isNative ? 0 : gwGasLivePriceWei(cid)]);
+    gwGasNativeBal(cid, account), gwGasNativeUsdPrice(gasSym), gwGasLivePriceWei(cid)]);
   const spender = quote.approvalAddress || quote.transactionRequest?.to;
   let approve = false;
   if (!isNative && spender) {
     try { approve = await gwErc20Allowance(gwActiveEvmProvider(), inn.address, account, spender, cid) < units; } catch (_) { approve = false; }
   }
-  const reserveUsd = gwGasSwapReserveUsd({ chainId: cid, fromSym, toSym, amtNum, account, nativeInput: isNative, gasPriceWei, px });
+  const reserveUsd = gwGasSwapReserveUsd({ chainId: cid, fromSym, toSym, amtNum, account, nativeInput: isNative, gasPriceWei: isNative ? 0 : gasPriceWei, px });
   const spend = gwUsesGasBalance(cid, inn) ? Number(amtNum) || 0 : 0;
   const gas = !gwUsesGasBalance(cid, inn) && bal < spend + reserveUsd / px;
   const batch = approve && !gas ? await gwSwapBatchSupported(cid, account) : false;
@@ -22869,7 +22898,9 @@ async function gwSwapPlanBuild({ chainId, fromSym, toSym, amtNum, account, quote
       if (wei > 0) costs.push({ k: 'topup', usd: wei * GW_GAS_TOPUP_UNITS / 1e18 * donor.px });
     } catch (_) {}
   }
-  const gasUsd = gwSwapQuoteGasUsd(quote, cid);
+  /* The provider's figure can use an old gas price: never show less than the units at today's price. */
+  let gasUsd = gwSwapQuoteGasUsd(quote, cid);
+  if (gasUsd != null) gasUsd = Math.max(gasUsd, (gwSwapQuoteGasUnits(quote, cid) || 0) * gasPriceWei / 1e18 * px);
   if (gasUsd != null) costs.push({ k: 'net', usd: gasUsd });
   const attached = gwSwapAttachedNative(quote, isNative, units);
   if (attached > 0) costs.push({ k: 'bridge', usd: attached * px });
@@ -26630,6 +26661,54 @@ function gwAggAnswerText(aggName, fallback) {
   } catch (_) {}
   return gwAggScrub(fallback ? String(aggName || '') + ': ' + fallback : '');
 }
+/* ---- Best route = what is left after every cost (owner 24.12: 189 IDOL → ETH went by a route that showed more
+ * and cost $0.47 more). Costs are turned into the received coin at ONE price for all quotes, so a provider's own
+ * price cannot move the order. The amounts and the fees themselves are not changed here. */
+function gwQuoteOutHuman(q) {
+  return Number(q.toAmount) / 10 ** (Number(q.outDecimals) > 0 ? Number(q.outDecimals) : 18);
+}
+function gwQuoteCostUsd(q, ctx) {
+  const gas = /cow/i.test(String(q.aggregator || '')) ? 0
+    : ctx.unitUsd > 0 ? gwSwapQuoteGasUnits(q, ctx.chainId) * ctx.unitUsd : gwSwapQuoteGasUsd(q, ctx.chainId);
+  const extra = q.transactionRequest?.value != null && ctx.units != null ? gwSwapAttachedNative(q, ctx.isNative, ctx.units) * (ctx.nativePx || 0) : 0;
+  return { gas: Number.isFinite(gas) ? gas : null, extra };
+}
+function gwQuotesRank(list, { chainId, fromSym, amtNum }) {
+  const out = (list || []).filter((q) => q && typeof q.toAmount === 'bigint' && q.toAmount > 0n);
+  const cid = Number(chainId);
+  const inn = gwResolveEvmToken(cid, fromSym, 'from');
+  let units = null;
+  try { if (inn) units = gwAmtToBaseUnits(String(amtNum), Number.isFinite(inn.decimals) ? inn.decimals : 18); } catch (_) {}
+  const mid = (a) => { const v = a.filter((x) => Number.isFinite(x) && x > 0).sort((x, y) => x - y); return v.length ? v[(v.length - 1) >> 1] : 0; };
+  const nativePx = Number(window.__gwNativePx?.[cid]) || mid(out.flatMap((q) => (gwQuoteEstimate(q)?.gasCosts || [])
+    .filter((c) => /^0x(0{40}|e{40})$/i.test(String(c.token?.address || '')))
+    .map((c) => Number(c.token?.priceUSD ?? c.token?.usdPrice))));
+  const outPx = mid(out.map((q) => (Number(q.amountOutUsd) || Number(gwQuoteEstimate(q)?.toAmountUSD) || 0) / gwQuoteOutHuman(q)));
+  /* One live gas price for everybody, when every route tells its gas in units; otherwise the providers' dollars. */
+  const told = out.filter((q) => !/cow/i.test(String(q.aggregator || '')) && gwSwapQuoteGasUsd(q, cid) > 0);
+  const gasWei = Number(window.__gwGasWei?.[cid]) || 0;
+  const unitUsd = gasWei > 0 && nativePx > 0 && told.length && told.every((q) => gwSwapQuoteGasUnits(q, cid)) ? gasWei / 1e18 * nativePx : 0;
+  const costs = new Map(out.map((q) => {
+    const c = gwQuoteCostUsd(q, { chainId: cid, isNative: inn?.isNative === true, units, nativePx, unitUsd });
+    return [q, c.gas > 0 || /cow/i.test(String(q.aggregator || '')) ? c : { ...c, gas: null }];
+  }));
+  /* A route that does not tell its gas is not cheaper for that: it is counted as the dearest known one. */
+  const worst = Math.max(0, ...[...costs.values()].map((c) => c.gas || 0));
+  for (const q of out) {
+    const c = costs.get(q);
+    q._gromExtraUsd = c.extra;
+    q._gromNetOut = gwQuoteOutHuman(q) - (outPx > 0 ? ((c.gas == null ? worst : c.gas) + c.extra) / outPx : 0);
+  }
+  return out.sort((a, b) => b._gromNetOut - a._gromNetOut || gwQuoteOutHuman(b) - gwQuoteOutHuman(a));
+}
+function gwQuoteEstimate(q) { return q?.raw?.route?.estimate || q?.raw?.estimate || null; }
+/** Price of the network coin and of gas for the comparison; asked once per run, a failure leaves the quotes' own figures. */
+function gwQuotesNativePxWarm(chainId) {
+  const cid = Number(chainId);
+  const keep = (name, job) => Promise.resolve().then(job).then((v) => { if (v > 0) (window[name] = window[name] || {})[cid] = v; }).catch(() => {});
+  return Promise.all([keep('__gwNativePx', () => gwGasNativeUsdPrice(gwChainGasSymbol(cid))), keep('__gwGasWei', () => gwGasLivePriceWei(cid))]);
+}
+
 async function gwMetaAggQuoteAll({ chainId, fromSym, toSym, amtNum, account, onPartial, firstMs, totalMs, toChainId }) {
   // Warm catalog only when tokens aren't already resolvable (curated / cached).
   try {
@@ -26655,20 +26734,7 @@ async function gwMetaAggQuoteAll({ chainId, fromSym, toSym, amtNum, account, onP
   const lifiOnly = !!GW_OC_SWAP[chainId]?.lifiOnly;
   const names = lifiOnly ? ['LiFi'] : ['LiFi', 'Paraswap', 'KyberSwap', 'CoWSwap', 'Squid'];
   const merge = () => {
-    quotes.sort((a, b) => {
-      const da = Number(a.outDecimals) > 0 ? Number(a.outDecimals) : outDec;
-      const db = Number(b.outDecimals) > 0 ? Number(b.outDecimals) : outDec;
-      const ha = Number(a.toAmount) / 10 ** da;
-      const hb = Number(b.toAmount) / 10 ** db;
-      // Prefer net of gas when both sides have gasUsd (F13)
-      const ga = Number(a.gasUsd) || 0;
-      const gb = Number(b.gasUsd) || 0;
-      const na = ha - (ga > 0 ? ga / Math.max(1, Number(b._toUsd) || 1) : 0);
-      const nb = hb - (gb > 0 ? gb / Math.max(1, Number(a._toUsd) || 1) : 0);
-      if (Math.abs(na - nb) < 1e-12) return 0;
-      return nb > na ? 1 : -1;
-    });
-    return quotes.slice();
+    return gwQuotesRank(quotes, { chainId, fromSym, amtNum });
   };
   let firstHit = null;
   const firstP = new Promise((r) => { firstHit = r; });
@@ -26738,18 +26804,8 @@ async function gwMetaAggQuoteBest({ chainId, fromSym, toSym, amtNum, account, on
     p,
     new Promise((_, rej) => setTimeout(() => rej(new Error(name + ' timeout ' + ms + 'ms')), ms)),
   ]);
-  const mergeRank = (list) => {
-    const out = (list || []).filter((q) => q && typeof q.toAmount === 'bigint' && q.toAmount > 0n);
-    out.sort((a, b) => {
-      const da = Number(a.outDecimals) > 0 ? Number(a.outDecimals) : 18;
-      const db = Number(b.outDecimals) > 0 ? Number(b.outDecimals) : 18;
-      const ha = Number(a.toAmount) / 10 ** da;
-      const hb = Number(b.toAmount) / 10 ** db;
-      if (ha === hb) return 0;
-      return hb > ha ? 1 : -1;
-    });
-    return out;
-  };
+  const mergeRank = (list) => gwQuotesRank(list, { chainId: fromCid, fromSym, amtNum });
+  const pxWarm = gwQuotesNativePxWarm(fromCid);
 
   let quotes = [];
   const fromTok = typeof gwResolveEvmToken === 'function' ? gwResolveEvmToken(fromCid, fromSym, 'from') : null;
@@ -26946,6 +27002,10 @@ async function gwMetaAggQuoteBest({ chainId, fromSym, toSym, amtNum, account, on
     if (q._crossChain == null) q._crossChain = q._toChainId !== fromCid;
   }
 
+  /* The price of the network coin can come after the first quotes: the final order is made with it. */
+  await Promise.race([pxWarm, new Promise((r) => setTimeout(r, 1200))]);
+  quotes = mergeRank(quotes);
+
   /* Hard filter: never return a "best" quote to the wrong venue chain. */
   if (forceBridgeTo) {
     const forced = quotes.filter((q) => Number(q._toChainId) === forceBridgeTo);
@@ -27076,18 +27136,21 @@ async function gwSwapTryBatch({ provider, chainId, account, token, amountIn, amt
 }
 
 async function gwSimulateSwapTx(chainId, txParams) {
+  /* Paraswap gives the value as a decimal string; strict nodes (Avalanche, Polygon) refuse it and the route looked dead. */
+  let value = '0x0';
+  try { value = '0x' + BigInt(txParams.value || 0).toString(16); } catch (_) { value = txParams.value; }
   try {
     await gwRpcTry(Number(chainId), 'eth_call', [{
       from: txParams.from,
       to: txParams.to,
       data: txParams.data,
-      value: txParams.value || '0x0',
+      value,
     }, 'latest']);
     return { ok: true };
   } catch (e) {
     const msg = String(e?.message || e || '');
     // Don't treat RPC flakes as hard reverts — allow wallet to try.
-    if (/timeout|429|rate.?limit|ECONN|ENOTFOUND|network|all RPCs|503|502|fetch/i.test(msg)
+    if (/timeout|429|rate.?limit|ECONN|ENOTFOUND|network|all RPCs|503|502|fetch|unauthorized|api key|usage limit|too many requests|^rpc error$|abort|load failed/i.test(msg)
       && !/execution reverted|revert|out of gas/i.test(msg)) {
       return { ok: true, uncertain: true };
     }
@@ -29500,29 +29563,11 @@ async function gwOnChainSwapExec(fromSym, toSym, amtNum) {
     cross: !!q._crossChain, fromChain: q._fromChainId, toChain: q._toChainId, exec: gwAggCanExec(q),
   })));
 
-  /* Prefer LiFi when it's within ~0.4% of best — ready calldata, fewer reverts than Kyber lazy-build. */
+  /* The route on the screen is the route that is signed (24.12). LI.FI used to be taken instead whenever it paid up to
+   * 0.4% less: about $6 lost on 1 ETH, and another contract than the one the steps were counted for. A route that
+   * would revert is still caught by the check before the signature, with its own backups. */
   try { window.__gwSwapSigPrompted = false; } catch (_) {}
-  let winner = tryQuotes[0] || null;
-  try {
-    if (winner && tryQuotes.length > 1) {
-      const decFor = (q) => {
-        const cid = Number(q?._toChainId || chainId);
-        if (Number(q?.outDecimals) > 0) return Number(q.outDecimals);
-        return (typeof gwOcCanonicalDecimals === 'function')
-          ? gwOcCanonicalDecimals(cid, toSym)
-          : (GW_OC_SWAP[cid]?.decimals?.[toSym] ?? 18);
-      };
-      const bestOut = Number(winner.toAmount) / 10 ** decFor(winner);
-      const lifi = tryQuotes.find((q) => /LiFi/i.test(String(q.aggregator || '')) && q.transactionRequest?.data);
-      if (lifi) {
-        const lifiOut = Number(lifi.toAmount) / 10 ** decFor(lifi);
-        if (bestOut > 0 && lifiOut >= bestOut * 0.996) {
-          console.log('[GROM] prefer LiFi for exec (within 0.4% of', winner.aggregator, ')');
-          winner = lifi;
-        }
-      }
-    }
-  } catch (_) {}
+  const winner = tryQuotes[0] || null;
   if (winner) {
     try {
       if (winner._crossChain) {
@@ -29536,7 +29581,10 @@ async function gwOnChainSwapExec(fromSym, toSym, amtNum) {
       try { window.gwSentryCapture?.(e, { tags: { flow: 'swap-exec-agg', aggregator: winner.aggregator }, extra: { chainId, fromSym, toSym, amtNum } }); } catch (_) {}
       if (gwSwapAbortAfterWallet(em)) throw e;
       // Build failed before any wallet prompt — try one alternate that already has calldata.
-      const alt = tryQuotes.slice(1).find((q) => q.transactionRequest?.to && q.transactionRequest?.data);
+      const slip = typeof gwSwapSlippageFraction === 'function' ? Number(gwSwapSlippageFraction()) : 0.005;
+      const alt = tryQuotes.slice(1).find((q) => q.transactionRequest?.to && q.transactionRequest?.data
+        && Number(q._toChainId || chainId) === Number(winner._toChainId || chainId)
+        && 1 - gwQuoteOutHuman(q) / gwQuoteOutHuman(winner) <= slip);
       if (alt && !window.__gwSwapSigPrompted) {
         try {
           return await gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote: alt, provider, account, deferReceipt: true });

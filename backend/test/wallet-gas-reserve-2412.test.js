@@ -35,7 +35,16 @@ test('stocks: MAX is no longer 97 % of the balance, and a short balance blocks t
   assert.match(cut(st, 'function paintTradeState()', 'function funnel('), /else if \(gasShort\(\)\) cta\(/);
   assert.match(cut(st, 'function afterQuote(', 'function needSolDest('), /tr\.seq\+\+/);
 });
-test('swap: MAX is set again by the gas of the shown route, a bounded number of times', () => {
-  const f = cut(src, 'function gwMaxRefine()', 'function gwMaxNotePaint()');
-  assert.match(f, /m\.tries >= 2/); assert.match(f, /gwSwapOpIsActive\(\) \|\| gwDsSubmit\._busy/);
+test('swap: MAX follows the heaviest route seen: down once, up when needed, bounded', () => {
+  let units, filled = [];
+  const c = vm.createContext({ Math, Number, window: { __gwMaxNote: { value: '1', tries: 0, args: { chainId: 1, fromSym: 'ETH', toSym: 'USDC', decimals: 18, units: 600000 } } },
+    document: { getElementById: (id) => ({ value: id === 'gwDsAmt' ? '1' : 'USDC' }) }, gwSwapOpIsActive: () => false, gwDsSubmit: {}, gwGasQuoteUnits: () => units,
+    gwDsFillNativeMax: (a) => { filled.push(a.seen); c.window.__gwMaxNote.args.units = a.seen; } });
+  vm.runInContext(cut(src, 'function gwMaxRefine(', 'function gwMaxNotePaint()'), c);
+  const see = (n) => { units = n; c.gwMaxRefine(); };
+  see(410000); see(300000); see(571000); see(410000); see(848000); see(410000);
+  assert.deepEqual(filled, [410000, 571000, 848000]);
+  for (let i = 0; i < 9; i++) see(900000 + i * 90000);
+  assert.equal(filled.length, 4);
+  c.gwDsSubmit._busy = true; c.window.__gwMaxNote.tries = 0; see(9e6); assert.equal(filled.length, 4, 'never while a swap is being sent');
 });

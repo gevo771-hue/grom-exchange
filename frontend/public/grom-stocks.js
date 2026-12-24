@@ -1704,8 +1704,11 @@
     if (S.tr.side !== 'buy' || !isEvmPay(tok)) return Promise.resolve();
     var tr = S.tr, seq = tr.seq;
     return loadGasNeed(tok, q).then(function (n) {
-      if (seq !== tr.seq || !n || !n.exact || !tr.maxed || tr.fitted === vkey(v)) return;
+      if (seq !== tr.seq || !n || !n.exact || !tr.maxed) return;
       var bal = payBalOf(tok), want = bal != null ? bal - n.amt * 1.1 : 0, amt = parseFloat(tr.amt) || 0;
+      /* Down to this route once; again only when a heavier route made the amount short. */
+      if (tr.fitted === vkey(v) && (!(amt + n.amt > bal) || tr.fits >= 4)) return;
+      tr.fits = tr.fitted === vkey(v) ? (tr.fits || 0) + 1 : 1;
       tr.fitted = vkey(v);
       if (!(want > 0) || Math.abs(want - amt) < n.amt * 0.1) return;
       tr.amt = String(Math.floor(want * 1e8) / 1e8);

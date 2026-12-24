@@ -105,5 +105,5 @@ test('gas kept back from a native coin: the live price is the floor, a cheap pro
   vm.runInContext(cut('function gwSwapQuoteGasUnits(', '/** Paid on top of the amount') + cut('function gwWalletGasWei(', '/** Network coin to keep') + cut('function gwGasQuoteUnits(', '/** Check source gas before asking'), c);
   const usd = c.gwGasSwapReserveUsd({ chainId: 1, fromSym: 'ETH', toSym: 'USDC', amtNum: 1, account: '0xa', nativeInput: true });
   assert.ok(Math.abs(usd - 400000 * 1.15 * 3.5e-9 * 1600) < 1e-9, String(usd));
-  assert.match(cut('async function gwDsFillNativeMax(', 'gwDsRefreshRate();'), /units \* 1\.25 \* gwWalletGasWei\(chainId, gasWei\)/);
+  assert.match(cut('async function gwDsFillNativeMax(', 'gwDsRefreshRate();'), /units \* 1\.4 \* gwWalletGasWei\(chainId, gasWei\)/);
 });

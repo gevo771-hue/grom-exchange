@@ -1595,7 +1595,7 @@
         + '<div class="row"><input id="gsAmt" inputmode="decimal" placeholder="0" autocomplete="off" value="' + esc(tr.amt) + '">'
         + '<button type="button" class="gs-tokbtn" id="gsPayBtn">' + (tok ? tokc(tok, 28) + '<span class="tx">' + esc(tok.sym) + '<small>' + esc((CH[tok.netKey] || {}).name || '') + '</small></span>' : '<span class="tx">' + esc(t('tp_pick_tok')) + '</span>') + ICO.down + '</button></div>'
         + '<div class="usd"><span id="gsUsdIn">≈ $0</span></div>'
-        + (h ? '<div class="gs-qk"><button type="button" data-q=".25">25%</button><button type="button" data-q=".5">50%</button><button type="button" data-q=".75">75%</button><button type="button" data-q="1">MAX</button></div>' : '') + '</div>';
+        + (h ? '<div class="gs-qk"><button type="button" data-q=".25">25%</button><button type="button" data-q=".5">50%</button><button type="button" data-q=".75">75%</button><button type="button" data-q="1">MAX</button></div><div class="gs-kept" id="gsKept"></div>' : '') + '</div>';
       recvBox = '<div class="gs-box"><div class="lbl"><span>' + esc(t('tp_get')) + '</span><span class="num">1 ' + esc(sym) + ' ≈ ' + px(refPx(d) || priceOf(Object.assign({}, S.bySym[sym] || {}, d))) + '</span></div>'
         + '<div class="row"><div class="out num" id="gsOut">0</div><span class="gs-tokbtn" style="cursor:default">' + stockc(sym, v ? v.net : null, 28) + '<span class="tx">' + esc(sym) + '<small>' + esc(v ? ((CH[v.net] || {}).name || v.net) : '') + '</small></span></span></div>'
         + '<div class="usd"><span id="gsOutUsd">≈ $0</span><span id="gsVs"></span></div></div>';
@@ -1642,17 +1642,29 @@
     if (inp) inp.addEventListener('input', function () {
       var val = inp.value.replace(',', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
       if (val !== inp.value) inp.value = val;
-      tr.amt = val; scheduleQuote();
+      tr.amt = val; tr.maxed = false; scheduleQuote();
     });
     el.querySelectorAll('[data-q]').forEach(function (b) {
       b.addEventListener('click', function () {
         var max = buy ? (h ? h.amt : 0) : (v ? (S.varBal[vkey(v)] || 0) : 0);
         var f = parseFloat(b.getAttribute('data-q'));
         var val = max * f;
-        if (buy && h && h.isNative && f === 1) val = Math.max(0, val * 0.97); /* keep gas */
-        tr.amt = val > 0 ? String(+val.toFixed(8)) : '';
-        if (inp) inp.value = tr.amt;
-        scheduleQuote(true);
+        var pay = buy && h && h.isNative ? tok : null;
+        tr.maxed = !!pay && f === 1; tr.fitted = '';
+        var set = function (x) {
+          tr.amt = x > 0 ? String(Math.floor(x * 1e8) / 1e8) : '';
+          if (inp) inp.value = tr.amt;
+          scheduleQuote(true);
+        };
+        if (!tr.maxed) { set(val); return; }
+        /* Keep what the wallet wants for gas. 97 % of the balance left too little on Ethereum: Trust could not send (24.12). */
+        if (!isEvmPay(pay)) { set(Math.min(max * 0.97, max - 0.01)); return; }
+        var was = tr.amt;
+        loadGasNeed(pay, null).then(function (n) {
+          if (tr.token !== pay || tr.amt !== was || !tr.maxed) return;
+          set(n ? max - n.amt * 1.1 : max * 0.9);
+          if (!tr.amt) paintTradeState();
+        });
       });
     });
     var pb = el.querySelector('#gsPayBtn'); if (pb) pb.addEventListener('click', function () { openPicker('pay'); });
@@ -1666,6 +1678,41 @@
       b.addEventListener('click', function () { tr.sellKey = b.getAttribute('data-sellnet'); tr.token = null; tr.quote = null; renderTrade(); scheduleQuote(true); });
     });
     paintTradeState();
+  }
+  /* ---- gas for paying with the network coin ---- */
+  function isEvmPay(tok) { return !!tok && tok.isNative && isFinite(Number(tok.chainId)) && tok.netKey !== 'solana' && tok.netKey !== 'tron'; }
+  function loadGasNeed(tok, q) {
+    if (!isEvmPay(tok) || typeof window.gwNativeGasNeed !== 'function') return Promise.resolve(null);
+    return window.gwNativeGasNeed(tok.chainId, q).then(function (n) {
+      if (n) S.tr.gas = { k: tokKey(tok), amt: n.amt, exact: n.exact };
+      return n;
+    }).catch(function () { return null; });
+  }
+  /* Coin that must stay for the wallet's fee, known for the route on screen; 0 = nothing to say. */
+  function gasShort() {
+    var tr = S.tr, g = tr.gas, amt = parseFloat(tr.amt) || 0;
+    if (tr.side !== 'buy' || !g || !g.exact || !isEvmPay(tr.token) || g.k !== tokKey(tr.token) || !(amt > 0)) return 0;
+    var bal = payBalOf(tr.token);
+    return bal != null && amt + g.amt > bal * (1 + 1e-9) ? g.amt : 0;
+  }
+  function gasLine(ru, en, n, sym) {
+    var f = window.gwUxText;
+    return (typeof f === 'function' ? f(ru, en) : en).replace('{n}', '\u2066' + Number(n.toPrecision(3)) + ' ' + sym + '\u2069');
+  }
+  /* After a quote: check the coin left for gas; after MAX set the amount once more by this route's own gas. */
+  function afterQuote(q, tok, v) {
+    if (S.tr.side !== 'buy' || !isEvmPay(tok)) return Promise.resolve();
+    var tr = S.tr, seq = tr.seq;
+    return loadGasNeed(tok, q).then(function (n) {
+      if (seq !== tr.seq || !n || !n.exact || !tr.maxed || tr.fitted === vkey(v)) return;
+      var bal = payBalOf(tok), want = bal != null ? bal - n.amt * 1.1 : 0, amt = parseFloat(tr.amt) || 0;
+      tr.fitted = vkey(v);
+      if (!(want > 0) || Math.abs(want - amt) < n.amt * 0.1) return;
+      tr.amt = String(Math.floor(want * 1e8) / 1e8);
+      var inp = root && root.querySelector('#gsAmt'); if (inp) inp.value = tr.amt;
+      tr.seq++; /* the quote for the old amount must not reach the button */
+      scheduleQuote(true);
+    });
   }
   function needSolDest(v, tok) {
     if (!v || !tok) return false;
@@ -1684,6 +1731,8 @@
     var shortBal = connected() && !!tok && haveBal != null && amt > 0 && amt > haveBal * (1 + 1e-9) + 1e-12;
     var usdIn = buy ? (q && q.amountInUsd > 0 ? q.amountInUsd : (h && h.priceUsd > 0 ? amt * h.priceUsd : 0)) : amt * (ref || 0);
     var ui = el.querySelector('#gsUsdIn'); if (ui) ui.textContent = '≈ ' + (usdIn > 0 ? '$' + nf(usdIn, 2) : '$0');
+    var kp = el.querySelector('#gsKept');
+    if (kp) kp.textContent = tr.maxed && isEvmPay(tok) && haveBal != null && amt > 0 && amt < haveBal ? gasLine('На газ оставлено {n}, остаток ваш', 'Kept for gas: {n}, the rest stays yours', haveBal - amt, tok.sym) : '';
     var outEl = el.querySelector('#gsOut'), outUsd = el.querySelector('#gsOutUsd'), vsEl = el.querySelector('#gsVs');
     var outTokens = q ? Number(q.toAmount) / Math.pow(10, Number(q.outDecimals) || 18) : 0;
     if (outEl) outEl.textContent = q && amt > 0 ? amtF(outTokens) : '0';
@@ -1748,6 +1797,8 @@
       var tn = buy ? ((CH[tok.netKey] || {}).name || tok.netKey) : netName;
       warn += '<div class="gs-warn y">' + ICO.info + '<span>' + esc(t(buy ? 'tp_nobal_buy' : 'tp_nobal_sell', { bal: haveBal > 0 ? amtF(haveBal) : '0', sym: buy ? tok.sym : sym, net: tn }))
         + (buy ? '<br><button type="button" class="gs-ghost" style="margin-top:8px" data-pick-pay>' + esc(t('tp_pick_tok')) + '</button>' : '') + '</span></div>';
+    } else if (gasShort()) {
+      warn += '<div class="gs-warn y">' + ICO.info + '<span>' + esc(gasLine('Кошельку нужен запас на газ: {n}. Нажмите MAX, остаток останется у вас.', 'Your wallet needs {n} set aside for gas. Tap MAX, the rest stays yours.', gasShort(), tok.sym)) + '</span></div>';
     } else if (tr.qerr) {
       var code = tr.qerr.code || '';
       var cross = tok && v && tok.netKey !== v.net;
@@ -1777,6 +1828,7 @@
     else if (!(amt > 0)) cta(buy ? 'b' : 's', t('tp_enter'), true);
     else if (shortBal) cta(buy ? 'b' : 's', t('tp_nobal', { sym: buy ? tok.sym : sym }), true);
     else if (tr.quoting) cta(buy ? 'b' : 's', t('tp_quoting'), true);
+    else if (gasShort()) cta('b', typeof window.gwUxShortLabel === 'function' ? window.gwUxShortLabel(tok.sym, true) : t('tp_nobal', { sym: tok.sym }), true);
     else if (!q || tr.qerr || q.impactBlocked) cta(buy ? 'b' : 's', buy ? t('tp_buy_x', { sym: sym }) : t('tp_sell_x', { sym: sym }), true);
     else cta(buy ? 'b' : 's', (buy ? t('tp_buy_x', { sym: amtF(outTokens) + ' ' + sym }) : t('tp_sell_x', { sym: amtF(amt) + ' ' + sym })), false, function () { execute(q); });
   }
@@ -1821,8 +1873,11 @@
     });
     p.then(function (q) {
       if (seq !== tr.seq) return;
-      tr.quote = q; tr.qerr = null;
-      funnel(q && !q.impactBlocked ? 'quote' : 'quote_fail');
+      return afterQuote(q, tok, v).then(function () {
+        if (seq !== tr.seq) return;
+        tr.quote = q; tr.qerr = null;
+        funnel(q && !q.impactBlocked ? 'quote' : 'quote_fail');
+      });
     }).catch(function (e) {
       if (seq !== tr.seq) return;
       tr.quote = null; tr.qerr = { code: e && e.code, message: e && e.message };

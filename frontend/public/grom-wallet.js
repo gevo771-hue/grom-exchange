@@ -6667,6 +6667,7 @@ async function gwSubmitSend() {
       txParams = { from, to: erc20, data: '0x' + sel4 + addr32 + amt32, value: '0x0' };
     }
     gwToast('Confirm the transaction in your wallet…', 'info');
+    try { window.__gwExpectedNativeWei = String(gwParseTxValueWei(txParams.value)); } catch (_) {}
     const hash = await provider.request({ method: 'eth_sendTransaction', params: [txParams] });
     gwToast(`Submitted — waiting for confirmation… ${String(hash).slice(0, 12)}…`, 'info');
     try { await gwWaitReceipt(provider, hash, 120000); gwToast('✓ Sent. Confirmed on-chain.', 'success'); }
@@ -15540,6 +15541,9 @@ async function gwBtcSwapExec({ fromChainId, fromSym, amtNum }) {
   const outSat = Number(quote.estimate?.toAmount || 0) / 1e8;
   gwToast(`Confirm in wallet · you'll receive ~${outSat.toFixed(8)} BTC · ETA approximate`, 'info');
   const tx = quote.transactionRequest;
+  try { window.__gwExpectedNativeWei = isNative ? amountIn.toString() : '0'; } catch (_) {}
+  gwAssertNativeTxValue({ isNative, amountIn, txValue: tx.value || '0x0', fromSym, amtHumanStr: String(amtNum), decimals: inDec,
+    feeCapWei: isNative ? null : await gwNativeFeeCapWei(fromChainId, tx.value) });
   const hash = await gwProviderSendTx(provider, {
     from: account, to: tx.to, data: tx.data, value: tx.value || '0x0',
     ...(tx.gasLimit ? { gas: tx.gasLimit } : {}),
@@ -20171,7 +20175,7 @@ try { window.gwRpcTxCalldata = gwRpcTxCalldata; window.gwFindRecentOutboundTx = 
  * blow-ups while UI showed 0.0031).
  */
 function gwAssertNativeTxValue({
-  isNative, amountIn, txValue, fromSym, amtHumanStr, decimals,
+  isNative, amountIn, txValue, fromSym, amtHumanStr, decimals, feeCapWei,
 }) {
   let v = 0n;
   try {
@@ -20184,7 +20188,9 @@ function gwAssertNativeTxValue({
   }
   if (!isNative) {
     /* ERC-20 / bridge should not attach large msg.value. */
-    if (v > 10n ** 16n) { // > 0.01 ETH
+    let cap = 10n ** 16n; // 0.01 ETH
+    try { if (feeCapWei != null && BigInt(feeCapWei) > cap) cap = BigInt(feeCapWei); } catch (_) {}
+    if (v > cap) {
       const human = Number(v) / 1e18;
       const err = new Error(
         `Refusing to sign: route wants ${human.toFixed(4)} native attached — amount looks wrong. Reject in Trust if shown, then tap Swap again`,
@@ -20192,6 +20198,8 @@ function gwAssertNativeTxValue({
       err.code = 'TX_VALUE_MISMATCH';
       throw err;
     }
+    /* A bridge fee paid in the network coin: the wallet request must carry exactly this much. */
+    if (v > 0n) { try { window.__gwExpectedNativeWei = v.toString(); } catch (_) {} }
     return;
   }
   let need = 0n;
@@ -20236,10 +20244,23 @@ function gwAssertNativeTxValue({
 }
 try { window.gwAssertNativeTxValue = gwAssertNativeTxValue; } catch (_) {}
 
+/** Most a bridge may attach in the network coin when a token is sold: $5 of it (never below the old 0.01).
+ * 0.01 is $15 in ETH but half a cent in POL, so routes with a $0.5 bridge fee were refused there. */
+async function gwNativeFeeCapWei(chainId, txValue) {
+  const base = 10n ** 16n;
+  try {
+    if (txValue !== undefined && gwParseTxValueWei(txValue) <= base) return base; /* no price request when nothing is attached */
+    const px = await gwGasNativeUsdPrice(GW_OC_SWAP[Number(chainId)]?.native || 'ETH');
+    const wei = BigInt(Math.floor((5 / px) * 1e6)) * 10n ** 12n;
+    return wei > base ? wei : base;
+  } catch (_) { return base; }
+}
+
 /**
  * Absolute native msg.value ceiling for WalletConnect sends.
  * Blocks Trust prompts like ~3.54 ETH when the UI swap is 0.0031.
- * Real large swaps can set window.__gwAllowLargeNativeTx = true once.
+ * It holds only for sends whose amount is not pinned. A pinned amount (__gwExpectedNativeWei / expectedWei)
+ * is compared with the request instead: ±5%, any size.
  */
 const GW_NATIVE_TX_HARD_CAP_WEI = 20n * (10n ** 15n); // 0.02 ETH / BNB / etc.
 
@@ -20305,7 +20326,9 @@ function gwGuardProviderTxParams(txParams, source, expectedOverride) {
     const expectedWei = expectedOverride ?? window.__gwExpectedNativeWei;
     if (expectedWei != null) expected = BigInt(String(expectedWei));
   } catch (_) { expected = null; }
-  if (expected != null && expected > 0n && expected <= GW_NATIVE_TX_HARD_CAP_WEI) {
+  /* 24.12: the pinned amount decides, whatever its size. «0.02 of anything» used to stop 0.0234 HYPE ($1.6),
+     10 POL or 0.05 ETH even when the wallet request matched the amount typed by the person. */
+  if (expected != null && expected > 0n) {
     const lo = (expected * 95n) / 100n;
     const hi = (expected * 105n) / 100n;
     if (v >= lo && v <= hi) return;
@@ -20317,9 +20340,10 @@ function gwGuardProviderTxParams(txParams, source, expectedOverride) {
       txValue: String(txParams?.value ?? ''), source,
     };
   } catch (_) {}
-  const err = new Error(
-    `Blocked: wallet would send ${human.toFixed(4)} ETH (safety cap 0.02). Reject that Trust prompt if it still shows`,
-  );
+  const err = new Error(gwUxText(
+    `Остановлено для защиты: сумма в запросе (${human.toFixed(4)}) не совпадает с вашей. Если кошелёк показал запрос, отклоните его и обновите котировку`,
+    'Stopped for your safety: the amount in the request does not match yours. If the wallet shows a request, reject it and refresh the quote',
+  ));
   err.code = 'TX_VALUE_CAP';
   throw err;
 }
@@ -20336,6 +20360,8 @@ async function gwProviderSendTx(provider, txParams, timeoutMs = 180000, chainIdH
   if (typeof gwNormalizeEvmTxForWallet === 'function') {
     txParams = gwNormalizeEvmTxForWallet(txParams);
   }
+  /* The provider wrapper checks once more and reads the pinned amount from here. */
+  if (wakeOpts.expectedWei != null) { try { window.__gwExpectedNativeWei = String(wakeOpts.expectedWei); } catch (_) {} }
   gwGuardProviderTxParams(txParams, 'gwProviderSendTx', wakeOpts.expectedWei);
   const from = String(txParams?.from || '').toLowerCase();
   const to = String(txParams?.to || '').toLowerCase();
@@ -24298,7 +24324,7 @@ window.gwStocksExecute = async function (quote, opts) {
     const sim = await gwSimulateSwapTx(cid, { from: account, to: ktx.to, data: ktx.data, value: ktx.value || '0x0' });
     if (!sim.ok) throw new Error('This trade would fail on-chain — refresh the quote or change the amount');
     try {
-      window.__gwExpectedNativeWei = nativeIn ? amountInK.toString() : '0';
+      window.__gwExpectedNativeWei = nativeIn ? amountInK.toString() : String(gwParseTxValueWei(ktx.value));
       window.__gwAllowLargeNativeTx = false;
     } catch (_) {}
     const sendK = (typeof window.gwProviderSendTx === 'function')
@@ -24335,6 +24361,7 @@ window.gwStocksExecute = async function (quote, opts) {
   gwAssertNativeTxValue({
     isNative, amountIn, txValue: tx.value || '0x0', fromSym: params.from.sym || 'token',
     amtHumanStr: String(quote._amount), decimals: Number(params.from.decimals),
+    feeCapWei: isNative ? null : await gwNativeFeeCapWei(execChain, tx.value),
   });
   const crossChain = !!quote._crossChain;
   if (!crossChain && GW_STOCKS_KYBER_CHAINS[execChain]) {
@@ -24344,7 +24371,7 @@ window.gwStocksExecute = async function (quote, opts) {
   /* LI.FI Intents: a market maker delivers the coins some minutes after this transaction — never say «done» at once. */
   const later = !crossChain && /intent/i.test([raw.tool, ...(raw.includedSteps || []).map((x) => x.tool)].join(' '));
   try {
-    window.__gwExpectedNativeWei = isNative ? amountIn.toString() : '0';
+    window.__gwExpectedNativeWei = isNative ? amountIn.toString() : String(gwParseTxValueWei(tx.value));
     window.__gwAllowLargeNativeTx = false;
   } catch (_) {}
   const sendTx = (typeof window.gwProviderSendTx === 'function')
@@ -25486,6 +25513,7 @@ async function gwOnChainSwapExecLifi({ chainId, fromSym, toSym, amtNum, quote, p
       fromSym,
       amtHumanStr: amtNum,
       decimals: inDec,
+      feeCapWei: isNative ? null : await gwNativeFeeCapWei(execChain, tx.value),
     });
   }
   const sendTx = (typeof window.gwProviderSendTx === 'function')
@@ -27102,6 +27130,7 @@ async function gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote, p
       fromSym,
       amtHumanStr: useAmtStr,
       decimals: inDec,
+      feeCapWei: isNative ? null : await gwNativeFeeCapWei(execChain, tx.value),
     });
   }
   if (gasFundingPlan) {

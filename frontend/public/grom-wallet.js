@@ -22669,17 +22669,22 @@ function gwMaxNoteSet(sym, value, kept, args) {
   window.__gwMaxNote = { sym: String(sym), value: String(value), kept: Number(kept), args: args || null, tries };
   try { gwMaxNotePaint(); } catch (_) {} /* a note must never stop the quote */
 }
-/** MAX was set before the route was known (or for another route): set it again by the gas of the route on screen, at most twice. */
+/** MAX was set before the route was known: set it again by the gas of the route on screen. The same swap gets lighter and
+ * heavier routes from one second to the next (24.12, Paraswap: 304 and 628 thousand), so the heaviest one seen counts:
+ * down at most once, up when needed, four times in all. */
 function gwMaxRefine() {
   const m = window.__gwMaxNote;
   const to = document.getElementById('gwDsTo')?.value || '';
   if (!m?.args || document.getElementById('gwDsAmt')?.value !== m.value || gwSwapOpIsActive() || gwDsSubmit._busy) return;
   const same = m.args.toSym === to;
-  const units = gwGasQuoteUnits(m.args.chainId, m.args.fromSym, to);
-  if (!units || (same && (m.tries >= 2 || Math.abs(units / m.args.units - 1) < 0.1))) return;
-  m.tries = same ? m.tries + 1 : 1;
-  m.args = { ...m.args, toSym: to };
-  gwDsFillNativeMax({ chainId: m.args.chainId, fromSym: m.args.fromSym, toSym: to, decimals: m.args.decimals });
+  const now = gwGasQuoteUnits(m.args.chainId, m.args.fromSym, to);
+  if (!now) return;
+  if (!same) { m.args = { ...m.args, toSym: to, seen: 0 }; m.tries = 0; }
+  const seen = m.args.seen = Math.max(now, m.args.seen || 0);
+  const up = seen > m.args.units * 1.02;
+  if (m.tries >= 4 || !(up || (m.tries === 0 && seen < m.args.units * 0.9))) return;
+  m.tries += 1;
+  gwDsFillNativeMax({ chainId: m.args.chainId, fromSym: m.args.fromSym, toSym: to, decimals: m.args.decimals, seen });
 }
 function gwMaxNotePaint() {
   let el = document.getElementById('gwMaxNote');
@@ -22742,7 +22747,7 @@ function gwDsFillNonEvmMax({ chainId, fromSym }) {
 }
 
 /** Fill native MAX after subtracting gas; async reads may not overwrite a newer edit. */
-async function gwDsFillNativeMax({ chainId, fromSym, toSym, decimals = 18 }) {
+async function gwDsFillNativeMax({ chainId, fromSym, toSym, decimals = 18, seen = 0 }) {
   const amtEl = document.getElementById('gwDsAmt');
   if (!amtEl) return;
   const selection = gwGasSelectionKey();
@@ -22764,8 +22769,8 @@ async function gwDsFillNativeMax({ chainId, fromSym, toSym, decimals = 18 }) {
     // A small buffer prevents price/rounding drift between MAX and the next quote.
     // MAX is often tapped before any quote: then the live gas price decides, or the button said «not enough for the fee».
     // The first tap keeps enough for a heavy route; gwMaxRefine() sets the amount again once the real route is known.
-    const units = gwGasQuoteUnits(chainId, fromSym, toSym) || GW_GAS_FALLBACK_UNITS;
-    const reserve = Math.max(reserveUsd * 1.1 / price, units * 1.25 * gwWalletGasWei(chainId, gasWei) / 1e18);
+    const units = Math.max(seen, gwGasQuoteUnits(chainId, fromSym, toSym)) || GW_GAS_FALLBACK_UNITS;
+    const reserve = Math.max(reserveUsd * 1.1 / price, units * 1.4 * gwWalletGasWei(chainId, gasWei) / 1e18);
     const precision = Math.min(8, decimals);
     const scale = 10 ** precision;
     const availableUnits = Math.floor(balance * scale);
@@ -22780,7 +22785,7 @@ async function gwDsFillNativeMax({ chainId, fromSym, toSym, decimals = 18 }) {
     const outEl = document.getElementById('gwDsOut');
     if (outEl) { outEl.value = ''; delete outEl.dataset.pair; }
     gwDsPaintAmtUsd(amount, fromSym);
-    if (amount > 0) gwMaxNoteSet(fromSym, value, balance - amount, { chainId, fromSym, toSym, decimals, units });
+    if (amount > 0) gwMaxNoteSet(fromSym, value, balance - amount, { chainId, fromSym, toSym, decimals, units, seen });
     else gwToast(gwTx('swap_fee_balance_low', null, 'Balance is too low for network fees.'), 'warn');
     gwDsRefreshRate();
   } catch (error) {
@@ -30698,6 +30703,7 @@ function gwInjectDashSwapPanel() {
       const pct = Number(chip.dataset.pct);
       const from = document.getElementById('gwDsFrom')?.value || 'USDT';
       document.querySelectorAll('.gw-ds-chip').forEach((c) => c.classList.toggle('on', c === chip));
+      window.__gwMaxNote = null;
       // Cancel any older native MAX calculation, including when 25/50/75 is tapped.
       window.__gwNativeMaxRequest = (window.__gwNativeMaxRequest || 0) + 1;
       const sourceChain = Number(window.__gwDsUserPickedFrom?.chainId || gwGetActiveUiChainId());

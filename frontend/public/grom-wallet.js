@@ -1096,6 +1096,7 @@ function gwShowWcModal(walletKey, wcUri, opts) {
   modal.querySelector('.gw-wc-qr-badge').src = cfg.icon || '';
   modal.querySelector('.gw-wc-qr-badge').style.display = cfg.icon ? '' : 'none';
   modal.querySelector('.gw-wc-title').textContent = cfg.label;
+  const say = (ru, en) => gwUxText(ru, en).replace('{w}', cfg.label);
   const lead = modal.querySelector('.gw-wc-lead');
   const qrWrap = modal.querySelector('.gw-wc-qr-wrap');
   const qrBox = modal.querySelector('.gw-wc-qr');
@@ -1106,38 +1107,38 @@ function gwShowWcModal(walletKey, wcUri, opts) {
   if (mobile) {
     qrWrap.style.display = 'none';
     if (!wcUri || opts?.pending) {
-      lead.textContent = 'Opening ' + cfg.label + '…';
+      lead.textContent = say('Открываем {w}…', 'Opening {w}…');
       openBtn.style.display = 'none';
-      hint.textContent = 'Keep this tab open.';
+      hint.textContent = say('Не закрывайте эту вкладку.', 'Keep this tab open.');
     } else {
-      lead.textContent = 'Confirm in ' + cfg.label + ', then return here.';
-      openBtn.textContent = 'Open ' + cfg.label;
+      lead.textContent = say('Подтвердите в {w} и вернитесь сюда.', 'Confirm in {w}, then return here.');
+      openBtn.textContent = say('Открыть {w}', 'Open {w}');
       openBtn.style.display = '';
-      hint.textContent = 'If the app did not open, tap the button again.';
+      hint.textContent = say('Если приложение не открылось, нажмите кнопку ещё раз.', 'If the app did not open, tap the button again.');
     }
   } else {
     lead.textContent = '';
     qrWrap.style.display = qrPayload ? '' : 'none';
-    openBtn.textContent = 'Open ' + cfg.label;
+    openBtn.textContent = say('Открыть {w}', 'Open {w}');
     openBtn.style.display = (mobile && wcUri && typeof cfg.mobileScheme === 'function') ? '' : 'none';
     if (!wcUri || opts?.pending) {
-      lead.textContent = 'Preparing QR for ' + cfg.label + '…';
+      lead.textContent = say('Готовим QR-код для {w}…', 'Preparing QR for {w}…');
       qrWrap.style.display = '';
       if (qrBox) {
-        qrBox.innerHTML = '<div style="padding:48px 16px;text-align:center;color:#acbbcc;font-size:13px">Preparing QR…</div>';
+        qrBox.innerHTML = '<div style="padding:48px 16px;text-align:center;color:#acbbcc;font-size:13px">' + gwUxEsc(say('Готовим QR-код…', 'Preparing QR…')) + '</div>';
       }
       hint.textContent = window.GROM_SAFARI
-        ? 'Loading WalletConnect… (Safari may take a few seconds)'
-        : 'Keep this window open.';
+        ? say('Загружаем WalletConnect… В Safari это занимает несколько секунд.', 'Loading WalletConnect… Safari may take a few seconds.')
+        : say('Не закрывайте это окно.', 'Keep this window open.');
     } else {
       hint.textContent = qrPayload
-        ? 'Scan with your phone camera to open ' + cfg.label + '.'
-        : 'Preparing ' + cfg.label + '…';
+        ? say('Наведите камеру телефона, чтобы открыть {w}.', 'Scan with your phone camera to open {w}.')
+        : say('Готовим {w}…', 'Preparing {w}…');
       /* Always draw something — prefer native-scheme payload, fall back to raw wc:. */
       const draw = qrPayload || wcUri;
       if (draw) gwRenderQr(qrBox, draw);
       if (opts?.signOnly && draw) {
-        hint.textContent = 'Scan once in ' + cfg.label + ' to sign this swap — you are not logging in again.';
+        hint.textContent = say('Отсканируйте один раз в {w}, чтобы подписать обмен. Это не повторный вход.', 'Scan once in {w} to sign this swap. You are not logging in again.');
       }
     }
   }
@@ -4423,6 +4424,60 @@ function gwIsWalletUiConnected() {
   return false;
 }
 window.gwIsWalletUiConnected = gwIsWalletUiConnected;
+
+/* 24.12 (owner): a GROM tab opened before the wallet was connected in another tab showed the coins and still said
+ * «Connect wallet». Tabs share localStorage, so a tab follows the wallet and the logout of the others. */
+function gwTabWalletSync() {
+  let label = '';
+  try { label = String(localStorage.getItem('grom_wallet_label') || '').trim(); } catch (_) { return ''; }
+  const conn = window.GROM_CONN;
+  if (!conn || window.__gromConnecting || window.__gromLogoutBusy) return '';
+  const chip = document.getElementById('walletChip');
+  const shown = !!conn.connected && (!chip || chip.classList.contains('connected'));
+  if (gwLoggedOutNow()) {
+    if (!shown) return '';
+    wcProvider = null;
+    gwClearWalletUiState('other tab');
+    try { window.dispatchEvent(new CustomEvent('grom:wallet-disconnected')); } catch (_) {}
+    return 'out';
+  }
+  if (shown || !gwAnyChainAddrOk(label)) return '';
+  if (gwAddrOk(label)) currentAccount = label;
+  conn.connected = true; conn.label = label;
+  try { conn.method = localStorage.getItem('grom_wallet_method') || 'restored-wallet'; } catch (_) {}
+  try { window.setWalletLabel?.(gwShortWalletLabel(label)); } catch (_) {}
+  try { window.updateAuthUi?.(); } catch (_) {}
+  try {
+    const detail = { address: label, method: conn.method };
+    document.dispatchEvent(new CustomEvent('grom:wallet-connected', { detail, bubbles: true }));
+  } catch (_) {}
+  /* The signer: the other tab has just stored its session. */
+  if (gwAddrOk(label)) setTimeout(gwTabSignerRestore, 1500);
+  return 'in';
+}
+async function gwTabSignerRestore() {
+  if (gwLoggedOutNow() || gwHasSigningProvider()) return;
+  try { await gwRestoreInjectedEthereum(); } catch (_) {}
+  if (gwHasSigningProvider()) return;
+  try { await gwRestorePersistedWcSession(); } catch (_) {}
+  if (gwHasSigningProvider() || gwLoggedOutNow()) return;
+  /* WalletConnect was started here before the other tab connected and does not see the new session: one reload does. */
+  try {
+    const why = window.gwUpdateState?.().blocked;
+    if ((why && why !== 'hidden') || !gwHasPersistedWcSession()) return;
+    if (Date.now() - Number(sessionStorage.getItem('gw_tab_sync_at') || 0) < 10 * 60e3) return;
+    sessionStorage.setItem('gw_tab_sync_at', String(Date.now()));
+    location.reload();
+  } catch (_) {}
+}
+window.gwTabWalletSync = gwTabWalletSync;
+try {
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'grom_wallet_label' || e.key === 'grom:logged_out') setTimeout(gwTabWalletSync, 50);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') gwTabWalletSync(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) gwTabWalletSync(); });
+} catch (_) {}
 
 function gwHideChipMenu() {
   try {
@@ -8439,7 +8494,7 @@ function gwMpDexZero() {
     onchain: { usd: 0, chainsN: 0, assetsN: 0, pnl24h: 0 },
     trade: { usd: 0, perp: 0, spot: 0, spotCoins: [], assetsN: 0, pnl24h: 0 },
     pred: { usd: 0, positionsN: 0 },
-    xst: { usd: 0, positionsN: 0 },
+    xst: { usd: 0, positionsN: 0, evmUsd: 0, solUsd: 0 },
   };
 }
 
@@ -8460,20 +8515,26 @@ function gwMpDexLang() {
   let lang = 'en';
   try { lang = String(localStorage.getItem('grom_lang') || document.documentElement.lang || 'en').split('-')[0]; } catch (_) {}
   const tr = {
-    ru: { eye: 'Весь портфель', on: 'Кошелёк', more: 'Подробнее', hide: 'Скрыть суммы', show: 'Показать суммы', trade: 'Trade', pred: 'Прогнозы', stocks: 'Акции', chains: 'сетей', pos: 'позиций', loading: 'Загружаем портфель…' },
-    en: { eye: 'Total portfolio', on: 'Wallet', more: 'Details', hide: 'Hide amounts', show: 'Show amounts', trade: 'Trade', pred: 'Predictions', stocks: 'Stocks', chains: 'chains', pos: 'positions', loading: 'Loading portfolio…' },
-    es: { eye: 'Portafolio total', on: 'Billetera', more: 'Detalles', hide: 'Ocultar importes', show: 'Mostrar importes', trade: 'Trade', pred: 'Predicciones', stocks: 'Acciones', chains: 'redes', pos: 'posiciones', loading: 'Cargando portafolio…' },
-    ar: { eye: 'إجمالي المحفظة', on: 'المحفظة', more: 'التفاصيل', hide: 'إخفاء المبالغ', show: 'إظهار المبالغ', trade: 'Trade', pred: 'التوقعات', stocks: 'الأسهم', chains: 'شبكات', pos: 'مراكز', loading: 'جارٍ تحميل المحفظة…' },
+    ru: { eye: 'Весь портфель', on: 'Кошелёк', more: 'Подробнее', hide: 'Скрыть суммы', show: 'Показать суммы', trade: 'Trade', pred: 'Прогнозы', stocks: 'Акции', chains: 'сетей', chains1: 'сеть', chains2: 'сети', pos: 'позиций', pos1: 'позиция', pos2: 'позиции', loading: 'Загружаем портфель…' },
+    en: { eye: 'Total portfolio', on: 'Wallet', more: 'Details', hide: 'Hide amounts', show: 'Show amounts', trade: 'Trade', pred: 'Predictions', stocks: 'Stocks', chains: 'chains', chains1: 'chain', pos: 'positions', pos1: 'position', loading: 'Loading portfolio…' },
+    es: { eye: 'Portafolio total', on: 'Billetera', more: 'Detalles', hide: 'Ocultar importes', show: 'Mostrar importes', trade: 'Trade', pred: 'Predicciones', stocks: 'Acciones', chains: 'redes', chains1: 'red', pos: 'posiciones', pos1: 'posición', loading: 'Cargando portafolio…' },
+    ar: { eye: 'إجمالي المحفظة', on: 'المحفظة', more: 'التفاصيل', hide: 'إخفاء المبالغ', show: 'إظهار المبالغ', trade: 'Trade', pred: 'التوقعات', stocks: 'الأسهم', chains: 'شبكات', chains1: 'شبكة', pos: 'مراكز', pos1: 'مركز', loading: 'جارٍ تحميل المحفظة…' },
     zh: { eye: '总资产', on: '钱包', more: '详情', hide: '隐藏金额', show: '显示金额', trade: 'Trade', pred: '预测', stocks: '股票', chains: '条链', pos: '个持仓', loading: '正在加载投资组合…' },
     hi: { eye: 'कुल पोर्टफोलियो', on: 'वॉलेट', more: 'विवरण', hide: 'राशि छिपाएँ', show: 'राशि दिखाएँ', trade: 'Trade', pred: 'प्रेडिक्शन', stocks: 'स्टॉक्स', chains: 'नेटवर्क', pos: 'पोज़िशन', loading: 'पोर्टफोलियो लोड हो रहा है…' },
     tr: { eye: 'Toplam portföy', on: 'Cüzdan', more: 'Ayrıntılar', hide: 'Tutarları gizle', show: 'Tutarları göster', trade: 'Trade', pred: 'Tahminler', stocks: 'Hisseler', chains: 'ağ', pos: 'pozisyon', loading: 'Portföy yükleniyor…' },
-    pt: { eye: 'Portfólio total', on: 'Carteira', more: 'Detalhes', hide: 'Ocultar valores', show: 'Mostrar valores', trade: 'Trade', pred: 'Previsões', stocks: 'Ações', chains: 'redes', pos: 'posições', loading: 'Carregando portfólio…' },
+    pt: { eye: 'Portfólio total', on: 'Carteira', more: 'Detalhes', hide: 'Ocultar valores', show: 'Mostrar valores', trade: 'Trade', pred: 'Previsões', stocks: 'Ações', chains: 'redes', chains1: 'rede', pos: 'posições', pos1: 'posição', loading: 'Carregando portfólio…' },
     vi: { eye: 'Tổng danh mục', on: 'Ví', more: 'Chi tiết', hide: 'Ẩn số tiền', show: 'Hiện số tiền', trade: 'Trade', pred: 'Dự đoán', stocks: 'Cổ phiếu', chains: 'mạng', pos: 'vị thế', loading: 'Đang tải danh mục…' },
     id: { eye: 'Total portofolio', on: 'Dompet', more: 'Detail', hide: 'Sembunyikan jumlah', show: 'Tampilkan jumlah', trade: 'Trade', pred: 'Prediksi', stocks: 'Saham', chains: 'jaringan', pos: 'posisi', loading: 'Memuat portofolio…' },
   };
   return tr[lang] || tr.en;
 }
 
+/** «1 позиция, 2 позиции, 5 позиций»: k is «chains» or «pos». */
+function gwMpDexCount(n, t, k) {
+  const few = t[k + '2'] && n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14);
+  const one = t[k + '1'] && (t[k + '2'] ? n % 10 === 1 && n % 100 !== 11 : n === 1);
+  return n + ' ' + (one ? t[k + '1'] : few ? t[k + '2'] : t[k]);
+}
 function gwMpDexFmt(n) {
   return '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -8553,7 +8614,8 @@ function gwMpDexPnl(value, changePct) {
 }
 
 async function gwMpDexFetchOnchain() {
-  const out = { usd: 0, chainsN: 0, assetsN: 0, pnl24h: 0, incomplete: false };
+  /* stocks: tokenized stocks found in the same balances (24.12: the «Stocks» line was always $0.00). */
+  const out = { usd: 0, chainsN: 0, assetsN: 0, pnl24h: 0, incomplete: false, stocks: { usd: 0, syms: [] } };
   const prices = await gwOcFetchPrices().catch(() => ({ USDT: 1, USDC: 1, __change24h: {} }));
   const changes = prices.__change24h || {};
   /* EVM + TRON come from the same per-account snapshot as the wallet card
@@ -8575,9 +8637,11 @@ async function gwMpDexFetchOnchain() {
     if (entry) {
       out.incomplete = !!entry.incomplete || !entry.known;
       const px = { ...prices, ...(entry.prices || {}) };
+      if ((entry.chains || []).some((c) => Object.keys(c?.data?.tokenMeta || {}).length) && !(await gwStockKeysReady())) out.incomplete = true;
       for (const c of entry.chains || []) {
         if (!c || !c.data) continue;
         let usd = 0;
+        let stockUsd = 0;
         let assets = 0;
         const nativeAmt = Number(c.data.nativeEth) || 0;
         if (nativeAmt > .0000001) {
@@ -8593,11 +8657,18 @@ async function gwMpDexFetchOnchain() {
           if (!(amt > .0001)) continue;
           const value = amt * (Number(px[rawSym]) || Number(px[sym]) || Number(c.data.tokenMeta?.[rawSym]?.priceUSD)
             || (/^USD[CT]$/.test(sym) ? 1 : 0));
+          const stock = gwStockTicker(c.chainId, c.data.tokenMeta?.[rawSym]?.address);
+          if (stock) {
+            stockUsd += value;
+            if (value > .005 && !out.stocks.syms.includes(stock)) out.stocks.syms.push(stock);
+            continue;
+          }
           usd += value;
           out.pnl24h += gwMpDexPnl(value, changes[sym]);
           assets++;
         }
         if (assets) out.assetsN += assets;
+        out.stocks.usd += stockUsd;
         if (usd > .005) { out.usd += usd; out.chainsN++; }
       }
       if (tron) {
@@ -8650,9 +8721,61 @@ async function gwMpDexFetchTrade() {
   } catch (_) { return zero; }
 }
 
-function gwMpDexPositions(value) {
-  const rows = Array.isArray(value) ? value : [];
-  return { usd: rows.reduce((sum, x) => sum + (Number(x?.usd ?? x?.value) || 0), 0), positionsN: rows.length };
+/** Company ticker of a tokenized stock contract, '' for any other token. */
+function gwStockTicker(chainId, address) {
+  const a = String(address || '');
+  const key = /^0x[0-9a-f]{40}$/i.test(a) ? Number(chainId) + ':' + a.slice(2, 14).toLowerCase() : a.length >= 32 ? 'sol:' + a.slice(0, 12) : '';
+  if (!key) return '';
+  const st = window.__gwTkStockTags;
+  return st?.tick?.get(key) || GW_STOCK_BY_CONTRACT[key] || (st?.map?.has(key) ? key : '');
+}
+/** The stocks list is loaded in the background: wait for it a little, false = still unknown. */
+async function gwStockKeysReady(ms = 5000) {
+  const until = Date.now() + ms;
+  for (;;) {
+    if (gwTkStockTags()) return true;
+    if (Date.now() >= until || window.__gwTkStockTags?.at) return false;
+    await new Promise((r) => setTimeout(r, 150));
+  }
+}
+/** Stocks on Solana live under Token-2022 (xStocks) or the plain token program; null = not read. */
+const GW_SOL_TOKEN_PROGRAMS = ['TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb', 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'];
+async function gwMpDexFetchSolStocks() {
+  const pk = typeof gwSolPubkey === 'function' ? gwSolPubkey() : '';
+  const out = { usd: 0, syms: [] };
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pk || '')) return out;
+  try {
+    const [lists, ready] = await Promise.all([
+      Promise.all(GW_SOL_TOKEN_PROGRAMS.map((programId) => gwTkReadWithin(gwSolRpc('getTokenAccountsByOwner', [pk, { programId }, { encoding: 'jsonParsed', commitment: 'confirmed' }]), 8000))),
+      gwStockKeysReady()]);
+    if (!ready) return null;
+    const held = new Map();
+    for (const row of lists.flatMap((r) => r?.value || [])) {
+      const info = row?.account?.data?.parsed?.info;
+      const amt = Number(info?.tokenAmount?.uiAmountString ?? info?.tokenAmount?.uiAmount) || 0;
+      const sym = amt > 0 ? gwStockTicker('solana', info?.mint) : '';
+      if (sym && !sym.includes(':')) held.set(sym, (held.get(sym) || 0) + amt);
+    }
+    await Promise.all([...held].slice(0, 15).map(async ([sym, amt]) => {
+      const r = await fetch('/api/market/stocks/detail?sym=' + encodeURIComponent(sym));
+      if (!r.ok) throw new Error('stock price ' + r.status);
+      const usd = amt * (Number((await r.json())?.p) || 0);
+      if (usd > .005) { out.usd += usd; out.syms.push(sym); }
+    }));
+    return out;
+  } catch (_) { return null; }
+}
+/** Open predictions of the wallet at their current value (the same source as the Predictions page); null = not read. */
+async function gwMpDexFetchPred() {
+  const evm = gwOcConnectedAddress();
+  if (!evm || !/^0x[a-fA-F0-9]{40}$/.test(evm)) return { usd: 0, positionsN: 0 };
+  try {
+    const r = await gwTkReadWithin(fetch('/api/market/pm-data/positions?user=' + encodeURIComponent(evm), { cache: 'no-store' }), 8000);
+    const rows = r.ok ? await r.json() : null;
+    if (!Array.isArray(rows)) return null;
+    const open = rows.map((p) => Number(p?.currentValue) || 0).filter((v) => v > .005);
+    return { usd: open.reduce((a, v) => a + v, 0), positionsN: open.length };
+  } catch (_) { return null; }
 }
 
 async function gwMpDexLoad(force) {
@@ -8660,9 +8783,14 @@ async function gwMpDexLoad(force) {
   if (!force && _gwMpDexCache && now - _gwMpDexCache.at < GW_MP_DEX_TTL) return _gwMpDexCache.data;
   if (_gwMpDexInflight) return _gwMpDexInflight;
   if (!gwMpDexConnected()) return gwMpDexZero();
-  _gwMpDexInflight = Promise.all([gwMpDexFetchOnchain(), gwMpDexFetchTrade()]).then(([onchain, trade]) => {
-    const pred = gwMpDexPositions(window.gromPredictState || window.__gromPredictPositions);
-    const xst = gwMpDexPositions(window.gromXstocksState || window.__gromXstocksPositions);
+  _gwMpDexInflight = Promise.all([gwMpDexFetchOnchain(), gwMpDexFetchTrade(), gwMpDexFetchPred(), gwMpDexFetchSolStocks()]).then(([onchain, trade, predRead, solRead]) => {
+    /* A source that did not answer keeps its last known figure instead of dropping to $0. */
+    const last = _gwMpDexCache?.data || gwMpDexReadSnap();
+    const pred = predRead || { usd: Number(last?.pred?.usd) || 0, positionsN: Number(last?.pred?.positionsN) || 0 };
+    const sol = solRead || { usd: Number(last?.xst?.solUsd) || 0, syms: last?.xst?.solSyms || [] };
+    const { stocks, ...wallet } = onchain;
+    onchain = wallet;
+    const xst = { usd: stocks.usd + sol.usd, positionsN: new Set([...stocks.syms, ...sol.syms]).size, evmUsd: stocks.usd, solUsd: sol.usd, solSyms: sol.syms };
     const data = {
       total: onchain.usd + trade.usd + pred.usd + xst.usd,
       pnl24h: (Number(onchain.pnl24h) || 0) + (Number(trade.pnl24h) || 0),
@@ -8673,6 +8801,9 @@ async function gwMpDexLoad(force) {
      * replaces the saved first-paint snapshot when it is not lower. */
     const partial = !!onchain.incomplete;
     _gwMpDexCache = { at: partial ? Date.now() - GW_MP_DEX_TTL + 8000 : Date.now(), data };
+    /* Some network did not answer: read again by itself, three times at most in a row. */
+    window.__gwMpRetry = partial ? (window.__gwMpRetry || 0) + 1 : 0;
+    if (partial && window.__gwMpRetry <= 3) setTimeout(() => { gwRefreshCombinedPortfolioTotals().catch(() => {}); }, 8500);
     let prevTotal = 0;
     if (partial) {
       try { prevTotal = Number(JSON.parse(localStorage.getItem(GW_MP_DEX_SNAP_KEY) || 'null')?.data?.total) || 0; } catch (_) {}
@@ -8712,10 +8843,10 @@ function gwMpDexPaint(data, loading) {
   const hidden = gwMpHidden();
   const money = (n) => (hidden ? '••••' : gwMpDexFmt(n));
   const cats = [
-    [t.on, d.onchain.usd, d.onchain.chainsN ? `${d.onchain.chainsN} ${t.chains}` : '', '#5cd2f3'],
+    [t.on, d.onchain.usd, d.onchain.chainsN ? gwMpDexCount(d.onchain.chainsN, t, 'chains') : '', '#5cd2f3'],
     [t.trade, d.trade.usd, '', '#5b8def', hidden ? '' : [d.trade.perp > .005 ? `Perp ${gwMpDexFmt(d.trade.perp)}` : '', d.trade.spot > .005 ? `Spot ${gwMpDexFmt(d.trade.spot)}` : ''].filter(Boolean).join(' · ')],
-    [t.pred, d.pred.usd, d.pred.positionsN ? `${d.pred.positionsN} ${t.pos}` : '', '#9a8cf0'],
-    [t.stocks, d.xst.usd, d.xst.positionsN ? `${d.xst.positionsN} ${t.pos}` : '', '#b9c9dc'],
+    [t.pred, d.pred.usd, d.pred.positionsN ? gwMpDexCount(d.pred.positionsN, t, 'pos') : '', '#9a8cf0'],
+    [t.stocks, d.xst.usd, d.xst.positionsN ? gwMpDexCount(d.xst.positionsN, t, 'pos') : '', '#b9c9dc'],
   ];
   const eye = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${hidden ? '<path d="M4 4l16 16"/>' : ''}</svg>`;
   const eyeT = hidden ? t.show : t.hide;
@@ -8747,6 +8878,8 @@ function gwSyncDashboardStatCards(total, data) {
     const p = [];
     if (d.onchain.usd > .005) p.push('On-chain ' + gwMpDexFmt(d.onchain.usd));
     if (d.trade.usd > .005) p.push('Trade ' + gwMpDexFmt(d.trade.usd));
+    if (d.xst.usd > .005) p.push(gwMpDexLang().stocks + ' ' + gwMpDexFmt(d.xst.usd));
+    if (d.pred.usd > .005) p.push(gwMpDexLang().pred + ' ' + gwMpDexFmt(d.pred.usd));
     delta.textContent = p.join(' · ') || '—';
   }
 
@@ -8798,9 +8931,13 @@ async function gwRefreshCombinedPortfolioTotals() {
   const walletDelta = document.getElementById('walletTotalDelta');
   if (walletDelta) {
     const p = [];
-    if (data.onchain.usd > .005) p.push('On-chain ' + gwMpDexFmt(data.onchain.usd));
+    /* The card below counts stock tokens too: the same figure here. */
+    const chainUsd = data.onchain.usd + (Number(data.xst.evmUsd) || 0);
+    if (chainUsd > .005) p.push('On-chain ' + gwMpDexFmt(chainUsd));
     if (data.trade.perp > .005) p.push('Perp ' + gwMpDexFmt(data.trade.perp));
     if (data.trade.spot > .005) p.push('Spot ' + gwMpDexFmt(data.trade.spot));
+    if (data.xst.solUsd > .005) p.push(gwMpDexLang().stocks + ' · Solana ' + gwMpDexFmt(data.xst.solUsd));
+    if (data.pred.usd > .005) p.push(gwMpDexLang().pred + ' ' + gwMpDexFmt(data.pred.usd));
     walletDelta.textContent = p.join(' · ') || (gwMpDexConnected() ? '—' : 'Connect wallet');
   }
   gwSyncDashboardStatCards(total, data);
@@ -21485,7 +21622,7 @@ async function gwDsRefreshRate() {
           painted = true;
           try { setTimeout(gwDsLossGuardPaint, 0); } catch (_) {}
           const rate = amt > 0 ? (winnerOut / amt).toFixed(8).replace(/0+$/, '').replace(/\.$/, '') : '';
-          const gasUsd = winner.gasUsd != null && Number.isFinite(Number(winner.gasUsd)) ? Number(winner.gasUsd).toFixed(2) : null;
+          const gasUsd = winner.gasUsd != null && Number.isFinite(Number(winner.gasUsd)) ? Number(/cow/i.test(String(winner.aggregator || '')) ? winner.gasUsd : gwPaidGasUsd(winner, winner._fromChainId || chainId, winner.gasUsd)).toFixed(2) : null;
           const cmp = useQuotes.slice(0, 5).map((q, i) => {
             const out = Number(q.toAmount) / 10 ** decFor(q);
             const winMark = i === 0 ? '✓ ' : '';
@@ -22818,6 +22955,19 @@ function gwWalletGasWei(chainId, liveWei) {
   const live = Number(liveWei) || Number(window.__gwGasWei?.[Number(chainId)]) || 0;
   return live > 0 ? live * 2 + (Number(chainId) === 1 ? 1.5e9 : 0) : 0;
 }
+/** Gas price that is really paid. On Ethereum wallets add a tip of about 1 gwei on top of the network's price: the
+ *  stock purchase of 24.12 cost $0.30 (0.28 base + 1.0 tip) while the site had said $0.03. */
+const GW_ETH_WALLET_TIP_WEI = 1e9;
+function gwPaidGasWei(chainId, liveWei) {
+  const live = Number(liveWei) || Number(window.__gwGasWei?.[Number(chainId)]) || 0;
+  return live > 0 ? live + (Number(chainId) === 1 ? GW_ETH_WALLET_TIP_WEI : 0) : 0;
+}
+/** Dollars a route's gas really costs on Ethereum; elsewhere, or while a figure is missing, the provider's own number. */
+function gwPaidGasUsd(q, chainId, told) {
+  if (Number(chainId) !== 1) return told;
+  const usd = (gwSwapQuoteGasUnits(q, 1) || 0) * gwPaidGasWei(1) / 1e18 * (Number(window.__gwNativePx?.[1]) || 0);
+  return usd > 0 ? Math.max(usd, Number(told) || 0) : told;
+}
 /** Units for a reserve. Paraswap tells less than its transaction takes (24.12: 163 700 told, 215 114 estimated by the node). */
 function gwReserveGasUnits(q, chainId) {
   const n = gwSwapQuoteGasUnits(q, chainId);
@@ -22986,12 +23136,12 @@ async function gwSwapPlanBuild({ chainId, fromSym, toSym, amtNum, account, quote
     try {
       const donor = (await gwGasFindDonors(cid, account))[0];
       const wei = donor ? await gwGasLivePriceWei(donor.chainId) : 0;
-      if (wei > 0) costs.push({ k: 'topup', usd: wei * GW_GAS_TOPUP_UNITS / 1e18 * donor.px });
+      if (wei > 0) costs.push({ k: 'topup', usd: gwPaidGasWei(donor.chainId, wei) * GW_GAS_TOPUP_UNITS / 1e18 * donor.px });
     } catch (_) {}
   }
   /* The provider's figure can use an old gas price: never show less than the units at today's price. */
   let gasUsd = gwSwapQuoteGasUsd(quote, cid);
-  if (gasUsd != null) gasUsd = Math.max(gasUsd, (gwSwapQuoteGasUnits(quote, cid) || 0) * gasPriceWei / 1e18 * px);
+  if (gasUsd != null) gasUsd = Math.max(gasUsd, (gwSwapQuoteGasUnits(quote, cid) || 0) * gwPaidGasWei(cid, gasPriceWei) / 1e18 * px);
   if (gasUsd != null) costs.push({ k: 'net', usd: gasUsd });
   const attached = gwSwapAttachedNative(quote, isNative, units);
   if (attached > 0) costs.push({ k: 'bridge', usd: attached * px });
@@ -24308,7 +24458,13 @@ window.gwStocksEvmChains = function () {
 /** Wallet holdings across EVM chains + Solana, with token addresses resolved. */
 window.gwStocksHoldings = async function () {
   let rows = [];
-  try { rows = (typeof gwTkLoadHoldings === 'function') ? await gwTkLoadHoldings(false) : []; } catch (_) { rows = []; }
+  /* Right after connecting, the wallet's Tron / Solana addresses arrive a moment later and a read started before
+   * them comes back empty (24.12: no coins on the stock page until a reload). Read again for the new set. */
+  for (let i = 0; i < 4; i++) {
+    const key = gwTkHoldingsOwner().key;
+    try { rows = await gwTkLoadHoldings(false); } catch (_) { rows = []; }
+    if (gwTkHoldingsOwner().key === key) break;
+  }
   const out = [];
   for (const r of rows || []) {
     const amt = Number(r.amt);
@@ -24320,6 +24476,28 @@ window.gwStocksHoldings = async function () {
   }
   out.sort((a, b) => b.usd - a.usd);
   return out;
+};
+
+/** Follow a cross-network stock order until the coins arrive. onEnd({ outcome, amount, sym }), once. */
+window.gwStocksTrackDelivery = function ({ hash, fromChainId, toChainId }, onEnd) {
+  const started = Date.now();
+  const tick = async () => {
+    try {
+      const qs = new URLSearchParams({ txHash: String(hash), fromChain: String(fromChainId), toChain: String(toChainId) });
+      const r = await gwTkReadWithin(gwLifiFetch(`${GW_LIFI_ENDPOINT}/status?${qs}`), 10000);
+      const j = r.ok ? await r.json() : null;
+      const st = gwNormalizeLifiBridgeStatus(j);
+      if (/^(completed|partial|refunded|failed)$/.test(st.outcome)) {
+        const rc = j.receiving;
+        const amount = Number(rc?.amount) / 10 ** Number(rc?.token?.decimals);
+        onEnd({ outcome: st.outcome, amount: amount > 0 ? amount : 0, sym: rc?.token?.symbol || '' });
+        return;
+      }
+    } catch (_) {}
+    const age = Date.now() - started;
+    if (age < 2 * 3600e3) setTimeout(tick, age < 2 * 60e3 ? 5000 : 20000);
+  };
+  setTimeout(tick, 5000);
 };
 
 /** Balance of one stock token variant for the connected wallet. */
@@ -24492,6 +24670,8 @@ window.gwStocksQuote = async function (opts) {
       q = kq;
       }
     }
+    /* Ethereum: the gas shown is counted at the price a wallet really pays. */
+    const gasWarm = Number(from.chainId) === 1 ? gwQuotesNativePxWarm(1) : null;
     const params = { from, to, fromAmount, fromAddress: account, toAddress };
     /* Many stocks have no pools: Kyber then finds nothing or a price the guard blocks, while market makers behind
        LI.FI sell the same stock near its share price (23.12: HON on BNB Chain, $10 against $99 for $100). Such an
@@ -24514,7 +24694,7 @@ window.gwStocksQuote = async function (opts) {
       aggregator: 'LiFi', tool: raw.toolDetails?.name || raw.tool || 'LI.FI',
       venue: toSol ? 'bridge-sol' : 'evm',
       toAmount: BigInt(raw.estimate.toAmount), outDecimals: Number(to.decimals),
-      gasUsd: gas + fees, raw, transactionRequest: raw.transactionRequest,
+      gasUsd: gas + fees, _feesUsd: fees, raw, transactionRequest: raw.transactionRequest,
       approvalAddress: raw.estimate?.approvalAddress || raw.transactionRequest.to,
       _lifiParams: params,
       _fromChainId: Number(from.chainId), _toChainId: toSol ? GW_LIFI_SOL_CHAIN : Number(to.chainId),
@@ -24524,6 +24704,11 @@ window.gwStocksQuote = async function (opts) {
     };
     }
     q._lifiParams = params;
+    if (gasWarm) {
+      await gasWarm;
+      const fees = Number(q._feesUsd) || 0;
+      q.gasUsd = gwPaidGasUsd(q, 1, q.gasUsd - fees) + fees;
+    }
   }
   q._side = side;
   q._amount = amount;
@@ -24763,7 +24948,7 @@ window.gwStocksExecute = async function (quote, opts) {
   } catch (e) { throw gwStocksTagErr(e, 'swap'); }
   gwToast(crossChain ? (typeof gwTx === 'function' ? gwTx('swap_toast_submitted_bridge', null, 'Submitted · delivery to the destination network is pending') : 'Submitted · delivery to the destination network is pending') : (typeof gwTx === 'function' ? gwTx('swap_toast_submitted', null, 'Submitted · waiting for confirmation…') : 'Submitted · waiting for confirmation…'), 'info');
   if (!crossChain) await gwWaitReceipt(provider, hash, 90000, false, execChain);
-  return { hash, namespace: 'evm', crossChain, chainId: execChain, later, minutes: later ? Math.max(1, Math.round((Number(raw.estimate?.executionDuration) || 300) / 60)) : 0 };
+  return { hash, namespace: 'evm', crossChain, chainId: execChain, toChainId: Number(quote._toChainId) || execChain, later, minutes: later ? Math.max(1, Math.round((Number(raw.estimate?.executionDuration) || 300) / 60)) : 0 };
 };
 
 function gwInjectXstocksWalletCss() {
@@ -26789,7 +26974,7 @@ function gwQuotesRank(list, { chainId, fromSym, amtNum }) {
   const outPx = mid(out.map((q) => (Number(q.amountOutUsd) || Number(gwQuoteEstimate(q)?.toAmountUSD) || 0) / gwQuoteOutHuman(q)));
   /* One live gas price for everybody, when every route tells its gas in units; otherwise the providers' dollars. */
   const told = out.filter((q) => !/cow/i.test(String(q.aggregator || '')) && gwSwapQuoteGasUsd(q, cid) > 0);
-  const gasWei = Number(window.__gwGasWei?.[cid]) || 0;
+  const gasWei = gwPaidGasWei(cid);
   const unitUsd = gasWei > 0 && nativePx > 0 && told.length && told.every((q) => gwSwapQuoteGasUnits(q, cid)) ? gasWei / 1e18 * nativePx : 0;
   const costs = new Map(out.map((q) => {
     const c = gwQuoteCostUsd(q, { chainId: cid, isNative: inn?.isNative === true, units, nativePx, unitUsd });

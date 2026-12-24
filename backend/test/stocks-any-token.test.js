@@ -37,6 +37,7 @@ function harness({ kyber, lifi } = {}) {
     gwLifiIsFeeConfigErr: () => false, gwLifiMarkFeeUnavailable: () => {},
     gwFetchJson: async (url) => { calls.push(['kyber', url]); return kyber(url); },
     fetch: async (url) => { calls.push(['lifi', url]); return lifi(url); },
+    gwQuotesNativePxWarm: async () => {}, gwPaidGasUsd: (q, cid, told) => told,
     gwNativeFeeCapWei: async () => 10n ** 16n,
     setTimeout, clearTimeout, AbortController,
   });

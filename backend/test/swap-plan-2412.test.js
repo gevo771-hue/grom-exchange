@@ -13,7 +13,7 @@ function make(over = {}) {
     window: { __gwLastAggQuotes: null }, provider: null, op: null, allowance: 0n, bal: 1, native: false, updates: [],
     ...over,
   };
-  const src = cut('/* ---- Swap plan (owner 24.12', 'try { Object.assign(window, { gwSwapOpGet, gwSwapPlanRefresh') + cut('function gwSwapErrorForUser(', 'try { window.gwSwapErrorForUser');
+  const src = cut('const GW_ETH_WALLET_TIP_WEI', '/** Units for a reserve') + cut('/* ---- Swap plan (owner 24.12', 'try { Object.assign(window, { gwSwapOpGet, gwSwapPlanRefresh') + cut('function gwSwapErrorForUser(', 'try { window.gwSwapErrorForUser');
   const names = ['window', 'gwUxText', 'gwResolveEvmToken', 'GW_OC_SWAP', 'gwAmtToBaseUnits', 'gwChainGasSymbol', 'gwGasNativeBal', 'gwGasNativeUsdPrice',
     'gwGasLivePriceWei', 'gwErc20Allowance', 'gwActiveEvmProvider', 'gwGasSwapReserveUsd', 'gwUsesGasBalance', 'gwGasTokenUsdPrice', 'gwParseTxValueWei',
     'gwGasFindDonors', 'gwSwapOpGet', 'gwSwapOpUpdate', 'gwSwapWalletActionPending', 'gwTx', 'gwConnectedWalletLabel', 'gwUxEsc', 'gwNormalizeEvmTxForWallet',

@@ -28,11 +28,16 @@ test('quick buy: a typed amount or a chosen share of the balance ends the quick 
   assert.match(js, /tr\.fitted = ''; tr\.quickUsd = 0;/);
 });
 
-test('wallet button is a rounded rectangle, not a pill', () => {
+test('wallet button: round on the phone, plain and as high as its neighbour on a computer', () => {
   const css = html.match(/\n {2}\.wallet-chip \{[\s\S]*?\}/)[0];
-  assert.match(css, /border-radius: 9px/);
+  assert.match(css, /border-radius: 999px/);
+  assert.match(html, /@media \(min-width: 901px\) \{\s*html:root:root #walletChip#walletChip \{ height: 30px !important;[^}]*background: #73aff5/);
 });
 
 test('the list has no «Found: N» line and no network filter (owner 25.12)', () => {
   assert.doesNotMatch(js, /gsCnt|t\('found'|gsNetSel|S\.net\b|n_all/);
+});
+
+test('phone drawer: tiles stay in two columns on the landing too', () => {
+  assert.match(read('grom-side-menu.css'), /body\.landing-layout \.sidebar\.gsm \{ display: flex; \}/);
 });

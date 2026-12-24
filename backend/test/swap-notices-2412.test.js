@@ -17,7 +17,7 @@ test('«no reply» waits after the return from the wallet, and leaves when the a
 });
 test('MAX says what it kept in the card, not in a pop-up', () => {
   const m = cut('async function gwDsFillNativeMax(', 'function gwGasSwapReserveUsd(');
-  assert.match(m, /if \(amount > 0\) gwMaxNoteSet\(fromSym, value, balance - amount\)/);
+  assert.match(m, /if \(amount > 0\) gwMaxNoteSet\(fromSym, value, balance - amount, /);
   assert.doesNotMatch(src, /MAX: часть/);
 });
 test('the Trust note is only for HYPE on HyperEVM in Trust, with the real amount', () => {

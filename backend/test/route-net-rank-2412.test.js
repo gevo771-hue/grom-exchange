@@ -102,8 +102,8 @@ test('gas kept back from a native coin: the live price is the floor, a cheap pro
   const c = vm.createContext({ Number, Math, String, Array, Date, GW_GAS_MIN_USD: 0.2, GW_GAS_FALLBACK_UNITS: 600000, gwAggCanExec: () => true,
     window: { __gwGasWei: { 1: 1e9 }, __gwNativePx: { 1: 1600 }, __gwLastAggQuotes: { chainId: 1, fromSym: 'ETH', toSym: 'USDC', amtNum: 1, account: '0xa', at: Date.now(),
       quotes: [{ raw: { estimate: { gasCosts: [{ amountUSD: '0.13', estimate: '400000' }] } } }] } } });
-  vm.runInContext(cut('function gwSwapQuoteGasUnits(', '/** Paid on top of the amount') + cut('function gwGasSwapReserveUsd(', '/** Check source gas before asking'), c);
+  vm.runInContext(cut('function gwSwapQuoteGasUnits(', '/** Paid on top of the amount') + cut('function gwWalletGasWei(', '/** Network coin to keep') + cut('function gwGasQuoteUnits(', '/** Check source gas before asking'), c);
   const usd = c.gwGasSwapReserveUsd({ chainId: 1, fromSym: 'ETH', toSym: 'USDC', amtNum: 1, account: '0xa', nativeInput: true });
-  assert.ok(Math.abs(usd - 0.96) < 1e-9, String(usd));
-  assert.match(cut('async function gwDsFillNativeMax(', 'gwDsRefreshRate();'), /gasWei \/ 1e18 \* GW_GAS_FALLBACK_UNITS/);
+  assert.ok(Math.abs(usd - 400000 * 1.15 * 3.5e-9 * 1600) < 1e-9, String(usd));
+  assert.match(cut('async function gwDsFillNativeMax(', 'gwDsRefreshRate();'), /units \* 1\.25 \* gwWalletGasWei\(chainId, gasWei\)/);
 });

@@ -7508,7 +7508,8 @@ function gwOcCardRead(addr, tronAddr, force, onUpdate, solAddr) {
   }
   if (onUpdate) entry.listeners.add(onUpdate);
   const publish = () => { for (const listener of entry.listeners) { try { listener(entry); } catch (_) {} } };
-  if (!entry.pending && (force || !entry.at || Date.now() - entry.at >= 20000)) {
+  /* A read with a silent network in it is repeated sooner. */
+  if (!entry.pending && (force || !entry.at || Date.now() - entry.at >= (entry.incomplete ? 8000 : 20000))) {
     entry.loading = true;
     entry.incomplete = false;
     if (force) {
@@ -8801,9 +8802,12 @@ async function gwMpDexLoad(force) {
      * replaces the saved first-paint snapshot when it is not lower. */
     const partial = !!onchain.incomplete;
     _gwMpDexCache = { at: partial ? Date.now() - GW_MP_DEX_TTL + 8000 : Date.now(), data };
-    /* Some network did not answer: read again by itself, three times at most in a row. */
-    window.__gwMpRetry = partial ? (window.__gwMpRetry || 0) + 1 : 0;
-    if (partial && window.__gwMpRetry <= 3) setTimeout(() => { gwRefreshCombinedPortfolioTotals().catch(() => {}); }, 8500);
+    /* Some network did not answer: read again by itself, five times at most in a row. */
+    const again = window.__gwMpAgain || (window.__gwMpAgain = { n: 0, timer: 0 });
+    if (!partial) again.n = 0;
+    else if (!again.timer && again.n < 5) {
+      again.timer = setTimeout(() => { again.timer = 0; again.n++; _gwMpDexCache = null; gwRefreshCombinedPortfolioTotals().catch(() => {}); }, 8500);
+    }
     let prevTotal = 0;
     if (partial) {
       try { prevTotal = Number(JSON.parse(localStorage.getItem(GW_MP_DEX_SNAP_KEY) || 'null')?.data?.total) || 0; } catch (_) {}

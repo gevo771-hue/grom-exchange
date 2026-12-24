@@ -159,6 +159,7 @@ describe('D01 typed unknown classification', () => {
         gwDsEnsureSameAssetBridge() {},
         gwDsSameAssetBridgeAllowed: () => false,
         gwToast() {},
+        gwSwapErrorForUser: (m) => m,
         gwDsPushRecent() {},
         gwDsFlashSuccess() {},
         gwDsResetSubmitState() {},
@@ -220,7 +221,7 @@ describe('D01 typed unknown classification', () => {
         gwHideRemoteSignCoach() {},
         gromSwapClearAwaitingWallet() {},
         gromReportIssue: (issue) => issues.push(issue),
-        gwUxText: (_ru, en) => en,
+        gwSwapErrorForUser: (m) => m, gwUxText: (_ru, en) => en,
         gwOnChainSwapExec: async () => {
           throw Object.assign(new Error('Route quote timeout during preparation'), { code: 'ETIMEDOUT' });
         },

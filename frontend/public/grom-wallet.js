@@ -1266,7 +1266,7 @@ function gwWakeWalletForSigning(opts) {
 
 function gwMarkSwapWalletRequestDispatched(args) {
   const method = String(args?.method || '').toLowerCase();
-  if (!/^(eth_sendtransaction|eth_signtransaction|personal_sign|eth_sign|eth_signtypeddata(?:_v\d+)?|solana_signtransaction|solana_signandsendtransaction|tron_signtransaction|tron_signmessage(?:v\d+)?)$/.test(method)) return null;
+  if (!/^(wallet_sendcalls|eth_sendtransaction|eth_signtransaction|personal_sign|eth_sign|eth_signtypeddata(?:_v\d+)?|solana_signtransaction|solana_signandsendtransaction|tron_signtransaction|tron_signmessage(?:v\d+)?)$/.test(method)) return null;
   const op = typeof gwSwapOpGet === 'function' ? gwSwapOpGet() : null;
   if (!op || !['preparing', 'awaiting_signature'].includes(String(op.stage || ''))) return null;
   const walletRequestAt = Date.now();
@@ -1386,7 +1386,12 @@ function gwShowRemoteSignCoach(opts) {
     const openBtn = el.querySelector('#gwSignCoachOpen');
     const action = (opts && opts.action) || 'tx';
     const chainLbl = (opts && opts.chainLabel) || '';
-    const step = (opts && opts.step) || '';
+    let step = (opts && opts.step) || '';
+    const liveOp = action !== 'sign' && action !== 'switch' && typeof gwSwapOpGet === 'function' ? gwSwapOpGet() : null;
+    try {
+      const steps = gwSwapOpSteps(liveOp);
+      if (!step && steps.length > 1) step = gwUxText('Шаг {i} из {n}', 'Step {i} of {n}').replace('{i}', String(steps.findIndex(x => x.state === 'now') + 1)).replace('{n}', String(steps.length));
+    } catch (_) {}
     const mobile = typeof isPhoneUA === 'function' ? isPhoneUA() : (typeof isMobileUA === 'function' && isMobileUA());
     const stepPrefix = step ? (String(step) + ' · ') : '';
     const chainBit = chainLbl ? (' ' + chainLbl) : '';
@@ -1399,6 +1404,8 @@ function gwShowRemoteSignCoach(opts) {
         titleEl.textContent = stepPrefix + tx('coach_title_sign', 'Sign in {wallet}');
       } else if (action === 'approve') {
         titleEl.textContent = stepPrefix + tx('coach_title_approve', 'Approve token in {wallet}');
+      } else if (liveOp?.purpose === 'gas_topup') {
+        titleEl.textContent = stepPrefix + gwUxText('Подтверди пополнение газа в {wallet}', 'Confirm the gas top-up in {wallet}').replace('{wallet}', label);
       } else {
         titleEl.textContent = stepPrefix + tx('coach_title_tx', 'Confirm swap in {wallet}');
       }
@@ -15535,7 +15542,7 @@ async function gwBtcSwapExec({ fromChainId, fromSym, amtNum }) {
     const allow = await gwErc20Allowance(provider, inAddr, account, spender, fromChainId);
     if (allow < amountIn) {
       gwToast('Approve token to THORchain router…', 'info');
-      await gwErc20ApproveMax(provider, inAddr, spender, account, fromChainId);
+      await gwErc20ApproveMax(provider, inAddr, spender, account, fromChainId, amountIn, true);
     }
   }
   const outSat = Number(quote.estimate?.toAmount || 0) / 1e8;
@@ -19614,6 +19621,16 @@ function gwUxCss() {
     .gw-ux-details{grid-column:1/-1;width:100%;font-size:13px;color:#b9c9d7}
     .gw-ux-details summary,.gw-ux-extra summary{cursor:pointer;padding:10px 0;color:#a6dae9}
     .gw-ux-grid{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 0}.gw-ux-grid span:nth-child(even){text-align:right;overflow-wrap:anywhere}
+    #gwSwapPlan{position:relative;z-index:1;margin-top:8px;padding:9px 12px;border-radius:12px;background:#111923;font-size:12px;line-height:1.4;color:#a9b8ca}
+    #gwSwapPlan .gw-plan-top{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+    .gw-plan-steps{display:flex;align-items:center;gap:6px;color:#dbe6f2;font-weight:600}.gw-plan-steps i,.gw-steps i{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;border-radius:50%;background:#22344a;color:#9bdcf3;font:700 10.5px/1 inherit;font-family:inherit;font-style:normal}
+    .gw-plan-steps em{width:10px;height:1px;background:#3a4d63}
+    .gw-plan-fee{font-variant-numeric:tabular-nums;white-space:nowrap}
+    .gw-plan-rows{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(150,180,215,.1)}.gw-plan-rows b{font-weight:600;color:#cfdbe8;text-align:end;font-variant-numeric:tabular-nums}
+    #gwSwapPlan p{margin:6px 0 0;color:#93a5b9}
+    #gwSwapPlan.warn{box-shadow:inset 0 0 0 1px rgba(245,185,77,.3)}#gwSwapPlan.warn .gw-plan-fee{color:#f5b94d;font-weight:650}
+    .gw-steps{display:flex;gap:6px;margin:2px 0 10px}.gw-steps span{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;padding-top:8px;border-top:2px solid #2a3b50;color:#8395aa;font-size:11.5px;font-weight:600}
+    .gw-steps .now{border-color:#5cd2f3;color:#fff}.gw-steps .now i{background:linear-gradient(145deg,#5cd2f3,#7a8cff);color:#06202c}.gw-steps .done{border-color:#2fd08a;color:#a9d9c3}.gw-steps .done i{background:rgba(47,208,138,.18);color:#2fd08a}
     #gwSwapProgress{margin-top:8px;padding:4px 2px;font-size:12px;line-height:1.45}
     .gw-ux-status-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.gw-ux-status-head small{color:#9db1c5;font-size:11px}.gw-ux-status-body{margin:5px 0;color:#b9c9d7}.gw-ux-status-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
     #gwDsCard .gw-ds-route{grid-template-columns:auto minmax(0,1fr);padding:10px 12px;gap:4px 12px}#gwDsCard .gw-ds-route .v{overflow-wrap:anywhere}
@@ -20000,9 +20017,40 @@ function gwUxProgress(op) {
   const title = op.purpose==='gas_topup'
     ? gwUxText('Газ · ','Gas · ')+gwChainLabel(op.fromChainId || op.chainId)+' → '+gwChainLabel(op.toChainId)
     : (op.restoredFromStorage && !trackedHash ? gwUxText('Предыдущий запрос · ','Previous request · ') : '')+op.from+' → '+op.to;
-  el.innerHTML=`<div class="gw-ux-status-head"><strong>${gwUxEsc(title)}</strong><small>${gwUxEsc(statusLabel)}</small></div><p class="gw-ux-status-body">${gwUxEsc(progressState)}</p><div class="gw-ux-status-actions">${url?`<a href="${gwUxEsc(url)}" target="_blank" rel="noopener">${gwUxText('Транзакция','Transaction')} ↗</a>`:''}${gwSwapWalletActionPending(op) && !op.approvalPending && !op.hash?`<button type="button" id="gwUxOpenWallet">${gwUxText('Открыть кошелёк','Open wallet')}</button>`:''}${gwUxCanDismissWalletRequest(op)?`<button type="button" id="gwUxRequestDeclined">${gwUxText('Запрос отклонён','Request rejected')}</button>`:''}</div>`;
+  document.getElementById('gwSwapPlan')?.remove();
+  gwSwapBusyLabel(op);
+  el.innerHTML=`${gwSwapStepsHtml(op)}<div class="gw-ux-status-head"><strong>${gwUxEsc(title)}</strong><small>${gwUxEsc(statusLabel)}</small></div><p class="gw-ux-status-body">${gwUxEsc(progressState)}</p><div class="gw-ux-status-actions">${url?`<a href="${gwUxEsc(url)}" target="_blank" rel="noopener">${gwUxText('Транзакция','Transaction')} ↗</a>`:''}${gwSwapWalletActionPending(op) && !op.approvalPending && !op.hash?`<button type="button" id="gwUxOpenWallet">${gwUxText('Открыть кошелёк','Open wallet')}</button>`:''}${gwUxCanDismissWalletRequest(op)?`<button type="button" id="gwUxRequestDeclined">${gwUxText('Запрос отклонён','Request rejected')}</button>`:''}</div>`;
   el.querySelector('#gwUxRequestDeclined')?.addEventListener('click',()=>gwUxDismissWalletRequest(op.id));
   el.querySelector('#gwUxOpenWallet')?.addEventListener('click',()=>{const key=gwConnectedWcWalletKey();if(key)openWalletAppShell(key);else gwShowRemoteSignCoach({action:'tx'});});
+}
+/* One plain sentence per kind of failure, in the site language. The raw text still goes to the admin log. */
+function gwSwapErrorForUser(msg, reason, sym) {
+  const m = String(msg || '');
+  const is = (re) => re.test(m);
+  if (is(/^You cancelled the transaction/i)) return gwUxText('Вы отменили запрос в кошельке. Деньги не списаны.', 'You cancelled the request in your wallet. Nothing was sent.');
+  if (is(/result unknown|timed out|timeout/i)) return gwUxText('Кошелёк пока не ответил. Проверьте историю в кошельке и не повторяйте обмен, пока результат не ясен.', 'The wallet has not answered yet. Check its history and do not repeat the swap until the result is clear.');
+  if (is(/^Not enough .+ to cover/i)) return gwUxText('Не хватает {sym} на сумму обмена и комиссию сети.', 'Not enough {sym} for the amount and the network fee.').replace('{sym}', String(sym || ''));
+  if (is(/session expired|session lost|disconnected —|not connected|reconnect Trust/i)) return gwUxText('Связь с кошельком потеряна. Подключите его ещё раз и повторите обмен.', 'The wallet connection was lost. Connect it again and repeat the swap.');
+  if (is(/^(Refusing to sign|Bad transaction value|Invalid swap amount)|refusing to sign$/i)) return gwUxText('Остановлено для защиты: запрос не совпал с вашим обменом. Деньги не списаны, обновите котировку.', 'Stopped for your safety: the request did not match your swap. Nothing was sent, refresh the quote.');
+  if (is(/stale calldata|stale fallback|Quote (refresh|TTL)|Route (expired|changed)|No executable calldata|refresh the (route|quote)|no executable transaction|route refresh failed|: no tx|build (empty|\d)|HTTP \d/i)) return gwUxText('Цена успела измениться. Проверьте новую сумму и нажмите «Обменять» ещё раз.', 'The price has moved. Check the new amount and tap Swap again.');
+  if (is(/would revert|reverted|trade would fail/i)) return gwUxText('Этот обмен сейчас не пройдёт в сети. Попробуйте сумму меньше или другую пару.', 'This swap would not go through on the network now. Try a smaller amount or another pair.');
+  const net = m.match(/^Switch your wallet to ([^—]+) —/i) || m.match(/Networks → ([^(]+) \(/);
+  if (net) return gwUxText('Переключите кошелёк на сеть {net} и нажмите «Обменять» ещё раз.', 'Switch the wallet to {net} and tap Swap again.').replace('{net}', net[1].trim());
+  if (is(/^No (on-chain|fee-verified) route|^No route/i)) return gwUxText('Для этой пары сейчас нет маршрута. Попробуйте другую сеть или монету.', 'There is no route for this pair now. Try another network or coin.');
+  if (is(/^(Gas (funding|balance|price)|Missing swap context|Invalid (native balance|gas funding))/i)) return gwUxText('Не удалось подготовить газ для этой сети. Попробуйте ещё раз.', 'Could not prepare gas for this network. Try again.');
+  if (is(/^(Swap failed:|Internal error)/i)) return gwUxText('Обмен не выполнен. Обновите котировку и попробуйте ещё раз.', 'The swap was not completed. Refresh the quote and try again.');
+  return msg;
+}
+try { window.gwSwapErrorForUser = gwSwapErrorForUser; } catch (_) {}
+/** The button says what is going on instead of «Preparing» for two minutes. */
+function gwSwapBusyLabel(op) {
+  const cta=document.getElementById('gwDsCta');
+  if(!cta || !cta.classList.contains('busy') || !op)return;
+  const text=op.purpose==='gas_topup' && op.hash ? gwUxText('Пополняем газ…','Funding gas…')
+    : op.approvalPending || op.hash || op.signature || op.boc ? gwUxText('Ждём сеть…','Waiting for the network…')
+    : gwSwapWalletActionPending(op) ? gwUxText('Подтвердите в кошельке','Confirm in wallet')
+    : gwUxText('Подготавливаем обмен…','Preparing swap…');
+  if(cta.textContent!==text)cta.textContent=text;
 }
 function gwUxOpChanged(op) {
   if(!op)return; window.__gwUxLastOp={...op};gwUxProgress(op);
@@ -21460,6 +21508,7 @@ async function gwDsRefreshRate() {
           quotes.map(q => q.aggregator + (q._crossChain ? '🌉' : '')).slice(0, 8));
 
         if (paintQuotes(quotes) || painted) {
+          gwSwapPlanRefresh().catch(() => {});
           const winner = (window.__gwLastAggQuotes?.quotes || []).filter(gwAggCanExec)[0]
             || (window.__gwLastAggQuotes?.quotes || [])[0];
           if (winner && !winner._crossChain) {
@@ -22773,6 +22822,202 @@ async function gwEnsureGasTopUpBeforeSwap({ chainId, fromSym, toSym, amtNum, acc
   } finally { window.__gwGasTopUpInFlight = false; }
 }
 try { window.gwEnsureGasTopUpBeforeSwap = gwEnsureGasTopUpBeforeSwap; } catch (_) {}
+
+/* ---- Swap plan (owner 24.12: «было очень много подтверждений», and the $0.50 of costs was not on the screen) ----
+ * Before the tap: how many wallet confirmations are ahead and what they cost. During the swap: which one is now.
+ * Everything here is read-only; a figure that cannot be read is left out, never guessed. */
+function gwSwapQuoteGasUsd(q, chainId) {
+  const items = (q?.raw?.route?.estimate || q?.raw?.estimate)?.gasCosts;
+  if (Array.isArray(items) && items.length) {
+    return items.filter(c => !c.token?.chainId || Number(c.token.chainId) === Number(chainId))
+      .reduce((sum, c) => sum + (Number(c.amountUSD ?? c.amountUsd) || 0), 0);
+  }
+  const n = Number(q?.raw?.priceRoute?.gasCostUSD ?? q?.raw?.data?.routeSummary?.gasUsd ?? q?.gasUsd);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+/** Paid on top of the amount in the network coin (bridge fee): request value minus the amount itself. */
+function gwSwapAttachedNative(q, isNative, amountIn) {
+  try {
+    const v = gwParseTxValueWei(q?.transactionRequest?.value) - (isNative ? BigInt(amountIn) : 0n);
+    return v > 0n ? Number(v) / 1e18 : 0;
+  } catch (_) { return 0; }
+}
+async function gwSwapPlanBuild({ chainId, fromSym, toSym, amtNum, account, quote }) {
+  const cid = Number(quote?._fromChainId || chainId);
+  const inn = gwResolveEvmToken(cid, fromSym, 'from');
+  if (!GW_OC_SWAP[cid] || !inn?.address || !/^0x[0-9a-f]{40}$/i.test(String(account || ''))) return null;
+  const isNative = inn.isNative === true;
+  const units = gwAmtToBaseUnits(String(amtNum), Number.isFinite(inn.decimals) ? inn.decimals : 18);
+  const gasSym = gwChainGasSymbol(cid);
+  const [bal, px, gasPriceWei] = await Promise.all([
+    gwGasNativeBal(cid, account), gwGasNativeUsdPrice(gasSym), isNative ? 0 : gwGasLivePriceWei(cid)]);
+  const spender = quote.approvalAddress || quote.transactionRequest?.to;
+  let approve = false;
+  if (!isNative && spender) {
+    try { approve = await gwErc20Allowance(gwActiveEvmProvider(), inn.address, account, spender, cid) < units; } catch (_) { approve = false; }
+  }
+  const reserveUsd = gwGasSwapReserveUsd({ chainId: cid, fromSym, toSym, amtNum, account, nativeInput: isNative, gasPriceWei, px });
+  const spend = gwUsesGasBalance(cid, inn) ? Number(amtNum) || 0 : 0;
+  const gas = !gwUsesGasBalance(cid, inn) && bal < spend + reserveUsd / px;
+  const batch = approve && !gas ? await gwSwapBatchSupported(cid, account) : false;
+  const costs = [];
+  if (gas) {
+    /* The transfer that brings gas is paid on its own network; same sender choice as in the top-up itself. */
+    try {
+      const donor = (await gwGasFindDonors(cid, account))[0];
+      const wei = donor ? await gwGasLivePriceWei(donor.chainId) : 0;
+      if (wei > 0) costs.push({ k: 'topup', usd: wei * GW_GAS_TOPUP_UNITS / 1e18 * donor.px });
+    } catch (_) {}
+  }
+  const gasUsd = gwSwapQuoteGasUsd(quote, cid);
+  if (gasUsd != null) costs.push({ k: 'net', usd: gasUsd });
+  const attached = gwSwapAttachedNative(quote, isNative, units);
+  if (attached > 0) costs.push({ k: 'bridge', usd: attached * px });
+  const total = costs.reduce((a, c) => a + c.usd, 0);
+  const inUsd = Number(quote.amountInUsd) || Number(quote.raw?.estimate?.fromAmountUSD) || Number(quote.raw?.route?.estimate?.fromAmountUSD)
+    /* The «≈ $» under the amount: a coin without a feed price has it from the same quote. */
+    || Number(String(document.getElementById('gwDsAmtUsd')?.textContent || '').replace(/[^\d.]/g, ''))
+    || (await gwGasTokenUsdPrice(fromSym).catch(() => 0)) * (Number(amtNum) || 0);
+  return { steps: [gas && 'gas', approve && !batch && 'approve', 'swap'].filter(Boolean), batch, gasSym, chainId: cid,
+    costs, total, known: gasUsd != null, pct: inUsd > 0.01 ? total / inUsd * 100 : null };
+}
+/** Gas of the bridge transfer that tops up the network coin (measured 24.12 on Ethereum: ≈ 200k units). */
+const GW_GAS_TOPUP_UNITS = 200000;
+const GW_PLAN_WARN_PCT = 5;
+function gwSwapPlanStepName(k) {
+  return k === 'gas' ? gwUxText('Газ', 'Gas') : k === 'approve' ? gwUxText('Разрешение', 'Permission') : gwUxText('Обмен', 'Swap');
+}
+function gwPlanUsd(n) { return n < 0.01 ? '< $0.01' : '≈ $' + (n >= 100 ? n.toFixed(0) : n.toFixed(2)); }
+function gwSwapPlanPaint(plan) {
+  const route = document.getElementById('gwDsRoute');
+  let el = document.getElementById('gwSwapPlan');
+  const op = gwSwapOpGet();
+  if (!plan || !route || op) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'gwSwapPlan'; }
+  if (route.nextSibling !== el) route.parentNode.insertBefore(el, route.nextSibling);
+  const n = plan.steps.length;
+  const high = plan.known && plan.pct != null && plan.pct >= GW_PLAN_WARN_PCT && plan.total >= 0.05;
+  el.className = high ? 'warn' : '';
+  const pct = plan.pct != null && plan.pct >= 1 ? ' · ' + (plan.pct >= 10 ? Math.round(plan.pct) : plan.pct.toFixed(1)) + '%' : '';
+  const row = (name, val) => `<span>${gwUxEsc(name)}</span><b>${gwUxEsc(val)}</b>`;
+  el.innerHTML = `<div class="gw-plan-top"><span class="gw-plan-steps">${n === 1 ? gwUxEsc(gwUxText('Одно подтверждение в кошельке', 'One wallet confirmation')) : plan.steps.map((k, i) => `<i data-k="${k}">${i + 1}</i>${gwUxEsc(gwSwapPlanStepName(k))}`).join('<em></em>')}</span>`
+    + (plan.known ? `<span class="gw-plan-fee">${gwUxEsc(gwUxText('Комиссии', 'Fees'))} <bdi dir="ltr">${gwUxEsc(gwPlanUsd(plan.total))}${pct}</bdi></span>` : '') + '</div>'
+    + (plan.costs.length > 1 || plan.steps[0] === 'gas' ? `<div class="gw-plan-rows">${plan.costs.map(c => row(c.k === 'net' ? gwUxText('Газ сети', 'Network gas') : c.k === 'topup' ? gwUxText('Перевод газа', 'Gas transfer') : gwUxText('Плата моста', 'Bridge fee'), gwPlanUsd(c.usd))).join('')}${
+      plan.steps[0] === 'gas' ? row(gwUxText('Пополнение газа', 'Gas top-up'), gwUxText('≈ ${usd} в {sym}, остаток ваш', '≈ ${usd} in {sym}, the rest stays yours').replace('{usd}', GW_GAS_TOPUP_USD.toFixed(2)).replace('{sym}', plan.gasSym)) : ''}</div>` : '')
+    + (high ? `<p>${gwUxEsc(gwUxText('Комиссии заметны для такой суммы. Чем больше сумма, тем меньше их доля.', 'Fees are noticeable for this amount. The larger the amount, the smaller their share.'))}</p>` : '')
+    + (n > 1 ? `<p>${gwUxEsc(gwUxText('Подтверждений в кошельке: {n}. Мы подскажем каждый шаг.', 'Wallet confirmations: {n}. We will guide you through each one.').replace('{n}', String(n)))}</p>` : '');
+}
+/** Count and price the steps for the quote on screen; a late answer for another amount is dropped. */
+async function gwSwapPlanRefresh() {
+  const c = window.__gwLastAggQuotes;
+  const quote = (c?.quotes || []).filter(gwAggCanExec)[0];
+  const account = typeof gwOcConnectedAddress === 'function' ? gwOcConnectedAddress() : '';
+  if (!quote || !account || String(c.account || '').toLowerCase() !== String(account).toLowerCase()) { window.__gwSwapPlan = null; gwSwapPlanPaint(null); return null; }
+  const key = [c.chainId, c.fromSym, c.toSym, c.amtNum, quote._toChainId, account].join('|');
+  const run = (window.__gwSwapPlanRun = (Number(window.__gwSwapPlanRun) || 0) + 1);
+  if (window.__gwSwapPlan?.key !== key) { window.__gwSwapPlan = null; gwSwapPlanPaint(null); }
+  let plan = null;
+  try { plan = await gwSwapPlanBuild({ chainId: c.chainId, fromSym: c.fromSym, toSym: c.toSym, amtNum: c.amtNum, account, quote }); } catch (_) {}
+  if (run !== window.__gwSwapPlanRun || window.__gwLastAggQuotes?.amtNum !== c.amtNum) return null;
+  window.__gwSwapPlan = plan ? { ...plan, key, at: Date.now() } : null;
+  gwSwapPlanPaint(window.__gwSwapPlan);
+  return plan;
+}
+/** Steps of the running swap: [{ k, state: 'done' | 'now' | 'next' }]. Steps the plan missed are added when they happen. */
+function gwSwapOpSteps(op) {
+  if (!op) return [];
+  const list = Array.isArray(op.planSteps) ? op.planSteps.slice() : ['swap'];
+  if ((op.purpose === 'gas_topup' || op.gasFunding) && !list.includes('gas')) list.unshift('gas');
+  const approving = op.approvalPending || op.approvalHash || (op.signStep === 'approve' && op.purpose !== 'gas_topup');
+  if (approving && !list.includes('approve')) list.splice(list.indexOf('swap'), 0, 'approve');
+  let now = 'swap';
+  if (op.purpose === 'gas_topup') now = 'gas';
+  else if (list.includes('approve') && !op.approvalConfirmedAt && !op.hash && !op.signature && op.signStep !== 'swap') now = 'approve';
+  const at = list.indexOf(now);
+  return list.map((k, i) => ({ k, state: i < at ? 'done' : i === at ? 'now' : 'next' }));
+}
+function gwSwapStepsHtml(op) {
+  const steps = gwSwapOpSteps(op);
+  if (steps.length < 2) return '';
+  const i = steps.findIndex(x => x.state === 'now');
+  const label = gwUxText('Шаг {i} из {n}', 'Step {i} of {n}').replace('{i}', String(i + 1)).replace('{n}', String(steps.length));
+  return `<div class="gw-steps" role="img" aria-label="${gwUxEsc(label)}: ${gwUxEsc(gwSwapPlanStepName(steps[i].k))}">${steps.map((x, j) => `<span class="${x.state}"><i>${x.state === 'done' ? '✓' : j + 1}</i>${gwUxEsc(gwSwapPlanStepName(x.k))}</span>`).join('')}</div>`;
+}
+/** What is happening now when the person taps the busy button: ask for the wallet only when a request waits there. */
+function gwSwapBusyMessage(op) {
+  if (op?.purpose === 'gas_topup' && op.hash) return gwUxText('Пополняем газ. Подтверждать сейчас ничего не нужно, следующий запрос придёт сам.', 'Funding gas. Nothing to confirm now, the next request will come by itself.');
+  if (op?.approvalPending) return gwUxText('Разрешение отправлено, ждём сеть. Подтверждать сейчас ничего не нужно.', 'Permission sent, waiting for the network. Nothing to confirm now.');
+  if (op && (op.hash || op.signature || op.boc)) return gwUxText('Обмен отправлен, ждём сеть. Подтверждать больше ничего не нужно.', 'Swap sent, waiting for the network. Nothing more to confirm.');
+  if (op && gwSwapWalletActionPending(op)) return gwTx('coach_btn_wait', { wallet: gwConnectedWalletLabel() || 'Trust' }, 'Waiting in {wallet}');
+  return gwUxText('Готовим обмен, это займёт несколько секунд.', 'Preparing the swap, it takes a few seconds.');
+}
+
+/* ---- One confirmation instead of two (EIP-5792): permission + swap as one all-or-nothing request ----
+ * Used only when the wallet itself says it can do it on this network. Any other wallet keeps the two steps. */
+async function gwSwapBatchSupported(chainId, account) {
+  const provider = gwActiveEvmProvider();
+  if (!provider?.request || !account) return false;
+  const key = String(account).toLowerCase() + '|' + Number(chainId);
+  const cache = (window.__gwBatchCaps = window.__gwBatchCaps || {});
+  if (cache[key] && Date.now() - cache[key].at < 300000) return cache[key].ok;
+  let ok = false;
+  try {
+    const hex = '0x' + Number(chainId).toString(16);
+    let caps = null;
+    if (provider.isWalletConnect || provider.session || provider.signClient) {
+      /* Over WalletConnect only a wallet that announced both the method and the capability in the session. */
+      const ns = provider.session?.namespaces?.eip155;
+      if (!ns?.methods?.includes('wallet_sendCalls') || !ns.methods.includes('wallet_getCallsStatus')) { cache[key] = { ok: false, at: Date.now() }; return false; }
+      const raw = provider.session?.sessionProperties?.capabilities;
+      const all = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      caps = all?.[account] || all?.[String(account).toLowerCase()] || all;
+    } else {
+      caps = await Promise.race([provider.request({ method: 'wallet_getCapabilities', params: [account, [hex]] }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('capabilities timeout')), 2500))]);
+    }
+    const mine = caps?.[hex] || caps?.[Number(chainId)] || {};
+    const any = caps?.['0x0'] || {};
+    const atomic = mine.atomic || any.atomic;
+    ok = /^(supported|ready)$/.test(String(atomic?.status || '')) || mine.atomicBatch?.supported === true;
+  } catch (_) { ok = false; }
+  cache[key] = { ok, at: Date.now() };
+  return ok;
+}
+/** The wallet cannot do it after all: nothing was sent, the usual two steps follow. */
+function gwSwapBatchRefused(error) {
+  const code = Number(error?.code ?? error?.data?.originalError?.code);
+  return [4200, 4100, -32601, -32602, 5700, 5710, 5740, 5750, 5760].includes(code)
+    || /unsupported|not supported|does not exist|not available|method not found/i.test(String(error?.message || ''));
+}
+async function gwSwapSendBatch(provider, { chainId, account, token, spender, amount, tx }) {
+  const swap = gwNormalizeEvmTxForWallet({ from: account, ...tx });
+  gwGuardProviderTxParams(swap, 'wallet_sendCalls');
+  const approve = { to: token, value: '0x0', data: '0x095ea7b3' + gwAddr(spender) + BigInt(amount).toString(16).padStart(64, '0') };
+  const hex = '0x' + Number(chainId).toString(16);
+  const sent = await gwProviderRequestWithWake(provider, { method: 'wallet_sendCalls', params: [{
+    version: '2.0.0', chainId: hex, from: account, atomicRequired: true,
+    calls: [approve, { to: swap.to, value: swap.value, data: swap.data }] }] }, { action: 'tx' });
+  const id = typeof sent === 'string' ? sent : sent?.id;
+  if (!id) throw new Error('Wallet request timed out — result unknown, check Activity');
+  /* Accepted by the wallet but no hash yet: hold the lock, so a slow answer never leads to a second swap. */
+  gwSwapOpUpdate({ walletResultUnknown: true, batchId: id });
+  const until = Date.now() + 180000;
+  while (Date.now() < until) {
+    let st = null;
+    try { st = await provider.request({ method: 'wallet_getCallsStatus', params: [id] }); } catch (_) {}
+    const code = st?.status === 'CONFIRMED' ? 200 : st?.status === 'PENDING' ? 100 : Number(st?.status) || 0;
+    const hash = (st?.receipts || []).map(x => x?.transactionHash).filter(Boolean).pop();
+    if (code >= 400) { gwSwapOpUpdate({ walletResultUnknown: false }); throw new Error('Transaction reverted on-chain'); }
+    if (code >= 200 && hash) {
+      if ((st.receipts || []).some(x => x?.status != null && Number(x.status) !== 1)) { gwSwapOpUpdate({ walletResultUnknown: false }); throw new Error('Transaction reverted on-chain'); }
+      gwSwapOpUpdate({ walletResultUnknown: false });
+      return hash;
+    }
+    await new Promise(resolve => setTimeout(resolve, 1500));
+  }
+  throw new Error('Wallet request timed out — result unknown, check Activity');
+}
+try { Object.assign(window, { gwSwapOpGet, gwSwapPlanRefresh, gwSwapPlanPaint, gwSwapOpSteps, gwSwapBusyMessage, gwSwapBatchSupported }); } catch (_) {}
 
 /** Live TRON costs for `user`: energy/bandwidth left today and the network's prices (cached 10 min). */
 async function gwTronFeeContext(user, tw) {
@@ -25492,7 +25737,7 @@ async function gwOnChainSwapExecLifi({ chainId, fromSym, toSym, amtNum, quote, p
     const spender = quote.estimate?.approvalAddress || tx.to;
     const allow = await gwErc20Allowance(provider, inAddr, account, spender, execChain);
     if (allow < amountIn) {
-      await gwErc20ApproveMax(provider, inAddr, spender, account, execChain, amountIn);
+      await gwErc20ApproveMax(provider, inAddr, spender, account, execChain, amountIn, true);
     }
   }
   const outDec = (typeof gwOcCanonicalDecimals === 'function')
@@ -26600,7 +26845,7 @@ async function gwMetaAggQuoteBest({ chainId, fromSym, toSym, amtNum, account, on
   const needBridge = !!fromTok && !pickedSameChain && (!!forceBridgeTo || !toTokSame || !quotes.length);
   if (needBridge) {
     try {
-      rateLineProgress('Scanning bridges across networks…');
+      rateLineProgress(gwUxText('Ищем маршрут между сетями…', 'Scanning bridges across networks…'));
     } catch (_) {}
     // Warm hub catalogs in parallel — don't wait forever for catalogs.
     const hubs = GW_ROUTE_HUB_CHAINS.filter((c) => c !== fromCid);
@@ -26798,6 +27043,38 @@ async function gwAggBuildTxIfNeeded(q, { chainId, account }) {
   return q; // LiFi already has transactionRequest
 }
 
+/** Permission and swap in one request. Null = the wallet declined the format, nothing was sent. */
+async function gwSwapTryBatch({ provider, chainId, account, token, amountIn, amtStr, inDec, fromSym, toSym, quote }) {
+  if (!gwIsFeeVerified(quote)) throw new Error('Fee not verified (20 bps) — refusing to sign');
+  await gwAggRefreshExecQuote(quote, { chainId, fromSym, toSym, amtNum: amtStr, account });
+  await gwAggBuildTxIfNeeded(quote, { chainId, account });
+  const tx = quote.transactionRequest;
+  if (!tx?.to || !tx?.data) return null;
+  gwOrdValidateExecQuote(quote, amtStr);
+  if (!gwIsFeeVerified(quote)) throw new Error('Fee not verified (20 bps) — refusing to sign');
+  window.__gwExpectedNativeWei = '0';
+  gwAssertNativeTxValue({ isNative: false, amountIn, txValue: tx.value || '0x0', fromSym, amtHumanStr: amtStr, decimals: inDec,
+    feeCapWei: await gwNativeFeeCapWei(chainId, tx.value) });
+  let hash;
+  try {
+    hash = await gwSwapSendBatch(provider, { chainId, account, token, spender: quote.approvalAddress || tx.to, amount: amountIn, tx });
+  } catch (e) {
+    if (!gwSwapBatchRefused(e)) throw e;
+    window.__gwBatchCaps[String(account).toLowerCase() + '|' + Number(chainId)] = { ok: false, at: Date.now() };
+    return null;
+  }
+  const cross = !!quote._crossChain;
+  try {
+    window.__gwLastExecWasBridge = cross;
+    window.__gwLastExecQuote = quote;
+    window.__gwLastExecNamespace = 'evm';
+    window.__gwLastExecConfirmed = !cross;
+  } catch (_) {}
+  const meta = window.GromSwapCore?.pickExecBridgeMeta ? window.GromSwapCore.pickExecBridgeMeta(quote, null)
+    : { bridge: quote.tool || '', fromChainId: chainId, toChainId: quote._toChainId || null, crossChain: cross };
+  return { hash, status: cross ? 'bridging' : 'completed', namespace: 'evm', confirmed: !cross, quote, ...meta };
+}
+
 async function gwSimulateSwapTx(chainId, txParams) {
   try {
     await gwRpcTry(Number(chainId), 'eth_call', [{
@@ -26947,7 +27224,13 @@ async function gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote, p
     if (allow < amountIn) {
       if (gasFundingPlan) gwGasAssertIntent(gasFundingPlan.intent, account);
       liveProvider = await gwEnsureLiveSigningProvider(liveProvider);
-      await gwErc20ApproveMax(liveProvider, inAddr, spender0, account, execChain, amountIn);
+      if (!gasFundingPlan && allow === 0n && await gwSwapBatchSupported(execChain, account)) {
+        const done = await gwSwapTryBatch({ provider: liveProvider, chainId: execChain, account, token: inAddr, amountIn, amtStr: useAmtStr, inDec, fromSym, toSym, quote: execQuote });
+        if (done) return done;
+        liveProvider = await gwEnsureLiveSigningProvider(liveProvider);
+      }
+      /* Exactly the amount of this swap (owner 24.12): wallets show an unlimited permission in red. */
+      await gwErc20ApproveMax(liveProvider, inAddr, spender0, account, execChain, amountIn, true);
       liveProvider = await gwEnsureLiveSigningProvider(liveProvider);
       try { await gwEnsureChain(liveProvider, execChain); } catch (_) {}
       await gwAggRefreshExecQuote(execQuote, {
@@ -27059,7 +27342,7 @@ async function gwOnChainSwapExecMeta({ chainId, fromSym, toSym, amtNum, quote, p
         try { allowB = await gwErc20Allowance(liveProvider, inAddr, account, sp, execChain); } catch (_) { allowB = 0n; }
     if (allowB < amountIn) {
           liveProvider = await gwEnsureLiveSigningProvider(liveProvider);
-          await gwErc20ApproveMax(liveProvider, inAddr, sp, account, execChain, amountIn);
+          await gwErc20ApproveMax(liveProvider, inAddr, sp, account, execChain, amountIn, true);
           liveProvider = await gwEnsureLiveSigningProvider(liveProvider);
         }
       }
@@ -29532,12 +29815,7 @@ async function gwDsSubmit() {
     const op2 = typeof gwSwapOpGet === 'function' ? gwSwapOpGet() : window.__gwSwapOp;
     if (gwDsSubmit._busy || op2 && (op2.hash || op2.signature || op2.boc || gwSwapWalletActionPending(op2) || op2.stage === 'unknown')) {
       try {
-        gwToast(
-          (typeof gwTx === 'function'
-            ? gwTx('coach_btn_wait', { wallet: (typeof gwConnectedWalletLabel === 'function' && gwConnectedWalletLabel()) || 'Trust' }, 'Waiting in {wallet}')
-            : 'Waiting for wallet confirmation'),
-          'warn',
-        );
+        gwToast(gwSwapBusyMessage(op2), 'info');
       } catch (_) {}
       return;
     }
@@ -29712,6 +29990,7 @@ async function gwDsSubmit() {
       orderId, chainId: Number(window.__gwDsUserPickedFrom?.chainId || (typeof gwGetActiveUiChainId === 'function' ? gwGetActiveUiChainId() : 0)),
       stage: 'preparing',
       from, to, amt: amtStr,
+      planSteps: window.__gwSwapPlan && window.__gwSwapPlan.key.split('|').slice(1, 4).join('|') === [from, to, amtStr].join('|') ? window.__gwSwapPlan.steps : null,
       account: orderId ? gwUxAccount() : ((typeof gwDsResolveQuoteAccount === 'function') ? gwDsResolveQuoteAccount() : ''),
     });
     // Preflight can include slow balances, quote refresh, allowance reads and
@@ -29989,6 +30268,7 @@ async function gwDsSubmit() {
       } else {
         msg = `Swap failed: ${reason}`;
       }
+      msg = gwSwapErrorForUser(msg, reason, from);
       try { gwToast(msg, gasTopUpOk ? 'info' : (timedOut ? 'warn' : 'error')); } catch (_) {}
       if (!gasTopUpOk) {
       try {

@@ -6240,7 +6240,8 @@
        still answers with the short one, the page is drawn --pwa-gap longer. The menu stays inside the counted window. */
     html.grom-pwa-ios { min-height: calc(100% + env(safe-area-inset-top, 0px)); }
     html.grom-pwa-ios body { bottom: calc(-1 * var(--pwa-gap, 0px)) !important; }
-    html.grom-pwa-ios .sidebar { height: calc(100svh + var(--pwa-gap, 0px)) !important; min-height: calc(100svh + var(--pwa-gap, 0px)) !important; }
+    /* The drawer is held by its two edges, not by 100svh: iOS gives svh without the status bar even when the window is full height (24.12). */
+    html.grom-standalone .sidebar { height: auto !important; min-height: 0 !important; bottom: calc(-1 * var(--pwa-gap, 0px)) !important; }
     html.grom-pwa-ios .drawer-backdrop { bottom: calc(-1 * var(--pwa-gap, 0px)); }
     html.grom-pwa-ios { --gbn-space: calc(72px + env(safe-area-inset-bottom, 0px) + var(--pwa-gap, 0px)); }
     html.grom-standalone .topbar {

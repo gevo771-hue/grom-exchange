@@ -114,3 +114,18 @@ test('new texts exist in all languages', () => {
   assert.equal(stocks.split('"x_nodeliv"').length - 1, 10);
   assert.ok(!/ min'|\+ 's'/.test(stocks.slice(stocks.indexOf('function paintTradeState'), stocks.indexOf('function overBalance'))));
 });
+
+test('a silent network is read again: one timer, five times at most', async () => {
+  const timers = [];
+  const c = vm.createContext({ Date, Number, Set, Promise, JSON, GW_MP_DEX_TTL: 1, GW_MP_DEX_SNAP_KEY: 'k', _gwMpDexCache: null, _gwMpDexInflight: null, window: {},
+    localStorage: { getItem: () => null }, setTimeout: (f) => { timers.push(f); return timers.length; },
+    gwMpDexConnected: () => true, gwMpDexSaveSnap() {}, gwMpDexReadSnap: () => null, gwRefreshCombinedPortfolioTotals: async () => {},
+    gwMpDexFetchOnchain: async () => ({ usd: 1, incomplete: true, stocks: { usd: 0, syms: [] } }), gwMpDexFetchTrade: async () => ({ usd: 0 }),
+    gwMpDexFetchPred: async () => ({ usd: 0, positionsN: 0 }), gwMpDexFetchSolStocks: async () => ({ usd: 0, syms: [] }) });
+  vm.runInContext(cut('async function gwMpDexLoad(', 'function gwMpDexEnsureSlot'), c);
+  await c.gwMpDexLoad(true); await c.gwMpDexLoad(true);
+  assert.equal(timers.length, 1);
+  for (let i = 0; i < 8; i++) { timers[timers.length - 1](); await c.gwMpDexLoad(true); }
+  assert.equal(c.window.__gwMpAgain.n >= 5, true);
+  assert.equal(timers.length, 5);
+});

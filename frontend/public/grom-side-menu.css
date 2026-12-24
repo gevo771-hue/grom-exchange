@@ -56,6 +56,7 @@
 }
 
 @media (max-width: 900px) {
+  body.landing-layout .sidebar.gsm { display: flex; } /* the landing sets display:block, the tiles fell into one column (25.12) */
   .sidebar.gsm { flex-flow: row wrap; align-content: flex-start; gap: 8px; width: 84vw; max-width: 340px; padding-inline: 12px; }
   .gsm-g, .gsm-s, .gsm-n { display: none; }
   .gsm .nav-item { flex: 1 1 calc(50% - 4px); min-width: 0; box-sizing: border-box; flex-direction: column; align-items: flex-start; justify-content: space-between; height: 76px; margin: 0; padding: 11px 12px; gap: 0; border-radius: 18px; font-size: 12.5px; color: #dbe5ef; background: linear-gradient(160deg, #1c2736, #18212d); box-shadow: inset 0 0 0 1px rgba(150, 190, 225, .09); transition: transform .12s; }

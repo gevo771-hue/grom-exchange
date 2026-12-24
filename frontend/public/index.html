@@ -2694,7 +2694,7 @@
   .btn-ghost:hover { background: rgba(27, 38, 51, 0.7); border-color: rgba(0, 194, 255, 0.4); }
   .wallet-chip {
     display: inline-flex; align-items: center; gap: 8px;
-    padding: 7px 10px 7px 7px; border-radius: 9px; /* squarer, like the block next to it (owner 25.12) */
+    padding: 7px 10px 7px 7px; border-radius: 999px;
     background: linear-gradient(#5cd2f3, #5cd2f3);
     border: 1px solid rgba(136, 192, 208, 0.55);
     font-size: 12.5px; font-weight: 700; color: #1f2a38;
@@ -2702,7 +2702,7 @@
     box-shadow: 0 6px 18px rgba(136, 192, 208, 0.22);
   }
   .wallet-chip .avatar {
-    width: 22px; height: 22px; border-radius: 6px;
+    width: 22px; height: 22px; border-radius: 50%;
     background: linear-gradient(135deg, var(--steel1), var(--steel4));
     box-shadow: inset 0 0 0 2px rgba(255,255,255,0.14);
   }
@@ -7102,6 +7102,12 @@
   html:root:root :is(#walletChip:not(.connected), #page-landing .lp-btn-primary, #gwDsCta:not(.gw-ux-nofunds-cta), #gwBuyGo, #gwDsCard .gw-order-create:not(.gw-ux-nofunds-cta), #page-futures #hlFundPerpBtn, #page-dashboard .ghh .cta) {
     background: var(--grom-primary) !important; color: var(--grom-primary-tx) !important; box-shadow: none !important; text-shadow: none !important;
   }
+  /* Wallet button on a computer (owner 25.12, variant 1): plain blue, text only, as high as the block next to it. The phone keeps the round one. */
+  @media (min-width: 901px) {
+    html:root:root #walletChip#walletChip { height: 30px !important; padding: 0 18px !important; justify-content: center; border: 0 !important; border-radius: 7px !important; background: #73aff5 !important; color: #04111f !important; box-shadow: none !important; font-size: 13.5px; font-weight: 500; }
+    html:root:root #walletChip#walletChip:hover { background: #86bbf8 !important; }
+    html:root:root #walletChip#walletChip .avatar { display: none !important; }
+  }
   html:root:root #page-futures #hlFundPerpBtn::before, html:root:root #page-futures #hlFundPerpBtn::after { display: none !important; }
   html:root:root #gwDsFlip { background: #223040 !important; color: var(--grom-primary) !important; box-shadow: none !important; }
   /* Swap card: a halftone wave in the site's cyan and violet, so it stands out from the page (owner, 23.12, variant 2). */
@@ -7418,7 +7424,7 @@
     </div>
     <span class="wallet-chip" id="walletChip" role="button" tabindex="0" onclick="gwWalletChipClick(event)">
       <span class="avatar"></span>
-      <span id="walletLabel" data-i18n="auth_login">Connect Wallet</span>
+      <span id="walletLabel" data-i18n="auth_login">Connect</span>
     </span>
   </div>
 </header>
@@ -20349,7 +20355,7 @@ function gromSignInLabel() {
     if (v && v !== 'auth_login') return v;
   }
   var lang = (typeof window.getGromLang === 'function') ? window.getGromLang() : 'en';
-  return 'Connect Wallet';
+  return 'Connect';
 }
 var __baseUpdateAuthUi = updateAuthUi;
 updateAuthUi = function updateAuthUiPatched() {

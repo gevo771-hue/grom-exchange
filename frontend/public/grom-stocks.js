@@ -1717,6 +1717,15 @@
       scheduleQuote(true);
     });
   }
+  /* Paying with a token (or selling a stock) on Ethereum with hardly any ETH: say it ahead, the button stays. */
+  function checkTokenGas(q, tok, v, seq) {
+    var buy = S.tr.side === 'buy', on = buy ? tok : v;
+    if (!on || (buy ? on.isNative || Number(on.chainId) !== 1 : on.net !== 'ethereum') || typeof window.gwTokenGasShort !== 'function') return;
+    window.gwTokenGasShort(1, q, wallet().evm).then(function (x) {
+      if (seq !== S.tr.seq || S.tr.quote !== q || !x) return;
+      S.tr.ethShort = x; paintTradeState();
+    }).catch(function () {});
+  }
   function needSolDest(v, tok) {
     if (!v || !tok) return false;
     var stockSol = v.net === 'solana';
@@ -1818,6 +1827,7 @@
     } else if (q && amt > 0 && buy && tr.dest === 'auto' && tok && v && tok.netKey !== v.net) {
       warn += '<div class="gs-warn g">' + ICO.shield + '<span>' + esc(t('tp_auto_note', { net: netName, liq: v.liq ? usdS(v.liq) : '—', from: (CH[tok.netKey] || {}).name || tok.netKey })) + '</span></div>';
     }
+    if (q && tr.ethShort && amt > 0 && !shortBal && !tr.qerr) warn += '<div class="gs-warn y">' + ICO.info + '<span>' + esc(window.gwTokenGasLine(tr.ethShort)) + '</span></div>';
     wl.innerHTML = warn;
     var pp = wl.querySelector('[data-pick-pay]');
     if (pp) pp.addEventListener('click', function () { openPicker('pay'); });
@@ -1878,7 +1888,8 @@
       if (seq !== tr.seq) return;
       return afterQuote(q, tok, v).then(function () {
         if (seq !== tr.seq) return;
-        tr.quote = q; tr.qerr = null;
+        tr.quote = q; tr.qerr = null; tr.ethShort = null;
+        checkTokenGas(q, tok, v, seq);
         funnel(q && !q.impactBlocked ? 'quote' : 'quote_fail');
       });
     }).catch(function (e) {

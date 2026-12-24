@@ -19636,6 +19636,7 @@ function gwUxCss() {
     .gw-plan-rows{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(150,180,215,.1)}.gw-plan-rows b{font-weight:600;color:#cfdbe8;text-align:end;font-variant-numeric:tabular-nums}
     #gwSwapPlan p{margin:6px 0 0;color:#93a5b9}
     #gwSwapPlan p.gw-plan-say{color:#cfe3f3}
+    #gwSwapPlan p.gw-plan-short{color:#f5b94d}
     #gwMaxNote{margin-top:8px;font-size:11.5px;line-height:1.4;color:#93a5b9}
     #gwSwapPlan.warn{box-shadow:inset 0 0 0 1px rgba(245,185,77,.3)}#gwSwapPlan.warn .gw-plan-fee{color:#f5b94d;font-weight:650}
     .gw-steps{display:flex;gap:6px;margin:2px 0 10px}.gw-steps span{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;padding-top:8px;border-top:2px solid #2a3b50;color:#8395aa;font-size:11.5px;font-weight:600}
@@ -22832,7 +22833,22 @@ async function gwNativeGasNeed(chainId, quote) {
   const amt = Math.max((units || GW_GAS_FALLBACK_UNITS) * 1.15 * gwWalletGasWei(cid) / 1e18, px > 0 ? GW_GAS_MIN_USD / px : 0);
   return amt > 0 ? { amt, exact: !!units } : null;
 }
-try { window.gwNativeGasNeed = gwNativeGasNeed; } catch (_) {}
+/** Paying with a token on Ethereum: { need, have } in ETH when the wallet wants more for gas than it holds, else null.
+ * Only a warning (24.12, owner): the wallets differ, and the site neither blocks the swap nor tops up more because of it. */
+async function gwTokenGasShort(chainId, quote, account, extra = 0) {
+  if (Number(chainId) !== 1 || !quote || !/^0x[0-9a-f]{40}$/i.test(String(account || ''))) return null;
+  const units = gwReserveGasUnits(quote, 1);
+  if (!units) return null;
+  const [wei, bal] = await Promise.all([gwGasLivePriceWei(1), gwGasNativeBal(1, account)]);
+  const need = units * gwWalletGasWei(1, wei) / 1e18;
+  return need > 0 && Number.isFinite(bal) && bal + extra < need ? { need, have: bal } : null;
+}
+function gwTokenGasLine(x) {
+  const eth = (n) => '\u2066' + (n > 0 ? Number(n.toPrecision(2)) : 0) + ' ETH\u2069';
+  return gwUxText('Для газа в Ethereum нужно около {n}, у вас {m}. Без этого кошелёк может не отправить обмен.', 'Gas on Ethereum needs about {n}, you have {m}. With less the wallet may refuse to send.')
+    .replace('{n}', eth(x.need)).replace('{m}', eth(x.have));
+}
+try { window.gwNativeGasNeed = gwNativeGasNeed; window.gwTokenGasShort = gwTokenGasShort; window.gwTokenGasLine = gwTokenGasLine; } catch (_) {}
 /** Gas units of the route on screen for this pair, 0 while it is unknown. */
 function gwGasQuoteUnits(chainId, fromSym, toSym) {
   const c = window.__gwLastAggQuotes;
@@ -22984,7 +23000,9 @@ async function gwSwapPlanBuild({ chainId, fromSym, toSym, amtNum, account, quote
     /* The «≈ $» under the amount: a coin without a feed price has it from the same quote. */
     || Number(String(document.getElementById('gwDsAmtUsd')?.textContent || '').replace(/[^\d.]/g, ''))
     || (await gwGasTokenUsdPrice(fromSym).catch(() => 0)) * (Number(amtNum) || 0);
-  return { steps: [gas && 'gas', approve && !batch && 'approve', 'swap'].filter(Boolean), batch, gasSym, chainId: cid,
+  let ethShort = null;
+  if (!isNative) { try { ethShort = await gwTokenGasShort(cid, quote, account, gas ? GW_GAS_TOPUP_USD / px : 0); } catch (_) {} }
+  return { ethShort, steps: [gas && 'gas', approve && !batch && 'approve', 'swap'].filter(Boolean), batch, gasSym, chainId: cid,
     costs, total, known: gasUsd != null, pct: inUsd > 0.01 ? total / inUsd * 100 : null };
 }
 /** Gas of the bridge transfer that tops up the network coin (measured 24.12 on Ethereum: ≈ 200k units). */
@@ -23020,6 +23038,7 @@ function gwSwapPlanPaint(plan) {
       plan.steps[0] === 'gas' ? row(gwUxText('Пополнение газа', 'Gas top-up'), gwUxText('≈ ${usd} в {sym}, остаток ваш', '≈ ${usd} in {sym}, the rest stays yours').replace('{usd}', GW_GAS_TOPUP_USD.toFixed(2)).replace('{sym}', plan.gasSym)) : ''}</div>` : '')
     + (high ? `<p>${gwUxEsc(gwUxText('Комиссии заметны для такой суммы. Чем больше сумма, тем меньше их доля.', 'Fees are noticeable for this amount. The larger the amount, the smaller their share.'))}</p>` : '')
     + (n > 1 ? `<p>${gwUxEsc(gwUxText('Подтверждений в кошельке: {n}. Мы подскажем каждый шаг.', 'Wallet confirmations: {n}. We will guide you through each one.').replace('{n}', String(n)))}</p>` : '')
+    + (plan.ethShort ? `<p class="gw-plan-short">${gwUxEsc(gwTokenGasLine(plan.ethShort))}</p>` : '')
     + (trust ? `<p class="gw-plan-say">${gwUxEsc(trust)}</p>` : '');
 }
 /** Count and price the steps for the quote on screen; a late answer for another amount is dropped. */

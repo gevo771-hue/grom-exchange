@@ -18,14 +18,14 @@
   .gsm-g:first-child { margin-top: 0; }
   .gsm .nav-item { height: 42px; margin: 0 0 2px; padding: 6px 10px 6px 7px; padding-inline: 7px 10px; gap: 11px; border-radius: 14px; font-size: 13.5px; color: #c3d0de; background: none; }
   .gsm .nav-item .nav-label { flex: none; }
-  .gsm .nav-item .ico { width: 30px; height: 30px; border-radius: 10px; background: #1b2634; color: #9fb3c8; transition: background .2s, color .2s; }
+  .gsm .nav-item .ico { width: 30px; height: 30px; background: none; color: #9fb3c8; transition: color .2s; }
   .gsm .nav-item:hover { color: #fff; background: rgba(120, 170, 215, .07); }
-  .gsm .nav-item:hover .ico { background: #243448; color: #fff; }
+  .gsm .nav-item:hover .ico { color: #fff; }
   .gsm .nav-item.active { overflow: hidden; color: #fff; background: radial-gradient(120% 160% at 0 50%, rgba(92, 210, 243, .30), rgba(118, 166, 249, .16) 45%, rgba(143, 123, 255, .10)); box-shadow: none; }
   .gsm .nav-item.active::after { content: ''; position: absolute; inset: 0; z-index: 0; opacity: .45; background: linear-gradient(90deg, #5cd2f3, #8f7bff);
     -webkit-mask: radial-gradient(circle, #000 1.1px, transparent 1.5px) 0 0 / 7px 7px, linear-gradient(90deg, transparent 35%, #000); -webkit-mask-composite: source-in;
     mask: radial-gradient(circle, #000 1.1px, transparent 1.5px) 0 0 / 7px 7px, linear-gradient(90deg, transparent 35%, #000); mask-composite: intersect; }
-  .gsm .nav-item.active .ico { background: linear-gradient(145deg, #5cd2f3, #7a8cff); color: #06202c; box-shadow: 0 4px 14px -4px rgba(92, 210, 243, .8); }
+  .gsm .nav-item.active .ico { background: none; box-shadow: none; color: #6fd8f5; }
   .gsm .nav-item .badge { margin-inline: auto 0; }
   .gsm .nav-item[data-grom-app-install] { gap: 9px; padding-inline-end: 2px; font-size: 12px; letter-spacing: -.01em; }
   .gsm-s { flex: 0 100 34px; min-width: 0; width: 34px; height: 16px; margin-inline-start: auto; }

@@ -242,7 +242,7 @@ test('BSC IDOL → BNB (04.12): a $0.01 route with $0.017 of BNB swaps directly,
 
 function execHarness(extra={}) {
  const c=harness({currentChainId:8453,GW_META_NATIVE:'0x'+'e'.repeat(40),
-  gwDsCanonicalAmtStr:a=>String(a),gwDsTokenBalanceOnChain:async()=>10,
+  gwNativeFeeCapWei:async()=>10n**16n,gwDsCanonicalAmtStr:a=>String(a),gwDsTokenBalanceOnChain:async()=>10,
   gwAmtToBaseUnits:(amount,dec)=>BigInt(Math.round(Number(amount)*10**dec)),
   gwAggBuildTxIfNeeded:async()=>{},gwErc20Allowance:async()=>10n**30n,
   gwAggRefreshExecQuote:async()=>{},gwEnsureLiveSigningProvider:async p=>p,

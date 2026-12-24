@@ -19875,7 +19875,9 @@ async function gwUxFeeCheck() {
   };
   const b = window.__gwDsFromBal;
   const amt = gwDsReadSwapAmt();
-  if (gwDsGetMode() !== 'onchain' || !b || b.ctx !== gwDsFromBalCtx() || !(amt > 0) || amt > b.amt) { set(null); return; }
+  if (gwDsGetMode() !== 'onchain' || !b || b.ctx !== gwDsFromBalCtx() || !(amt > 0)
+    /* The whole balance is written rounded to 8 digits and can be a hair above it: it still needs the fee check. */
+    || amt > b.amt * (1 + 1e-9) + 1e-12) { set(null); return; }
   const from = String(document.getElementById('gwDsFrom')?.value || '').toUpperCase();
   const toSym = document.getElementById('gwDsTo')?.value || '';
   const pick = window.__gwDsUserPickedFrom || {};
@@ -20806,6 +20808,12 @@ async function gwDsRefreshRate() {
 
   try { window.__gwLastAggQuotes = null; } catch (_) {}
   try { gwDsLossGuardPaint(); } catch (_) {}
+  /* Steps and fees belong to one amount and pair: another amount (or none) must not keep the old figures. */
+  try {
+    const k = String(window.__gwSwapPlan?.key || '').split('|');
+    if (k.length > 3 && (Number(k[3]) !== Number(gwDsReadSwapAmt()) || k[1] !== gwDsNormSym(document.getElementById('gwDsFrom')?.value)
+      || k[2] !== gwDsNormSym(document.getElementById('gwDsTo')?.value))) { window.__gwSwapPlan = null; gwSwapPlanPaint(null); }
+  } catch (_) {}
   try { document.getElementById('gwDsValueWarn')?.remove(); } catch (_) {}
   const t = gwDsLang();
   const routeEl = document.getElementById('gwDsRoute');
@@ -22705,14 +22713,15 @@ async function gwDsFillNativeMax({ chainId, fromSym, toSym, decimals = 18 }) {
   const current = () => requestId === window.__gwNativeMaxRequest && selection === gwGasSelectionKey()
     && amtEl.value === original && account === (gwReadOnlyAddress() || '') && mode === gwDsGetMode();
   try {
-    const [balance, price] = await Promise.all([
-      gwGasNativeBal(chainId, account), gwGasNativeUsdPrice(gwChainGasSymbol(chainId)),
+    const [balance, price, gasWei] = await Promise.all([
+      gwGasNativeBal(chainId, account), gwGasNativeUsdPrice(gwChainGasSymbol(chainId)), gwGasLivePriceWei(chainId),
     ]);
     if (!current()) return;
     const reserveUsd = gwGasSwapReserveUsd({ chainId, fromSym, toSym, account,
       amtNum: window.__gwLastAggQuotes?.amtNum, nativeInput: !!gwResolveEvmToken(chainId, fromSym, 'from')?.isNative });
     // A small buffer prevents price/rounding drift between MAX and the next quote.
-    const reserve = reserveUsd * 1.1 / price;
+    // MAX is often tapped before any quote: then the live gas price decides, or the button said «not enough for the fee».
+    const reserve = Math.max(reserveUsd * 1.1 / price, gasWei / 1e18 * GW_GAS_FALLBACK_UNITS);
     const precision = Math.min(8, decimals);
     const scale = 10 ** precision;
     const availableUnits = Math.floor(balance * scale);
@@ -22770,7 +22779,12 @@ function gwGasSwapReserveUsd({ chainId, fromSym, toSym, amtNum, account, nativeI
     return Number(q.raw?.priceRoute?.gasCostUSD ?? q.raw?.data?.routeSummary?.gasUsd ?? q.gasUsd);
   }).filter(n => Number.isFinite(n) && n > 0);
   // Native MAX keeps its $0.20 floor: unused gas simply stays in the wallet.
-  if (nativeInput) return Math.max(GW_GAS_MIN_USD, costs.length ? Math.min(...costs) * 1.5 : 0);
+  // Provider dollars can use an old gas price (24.12: LI.FI 0.42 gwei at 1.1): the units at the live price are the floor.
+  if (nativeInput) {
+    const liveUsd = (Number(window.__gwGasWei?.[Number(chainId)]) || 0) / 1e18 * (Number(window.__gwNativePx?.[Number(chainId)]) || 0);
+    const units = liveUsd > 0 ? (cache.quotes || []).filter(gwAggCanExec).map(q => gwSwapQuoteGasUnits(q, chainId)).filter(n => n > 0) : [];
+    return Math.max(GW_GAS_MIN_USD, costs.length ? Math.min(...costs) * 1.5 : 0, units.length ? Math.min(...units) * liveUsd * 1.5 : 0);
+  }
   if (!costs.length) return fallback();
   // ERC-20 input: a multiple of the route's own gas also covers a possible approval; the live price is a sanity floor.
   const mult = GW_GAS_TOKEN_MULT[Number(chainId)] || GW_GAS_TOKEN_MULT_DEFAULT;

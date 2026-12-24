@@ -21536,6 +21536,7 @@ async function gwDsRefreshRate() {
 
         if (paintQuotes(quotes) || painted) {
           gwSwapPlanRefresh().catch(() => {});
+          try { gwMaxRefine(); } catch (_) {}
           const winner = (window.__gwLastAggQuotes?.quotes || []).filter(gwAggCanExec)[0]
             || (window.__gwLastAggQuotes?.quotes || [])[0];
           if (winner && !winner._crossChain) {
@@ -22663,9 +22664,22 @@ async function gwGasExecDonorBridgeTopUp({ destChainId, gasSym, account, provide
  * Tron needs bandwidth (+ memo); Solana needs fees and possibly new token accounts. Returns true when handled.
  */
 /** What MAX kept for gas: one quiet line under the buttons. It was a pop-up over the swap button (24.12). */
-function gwMaxNoteSet(sym, value, kept) {
-  window.__gwMaxNote = { sym: String(sym), value: String(value), kept: Number(kept) };
+function gwMaxNoteSet(sym, value, kept, args) {
+  const tries = args && window.__gwMaxNote?.args?.toSym === args.toSym ? Number(window.__gwMaxNote.tries) || 0 : 0;
+  window.__gwMaxNote = { sym: String(sym), value: String(value), kept: Number(kept), args: args || null, tries };
   try { gwMaxNotePaint(); } catch (_) {} /* a note must never stop the quote */
+}
+/** MAX was set before the route was known (or for another route): set it again by the gas of the route on screen, at most twice. */
+function gwMaxRefine() {
+  const m = window.__gwMaxNote;
+  const to = document.getElementById('gwDsTo')?.value || '';
+  if (!m?.args || document.getElementById('gwDsAmt')?.value !== m.value || gwSwapOpIsActive() || gwDsSubmit._busy) return;
+  const same = m.args.toSym === to;
+  const units = gwGasQuoteUnits(m.args.chainId, m.args.fromSym, to);
+  if (!units || (same && (m.tries >= 2 || Math.abs(units / m.args.units - 1) < 0.1))) return;
+  m.tries = same ? m.tries + 1 : 1;
+  m.args = { ...m.args, toSym: to };
+  gwDsFillNativeMax({ chainId: m.args.chainId, fromSym: m.args.fromSym, toSym: to, decimals: m.args.decimals });
 }
 function gwMaxNotePaint() {
   let el = document.getElementById('gwMaxNote');
@@ -22749,7 +22763,9 @@ async function gwDsFillNativeMax({ chainId, fromSym, toSym, decimals = 18 }) {
       amtNum: window.__gwLastAggQuotes?.amtNum, nativeInput: !!gwResolveEvmToken(chainId, fromSym, 'from')?.isNative });
     // A small buffer prevents price/rounding drift between MAX and the next quote.
     // MAX is often tapped before any quote: then the live gas price decides, or the button said «not enough for the fee».
-    const reserve = Math.max(reserveUsd * 1.1 / price, gasWei / 1e18 * GW_GAS_FALLBACK_UNITS);
+    // The first tap keeps enough for a heavy route; gwMaxRefine() sets the amount again once the real route is known.
+    const units = gwGasQuoteUnits(chainId, fromSym, toSym) || GW_GAS_FALLBACK_UNITS;
+    const reserve = Math.max(reserveUsd * 1.1 / price, units * 1.25 * gwWalletGasWei(chainId, gasWei) / 1e18);
     const precision = Math.min(8, decimals);
     const scale = 10 ** precision;
     const availableUnits = Math.floor(balance * scale);
@@ -22764,7 +22780,7 @@ async function gwDsFillNativeMax({ chainId, fromSym, toSym, decimals = 18 }) {
     const outEl = document.getElementById('gwDsOut');
     if (outEl) { outEl.value = ''; delete outEl.dataset.pair; }
     gwDsPaintAmtUsd(amount, fromSym);
-    if (amount > 0) gwMaxNoteSet(fromSym, value, balance - amount);
+    if (amount > 0) gwMaxNoteSet(fromSym, value, balance - amount, { chainId, fromSym, toSym, decimals, units });
     else gwToast(gwTx('swap_fee_balance_low', null, 'Balance is too low for network fees.'), 'warn');
     gwDsRefreshRate();
   } catch (error) {
@@ -22789,6 +22805,35 @@ async function gwGasLivePriceWei(chainId) {
   } catch (_) { return 0; } finally { clearTimeout(timer); }
 }
 
+/** Gas price a wallet wants covered, not the price that is paid. 24.12, Trust on Ethereum: 0.000327 ETH for 170 682 gas and
+ *  0.000814 for 442 390, that is 2 × base + 1.5 gwei while the network took 0.17. With less than that left on the balance
+ *  the node refuses the transaction («failed to broadcast»). */
+function gwWalletGasWei(chainId, liveWei) {
+  const live = Number(liveWei) || Number(window.__gwGasWei?.[Number(chainId)]) || 0;
+  return live > 0 ? live * 2 + (Number(chainId) === 1 ? 1.5e9 : 0) : 0;
+}
+/** Units for a reserve. Paraswap tells less than its transaction takes (24.12: 163 700 told, 215 114 estimated by the node). */
+function gwReserveGasUnits(q, chainId) {
+  const n = gwSwapQuoteGasUnits(q, chainId);
+  return n ? n * (q?.raw?.priceRoute ? 1.35 : 1) : null;
+}
+/** Network coin to keep for the wallet's fee: { amt, exact }. exact = by the gas of this very route. */
+async function gwNativeGasNeed(chainId, quote) {
+  const cid = Number(chainId);
+  if (!GW_OC_SWAP[cid]) return null;
+  await gwQuotesNativePxWarm(cid);
+  const units = quote ? gwReserveGasUnits(quote, cid) : null;
+  const px = Number(window.__gwNativePx?.[cid]) || 0;
+  const amt = Math.max((units || GW_GAS_FALLBACK_UNITS) * 1.15 * gwWalletGasWei(cid) / 1e18, px > 0 ? GW_GAS_MIN_USD / px : 0);
+  return amt > 0 ? { amt, exact: !!units } : null;
+}
+try { window.gwNativeGasNeed = gwNativeGasNeed; } catch (_) {}
+/** Gas units of the route on screen for this pair, 0 while it is unknown. */
+function gwGasQuoteUnits(chainId, fromSym, toSym) {
+  const c = window.__gwLastAggQuotes;
+  if (!c || Number(c.chainId) !== Number(chainId) || c.fromSym !== fromSym || c.toSym !== toSym) return 0;
+  return gwReserveGasUnits((c.quotes || []).filter(gwAggCanExec)[0], chainId) || 0;
+}
 function gwGasSwapReserveUsd({ chainId, fromSym, toSym, amtNum, account, nativeInput, gasPriceWei = 0, px = 0 }) {
   const live = (units) => (gasPriceWei > 0 && px > 0 ? gasPriceWei * units / 1e18 * px : 0);
   const fallback = () => (nativeInput ? GW_GAS_MIN_USD : (live(GW_GAS_FALLBACK_UNITS) || GW_GAS_MIN_USD));
@@ -22806,11 +22851,9 @@ function gwGasSwapReserveUsd({ chainId, fromSym, toSym, amtNum, account, nativeI
     return Number(q.raw?.priceRoute?.gasCostUSD ?? q.raw?.data?.routeSummary?.gasUsd ?? q.gasUsd);
   }).filter(n => Number.isFinite(n) && n > 0);
   // Native MAX keeps its $0.20 floor: unused gas simply stays in the wallet.
-  // Provider dollars can use an old gas price (24.12: LI.FI 0.42 gwei at 1.1): the units at the live price are the floor.
   if (nativeInput) {
-    const liveUsd = (Number(window.__gwGasWei?.[Number(chainId)]) || 0) / 1e18 * (Number(window.__gwNativePx?.[Number(chainId)]) || 0);
-    const units = liveUsd > 0 ? (cache.quotes || []).filter(gwAggCanExec).map(q => gwSwapQuoteGasUnits(q, chainId)).filter(n => n > 0) : [];
-    return Math.max(GW_GAS_MIN_USD, costs.length ? Math.min(...costs) * 1.5 : 0, units.length ? Math.min(...units) * liveUsd * 1.5 : 0);
+    const walletUsd = gwWalletGasWei(chainId) / 1e18 * (Number(window.__gwNativePx?.[Number(chainId)]) || 0);
+    return Math.max(GW_GAS_MIN_USD, costs.length ? Math.min(...costs) * 1.5 : 0, gwGasQuoteUnits(chainId, fromSym, toSym) * 1.15 * walletUsd);
   }
   if (!costs.length) return fallback();
   // ERC-20 input: a multiple of the route's own gas also covers a possible approval; the live price is a sanity floor.
@@ -22888,7 +22931,7 @@ function gwSwapQuoteGasUnits(q, chainId) {
   const n = Array.isArray(items) && items.length
     ? items.filter(c => !c.token?.chainId || Number(c.token.chainId) === Number(chainId))
       .reduce((sum, c) => sum + (Number(c.estimate || c.gasLimit || c.limit) || 0), 0)
-    : Number(q?.raw?.priceRoute?.gasCost ?? q?.raw?.data?.routeSummary?.gas);
+    : Number(q?.raw?.priceRoute?.gasCost ?? q?.raw?.data?.routeSummary?.gas ?? q?._ksSummary?.gas);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 /** Paid on top of the amount in the network coin (bridge fee): request value minus the amount itself. */
@@ -29856,7 +29899,7 @@ function gwDsShowReconnect(msg) {
 function gwDsHideReconnect() {
   try { document.getElementById('gwDsReconnect')?.remove(); } catch (_) {}
 }
-try { window.gwWcStaleReject = gwWcStaleReject; window.gwDsShowReconnect = gwDsShowReconnect; window.gwUxText = window.gwUxText || gwUxText; } catch (_) {}
+try { window.gwWcStaleReject = gwWcStaleReject; window.gwDsShowReconnect = gwDsShowReconnect; window.gwUxText = window.gwUxText || gwUxText; window.gwUxShortLabel = gwUxShortLabel; } catch (_) {}
 
 function gwDsFlashSuccess(msg) {
   const t = document.createElement('div');

@@ -1739,6 +1739,9 @@
     var tokSol = tok.netKey === 'solana';
     return S.tr.side === 'buy' ? (stockSol && !tokSol) : (tokSol && !stockSol);
   }
+  /* Difference to the exchange price, thresholds of Uniswap (owner 24.12): quiet below 5 %, yellow from 5 %, red from 10 %.
+   * The price guard stops the trade from 5 % as before; this is only the colour. */
+  function vsCls(loss) { return loss >= 0.1 ? 'gs-dn' : loss >= 0.05 ? 'gs-wa' : 'gs-mu'; }
   function paintTradeState() {
     var el = root && root.querySelector('#gsTrade'); if (!el || !S.detail) return;
     var d = S.detail, tr = S.tr, buy = tr.side === 'buy', sym = S.detailSym;
@@ -1758,7 +1761,7 @@
     if (outUsd) outUsd.textContent = q && amt > 0 ? '≈ $' + nf(buy ? (q.amountOutUsdEquity || q.amountOutUsd || 0) : (q.amountOutUsd || 0), 2) : '≈ $0';
     if (vsEl) {
       var imp = q && isFinite(q.priceImpact) ? -q.priceImpact * 100 : null;
-      vsEl.className = imp != null && imp < -1.5 ? 'gs-dn' : 'gs-mu';
+      vsEl.className = imp != null ? vsCls(q.priceImpact) : 'gs-mu';
       vsEl.textContent = imp != null && amt > 0 ? pct(imp) : '';
     }
     /* receive address */
@@ -1802,7 +1805,7 @@
       ro.innerHTML = '<div class="rh" id="gsRh">' + ICO.info.replace('<svg', '<svg width="15" height="15" style="opacity:.7"') + esc(t('tp_route')) + ' · ' + esc(steps > 1 ? t(steps > 4 ? 'tp_steps5' : 'tp_steps', { n: steps }) : t('tp_step')) + (dur ? ' · ' + esc(dur) : '') + '<span class="r">' + (tr.routeOpen ? '–' : '+') + '</span></div>'
         + (tr.routeOpen ? '<div class="gs-path">' + path.join('') + '</div><div class="gs-kv">'
           + '<div><span>' + esc(t('tp_rate')) + '</span><b class="num">1 ' + esc(sym) + ' = ' + px(rate) + '</b></div>'
-          + '<div><span>' + esc(t('tp_vs')) + '</span><b class="num ' + (q.priceImpact > 0.015 ? 'gs-dn' : '') + '">' + (isFinite(q.priceImpact) ? pct(-q.priceImpact * 100) : '—') + '</b></div>'
+          + (q.priceImpact >= 0.05 ? '<div><span>' + esc(t('tp_vs')) + '</span><b class="num ' + vsCls(q.priceImpact) + '">' + pct(-q.priceImpact * 100) + '</b></div>' : '')
           + '<div><span>' + esc(t('tp_fees')) + '</span><b class="num">' + (q.gasUsd > 0 ? '≈ $' + nf(q.gasUsd, 2) : '—') + '</b></div>'
           + '<div><span>' + esc(t('tp_grom')) + '</span><b class="num">' + nf((Number(q._gromFeeBps) || 0) / 100, 2) + '%</b></div>'
           + (minOut ? '<div><span>' + esc(t('tp_min')) + '</span><b class="num">' + amtF(minOut) + ' ' + esc(buy ? (v.s || sym) : tok.sym) + '</b></div>' : '')
@@ -1832,7 +1835,7 @@
     } else if (q && q.impactBlocked && amt > 0) {
       var rs = q.impactBlockReason || '';
       var bm = rs === 'missing_fair_value' || rs === 'missing_share_multiplier' ? t('g_fair') : rs === 'share_ratio_unknown' ? t('g_ratio') : rs === 'missing_input_value' ? t('g_input') : rs === 'missing_output_value' ? t('g_output') : t('g_impact', { n: nf((q.priceImpact || 0) * 100, 1) });
-      warn += '<div class="gs-warn r">' + ICO.shield + '<span>' + esc(bm) + '</span></div>';
+      warn += '<div class="gs-warn ' + (q.priceImpact >= 0.05 && q.priceImpact < 0.1 ? 'y' : 'r') + '">' + ICO.shield + '<span>' + esc(bm) + '</span></div>';
     } else if (q && amt > 0 && buy && tr.dest === 'auto' && tok && v && tok.netKey !== v.net) {
       warn += '<div class="gs-warn g">' + ICO.shield + '<span>' + esc(t('tp_auto_note', { net: netName, liq: v.liq ? usdS(v.liq) : '—', from: (CH[tok.netKey] || {}).name || tok.netKey })) + '</span></div>';
     }

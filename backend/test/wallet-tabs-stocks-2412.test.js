@@ -129,3 +129,12 @@ test('a silent network is read again: one timer, five times at most', async () =
   assert.equal(c.window.__gwMpAgain.n >= 5, true);
   assert.equal(timers.length, 5);
 });
+
+test('stock price difference: quiet below 5 %, yellow from 5 %, red from 10 %; the guard still stops at 5 %', () => {
+  const c = vm.createContext({});
+  const i = stocks.indexOf('function vsCls(');
+  vm.runInContext(stocks.slice(i, stocks.indexOf('\n', i)), c);
+  assert.deepEqual([-0.01, 0.0025, 0.0499, 0.05, 0.0999, 0.1, 0.4].map(c.vsCls), ['gs-mu', 'gs-mu', 'gs-mu', 'gs-wa', 'gs-wa', 'gs-dn', 'gs-dn']);
+  assert.match(src, /const GW_XSTOCKS_MAX_IMPACT = 0\.05;/);
+  assert.match(stocks, /else if \(!q \|\| tr\.qerr \|\| q\.impactBlocked\) cta\([^\n]*, true\);/);
+});

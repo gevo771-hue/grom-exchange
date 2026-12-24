@@ -41,8 +41,7 @@
       h1: H1_EN,
       sub: 'Свопай 10 000+ токенов, торгуй Futures, ставь на события, покупай токенизированные акции — всё из твоего кошелька. Без регистрации, без KYC, без депозитов на GROM.',
       sub_m: 'Swap, Futures, прогнозы и акции — из своего кошелька. Без KYC и без депозитов на GROM.',
-      cta1: 'Подключить кошелёк →',
-      cta2: 'Открыть дашборд',
+      cta1: "Купить акции", cta2: "Обменять крипту",
       trust: ["Non-custodial", "Межсетевой своп", "Доступные маршруты"],
       trust_m: ["Non-custodial", "Межсетевой своп"],
       tab_swap: 'Swap', tab_perps: 'Futures', tab_predict: 'Прогнозы', tab_stocks: 'Акции',
@@ -122,8 +121,7 @@
       h1: H1_EN,
       sub: 'Swap 10,000+ tokens, trade futures, bet on outcomes, own tokenized stocks — all from your own wallet. No sign-up, no KYC, no deposits to GROM.',
       sub_m: 'Swap, futures, predictions and stocks — from your wallet. No KYC, no deposits to GROM.',
-      cta1: 'Connect wallet →',
-      cta2: 'Open dashboard',
+      cta1: "Buy stocks", cta2: "Swap crypto",
       trust: ["Non-custodial", "Cross-chain swaps", "Available routes"],
       trust_m: ["Non-custodial", "Cross-chain swaps"],
       tab_swap: 'Swap', tab_perps: 'Futures', tab_predict: 'Predictions', tab_stocks: 'Stocks',
@@ -203,8 +201,7 @@
       h1: H1_EN,
       sub: 'Свопай 10 000+ токенів, торгуй ф\'ючерси, став на події, купуй токенізовані акції — усе зі свого гаманця. Без реєстрації, без KYC, без депозитів на GROM.',
       sub_m: 'Swap, ф\'ючерси, прогнози й акції — зі свого гаманця. Без KYC і без депозитів на GROM.',
-      cta1: 'Підключити гаманець →',
-      cta2: 'Відкрити дашборд',
+      cta1: "Купити акції", cta2: "Обміняти крипту",
       trust: ["Non-custodial", "Міжмережевий своп", "Доступні маршрути"],
       trust_m: ["Non-custodial", "Міжмережевий своп"],
       tab_swap: 'Swap', tab_perps: 'Futures', tab_predict: 'Прогнози', tab_stocks: 'Акції',
@@ -294,7 +291,7 @@
         kicker_m: 'Non-custodial · Swap · Futures · Predictions · Stocks',
         sub: 'Haz swap de más de 10 000 tokens, opera Futures, apuesta en eventos y compra acciones tokenizadas — todo desde tu billetera. Sin registro, sin KYC, sin depósitos en GROM.',
         sub_m: 'Swap, Futures, predicciones y acciones — desde tu billetera. Sin KYC ni depósitos en GROM.',
-        cta1: 'Conectar billetera →', cta2: 'Abrir panel',
+        cta1: "Comprar acciones", cta2: "Intercambiar cripto",
         trust: ["Non-custodial", "Swap entre redes", "Rutas disponibles"],
         trust_m: ["Non-custodial", "Swap entre redes"],
         tab_swap: 'Swap', tab_perps: 'Futures', tab_predict: 'Predicciones', tab_stocks: 'Acciones',
@@ -336,7 +333,7 @@
         kicker_m: 'Non-custodial · Swap · Futures · Predictions · Stocks',
         sub: 'بادل أكثر من 10 000 رمز، تداول Futures، راهن على الأحداث واشترِ أسهماً مرمّزة — كل ذلك من محفظتك. بلا تسجيل، بلا KYC، بلا إيداع في GROM.',
         sub_m: 'Swap و Futures والتنبؤات والأسهم — من محفظتك. بلا KYC وبلا إيداع في GROM.',
-        cta1: 'ربط المحفظة →', cta2: 'فتح لوحة التحكم',
+        cta1: "شراء الأسهم", cta2: "مبادلة العملات",
         trust: ["Non-custodial", "مقايضات عبر الشبكات", "المسارات المتاحة"],
         trust_m: ["Non-custodial", "مقايضات عبر الشبكات"],
         tab_swap: 'Swap', tab_perps: 'Futures', tab_predict: 'التنبؤات', tab_stocks: 'الأسهم',
@@ -378,7 +375,7 @@
         kicker_m: 'Non-custodial · Swap · Futures · Predictions · Stocks',
         sub: '兑换 10 000+ 代币、交易 Futures、押注事件、购买代币化股票——全部来自你的钱包。无需注册、无需 KYC、无需向 GROM 充值。',
         sub_m: 'Swap、Futures、预测与股票 — 直接来自你的钱包。无 KYC，无需存入 GROM。',
-        cta1: '连接钱包 →', cta2: '打开仪表盘',
+        cta1: "购买股票", cta2: "兑换加密货币",
         trust: ["Non-custodial", "跨链兑换", "可用路由"],
         trust_m: ["Non-custodial", "跨链兑换"],
         tab_swap: 'Swap', tab_perps: 'Futures', tab_predict: '预测', tab_stocks: '股票',
@@ -420,7 +417,7 @@
         kicker_m: 'Non-custodial · Swap · Futures · Predictions · Stocks',
         sub: '10 000+ टोकन स्वैप करें, Futures ट्रेड करें, इवेंट्स पर दांव लगाएँ और टोकनाइज़्ड स्टॉक्स खरीदें — सब अपने वॉलेट से। कोई रजिस्ट्रेशन नहीं, कोई KYC नहीं, GROM पर कोई डिपॉजिट नहीं।',
         sub_m: 'Swap, Futures, प्रेडिक्शन्स और स्टॉक्स — अपने वॉलेट से। कोई KYC नहीं, GROM पर कोई डिपॉजिट नहीं।',
-        cta1: 'वॉलेट कनेक्ट करें →', cta2: 'डैशबोर्ड खोलें',
+        cta1: "स्टॉक खरीदें", cta2: "क्रिप्टो स्वैप करें",
         trust: ["Non-custodial", "क्रॉस-चेन स्वैप", "उपलब्ध रूट"],
         trust_m: ["Non-custodial", "क्रॉस-चेन स्वैप"],
         tab_swap: 'Swap', tab_perps: 'Futures', tab_predict: 'प्रेडिक्शन्स', tab_stocks: 'स्टॉक्स',
@@ -462,7 +459,7 @@
         kicker_m: 'Non-custodial · Swap · Futures · Predictions · Stocks',
         sub: '10 000+ token swap’le, Futures işle, olaylara bahis yap, tokenize hisse al — hepsi cüzdanından. Kayıt yok, KYC yok, GROM’a yatırma yok.',
         sub_m: 'Swap, Futures, tahminler ve hisse — cüzdanından. KYC yok, GROM’a yatırma yok.',
-        cta1: 'Cüzdan bağla →', cta2: 'Paneli aç',
+        cta1: "Hisse al", cta2: "Kripto takas et",
         trust: ["Non-custodial", "Ağlar arası swap", "Kullanılabilir rotalar"],
         trust_m: ["Non-custodial", "Ağlar arası swap"],
         tab_swap: 'Swap', tab_perps: 'Futures', tab_predict: 'Tahminler', tab_stocks: 'Hisse',
@@ -504,8 +501,7 @@
         kicker_m: "Non-custodial · Swap · Futures · Previsões · Ações",
         sub: "Faça swap de mais de 10.000 tokens, opere Futures, aposte em resultados e tenha ações tokenizadas — tudo da sua própria carteira. Sem cadastro, sem KYC, sem depósitos na GROM.",
         sub_m: "Swap, Futures, previsões e ações — da sua carteira. Sem KYC, sem depósitos na GROM.",
-        cta1: "Conectar carteira →",
-        cta2: "Abrir painel",
+        cta1: "Comprar ações", cta2: "Trocar cripto",
         trust: ["Non-custodial", "Swaps entre redes", "Rotas disponíveis"],
         trust_m: ["Non-custodial", "Swaps entre redes"],
         tab_swap: "Swap",
@@ -568,8 +564,7 @@
         kicker_m: "Phi lưu ký · Swap · Futures · Dự đoán · Cổ phiếu",
         sub: "Swap hơn 10,000 token, giao dịch Futures, dự đoán kết quả, sở hữu cổ phiếu token hóa — tất cả từ chính ví của bạn. Không đăng ký, không KYC, không cần nạp tiền vào GROM.",
         sub_m: "Swap, Futures, dự đoán và cổ phiếu — từ ví của bạn. Không KYC, không cần nạp tiền vào GROM.",
-        cta1: "Kết nối ví →",
-        cta2: "Mở dashboard",
+        cta1: "Mua cổ phiếu", cta2: "Hoán đổi crypto",
         trust: ["Phi lưu ký", "Swap liên chuỗi", "Tuyến khả dụng"],
         trust_m: ["Phi lưu ký", "Swap liên chuỗi"],
         tab_swap: "Swap",
@@ -632,8 +627,7 @@
         kicker_m: "Non-kustodial · Swap · Futures · Prediksi · Saham",
         sub: "Swap 10.000+ token, trading futures, bertaruh pada hasil, miliki saham tokenisasi — semuanya dari dompet Anda sendiri. Tanpa daftar, tanpa KYC, tanpa deposit ke GROM.",
         sub_m: "Swap, futures, prediksi, dan saham — dari dompet Anda. Tanpa KYC, tanpa deposit ke GROM.",
-        cta1: "Hubungkan dompet →",
-        cta2: "Buka dasbor",
+        cta1: "Beli saham", cta2: "Tukar kripto",
         trust: ["Non-kustodial", "Swap lintas chain", "Rute tersedia"],
         trust_m: ["Non-kustodial", "Swap lintas chain"],
         tab_swap: "Swap",
@@ -748,9 +742,8 @@
     open_predict: 'lp_v2_cta_predict',
     open_trade: 'lp_v2_cta_trade',
     browse_stocks: 'lp_v2_cta_stocks',
-    connect: 'lp_hero_cta1',
-    cta1: 'lp_hero_cta1',
-    cta2: 'lp_hero_cta2',
+    connect: 'lp_final_cta1',
+    /* cta1 / cta2 come from this file: the slim landing has the shared dictionary in English only for some languages (25.12). */
   };
 
   function lang() {
@@ -993,7 +986,7 @@
         c1._lv2ConnectBound = true;
         c1.addEventListener('click', function (e) {
           e.preventDefault();
-          connect();
+          go('xstocks'); /* owner 25.12: the first button opens a product, the wallet is asked for at the deal */
         });
       }
     }
@@ -1442,9 +1435,10 @@
   var L3TX = {
     en: {
       gch_sub: 'Packs with real collectible cards', gch_cta: 'Open packs', gch_up: 'up to {v}',
-      sub: 'Buy Apple and Nvidia, trade Bitcoin with up to 40× leverage and take a side on world events — straight from your wallet. No KYC, no deposits to GROM.',
+      sub: "Apple and Nvidia stocks, swaps of 10,000+ tokens, Bitcoin with up to 40× leverage and predictions. All from your own wallet, no KYC, no deposits to GROM.",
       sub_m: 'Stocks, perps, swap and predictions — from your own wallet. No KYC, no deposits.',
-      trust: ['No KYC', 'No deposits', 'You sign every trade'],
+      trust: ["10+ aggregators search for the best price", "No KYC", "You keep your coins"],
+      trust_m: ["10+ aggregators", "No KYC", "You keep coins"],
       now_h: 'Markets now', mkt_open: 'US market open', mkt_closed: 'US market closed — last close',
       gold: 'Gold',
       stk_sub: 'Trade 24/7',
@@ -1462,10 +1456,10 @@
     },
     ru: {
       gch_sub: 'Паки с настоящими коллекционными картами', gch_cta: 'Открыть паки', gch_up: 'до {v}',
-      sub: 'Покупай акции Apple и Nvidia, торгуй биткоином с плечом до 40× и делай прогнозы на события в мире — прямо из своего кошелька. Без KYC и без депозитов на GROM.',
+      sub: "Акции Apple и Nvidia, обмен 10 000+ токенов, биткоин с плечом до 40× и прогнозы. Всё из своего кошелька, без KYC и без депозитов на GROM.",
       sub_m: 'Акции, perps, своп и прогнозы — из своего кошелька. Без KYC и депозитов.',
-      /* Third item «Полностью ончейн» (owner, 22.11): «Каждую сделку подписываешь ты» wrapped to a second row where the English line fits. */
-      trust: ['Без KYC', 'Без депозитов', 'Полностью ончейн'],
+      trust: ["10+ агрегаторов ищут лучшую цену", "Без KYC", "Монеты всегда у вас"],
+      trust_m: ["10+ агрегаторов", "Без KYC", "Монеты у вас"],
       now_h: 'Рынки сейчас', mkt_open: 'Биржа США открыта', mkt_closed: 'Биржа США закрыта — цены закрытия',
       gold: 'Золото',
       stk_sub: 'Торговля 24/7',
@@ -1483,9 +1477,10 @@
     },
     ua: {
       gch_sub: 'Паки зі справжніми колекційними картками', gch_cta: 'Відкрити паки', gch_up: 'до {v}',
-      sub: 'Купуй акції Apple і Nvidia, торгуй біткоїном з плечем до 40× і роби прогнози на події у світі — прямо зі свого гаманця. Без KYC і без депозитів на GROM.',
+      sub: "Акції Apple і Nvidia, обмін 10 000+ токенів, біткоїн з плечем до 40× і прогнози. Усе зі свого гаманця, без KYC і без депозитів на GROM.",
       sub_m: 'Акції, perps, своп і прогнози — зі свого гаманця. Без KYC і депозитів.',
-      trust: ['Без KYC', 'Без депозитів', 'Кожну угоду підписуєш ти'],
+      trust: ["10+ агрегаторів шукають кращу ціну", "Без KYC", "Монети завжди у вас"],
+      trust_m: ["10+ агрегаторів", "Без KYC", "Монети у вас"],
       now_h: 'Ринки зараз', mkt_open: 'Біржа США відкрита', mkt_closed: 'Біржа США закрита — ціни закриття',
       gold: 'Золото',
       stk_sub: 'Торгівля 24/7',
@@ -1503,9 +1498,10 @@
     },
     es: {
       gch_sub: 'Sobres con cartas coleccionables reales', gch_cta: 'Abrir sobres', gch_up: 'hasta {v}',
-      sub: 'Compra acciones de Apple y Nvidia, opera bitcoin con apalancamiento de hasta 40× y predice eventos del mundo, directamente desde tu billetera. Sin KYC ni depósitos en GROM.',
+      sub: "Acciones de Apple y Nvidia, intercambio de más de 10 000 tokens, bitcoin con apalancamiento de hasta 40× y predicciones. Todo desde tu billetera, sin KYC ni depósitos en GROM.",
       sub_m: 'Acciones, perps, swap y predicciones — desde tu billetera. Sin KYC ni depósitos.',
-      trust: ['Sin KYC', 'Sin depósitos', 'Tú firmas cada operación'],
+      trust: ["10+ agregadores buscan el mejor precio", "Sin KYC", "Tus monedas siguen contigo"],
+      trust_m: ["10+ agregadores", "Sin KYC", "Tus monedas"],
       now_h: 'Mercados ahora', mkt_open: 'Bolsa de EE. UU. abierta', mkt_closed: 'Bolsa de EE. UU. cerrada — precios de cierre',
       gold: 'Oro',
       stk_sub: 'Opera 24/7',
@@ -1523,9 +1519,10 @@
     },
     ar: {
       gch_sub: 'حزم ببطاقات مقتنيات حقيقية', gch_cta: 'افتح الحزم', gch_up: 'حتى {v}',
-      sub: 'اشترِ أسهم Apple وNvidia، وتداول البيتكوين برافعة حتى 40×، وتوقّع أحداث العالم — مباشرةً من محفظتك. بلا KYC وبلا إيداع لدى GROM.',
+      sub: "أسهم Apple وNvidia، ومبادلة أكثر من 10,000 رمز، والبيتكوين برافعة حتى 40×، والتوقعات. كل ذلك من محفظتك، بلا KYC وبلا إيداع لدى GROM.",
       sub_m: 'أسهم وعقود دائمة وتبديل وتوقعات — من محفظتك. بلا KYC وبلا إيداع.',
-      trust: ['بلا KYC', 'بلا إيداع', 'أنت توقّع كل صفقة'],
+      trust: ["أكثر من 10 مجمّعات تبحث عن أفضل سعر", "بلا KYC", "عملاتك تبقى معك"],
+      trust_m: ["10+ مجمّعات", "بلا KYC", "عملاتك معك"],
       now_h: 'الأسواق الآن', mkt_open: 'السوق الأمريكية مفتوحة', mkt_closed: 'السوق الأمريكية مغلقة — أسعار الإغلاق',
       gold: 'الذهب',
       stk_sub: 'تداول على مدار الساعة 24/7',
@@ -1543,9 +1540,10 @@
     },
     zh: {
       gch_sub: '装有真实收藏卡的卡包', gch_cta: '打开卡包', gch_up: '最高 {v}',
-      sub: '买入苹果和英伟达股票，以最高 40 倍杠杆交易比特币，预测全球事件——全部直接用你的钱包完成。无需 KYC，无需向 GROM 存款。',
+      sub: "苹果和英伟达股票、10,000+ 代币兑换、最高 40 倍杠杆的比特币以及预测市场。全部用你自己的钱包完成，无需 KYC，无需向 GROM 存款。",
       sub_m: '股票、永续合约、兑换和预测——用你自己的钱包。无需 KYC，无需存款。',
-      trust: ['无需 KYC', '无需存款', '每笔交易由你签名'],
+      trust: ["10+ 聚合器寻找更优价格", "无需 KYC", "资产始终在你手中"],
+      trust_m: ["10+ 聚合器", "无需 KYC", "资产自持"],
       now_h: '市场动态', mkt_open: '美股交易中', mkt_closed: '美股休市——显示收盘价',
       gold: '黄金',
       stk_sub: '7×24 小时交易',
@@ -1563,9 +1561,10 @@
     },
     hi: {
       gch_sub: 'असली कलेक्टिबल कार्ड वाले पैक', gch_cta: 'पैक खोलें', gch_up: '{v} तक',
-      sub: 'Apple और Nvidia के शेयर खरीदें, 40× तक लीवरेज के साथ बिटकॉइन ट्रेड करें और दुनिया की घटनाओं पर प्रेडिक्शन करें — सीधे अपने वॉलेट से। न KYC, न GROM में जमा।',
+      sub: "Apple और Nvidia के शेयर, 10,000+ टोकन का स्वैप, 40× तक लीवरेज के साथ बिटकॉइन और प्रेडिक्शन। सब अपने वॉलेट से, न KYC, न GROM पर जमा।",
       sub_m: 'शेयर, पर्प्स, स्वैप और प्रेडिक्शन — अपने वॉलेट से। न KYC, न जमा।',
-      trust: ['न KYC', 'न जमा', 'हर ट्रेड आप साइन करते हैं'],
+      trust: ["10+ एग्रीगेटर बेहतर कीमत खोजते हैं", "KYC नहीं", "कॉइन आपके पास रहते हैं"],
+      trust_m: ["10+ एग्रीगेटर", "KYC नहीं", "कॉइन आपके पास"],
       now_h: 'बाज़ार अभी', mkt_open: 'US बाज़ार खुला है', mkt_closed: 'US बाज़ार बंद — क्लोज़िंग कीमतें',
       gold: 'सोना',
       stk_sub: '24/7 ट्रेडिंग',
@@ -1583,9 +1582,10 @@
     },
     tr: {
       gch_sub: 'Gerçek koleksiyon kartlı paketler', gch_cta: 'Paketleri aç', gch_up: '{v}’a kadar',
-      sub: 'Apple ve Nvidia hissesi al, bitcoin’i 40×’e kadar kaldıraçla işle ve dünya olaylarını tahmin et — doğrudan cüzdanından. KYC yok, GROM’a para yatırma yok.',
+      sub: "Apple ve Nvidia hisseleri, 10.000+ token takası, 40×’e kadar kaldıraçla bitcoin ve tahminler. Hepsi kendi cüzdanından, KYC yok, GROM’a para yatırma yok.",
       sub_m: 'Hisseler, perp, takas ve tahminler — kendi cüzdanından. KYC yok, para yatırma yok.',
-      trust: ['KYC yok', 'Para yatırma yok', 'Her işlemi sen imzalarsın'],
+      trust: ["10+ toplayıcı en iyi fiyatı arar", "KYC yok", "Coinler hep sende"],
+      trust_m: ["10+ toplayıcı", "KYC yok", "Coinler sende"],
       now_h: 'Piyasalar şimdi', mkt_open: 'ABD borsası açık', mkt_closed: 'ABD borsası kapalı — kapanış fiyatları',
       gold: 'Altın',
       stk_sub: '7/24 işlem',
@@ -1605,9 +1605,10 @@
       gch_sub: "Pacotes com cartas colecionáveis reais",
       gch_cta: "Abrir pacotes",
       gch_up: "até {v}",
-      sub: "Compre Apple e Nvidia, opere Bitcoin com alavancagem de até 40× e aposte em eventos mundiais — direto da sua carteira. Sem KYC, sem depósitos na GROM.",
+      sub: "Ações da Apple e da Nvidia, troca de mais de 10.000 tokens, Bitcoin com alavancagem de até 40× e previsões. Tudo da sua própria carteira, sem KYC e sem depósitos na GROM.",
       sub_m: "Ações, perps, swap e previsões — da sua própria carteira. Sem KYC, sem depósitos.",
-      trust: ["Sem KYC", "Sem depósitos", "Você assina cada operação"],
+      trust: ["10+ agregadores buscam o melhor preço", "Sem KYC", "As moedas ficam com você"],
+      trust_m: ["10+ agregadores", "Sem KYC", "Suas moedas"],
       now_h: "Mercados agora",
       mkt_open: "Bolsa dos EUA aberta",
       mkt_closed: "Bolsa dos EUA fechada — último fechamento",
@@ -1640,9 +1641,10 @@
       gch_sub: "Gói thẻ với thẻ sưu tầm thật",
       gch_cta: "Mở gói",
       gch_up: "lên đến {v}",
-      sub: "Mua Apple và Nvidia, giao dịch Bitcoin với đòn bẩy đến 40× và đặt cược vào các sự kiện thế giới — ngay từ ví của bạn. Không KYC, không cần nạp tiền vào GROM.",
+      sub: "Cổ phiếu Apple và Nvidia, hoán đổi hơn 10.000 token, Bitcoin với đòn bẩy đến 40× và dự đoán. Tất cả từ chính ví của bạn, không KYC, không cần nạp tiền vào GROM.",
       sub_m: "Cổ phiếu, Perps, Swap và dự đoán — từ chính ví của bạn. Không KYC, không cần nạp tiền.",
-      trust: ["Không KYC", "Không cần nạp tiền", "Bạn ký mọi giao dịch"],
+      trust: ["10+ bộ tổng hợp tìm giá tốt nhất", "Không KYC", "Coin luôn ở ví bạn"],
+      trust_m: ["10+ bộ tổng hợp", "Không KYC", "Coin ở ví bạn"],
       now_h: "Thị trường hiện tại",
       mkt_open: "Thị trường Mỹ đang mở",
       mkt_closed: "Thị trường Mỹ đã đóng — giá đóng cửa gần nhất",
@@ -1675,9 +1677,10 @@
       gch_sub: "Pack berisi kartu koleksi asli",
       gch_cta: "Buka pack",
       gch_up: "hingga {v}",
-      sub: "Beli Apple dan Nvidia, trading Bitcoin dengan leverage hingga 40× dan pilih sisi pada peristiwa dunia — langsung dari dompet Anda. Tanpa KYC, tanpa deposit ke GROM.",
+      sub: "Saham Apple dan Nvidia, tukar 10.000+ token, Bitcoin dengan leverage hingga 40×, dan prediksi. Semua dari dompet Anda sendiri, tanpa KYC dan tanpa deposit ke GROM.",
       sub_m: "Saham, perps, swap, dan prediksi — dari dompet Anda sendiri. Tanpa KYC, tanpa deposit.",
-      trust: ["Tanpa KYC", "Tanpa deposit", "Anda menandatangani setiap trade"],
+      trust: ["10+ agregator mencari harga terbaik", "Tanpa KYC", "Koin tetap di dompet Anda"],
+      trust_m: ["10+ agregator", "Tanpa KYC", "Koin tetap milikmu"],
       now_h: "Pasar saat ini",
       mkt_open: "Pasar AS buka",
       mkt_closed: "Pasar AS tutup — penutupan terakhir",
@@ -2491,7 +2494,7 @@
     var trust = page.querySelector('.lp-hero-left .lv2-trust');
     if (trust) {
       trust.setAttribute('data-no-tr', '');
-      var trustHtml = (t3('trust') || []).map(function (x) {
+      var trustHtml = (t3(narrow ? 'trust_m' : 'trust') || []).map(function (x) {
         return '<span><span class="ok">✓</span>' + esc(x) + '</span>';
       }).join('');
       if (trust.__l3 !== trustHtml) { trust.innerHTML = trustHtml; trust.__l3 = trustHtml; }

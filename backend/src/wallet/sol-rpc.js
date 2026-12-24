@@ -21,7 +21,7 @@ const isSig = (s) => typeof s === 'string' && s.length >= 64 && s.length <= 88 &
 
 export const TOKEN_PROGRAMS = new Set([
   'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', // SPL Token
-  'TokenzQdBNbLqP5VQaH5HNXsxx7ws9StzXFFTqh6BVMb3', // Token-2022
+  'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb', // Token-2022
 ]);
 const COMMITMENTS = new Set(['processed', 'confirmed', 'finalized']);
 const B64 = /^[A-Za-z0-9+/]+={0,2}$/;

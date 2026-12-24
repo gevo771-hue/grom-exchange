@@ -1427,6 +1427,8 @@ function gwShowRemoteSignCoach(opts) {
         subEl.textContent = mobile
           ? tx('coach_sub_tx_mobile', 'Open {wallet} → Confirm → done. No extra steps here.')
           : tx('coach_sub_tx_desktop', 'Open {wallet} on your phone → Confirm. The request will not appear in this browser.');
+        const trust = liveOp ? gwTrustPreviewNote(liveOp.chainId, liveOp.from, liveOp.amt) : '';
+        if (trust) subEl.textContent = trust;
       }
       try { subEl.style.color = ''; } catch (_) {}
     }
@@ -19633,6 +19635,8 @@ function gwUxCss() {
     .gw-plan-fee{font-variant-numeric:tabular-nums;white-space:nowrap}
     .gw-plan-rows{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(150,180,215,.1)}.gw-plan-rows b{font-weight:600;color:#cfdbe8;text-align:end;font-variant-numeric:tabular-nums}
     #gwSwapPlan p{margin:6px 0 0;color:#93a5b9}
+    #gwSwapPlan p.gw-plan-say{color:#cfe3f3}
+    #gwMaxNote{margin-top:8px;font-size:11.5px;line-height:1.4;color:#93a5b9}
     #gwSwapPlan.warn{box-shadow:inset 0 0 0 1px rgba(245,185,77,.3)}#gwSwapPlan.warn .gw-plan-fee{color:#f5b94d;font-weight:650}
     .gw-steps{display:flex;gap:6px;margin:2px 0 10px}.gw-steps span{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;padding-top:8px;border-top:2px solid #2a3b50;color:#8395aa;font-size:11.5px;font-weight:600}
     .gw-steps .now{border-color:#5cd2f3;color:#fff}.gw-steps .now i{background:linear-gradient(145deg,#5cd2f3,#7a8cff);color:#06202c}.gw-steps .done{border-color:#2fd08a;color:#a9d9c3}.gw-steps .done i{background:rgba(47,208,138,.18);color:#2fd08a}
@@ -20442,6 +20446,7 @@ async function gwProviderSendTx(provider, txParams, timeoutMs = 180000, chainIdH
       throw new Error('Wallet returned invalid tx hash');
     });
 
+  let answered = false;
   const chainP = (async () => {
     if (nonceBefore == null || !from || !to || !expect.data) {
       await new Promise((r) => setTimeout(r, timeoutMs));
@@ -20449,7 +20454,7 @@ async function gwProviderSendTx(provider, txParams, timeoutMs = 180000, chainIdH
     }
     const start = Date.now();
     await new Promise((r) => setTimeout(r, 6000));
-    while (Date.now() - start < timeoutMs) {
+    while (!answered && Date.now() - start < timeoutMs) {
       try {
         const hex = await gwRpcTry(chainId, 'eth_getTransactionCount', [from, 'latest']);
         const n = parseInt(hex, 16);
@@ -20457,7 +20462,8 @@ async function gwProviderSendTx(provider, txParams, timeoutMs = 180000, chainIdH
           const hash = await gwFindRecentOutboundTx(chainId, from, to, nonceBefore, 16, expect);
           if (hash) {
             console.log('[GROM] recovered tx hash via RPC (WC callback lost)', hash);
-            try { gwToast(gwUxText('Транзакция найдена в сети', 'Transaction found on-chain'), 'success'); } catch (_) {}
+            /* The wallet answered meanwhile: «sent» is already on screen. */
+            if (!answered) { try { gwToast(gwUxText('Транзакция найдена в сети', 'Transaction found on-chain'), 'success'); } catch (_) {} }
             return hash;
           }
         }
@@ -20469,6 +20475,7 @@ async function gwProviderSendTx(provider, txParams, timeoutMs = 180000, chainIdH
 
   try {
     const hash = await Promise.race([wcP, chainP]);
+    answered = true;
     try {
       const op = typeof gwSwapOpGet === 'function' ? gwSwapOpGet() : null;
       if (op?.walletRequestPending) {
@@ -20536,6 +20543,11 @@ async function gwEnsureLiveSigningProvider(provider) {
   throw new Error(`Wallet disconnected — reopen ${gwConnectedWalletLabel()}, reconnect on grom.exchange, then tap Swap once`);
 }
 try { window.gwEnsureLiveSigningProvider = gwEnsureLiveSigningProvider; } catch (_) {}
+
+/** Less than 10 s since the page came back on screen (the person was in the wallet app). */
+let gwPageShownAt = 0;
+try { document.addEventListener('visibilitychange', () => { if (!document.hidden) gwPageShownAt = Date.now(); }); } catch (_) {}
+function gwJustReturned() { return Date.now() - gwPageShownAt < 10000; }
 
 function gwSwapAbortAfterWallet(em) {
   const s = String(em || '');
@@ -20808,6 +20820,7 @@ async function gwDsRefreshRate() {
 
   try { window.__gwLastAggQuotes = null; } catch (_) {}
   try { gwDsLossGuardPaint(); } catch (_) {}
+  try { gwMaxNotePaint(); } catch (_) {}
   /* Steps and fees belong to one amount and pair: another amount (or none) must not keep the old figures. */
   try {
     const k = String(window.__gwSwapPlan?.key || '').split('|');
@@ -22649,6 +22662,23 @@ async function gwGasExecDonorBridgeTopUp({ destChainId, gasSym, account, provide
  * TRX / SOL MAX keeps the network fee on the wallet (06.12): SunSwap burns ≈ 16 TRX of energy, a bridge out of
  * Tron needs bandwidth (+ memo); Solana needs fees and possibly new token accounts. Returns true when handled.
  */
+/** What MAX kept for gas: one quiet line under the buttons. It was a pop-up over the swap button (24.12). */
+function gwMaxNoteSet(sym, value, kept) {
+  window.__gwMaxNote = { sym: String(sym), value: String(value), kept: Number(kept) };
+  try { gwMaxNotePaint(); } catch (_) {} /* a note must never stop the quote */
+}
+function gwMaxNotePaint() {
+  let el = document.getElementById('gwMaxNote');
+  const m = window.__gwMaxNote;
+  const chips = document.querySelector('#gwDsCard .gw-ds-chips');
+  const live = m && chips && m.kept > 0 && document.getElementById('gwDsAmt')?.value === m.value
+    && gwDsNormSym(document.getElementById('gwDsFrom')?.value) === gwDsNormSym(m.sym);
+  if (!live) { window.__gwMaxNote = null; el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'gwMaxNote'; }
+  if (chips.nextSibling !== el) chips.parentNode.insertBefore(el, chips.nextSibling);
+  el.textContent = gwUxText('На газ оставлено {n}, остаток ваш', 'Kept for gas: {n}, the rest stays yours')
+    .replace('{n}', '\u2066' + Number(m.kept.toPrecision(3)) + ' ' + m.sym + '\u2069');
+}
 function gwDsFillNonEvmMax({ chainId, fromSym }) {
   const from = String(fromSym || '').toUpperCase();
   const cid = Number(chainId) || 0;
@@ -22664,7 +22694,6 @@ function gwDsFillNonEvmMax({ chainId, fromSym }) {
     try {
       let bal = 0;
       let reserve = 0;
-      let note = '';
       if (isTrx) {
         const user = (typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || window.__gwTronAddr
           || (() => { try { return localStorage.getItem('grom_tron_addr') || ''; } catch (_) { return ''; } })();
@@ -22672,11 +22701,9 @@ function gwDsFillNonEvmMax({ chainId, fromSym }) {
         const toCid = Number(window.__gwDsUserPickedTo?.chainId) || GW_TRON_CHAIN_ID;
         const toSym = document.getElementById('gwDsTo')?.value || window.__gwDsUserPickedTo?.sym || '';
         reserve = await gwTronMaxReserveTrx({ user, toCid, toSym, bal });
-        note = gwTx('swap_tron_max_reserve', { need: gwTronFeeFmt(reserve) }, `MAX leaves ≈ ${gwTronFeeFmt(reserve)} TRX for Tron network fees.`);
       } else {
         bal = Number(await gwSolAvailableAmount('SOL')) || 0;
         reserve = GW_SOL_MAX_RESERVE_SOL;
-        note = gwTx('swap_sol_max_reserve', { need: String(reserve) }, `MAX leaves ${reserve} SOL for Solana network fees.`);
       }
       if (requestId !== window.__gwNativeMaxRequest || amtEl.value !== original) return;
       const n = Math.max(0, bal - reserve);
@@ -22690,7 +22717,8 @@ function gwDsFillNonEvmMax({ chainId, fromSym }) {
       const outEl = document.getElementById('gwDsOut');
       if (outEl) { outEl.value = ''; delete outEl.dataset.pair; }
       try { gwDsPaintAmtUsd(n, from); } catch (_) {}
-      try { gwToast(n > 0 ? note : gwTx('swap_fee_balance_low', null, 'Balance is too low for network fees.'), n > 0 ? 'info' : 'warn'); } catch (_) {}
+      if (n > 0) gwMaxNoteSet(from, v, reserve);
+      else gwToast(gwTx('swap_fee_balance_low', null, 'Balance is too low for network fees.'), 'warn');
       gwDsRefreshRate();
     } catch (error) {
       try { gwToast(error?.message || 'Could not calculate MAX', 'warn'); } catch (_) {}
@@ -22736,9 +22764,8 @@ async function gwDsFillNativeMax({ chainId, fromSym, toSym, decimals = 18 }) {
     const outEl = document.getElementById('gwDsOut');
     if (outEl) { outEl.value = ''; delete outEl.dataset.pair; }
     gwDsPaintAmtUsd(amount, fromSym);
-    gwToast(gwGasUiRu()
-      ? (amount > 0 ? 'MAX: часть ' + fromSym + ' оставлена на комиссию. Остаток после оплаты газа останется в кошельке.' : 'Баланс слишком мал для комиссии в этой сети.')
-      : (amount > 0 ? 'MAX leaves some ' + fromSym + ' for gas. Unused gas stays in your wallet.' : 'Balance is too low for network fees.'), amount > 0 ? 'info' : 'warn');
+    if (amount > 0) gwMaxNoteSet(fromSym, value, balance - amount);
+    else gwToast(gwTx('swap_fee_balance_low', null, 'Balance is too low for network fees.'), 'warn');
     gwDsRefreshRate();
   } catch (error) {
     if (current()) gwToast(error?.message || 'Could not calculate MAX', 'warn');
@@ -22919,6 +22946,12 @@ function gwSwapPlanStepName(k) {
   return k === 'gas' ? gwUxText('Газ', 'Gas') : k === 'approve' ? gwUxText('Разрешение', 'Permission') : gwUxText('Обмен', 'Swap');
 }
 function gwPlanUsd(n) { return n < 0.01 ? '< $0.01' : '≈ $' + (n >= 100 ? n.toFixed(0) : n.toFixed(2)); }
+/** 24.12: Trust showed «0 HYPE» for a correct request on HyperEVM (its own preview did not load). Say the real amount first. */
+function gwTrustPreviewNote(chainId, sym, amt) {
+  if (Number(chainId) !== 999 || String(sym).toUpperCase() !== 'HYPE' || !(Number(amt) > 0) || gwConnectedWcWalletKey() !== 'trust') return '';
+  return gwUxText('Trust Wallet может показать «0 HYPE». На самом деле спишется {n}.', 'Trust Wallet may show “0 HYPE”. The amount that leaves is {n}.')
+    .replace('{n}', '\u2066' + Number(Number(amt).toPrecision(5)) + ' HYPE\u2069');
+}
 function gwSwapPlanPaint(plan) {
   const route = document.getElementById('gwDsRoute');
   let el = document.getElementById('gwSwapPlan');
@@ -22927,6 +22960,8 @@ function gwSwapPlanPaint(plan) {
   if (!el) { el = document.createElement('div'); el.id = 'gwSwapPlan'; }
   if (route.nextSibling !== el) route.parentNode.insertBefore(el, route.nextSibling);
   const n = plan.steps.length;
+  const [cid, sym, , amt] = String(plan.key || '').split('|');
+  const trust = gwTrustPreviewNote(cid, sym, amt);
   const high = plan.known && plan.pct != null && plan.pct >= GW_PLAN_WARN_PCT && plan.total >= 0.05;
   el.className = high ? 'warn' : '';
   const pct = plan.pct != null && plan.pct >= 1 ? ' · ' + (plan.pct >= 10 ? Math.round(plan.pct) : plan.pct.toFixed(1)) + '%' : '';
@@ -22936,7 +22971,8 @@ function gwSwapPlanPaint(plan) {
     + (plan.costs.length > 1 || plan.steps[0] === 'gas' ? `<div class="gw-plan-rows">${plan.costs.map(c => row(c.k === 'net' ? gwUxText('Газ сети', 'Network gas') : c.k === 'topup' ? gwUxText('Перевод газа', 'Gas transfer') : gwUxText('Плата моста', 'Bridge fee'), gwPlanUsd(c.usd))).join('')}${
       plan.steps[0] === 'gas' ? row(gwUxText('Пополнение газа', 'Gas top-up'), gwUxText('≈ ${usd} в {sym}, остаток ваш', '≈ ${usd} in {sym}, the rest stays yours').replace('{usd}', GW_GAS_TOPUP_USD.toFixed(2)).replace('{sym}', plan.gasSym)) : ''}</div>` : '')
     + (high ? `<p>${gwUxEsc(gwUxText('Комиссии заметны для такой суммы. Чем больше сумма, тем меньше их доля.', 'Fees are noticeable for this amount. The larger the amount, the smaller their share.'))}</p>` : '')
-    + (n > 1 ? `<p>${gwUxEsc(gwUxText('Подтверждений в кошельке: {n}. Мы подскажем каждый шаг.', 'Wallet confirmations: {n}. We will guide you through each one.').replace('{n}', String(n)))}</p>` : '');
+    + (n > 1 ? `<p>${gwUxEsc(gwUxText('Подтверждений в кошельке: {n}. Мы подскажем каждый шаг.', 'Wallet confirmations: {n}. We will guide you through each one.').replace('{n}', String(n)))}</p>` : '')
+    + (trust ? `<p class="gw-plan-say">${gwUxEsc(trust)}</p>` : '');
 }
 /** Count and price the steps for the quote on screen; a late answer for another amount is dropped. */
 async function gwSwapPlanRefresh() {
@@ -30045,10 +30081,14 @@ async function gwDsSubmit() {
     // simulation. It must never be classified as a wallet timeout until a
     // signing request is actually dispatched by the provider.
     let watchdog = null;
-    const armWalletWatchdog = () => {
+    const armWalletWatchdog = (waitMs = 20000) => {
       clearTimeout(watchdog);
+      const armedAt = Date.now();
       watchdog = setTimeout(() => {
       try {
+        /* A phone freezes timers while the wallet is open, and this one fires the moment the person is back, before the
+         * network has been asked (24.12: «no reply» next to «sent»). Give the answer time to arrive after the return. */
+        if (document.hidden || gwJustReturned() || Date.now() - armedAt > waitMs + 2000) { armWalletWatchdog(12000); return; }
         const current = typeof gwSwapOpGet === 'function' ? gwSwapOpGet() : window.__gwSwapOp;
         if (!current || current.id !== op.id) return;
         const state = window.GromSwapCore?.swapWalletWatchdogState
@@ -30081,15 +30121,17 @@ async function gwDsSubmit() {
           });
         } catch (_) {}
         try { gromSwapClearAwaitingWallet(); } catch (_) {}
-        gwToast('No wallet response yet — check wallet activity; do not retry until the result is clear', 'warn');
+        window.__gwNoReplyToast = gwToast('No wallet response yet — check wallet activity; do not retry until the result is clear', 'warn');
       } catch (_) {}
-      }, 20000);
+      }, waitMs);
     };
     gwDsSubmit._armWalletWatchdog = armWalletWatchdog;
     armWalletWatchdog();
     try {
       const execResult = await gwOnChainSwapExec(from, to, amtStr);
       try { gromSwapClearAwaitingWallet(); } catch (_) {}
+      /* The answer is here: the «no reply» notice is no longer true. */
+      try { window.__gwNoReplyToast?.remove?.(); window.__gwNoReplyToast = null; } catch (_) {}
       const ns = (execResult && typeof execResult === 'object' && execResult.namespace)
         || window.__gwLastExecNamespace
         || 'evm';

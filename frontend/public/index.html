@@ -10782,6 +10782,7 @@ function toast(msg, type = 'info') {
   document.getElementById('toasts').appendChild(t);
   setTimeout(() => { t.style.transition = 'opacity 0.3s, transform 0.3s'; t.style.opacity = 0; t.style.transform = 'translateX(100%)'; }, 3500);
   setTimeout(() => t.remove(), 4000);
+  return t;
 }
 
 document.addEventListener('click', function (e) {

@@ -14,7 +14,7 @@ function load({ isNative = false, px } = {}) {
     gwAmtToBaseUnits: (a, d) => BigInt(Math.round(Number(a) * 1e6)) * 10n ** BigInt(d - 6),
     gwParseTxValueWei: (v) => BigInt(v || 0),
   });
-  vm.runInContext(cut('function gwSwapQuoteGasUsd(', 'async function gwSwapPlanBuild(')
+  vm.runInContext(cut('const GW_ETH_WALLET_TIP_WEI', '/** Units for a reserve') + cut('function gwSwapQuoteGasUsd(', 'async function gwSwapPlanBuild(')
     + cut('function gwQuoteOutHuman(', '/** Price of the network coin and of gas'), c);
   return c;
 }

@@ -58,7 +58,7 @@
 #page-xstocks .gs-quick .pk button[aria-pressed=true]{border-color:var(--gs-buy);background:rgba(18,215,125,.08);box-shadow:inset 0 0 0 .5px var(--gs-buy)}
 #page-xstocks .gs-quick .out{min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #page-xstocks .gs-quick .out small{font-size:12px;font-weight:500;color:var(--gs-mu)}
-#page-xstocks .gs-quick .go{margin-inline-start:auto;flex:none;height:38px;padding:0 18px;border-radius:9px;background:var(--gs-buy);color:var(--gs-buyTx);font-weight:700;font-size:13.5px}
+#page-xstocks .gs-quick .go{margin-inline-start:auto;flex:none;height:33px;padding:0 16px;border-radius:10px;background:var(--gs-buy);color:var(--gs-buyTx);font-weight:800;font-size:12.5px} /* the same button as in the list below (owner 25.12) */
 #page-xstocks .gs-quick .go:hover{filter:brightness(1.06)}#page-xstocks .gs-quick .go:disabled{opacity:.45;cursor:default}
 @media(max-width:1340px){
   #page-xstocks .gs-hero .gs-kpis,#page-xstocks .gs-quick{flex:1 1 100%}#page-xstocks .gs-hero .gs-kpi{flex:1}
@@ -67,11 +67,11 @@
   #page-xstocks .gs-quick{flex:1 1 100%;flex-wrap:wrap;gap:8px;padding:10px 12px}
   #page-xstocks .gs-quick .h{flex:1 1 auto;font-size:13px}
   #page-xstocks .gs-quick .out{order:1;font-size:13px}
-  #page-xstocks .gs-quick .am{order:2}#page-xstocks .gs-quick .pk{order:3}#page-xstocks .gs-quick .go{order:4;flex:1 1 auto;padding:0 10px}
+  #page-xstocks .gs-quick .am{order:2}#page-xstocks .gs-quick .pk{order:3}#page-xstocks .gs-quick .go{order:4}
   #page-xstocks .gs-quick::before{content:"";order:1;flex:0 0 100%;height:0;margin:-8px 0 0}#page-xstocks .gs-quick .h{order:0}#page-xstocks .gs-quick .out{order:0}
 }
 @media(max-width:380px){
-  #page-xstocks .gs-quick{gap:6px;padding:10px}#page-xstocks .gs-quick .am{padding:0 9px}#page-xstocks .gs-quick .pk{gap:4px}#page-xstocks .gs-quick .pk button{width:36px;height:38px}
+  #page-xstocks .gs-quick{gap:6px;padding:10px}#page-xstocks .gs-quick .am{padding:0 9px}#page-xstocks .gs-quick .pk{gap:4px}#page-xstocks .gs-quick .pk button{width:36px;height:38px}#page-xstocks .gs-quick .go{padding:0 10px}
 }
 /* trends + heatmap */
 #page-xstocks .gs-top{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:14px;margin-bottom:18px}

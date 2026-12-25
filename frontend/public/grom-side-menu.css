@@ -55,6 +55,32 @@
   .gsm-g { margin: 7px 10px 3px; }
 }
 
+/* Icons only (owner 25.12) */
+.gsm-t { display: none; }
+.gsm-tip { position: fixed; z-index: 9999; display: none; padding: 6px 10px; border-radius: 8px; background: #22303f; color: #eef4fa; font-size: 12.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(136, 192, 208, .18); transform: translateY(-50%); zoom: var(--gx-z, 1); }
+@media (min-width: 901px) {
+  .sidebar.gsm > .gsm-t { position: absolute; top: 7px; inset-inline-end: 12px; z-index: 3; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: none; color: #8396ac; cursor: pointer; }
+  .gsm-t:hover { background: rgba(120, 170, 215, .1); color: #fff; }
+  .gsm-t:focus-visible { outline: 2px solid #5cd2f3; outline-offset: 1px; }
+  .gsm-t svg { display: block; width: 16px; height: 16px; }
+
+  html.gsm-mini { --sidebar-w: calc(64px * var(--gx-z, 1)) !important; }
+  html.gsm-mini .sidebar.gsm { padding-inline: calc(11px * var(--gx-z, 1)) calc(10px * var(--gx-z, 1)) !important; }
+  html.gsm-mini .sidebar.gsm > .gsm-t { inset-inline-end: 18.5px; }
+  html.gsm-mini .gsm .gsm-g, html.gsm-mini .gsm-g { height: 1px; margin: 7px 8px; background: rgba(136, 160, 190, .16); font-size: 0; overflow: hidden; }
+  html.gsm-mini .gsm-g:first-child { height: 24px; margin: 0; background: none; }
+  html.gsm-mini .gsm .nav-item { width: 42px; padding: 0; gap: 0; justify-content: center; }
+  html.gsm-mini .gsm .nav-item .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html.gsm-mini .gsm .nav-item .badge, html.gsm-mini .gsm .nav-item .gsm-s, html.gsm-mini .gsm .nav-item .gsm-n, html.gsm-mini .gsm .nav-item .gsm-v { display: none !important; }
+  html.gsm-mini .gsm .nav-item.active::before { -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent); mask-image: radial-gradient(closest-side, #000 45%, transparent); }
+  html.gsm-mini .gsm .nav-item.active::after { -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent); }
+  html.gsm-mini .sidebar.gsm > .grom-socials { flex-direction: column; align-items: center; gap: 0; padding: 4px 0; }
+  html.gsm-mini .sidebar.gsm > .grom-socials a { display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; }
+  html.gsm-mini .gsm #sidebarLogout { padding: 10px 0 !important; }
+  html.gsm-mini .gsm #sidebarLogout button { justify-content: center; width: 36px !important; height: 34px; margin: 0 auto; padding: 0 !important; gap: 0 !important; }
+  html.gsm-mini .gsm #sidebarLogout button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
 @media (max-width: 900px) {
   body.landing-layout .sidebar.gsm { display: flex; } /* the landing sets display:block, the tiles fell into one column (25.12) */
   .sidebar.gsm { flex-flow: row wrap; align-content: flex-start; gap: 8px; width: 84vw; max-width: 340px; padding-inline: 12px; }

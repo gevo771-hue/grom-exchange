@@ -1499,6 +1499,8 @@
     var apply = function (want) {
       if (!want || SUPPORTED.indexOf(want) === -1) return;
       if (langSrc() && langSrc() !== 'auto') return;
+      /* The live site has one file per language (scripts/lang-packs.mjs): fetch it first, then switch. */
+      if (window.gromLangNeed && window.gromLangNeed(want, function () { apply(want); })) return;
       if (document.readyState === 'loading') {
         try { localStorage.setItem('grom_lang', want); localStorage.setItem('grom_lang_src', 'auto'); } catch (_) {}
       } else if (want !== getLang()) {
@@ -1544,6 +1546,7 @@
     if (SUPPORTED.indexOf(lng) === -1) return;
     /* The user's own pick always wins: automatic language (country, locale pages) never replaces it (12.12). */
     if (auto === true && langSrc() === 'user' && localStorage.getItem('grom_lang')) return;
+    if (window.gromLangNeed && window.gromLangNeed(lng, function () { setLang(lng, auto); })) return;
     localStorage.setItem('grom_lang', lng);
     try { localStorage.setItem('grom_lang_src', auto === true ? 'auto' : 'user'); } catch (_) {}
     document.documentElement.lang = document.documentElement.getAttribute('data-grom-locale') || lng;

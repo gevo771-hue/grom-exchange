@@ -86,7 +86,7 @@ test('remaining markets: CoinGecko / exchange-ticker pictures and vector badges,
   ctx.window.window = ctx.window;
   vm.runInContext('var window = this.window;' + read('frontend/public/grom-perps-discover.js'), ctx);
   const d = win.gromPerpsDiscover;
-  for (const [coin, re] of [['para:2Y', />2Y</], ['para:10Y', />10Y</], ['mkts:BVIV', /<svg/], ['xyz:SHEIN', />S</], ['PEOPLE', /<svg/]]) {
+  for (const [coin, re] of [['para:2Y', />2Y</], ['para:10Y', />10Y</], ['mkts:BVIV', /<svg/], ['PEOPLE', /<svg/]]) {
     const html = d.logo(coin, coin.split(':').pop());
     assert.match(html, /class="gpd-logo gpd-tf"/, coin);
     assert.match(html, re, coin);

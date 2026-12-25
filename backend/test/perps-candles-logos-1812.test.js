@@ -109,8 +109,8 @@ test('logo sources: exchange-ticker picture for Tencent/Xiaomi, no stock-route r
 
 test('26.12: new private companies have a picture and a name, the page bar is the system one', () => {
   const src = read('frontend/public/grom-perps-discover.js');
-  for (const k of ['STRIPE', 'RAMP', 'KRAKEN', 'POLY', 'OPENAI']) assert.match(src, new RegExp(`'XYZ:${k}': `));
-  for (const f of ['stripe', 'ramp']) assert.match(read(`frontend/public/assets/markets/${f}.svg`), /^<svg[^>]+viewBox=/);
+  for (const k of ['STRIPE', 'RAMP', 'KRAKEN', 'POLY', 'OPENAI', 'KALSHI', 'ANDURIL', 'SHEIN']) assert.match(src, new RegExp(`'XYZ:${k}': `));
+  for (const f of ['kalshi', 'anduril', 'stripe', 'ramp', 'kraken', 'polymarket', 'openai', 'shein']) assert.ok(readFileSync(new URL(`../../frontend/public/assets/markets/${f}.jpg`, import.meta.url)).length > 3000);
   /* the «k» of kPEPE is a multiplier, the K of KALSHI is not */
   const strip = (s) => s.replace(/^k(?=[A-Z])/, '').replace(/^K(?=(?:PEPE|SHIB|BONK|LUNC|FLOKI|DOGS|NEIRO)$)/, '');
   assert.ok(src.includes(".replace(/^k(?=[A-Z])/, '').replace(/^K(?=(?:PEPE|SHIB|BONK|LUNC|FLOKI|DOGS|NEIRO)$)/, '')"));

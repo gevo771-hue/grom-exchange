@@ -20074,7 +20074,8 @@ function gwUxCta() {
   const m = window.GromSwapCore.swapCtaModel({ amount:gwDsReadSwapAmt(), connected:!!gwUxAccount(),
     busy:!!gwDsSubmit._busy, active:gwSwapOpIsActive(), stage:op?.stage,
     hash:op?.hash, signature:op?.signature, boc:op?.boc,
-    pairValid:!!from && !!to && (from !== to || gwDsSameAssetBridgeAllowed(from,to)),
+    pairValid:!!from && !!to && (from !== to || gwDsSameAssetBridgeAllowed(from,to))
+      && !(window.__gwDsNotOnNet && window.__gwDsNotOnNet === [gwDsNormSym(from), gwDsNormSym(to), gwDsResolveBridgeDest(from, to, Number(gwGetActiveUiChainId()) || 0)].join('|')),
     ready:!!window.__gwDsQuoteExecReady, restored:!gwHasSigningProvider(), error:window.__gwDsQuoteExecReason });
   /* Connected, but no address on the receiving network: the button connects that wallet instead of «retry» (23.12). */
   let recvNet = '';
@@ -20872,6 +20873,16 @@ function gwDsResolveBridgeDest(fromSym, toSym, fromCid) {
 }
 try { window.gwDsResolveBridgeDest = gwDsResolveBridgeDest; } catch (_) {}
 
+/** The receive network when its token list is loaded and has no such token, otherwise 0 (unknown = not missing). */
+async function gwDsTokenMissingOn(dest, sym) {
+  const cid = Number(dest) || 0;
+  if (!cid || gwResolveEvmToken(cid, sym, 'to')) return 0;
+  let list = null;
+  try { list = await Promise.race([gwLifiEnsureChainTokens(cid), new Promise((r) => setTimeout(r, 4000))]); } catch (_) {}
+  if (!Array.isArray(list) || !list.length) return 0;
+  return gwResolveEvmToken(cid, sym, 'to') ? 0 : cid;
+}
+
 function gwDsBridgeDestChainId(fromSym) {
   const fromCid = (typeof gwGetActiveUiChainId === 'function') ? Number(gwGetActiveUiChainId()) : 0;
   return gwDsResolveBridgeDest(fromSym, gwDsNormSym(fromSym), fromCid);
@@ -21574,6 +21585,27 @@ async function gwDsRefreshRate() {
           console.warn('[GROM swap] FROM not on chain', chainId, from, '— trying bridge aggregators');
         }
         // TO may live on another network — best-route will bridge automatically.
+        /* The receive network has no such token (25.12: USDC on Robinhood Chain, which runs on USDG). Nobody can quote it:
+         * say so at once instead of «50 USDC» and an endless «searching…». */
+        const missOn = await gwDsTokenMissingOn(gwDsResolveBridgeDest(from, to, Number(chainId)), to);
+        if (!stillMine()) return;
+        window.__gwDsNotOnNet = missOn ? from + '|' + to + '|' + missOn : '';
+        if (missOn) {
+          const lbl = gwChainLabel(missOn);
+          const msg = gwTx('swap_hint_not_on', { sym: to, chain: lbl }, `${to} is not available on ${lbl}. Switch network above, or pick another token.`);
+          window.__gwLastAggQuotes = null;
+          outEl.value = '';
+          try { if (outUsd) outUsd.textContent = ''; } catch (_) {}
+          delete outEl.dataset.pair;
+          routeEl.className = 'gw-ds-route warn';
+          routeEl.innerHTML = `
+      <span class="k">${t.route}</span><span class="v">${gwTx('swap_badge_no_route', null, 'no route')}</span>
+      <span class="k full" style="color:#fbbf24">${gwUxEsc(msg)}</span>
+    `;
+          gwDsSetQuoteExecReady(false, msg);
+          finishPreview();
+          return;
+        }
 
         window.__gwLastAggQuotes = null;
         rateLine.textContent = t.getting || 'Finding best route across DEXes…';

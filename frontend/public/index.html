@@ -7164,6 +7164,50 @@
 </style>
 </head>
 <body>
+<style id="grom-early-taps-css">
+@keyframes grom-wait { 50% { opacity: .45; } }
+.grom-wait { animation: grom-wait 1s ease-in-out infinite; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .grom-wait { animation: none; opacity: .6; } }
+</style>
+<script id="grom-early-taps">
+/* Taps before the page code has arrived (owner 25.12). On a slow phone network the buttons are on screen seconds before
+ * their code: a visitor tapped the wallet button and the menu, and nothing happened. The menu opens at once; the wallet
+ * button and the section links pulse and do their job as soon as the code is here. Has an id so the build keeps it inline. */
+(function () {
+  var last = null;
+  window.gromTapsWaiting = true;
+  function drop() {
+    if (last) { last.classList.remove('grom-wait'); last.removeAttribute('aria-busy'); }
+    last = null;
+  }
+  function onTap(e) {
+    var t = e.target && e.target.closest && e.target.closest('.burger, [data-bnav-more], #walletChip, [data-page]');
+    if (!t) return;
+    drop();
+    if (t.matches('[data-bnav-more]')) { window.toggleDrawer(true); return; }
+    if (t.matches('.burger')) return; /* its onclick calls toggleDrawer below */
+    last = t;
+    t.classList.add('grom-wait');
+    t.setAttribute('aria-busy', 'true');
+    if (t.tagName === 'A') e.preventDefault();
+  }
+  window.toggleDrawer = function (force) {
+    var c = document.body.classList;
+    if (force === undefined ? !c.contains('drawer-open') : force) c.add('drawer-open'); else c.remove('drawer-open');
+  };
+  window.gwWalletChipClick = function () {};
+  document.addEventListener('click', onTap, true);
+  /* Called at the end of the page code. */
+  window.gromTapsReady = function () {
+    document.removeEventListener('click', onTap, true);
+    window.gromTapsWaiting = false;
+    var t = last;
+    drop();
+    if (!t || !t.isConnected) return;
+    if (t.id === 'walletChip') window.gwWalletChipClick(); else t.click();
+  };
+})();
+</script>
 <div id="gromSplash" aria-hidden="true">
   <div class="gsp-aurora"></div>
   <div class="gsp-stage">
@@ -8798,6 +8842,7 @@
 <script src="/grom-i18n-extra.js"></script>
 <script src="/grom-i18n-more.js"></script>
 <script src="/grom-i18n-referral.js"></script>
+<script src="/grom-i18n-ui.js"></script>
 <script defer src="/grom-seo-i18n.js"></script>
 <script>
 /* Landing v2 — CSS is linked in <head> (zero-flash). JS deferred. */
@@ -10032,7 +10077,9 @@ function show(page) {
   }
   if (page === 'packs' && typeof window.gromEnsurePacks === 'function') window.gromEnsurePacks();
   // Close any mobile drawer / pair picker when navigating
-  document.body.classList.remove('drawer-open', 'desk-pair-open', 'spot-pair-open');
+  document.body.classList.remove('desk-pair-open', 'spot-pair-open');
+  /* The menu a visitor opened while the code was loading stays open (25.12). */
+  if (!window.gromTapsWaiting) document.body.classList.remove('drawer-open');
   document.querySelectorAll('.spot-pair-pop').forEach(function (el) { el.hidden = true; });
   window.__gromLastPage = page;
   try { if (window.gromStyleSync) window.gromStyleSync(); } catch (_) {}
@@ -23261,6 +23308,7 @@ window.copyBridgeReceipt = function (btn) {
     return r;
   };
 })();
+if (window.gromTapsReady) window.gromTapsReady();
 </script>
 <!-- Local-only BG theme preview (self-gates to localhost / 127.0.0.1 — inert on prod) -->
 </body>

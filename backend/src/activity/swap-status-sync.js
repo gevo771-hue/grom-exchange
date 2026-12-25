@@ -4,11 +4,15 @@
  * reported progress and it was closed before the bridge finished.
  *
  * Every 2 minutes (leader only) swaps still waiting (submitted / source_confirmed / bridging / pending,
- * last 7 days, with a transaction hash) are looked up in LI.FI GET /v1/status:
+ * with a transaction hash) are looked up; after 7 days twice a day, up to 120 days (25.12: swaps left waiting
+ * before this check existed stayed «bridging» for good). They are looked up in LI.FI GET /v1/status:
  *   DONE   → status 'done', detail.lifiStatus 'DONE' (+ substatus, tool, received token and USD)
  *   FAILED → status 'failed', detail.lifiStatus 'FAILED'
  *   PENDING / NOT_FOUND → only detail.lifiStatus and the check time (NOT_FOUND = not a LI.FI route,
  *            re-checked at most every 30 minutes).
+ * A route LI.FI does not know may be Squid over Axelar (owner, 25.12: IDOL → ETH arrived, History said «bridging»).
+ * Axelar names the destination transaction, and Squid's own event in its receipt says how the swap ended:
+ *   CrossMulticallExecuted → 'done', CrossMulticallFailed → 'partial' (the bridged token was returned instead).
  * Every 15 minutes the LI.FI analytics ledger (DONE transfers of integrator grom-exchange) is synced
  * into dimension_fills with no coverage window, so the admin can show GROM's confirmed fee.
  * Read-only towards the chain: it never signs, sends or changes anything outside our database.
@@ -16,6 +20,8 @@
 import { query as dbQuery } from '../db/pool.js';
 import logger from '../utils/logger.js';
 import { bgJobStart } from '../utils/loop-watch.js';
+import { fetchAxelarGmpStatus } from '../market/axelar-gmp.js';
+import { EVM_RPC, rpc } from './guest-tx-verify.js';
 
 export const LIFI_STATUS_URL = 'https://li.quest/v1/status';
 export const WAITING_STATUSES = ['submitted', 'source_confirmed', 'bridging', 'pending'];
@@ -80,9 +86,45 @@ async function fetchLifiStatus(txHash, { fromChain } = {}) {
   }
 }
 
+const SQUID_DONE = '0x7c3aa10c5d96985be6de7d2e6fa79bdef95a95a9cb272f4113b3fe1ca89fedae'; // CrossMulticallExecuted(bytes32)
+const SQUID_PARTIAL = '0xdd7b1484db8d21f4fbda2407f2920037dc379dd66e18b0851aa9d6c14ef493b9'; // CrossMulticallFailed(bytes32,bytes,address)
+const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase();
+
+/** Destination receipt → 'done' | 'partial' | null. The event must come from Squid's router and carry this swap's payload hash. */
+export function classifySquidReceipt(receipt, gmp) {
+  if (!receipt || !same(receipt.transactionHash, gmp?.destinationTxHash) || !same(receipt.to, gmp?.routerAddress)
+    || receipt.status !== '0x1' || !Array.isArray(receipt.logs)) return null;
+  const mine = receipt.logs.filter((l) => l?.removed !== true && same(l?.address, gmp.routerAddress) && same(l?.topics?.[1], gmp.payloadHash));
+  const done = mine.some((l) => same(l.topics[0], SQUID_DONE));
+  const partial = mine.some((l) => same(l.topics[0], SQUID_PARTIAL));
+  return done === partial ? null : done ? 'done' : 'partial';
+}
+
+const fetchReceipt = (chainId, txHash) => (EVM_RPC[chainId] ? rpc(EVM_RPC[chainId], 'eth_getTransactionReceipt', [txHash]) : null);
+
+/** Squid over Axelar → { status, patch }, or null when Axelar does not know the transaction. */
+export async function squidOutcome(txHash, { getGmp = fetchAxelarGmpStatus, getReceipt = fetchReceipt } = {}) {
+  const gmp = await getGmp(txHash);
+  if (!gmp?.found) return null;
+  const patch = { squidStatus: 'PENDING' };
+  if (!gmp.bridgeExecuted || !same(gmp.sourceTxHash, txHash)) return { status: null, patch };
+  const status = classifySquidReceipt(await getReceipt(gmp.destinationChainId, gmp.destinationTxHash), gmp);
+  if (!status) return { status: null, patch };
+  return { status, patch: { squidStatus: status === 'done' ? 'DONE' : 'PARTIAL', destTxHash: gmp.destinationTxHash, receivedChainId: gmp.destinationChainId } };
+}
+
+/** Same-network swap through an aggregator LI.FI does not know (KyberSwap, Velora): its own receipt is the result. */
+export async function sameChainOutcome(txHash, detail, { getReceipt = fetchReceipt } = {}) {
+  const from = Number(detail?.fromChainId || detail?.chainId || detail?.chain);
+  if (!(from > 0) || from !== Number(detail?.toChainId)) return null;
+  const rc = await getReceipt(from, txHash);
+  if (!rc || !same(rc.transactionHash, txHash)) return null;
+  return rc.status === '0x1' ? { status: 'done', patch: { receiptStatus: 'ok' } } : rc.status === '0x0' ? { status: 'failed', patch: { receiptStatus: 'reverted' } } : null;
+}
+
 /** One pass over waiting swaps. Returns counts; never throws. */
-export async function checkWaitingSwaps({ query = dbQuery, getStatus = fetchLifiStatus, now = () => new Date() } = {}) {
-  const out = { checked: 0, done: 0, failed: 0, waiting: 0, errors: 0 };
+export async function checkWaitingSwaps({ query = dbQuery, getStatus = fetchLifiStatus, getSquid = squidOutcome, getSameChain = sameChainOutcome, now = () => new Date() } = {}) {
+  const out = { checked: 0, done: 0, failed: 0, partial: 0, waiting: 0, errors: 0 };
   let rows = [];
   try {
     ({ rows } = await query(
@@ -91,10 +133,12 @@ export async function checkWaitingSwaps({ query = dbQuery, getStatus = fetchLifi
         WHERE product = 'swap'
           AND lower(coalesce(status, '')) = ANY($1::text[])
           AND tx_hash IS NOT NULL
-          AND created_at > NOW() - INTERVAL '7 days'
+          AND created_at > NOW() - INTERVAL '120 days'
           AND (detail->>'lifiCheckedAt' IS NULL
                OR (detail->>'lifiCheckedAt')::timestamptz <
-                  NOW() - CASE WHEN detail->>'lifiStatus' = 'NOT_FOUND' THEN INTERVAL '30 minutes' ELSE INTERVAL '2 minutes' END)
+                  NOW() - CASE WHEN created_at < NOW() - INTERVAL '7 days' THEN INTERVAL '12 hours'
+                                WHEN detail->>'lifiStatus' = 'NOT_FOUND' AND detail->>'squidStatus' IS NULL
+                                  AND created_at < NOW() - INTERVAL '20 minutes' THEN INTERVAL '30 minutes' ELSE INTERVAL '2 minutes' END)
         ORDER BY created_at DESC
         LIMIT ${BATCH}`,
       [WAITING_STATUSES]
@@ -115,6 +159,12 @@ export async function checkWaitingSwaps({ query = dbQuery, getStatus = fetchLifi
       continue;
     }
     const m = mapLifiStatus(j, now().toISOString());
+    if (!m.status && m.patch.lifiStatus === 'NOT_FOUND' && /^0x/.test(hash)) {
+      try {
+        const s = (await getSquid(hash)) || (await getSameChain(hash, row.detail));
+        if (s) { m.status = s.status; Object.assign(m.patch, s.patch); }
+      } catch (_) { out.errors += 1; } // Axelar or the RPC did not answer: the next pass asks again
+    }
     out.checked += 1;
     try {
       if (m.status) {
@@ -148,7 +198,7 @@ export function startSwapStatusSync({ intervalMs = 120_000, ledgerEveryMs = 15 *
     const jobDone = bgJobStart('статусы свопов');
     try {
       const r = await checkWaitingSwaps();
-      if (r.done || r.failed) logger.info(r, 'swap status: updated from LI.FI');
+      if (r.done || r.failed || r.partial) logger.info(r, 'swap status: updated');
       /* 12.12: hashes sent by browsers are looked up on chain before the admin counts the swap. */
       try {
         const runCheck = checkTxs || (await import('./swap-tx-check.js')).checkSwapTxs;

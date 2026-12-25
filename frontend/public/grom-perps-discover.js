@@ -66,11 +66,12 @@
   var COMMODITY = { GOLD: 1, SILVER: 1, PLATINUM: 1, PALLADIUM: 1, COPPER: 1, ALUMINIUM: 1, CL: 1, BRENTOIL: 1, WTI: 1, HO: 1, NATGAS: 1 };
   var INDEX = { XYZ100: 1, SP500: 1, JP225: 1, KR200: 1, NIFTY: 1, OTHERS: 1, TOTAL2: 1, BTCD: 1, BVIV: 1, '2Y': 1, '10Y': 1, '30Y': 1 };
   var FX = { EUR: 1, JPY: 1, GBP: 1 };
-  var PREIPO = { ANT: 1, ANTH: 1, OAI: 1 };
+  var PREIPO = { ANT: 1, ANTH: 1, OAI: 1, OPENAI: 1, ANDURIL: 1, STRIPE: 1, RAMP: 1, KALSHI: 1, POLY: 1, KRAKEN: 1, SHEIN: 1 };
   var NAMES = { XYZ100: 'Nasdaq 100', SP500: 'S&P 500', JP225: 'Nikkei 225', KR200: 'KOSPI 200', NIFTY: 'Nifty 50', GOLD: 'Gold', SILVER: 'Silver', CL: 'WTI Oil', BRENTOIL: 'Brent Oil', NATGAS: 'Natural Gas', COPPER: 'Copper', PLATINUM: 'Platinum', PALLADIUM: 'Palladium', HO: 'Heating Oil', EUR: 'Euro', JPY: 'Japanese Yen', GBP: 'British Pound', ANT: 'Anthropic', ANTH: 'Anthropic', OAI: 'OpenAI', BTCD: 'BTC dominance', OTHERS: 'Altcoins index', TOTAL2: 'Crypto ex-BTC', '2Y': 'US 2Y yield', '10Y': 'US 10Y yield', '30Y': 'US 30Y yield', SKHX: 'SK hynix', SMSN: 'Samsung',
     MU: 'Micron', AMD: 'AMD', GOOGL: 'Alphabet', META: 'Meta', AMZN: 'Amazon', TSLA: 'Tesla', AAPL: 'Apple', MSTR: 'Strategy', ORCL: 'Oracle', IREN: 'IREN', NBIS: 'Nebius', CRCL: 'Circle', CRWV: 'CoreWeave', INTC: 'Intel', MRVL: 'Marvell', MSFT: 'Microsoft', RKLB: 'Rocket Lab', TSM: 'TSMC', NET: 'Cloudflare', COIN: 'Coinbase', AVGO: 'Broadcom', ARM: 'Arm', BE: 'Bloom Energy', HIMS: 'Hims & Hers', PLTR: 'Palantir', HOOD: 'Robinhood', WDC: 'Western Digital', NFLX: 'Netflix', MRNA: 'Moderna', DELL: 'Dell', PANW: 'Palo Alto Networks', LLY: 'Eli Lilly', TTWO: 'Take-Two', CRWD: 'CrowdStrike', COST: 'Costco', BABA: 'Alibaba', GME: 'GameStop', BMNR: 'BitMine', QCOM: 'Qualcomm', NOK: 'Nokia', ASML: 'ASML', DKNG: 'DraftKings', RIVN: 'Rivian', NOW: 'ServiceNow', IBM: 'IBM', EBAY: 'eBay', AMAT: 'Applied Materials', BX: 'Blackstone', RDDT: 'Reddit', APP: 'AppLovin', WULF: 'TeraWulf', GLW: 'Corning', CRDO: 'Credo', ACN: 'Accenture', LRCX: 'Lam Research', ZM: 'Zoom', CIFR: 'Cipher Mining', COHR: 'Coherent', SMCI: 'Supermicro', IONQ: 'IonQ', RBLX: 'Roblox', CVX: 'Chevron', SOFI: 'SoFi', STX: 'Seagate', MELI: 'MercadoLibre', VST: 'Vistra', TER: 'Teradyne', SNOW: 'Snowflake', CIEN: 'Ciena', SNDK: 'SanDisk', GEV: 'GE Vernova', KIOXIA: 'Kioxia', SOFTBANK: 'SoftBank', XIAOMI: 'Xiaomi', HYUNDAI: 'Hyundai', RELIANCE: 'Reliance', UNITREE: 'Unitree Robotics', MINIMAX: 'MiniMax', ZHIPU: 'Zhipu AI',
     SOXL: 'Semis 3× Bull ETF', SOXS: 'Semis 3× Bear ETF', TQQQ: 'Nasdaq 3× ETF', SMH: 'Semiconductor ETF', TLT: '20Y Treasury ETF', GDX: 'Gold Miners ETF', EWY: 'South Korea ETF', EWJ: 'Japan ETF', EWZ: 'Brazil ETF', EWT: 'Taiwan ETF', XLE: 'Energy ETF', KRE: 'Regional Banks ETF', XBI: 'Biotech ETF',
     /* 18.12 with their logos: names instead of a repeated ticker. */
+    STRIPE: 'Stripe', RAMP: 'Ramp', KALSHI: 'Kalshi', POLY: 'Polymarket', KRAKEN: 'Kraken', OPENAI: 'OpenAI', ANDURIL: 'Anduril', ADVANTEST: 'Advantest', AMEC: 'AMEC', IBIDEN: 'Ibiden',
     TCNT: 'Tencent', TENCENT: 'Tencent', PURRDAT: 'Hyperliquid Strategies', BIRD: 'Allbirds', SHEIN: 'Shein', BVIV: 'Bitcoin volatility index',
     PRL: 'Perle', DRV: 'Derive', TREAD: 'Tread.fi', VAR: 'Variational', HYPE2: 'HYPE²', PEOPLE: 'ConstitutionDAO', IGV: 'Software ETF', NVDL: 'NVIDIA 2× ETF', MAGS: 'Magnificent 7 ETF', URNM: 'Uranium Miners ETF' };
   /* Pre-IPO contracts quote in different units: a price per share, or $1 of price per $1B of company value.
@@ -167,7 +168,8 @@
   /* 18.12: Asian listings the ticker-image service knows under the exchange ticker (Tencent,
      Xiaomi had no picture anywhere); index.html's GROM_TF_ALIAS adds SK Hynix, Samsung… */
   var FMP_ICO = 'https://financialmodelingprep.com/image-stock/';
-  var TF_ALIAS_X = { TCNT: '0700.HK', XIAOMI: '1810.HK', PURRDAT: 'PURR', KRE: 'KRE', BIRD: 'BIRD' };
+  var TF_ALIAS_X = { TCNT: '0700.HK', XIAOMI: '1810.HK', PURRDAT: 'PURR', KRE: 'KRE', BIRD: 'BIRD',
+    TENCENT: '0700.HK', ADVANTEST: '6857.T', IBIDEN: '4062.T', AMEC: '688012.SS' };
   /* Markets whose own picture lives elsewhere (18.12): crypto tokens listed on HIP-3 dexes take
      their CoinGecko logo, HYPE² the HYPE icon. Tried before anything else. */
   var CG_IMG = 'https://coin-images.coingecko.com/coins/images/';
@@ -176,7 +178,14 @@
     'PARA:DRV': CG_IMG + '52889/large/Token_Logo.png?1734601695',
     'PARA:TREAD': CG_IMG + '102174405/large/TREAD_token_mark_500x500_black.png?1788233589',
     'PARA:VAR': CG_IMG + '102174412/large/Logo_Black.png?1786377569',
-    'PARA:HYPE2': HL_ICO + 'HYPE.svg'
+    'PARA:HYPE2': HL_ICO + 'HYPE.svg',
+    /* 26.12: private companies listed on 25.12 without pictures (owner's screenshot). The tokens called KRAKEN and
+       RAMP on CoinGecko are other projects: Kraken is taken from its exchange page, Ramp and Stripe are our files. */
+    'XYZ:STRIPE': '/assets/markets/stripe.svg',
+    'XYZ:RAMP': '/assets/markets/ramp.svg',
+    'XYZ:KRAKEN': 'https://coin-images.coingecko.com/markets/images/29/large/kraken.jpg',
+    'XYZ:POLY': CG_IMG + '70290/large/poly.png',
+    'XYZ:OPENAI': HL_ICO + 'io:OAI.svg'
   };
   /* Vector badges for markets with no picture anywhere, drawn at once (no lookups):
      Treasury yields, the Bitcoin volatility index, Shein (pre-IPO), ConstitutionDAO. */
@@ -188,6 +197,7 @@
       '2Y': t('2Y', '#2a4a8a', '#0d1d40'), '10Y': t('10Y', '#2a4a8a', '#0d1d40'), '30Y': t('30Y', '#2a4a8a', '#0d1d40'),
       BVIV: { svg: wave, bg: 'linear-gradient(135deg,#f7a23a,#b45f06)', fg: '#fff' },
       SHEIN: t('S', '#1c1c1c', '#000'),
+      KALSHI: t('K', '#1fc79a', '#07805f'), ANDURIL: t('A', '#2b323b', '#0d1117'),
       PEOPLE: { svg: people, bg: 'linear-gradient(135deg,#4f8cff,#1e3a8a)', fg: '#fff' }
     };
   })();
@@ -196,10 +206,10 @@
   try { logoRes = JSON.parse(localStorage.getItem(LOGO_KEY) || '{}') || {}; } catch (_) { logoRes = {}; }
   /* New sources (18.12): forget the remembered "no picture" results once, so they are looked up again. */
   try {
-    if (localStorage.getItem('grom_logo_miss_v') !== '3') {
+    if (localStorage.getItem('grom_logo_miss_v') !== '4') {
       Object.keys(logoRes).forEach(function (k) { if (!logoRes[k] || !logoRes[k].u) delete logoRes[k]; });
       localStorage.setItem(LOGO_KEY, JSON.stringify(logoRes));
-      localStorage.setItem('grom_logo_miss_v', '3');
+      localStorage.setItem('grom_logo_miss_v', '4');
     }
   } catch (_) {}
   /* Vector badge (index.html GROM_TF_ICON) for a HIP-3 market that has no picture anywhere:
@@ -371,7 +381,7 @@
   function monoHue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
   function logoHtml(x, label) {
     var coin = logoCoin(x), base = (coin.split(':')[1] || coin.split(':')[0] || '?').replace(/^SPOT@/, '');
-    var txt = String(label || base).replace(/^[kK](?=[A-Z])/, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
+    var txt = String(label || base).replace(/^k(?=[A-Z])/, '').replace(/^K(?=(?:PEPE|SHIB|BONK|LUNC|FLOKI|DOGS|NEIRO)$)/, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
     var k = logoKey(coin), h = monoHue(base), r = logoKnown(k), raw = logoRes[k];
     var hit = raw && raw.u ? raw : null, ready = !!(hit && logoReady[hit.u]);
     var xi = xIcon(k);

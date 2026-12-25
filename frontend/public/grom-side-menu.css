@@ -81,6 +81,14 @@
   html.gsm-mini .gsm #sidebarLogout button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
+/* Folded: the capped sections take the freed width, the same 1440px as Stocks and Earn (owner 25.12: an empty strip on the right). */
+@media (min-width: 901px) {
+  html.gsm-mini main > #page-referral, html.gsm-mini #page-futures .gpd-root, html.gsm-mini #page-predict .gwx-wrap, html.gsm-mini #page-packs #gpRoot { max-width: 1440px !important; }
+}
+@media (min-width: 901px) and (max-width: 2599px) {
+  html.gsm-mini body > #gw-ai-fab.grom-ai-launcher { right: max(28px, calc((100vw - 64px - 1440px) / 2)) !important; }
+}
+
 @media (max-width: 900px) {
   body.landing-layout .sidebar.gsm { display: flex; } /* the landing sets display:block, the tiles fell into one column (25.12) */
   .sidebar.gsm { flex-flow: row wrap; align-content: flex-start; gap: 8px; width: 84vw; max-width: 340px; padding-inline: 12px; }

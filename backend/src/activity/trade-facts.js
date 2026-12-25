@@ -86,7 +86,7 @@ export function tradeFacts(row, fills = []) {
   field('ID ордера', text(d.orderId, 100));
   /* Server check of LI.FI /status (swap-status-sync.js, 02.12) outranks what the browser last said. */
   const lifiSt = text(d.lifiStatus, 20).toUpperCase();
-  const stage = lifiSt === 'DONE' ? 'lifi_done' : (lifiSt === 'FAILED' || lifiSt === 'INVALID') ? 'lifi_failed' : text(d.stage || row.status, 60);
+  const stage = lifiSt === 'DONE' ? 'lifi_done' : (lifiSt === 'FAILED' || lifiSt === 'INVALID') ? 'lifi_failed' : d.squidStatus === 'DONE' ? 'squid_done' : d.squidStatus === 'PARTIAL' ? 'partial' : text(d.stage || row.status, 60);
   if (lifiSt === 'DONE') {
     const got = decimalAmount(d.receivedAmount);
     field('Получено (LiFi)', got != null ? [got, text(d.receivedSym, 40)].filter(Boolean).join(' ') + (decimalAmount(d.receivedUsd) != null ? ` ≈ $${decimalAmount(d.receivedUsd)}` : '') : null);
@@ -94,7 +94,7 @@ export function tradeFacts(row, fills = []) {
   const stages = { awaiting_signature: 'Ожидание подписи', awaiting_approval: 'Разрешение токена', unknown: 'Результат неизвестен', preparing: 'Подготовка', quoting: 'Расчёт маршрута', approving: 'Разрешение токена',
     signing: 'Ожидание подписи', submitted: 'Отправка заявлена клиентом', source_confirmed: 'Клиент сообщил подтверждение исходной сети',
     bridging: 'Межсетевой перевод', completed: 'Клиент сообщил завершение', filled: 'Сообщение об исполнении',
-    lifi_done: 'Завершено · подтверждено LiFi', lifi_failed: 'Сбой · по данным LiFi', done: 'Завершено',
+    lifi_done: 'Завершено · подтверждено LiFi', lifi_failed: 'Сбой · по данным LiFi', squid_done: 'Завершено · подтверждено в блокчейне', done: 'Завершено',
     open: 'Ордер размещён', error: 'Сообщение об ошибке', failed: 'Сообщение о сбое', cancelled: 'Отмена', rejected: 'Отказ', refunded: 'Возврат', partial: 'Частичное исполнение' };
   /* Owner 17.12: the same coin sent to another chain (ETH Ethereum → ETH Robinhood Chain) is a bridge, not a swap. */
   const bridge = ['swap', 'spot'].includes(row.product) && !hl && !!from && !!to && from.toUpperCase() === to.toUpperCase()

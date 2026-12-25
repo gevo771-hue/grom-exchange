@@ -78,7 +78,7 @@ async function defaultPost(url, body, timeoutMs = 5000) {
   }
 }
 
-async function rpc(urls, method, params, post) {
+export async function rpc(urls, method, params, post = defaultPost) {
   let lastErr = null;
   for (const url of urls) {
     try {

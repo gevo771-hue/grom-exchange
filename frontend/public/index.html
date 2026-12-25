@@ -730,6 +730,13 @@
     mix-blend-mode: screen;
     opacity: 0.9;
   }
+  /* AVIF 78 KB instead of 213 KB (owner 26.12); phones that cannot read it keep the WebP, in <picture> too. */
+  @supports (mask-image: image-set(url("a.avif") type("image/avif"))) {
+    #gromSplash .gsp-sheen {
+      -webkit-mask-image: image-set(url("/assets/grom-splash-logo-v2.avif") type("image/avif"), url("/assets/grom-splash-logo-v2.webp") type("image/webp"));
+              mask-image: image-set(url("/assets/grom-splash-logo-v2.avif") type("image/avif"), url("/assets/grom-splash-logo-v2.webp") type("image/webp"));
+    }
+  }
   #gromSplash .gsp-bar {
     position: relative;
     width: 46%; height: 2px;
@@ -7217,10 +7224,10 @@
     <div class="gsp-flare"></div>
     <div class="grom-splash-lockup" role="img" aria-label="GROM">
       <div class="grom-splash-part grom-splash-emblem" aria-hidden="true">
-        <div class="gsp-art"><img class="grom-splash-mark" src="/assets/grom-splash-logo-v2.webp" width="1000" height="1000" alt="" decoding="async" fetchpriority="high" /><span class="gsp-sheen"></span></div>
+        <div class="gsp-art"><picture><source type="image/avif" srcset="/assets/grom-splash-logo-v2.avif" /><img class="grom-splash-mark" src="/assets/grom-splash-logo-v2.webp" width="1000" height="1000" alt="" decoding="async" fetchpriority="high" /></picture><span class="gsp-sheen"></span></div>
       </div>
       <div class="grom-splash-part grom-splash-word" aria-hidden="true">
-        <div class="gsp-art"><img class="grom-splash-mark" src="/assets/grom-splash-logo-v2.webp" width="1000" height="1000" alt="" decoding="async" /><span class="gsp-sheen"></span></div>
+        <div class="gsp-art"><picture><source type="image/avif" srcset="/assets/grom-splash-logo-v2.avif" /><img class="grom-splash-mark" src="/assets/grom-splash-logo-v2.webp" width="1000" height="1000" alt="" decoding="async" /></picture><span class="gsp-sheen"></span></div>
       </div>
       <div class="gsp-bar"><i></i></div>
     </div>

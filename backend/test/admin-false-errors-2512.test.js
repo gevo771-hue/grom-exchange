@@ -78,3 +78,12 @@ test('the admin does not name a wallet the visitor never had', () => {
   assert.equal(run(null, { grom_wc_wallet_key: 'trust' }), 'Trust Wallet (не подключён)');
   assert.equal(run('0x1'), 'Trust Wallet');
 });
+
+test('the deals feed hides failed attempts without a wallet; the health list does not', () => {
+  const src = readFileSync(new URL('../src/admin/routes.js', import.meta.url), 'utf8');
+  const feed = src.slice(src.indexOf("r.get('/activity/feed'"), src.indexOf("r.get('/activity/issues'"));
+  const issues = src.slice(src.indexOf("r.get('/activity/issues'"), src.indexOf("r.get('/activity/user/:id'"));
+  const rule = /COALESCE\(status,''\) = 'error' AND tx_hash IS NULL\s+AND COALESCE\(wallet_address,''\) = '' AND COALESCE\(detail->>'sol_wallet',''\) = ''/;
+  assert.match(feed, rule);
+  assert.doesNotMatch(issues, rule);
+});

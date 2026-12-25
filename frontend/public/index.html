@@ -6838,10 +6838,15 @@
     .bo-btn-v2 .arr { font-size: 18px; }
   }
 
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(200, 212, 232, 0.08); border-radius: 5px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(200, 212, 232, 0.16); }
+  /* The page's own bar is the system one, as on X (owner 26.12): on a Mac or a phone a thin thumb that shows only
+     while scrolling. Any ::-webkit-scrollbar rule on html turns it into a permanent stripe, so keep them on inner
+     lists only. The colours are for systems that always show a bar (Windows): the page behind it is grey. */
+  html { scrollbar-color: #5b6f8c #111820; scrollbar-width: thin; }
+  body { scrollbar-color: auto; }
+  body *::-webkit-scrollbar { width: 10px; height: 10px; }
+  body *::-webkit-scrollbar-track { background: transparent; }
+  body *::-webkit-scrollbar-thumb { background: rgba(200, 212, 232, 0.08); border-radius: 5px; }
+  body *::-webkit-scrollbar-thumb:hover { background: rgba(200, 212, 232, 0.16); }
 
   @media (max-width: 900px) {
     .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; margin-bottom: 16px; }
@@ -20602,7 +20607,7 @@ function marketVolFmtLive(v) {
    contracts list and the Markets page. These markets are HIP-3 listings, not
    "pre-launch" ones, so the old Pre-launch filter found none. The showcase keeps one
    listing per asset (the most traded), so the same 3 rows show everywhere. */
-var GROM_PREIPO_BASES = { ANT: 1, ANTH: 1, OAI: 1 };
+var GROM_PREIPO_BASES = { ANT: 1, ANTH: 1, OAI: 1, OPENAI: 1, ANDURIL: 1, STRIPE: 1, RAMP: 1, KALSHI: 1, POLY: 1, KRAKEN: 1, SHEIN: 1 };
 var gromPreIpoCache = { at: 0, set: null };
 function gromPreIpoSet() {
   var now = Date.now();

@@ -1,7 +1,7 @@
 /* Referral — hero with a live "network" illustration, three steps, stats and list.
  * Vector only (SVG/CSS), so it stays sharp on 4K and 3x phones. IDs used by the
  * referral scripts are unchanged. */
-#page-referral{max-width:1180px;--rf-cy:#7ee4ff;--rf-vi:#a98bff;--rf-gr:#5ef0b0;--rf-tx:#e6eef7;--rf-mu:#a3b3c6;--rf-ln:rgba(200,212,232,.12)}
+#page-referral{max-width:1240px;margin-inline:auto;--rf-cy:#7ee4ff;--rf-vi:#a98bff;--rf-gr:#5ef0b0;--rf-tx:#e6eef7;--rf-mu:#a3b3c6;--rf-ln:rgba(200,212,232,.12)}
 
 /* ---------- hero ---------- */
 #page-referral .rf-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);gap:36px;align-items:center;

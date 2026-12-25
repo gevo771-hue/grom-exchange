@@ -29,11 +29,12 @@ export class DefiLlamaSource extends EventEmitter {
   }
 
   async start() {
-    await this._poll();
+    /* The timer first: a failed first request used to leave the source off until the next restart (25.12). */
     this._timer = setInterval(() => {
       bgJob('цены DefiLlama', () => this._poll()).catch((err) => logger.warn({ err: err.message }, 'defillama poll'));
     }, POLL_MS);
     if (this._timer.unref) this._timer.unref();
+    await this._poll();
   }
 
   async stop() {

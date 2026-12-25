@@ -78,7 +78,7 @@ test('natural gas gets its vector badge once no picture is found', () => {
   const now = Date.now();
   const { d, ls } = discoverHarness({
     grom_logo_res_v1: JSON.stringify({ 'XYZ:NATGAS': { u: '', t: now }, 'XYZ:TCNT': { u: '', t: now } }),
-    grom_logo_miss_v: '3',
+    grom_logo_miss_v: '4',
   });
   const gas = d.logo('xyz:NATGAS', 'NATGAS');
   assert.match(gas, /class="gpd-logo gpd-tf"/);
@@ -96,7 +96,7 @@ test('remembered "no picture" results are dropped once so the new sources are tr
   const kept = JSON.parse(ls.grom_logo_res_v1);
   assert.equal(kept['XYZ:TCNT'], undefined);
   assert.ok(kept.BTC);
-  assert.equal(ls.grom_logo_miss_v, '3');
+  assert.equal(ls.grom_logo_miss_v, '4');
 });
 
 test('logo sources: exchange-ticker picture for Tencent/Xiaomi, no stock-route request for commodities', () => {
@@ -105,4 +105,17 @@ test('logo sources: exchange-ticker picture for Tencent/Xiaomi, no stock-route r
   assert.match(src, /if \(al\) out\.push\(FMP_ICO \+ encodeURIComponent\(al\) \+ '\.png'\);/);
   assert.match(src, /!tfIcon\('x:' \+ base\.toUpperCase\(\)\)\) out\.push\(STOCK_ICO/);
   assert.match(src, /logoRes\[k\] = \{ u: '', t: Date\.now\(\) \}; logoSave\(\); tfPaint\(k\);/);
+});
+
+test('26.12: new private companies have a picture and a name, the page bar is the system one', () => {
+  const src = read('frontend/public/grom-perps-discover.js');
+  for (const k of ['STRIPE', 'RAMP', 'KRAKEN', 'POLY', 'OPENAI']) assert.match(src, new RegExp(`'XYZ:${k}': `));
+  for (const f of ['stripe', 'ramp']) assert.match(read(`frontend/public/assets/markets/${f}.svg`), /^<svg[^>]+viewBox=/);
+  /* the «k» of kPEPE is a multiplier, the K of KALSHI is not */
+  const strip = (s) => s.replace(/^k(?=[A-Z])/, '').replace(/^K(?=(?:PEPE|SHIB|BONK|LUNC|FLOKI|DOGS|NEIRO)$)/, '');
+  assert.ok(src.includes(".replace(/^k(?=[A-Z])/, '').replace(/^K(?=(?:PEPE|SHIB|BONK|LUNC|FLOKI|DOGS|NEIRO)$)/, '')"));
+  assert.deepEqual(['KALSHI', 'kPEPE', 'KPEPE', 'KRAKEN'].map(strip), ['KALSHI', 'PEPE', 'PEPE', 'KRAKEN']);
+  const html = read('frontend/public/index.html');
+  assert.doesNotMatch(html, /\n\s*(?:html|:root)?::-webkit-scrollbar/);
+  assert.match(html, /html \{ scrollbar-color: #5b6f8c #111820;/);
 });

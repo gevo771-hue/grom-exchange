@@ -78,3 +78,10 @@ test('a token the receive network does not have is said at once', async () => {
   assert.equal(await run([], null), 0, 'an empty or failed list proves nothing');
   assert.equal(await run([{ symbol: 'USDC' }], { address: '0x1' }), 0);
 });
+
+test('splash logo: AVIF first, the WebP stays for browsers without AVIF', () => {
+  assert.equal(html.split('<picture><source type="image/avif" srcset="/assets/grom-splash-logo-v2.avif" /><img class="grom-splash-mark" src="/assets/grom-splash-logo-v2.webp"').length, 3);
+  const avif = readFileSync(new URL('assets/grom-splash-logo-v2.avif', pub));
+  assert.ok(avif.length < 90000 && avif.subarray(4, 12).toString() === 'ftypavif');
+  assert.ok(readFileSync(new URL('assets/grom-splash-logo-v2.webp', pub)).length > 200000);
+});

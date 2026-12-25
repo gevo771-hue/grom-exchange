@@ -642,6 +642,10 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
          * (фильтр «Система / pulse»). */
         filters.push(`NOT (COALESCE(product,'') = 'system' OR COALESCE(action,'') LIKE 'health!_%' ESCAPE '!')`);
       }
+      /* Owner 25.12: a failed attempt without a wallet is not a deal of anyone. It stays in the product funnels,
+       * and real faults (cannot connect, script errors) stay in «Здоровье». */
+      filters.push(`NOT (COALESCE(status,'') = 'error' AND tx_hash IS NULL
+        AND COALESCE(wallet_address,'') = '' AND COALESCE(detail->>'sol_wallet','') = '')`);
       if (tradesOnly) {
         // Real fills / registrations — hide quote_rate_limit & pure UI noise.
         filters.push(`(

@@ -28046,6 +28046,11 @@ function gwTxLogUpdateStatus({ hash, status, destTxHash = '' } = {}) {
 window.gwTxLogPush = gwTxLogPush;
 window.gwTxLogUpdateStatus = gwTxLogUpdateStatus;
 
+function gwIssueHasWallet() {
+  return !!((typeof gwDisplayAddress === 'function' && gwDisplayAddress())
+    || (typeof gwSolPubkey === 'function' && gwSolPubkey())
+    || (typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()));
+}
 /**
  * Shared client context for AI monitor — every product gets wallet / chain / device.
  */
@@ -28067,6 +28072,14 @@ function gromIssueBaseContext(extra) {
     out.walletKey = out.walletKey
       || (typeof gwConnectedWcWalletKey === 'function' && gwConnectedWcWalletKey())
       || '';
+  } catch (_) {}
+  /* No wallet: the key falls back to Trust, and the admin named a wallet the visitor never had (25.12). */
+  try {
+    if (!gwIssueHasWallet()) {
+      const picked = wcRecommendedForKey || localStorage.getItem('grom_wc_wallet_key') || localStorage.getItem('grom_wallet_method');
+      out.walletLabel = picked && out.walletLabel ? out.walletLabel + ' (не подключён)' : 'кошелёк не подключён';
+      if (!picked) out.walletKey = '';
+    }
   } catch (_) {}
   try {
     out.mobile = out.mobile != null ? !!out.mobile
@@ -28117,6 +28130,15 @@ function gwDsReportNoRoute({ chainId, from, to, amt }) {
     setTimeout(() => {
       try {
         const answers = gwAggAnswers(from, to, 30000);
+        /* Solana / Tron without an address there: nobody was asked, the page asks to connect a wallet. Not an error (25.12). */
+        if (!answers.length) {
+          const dest = typeof gwDsResolveBridgeDest === 'function' ? Number(gwDsResolveBridgeDest(from, to, Number(chainId))) || 0 : 0;
+          if ([Number(chainId), dest].some((c) => gwDsRecvAddrMissing(1, c))) {
+            delete seen.keys[key];
+            seen.n -= 1;
+            return;
+          }
+        }
         const line = answers.map((a) => a.aggregator + ': ' + (a.status ? 'HTTP ' + a.status + ' ' : '') + a.err).join(' | ');
         gromReportIssue({
           product: 'swap',

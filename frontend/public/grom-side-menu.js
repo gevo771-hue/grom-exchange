@@ -83,9 +83,59 @@
       if (a[2] && a[2].series && pct != null) line('xstocks', (a[2].series.SPY || []).slice(-8), pct);
     }).then(function () { busy = false; }, function () { busy = false; });
   }
+  /* Icons only (owner 25.12): the button folds the menu on a computer, the choice stays in this browser. */
+  var FOLD = {
+    en: ['Collapse the menu', 'Expand the menu'], ru: ['Свернуть меню', 'Развернуть меню'], es: ['Contraer el menú', 'Expandir el menú'],
+    ar: ['طي القائمة', 'توسيع القائمة'], zh: ['收起菜单', '展开菜单'], hi: ['मेनू छोटा करें', 'मेनू बड़ा करें'], tr: ['Menüyü daralt', 'Menüyü genişlet'],
+    pt: ['Recolher o menu', 'Expandir o menu'], vi: ['Thu gọn menu', 'Mở rộng menu'], id: ['Ciutkan menu', 'Perluas menu'],
+  };
+  var tip = null;
+  function mini() { return document.documentElement.classList.contains('gsm-mini'); }
+  function foldText() {
+    var l = 'en';
+    try { l = (typeof window.getGromLang === 'function' && window.getGromLang()) || localStorage.getItem('grom_lang') || document.documentElement.lang || 'en'; } catch (_) {}
+    return (FOLD[String(l).slice(0, 2)] || FOLD.en)[mini() ? 1 : 0];
+  }
+  function hideTip() { if (tip) tip.style.display = 'none'; }
+  function showTip(el) {
+    if (narrow()) return;
+    var isBtn = el.classList.contains('gsm-t');
+    if (!isBtn && !mini()) return;
+    var name = el.querySelector('.nav-label, [data-i18n]');
+    var text = isBtn ? foldText() : name ? name.textContent.trim() : el.getAttribute('aria-label') || '';
+    if (!text) return;
+    if (!tip) { tip = document.createElement('div'); tip.className = 'gsm-tip'; tip.setAttribute('aria-hidden', 'true'); document.body.appendChild(tip); }
+    tip.textContent = text;
+    tip.style.display = 'block';
+    var side = menu.getBoundingClientRect(), r = el.getBoundingClientRect(), rtl = side.left > window.innerWidth / 2;
+    var z = parseFloat(getComputedStyle(tip).zoom) || 1;
+    tip.style.top = (r.top + r.height / 2) / z + 'px';
+    tip.style.left = rtl ? 'auto' : ((mini() ? side.right : r.right) + 6) / z + 'px';
+    tip.style.right = rtl ? (window.innerWidth - (mini() ? side.left : r.left) + 6) / z + 'px' : 'auto';
+  }
+  function wireFold() {
+    var btn = menu.querySelector('.gsm-t');
+    if (!btn) return;
+    function sync() { btn.setAttribute('aria-expanded', String(!mini())); btn.setAttribute('aria-label', foldText()); }
+    btn.addEventListener('click', function () {
+      var on = document.documentElement.classList.toggle('gsm-mini');
+      try { if (on) localStorage.setItem('grom_menu', 'icons'); else localStorage.removeItem('grom_menu'); } catch (_) {}
+      sync(); hideTip(); menu.scrollTop = 0;
+      window.dispatchEvent(new Event('resize')); /* charts take the new width */
+    });
+    var SPOTS = '.gsm-t, .nav-item, .grom-socials a, #sidebarLogout button';
+    menu.addEventListener('mouseover', function (e) { var el = e.target.closest(SPOTS); if (el) showTip(el); else hideTip(); });
+    menu.addEventListener('mouseleave', hideTip);
+    menu.addEventListener('focusin', function (e) { sync(); var el = e.target.closest(SPOTS); if (el && el.matches(':focus-visible')) showTip(el); });
+    menu.addEventListener('focusout', hideTip);
+    menu.addEventListener('click', hideTip);
+    menu.addEventListener('scroll', hideTip, { passive: true });
+    sync();
+  }
   function start() {
     menu = document.querySelector('aside.sidebar.gsm');
     if (!menu) return;
+    wireFold();
     window.addEventListener('grom:portfolio', paintSum);
     window.addEventListener('grom:route-change', function () { setTimeout(refresh, 1500); });
     document.addEventListener('visibilitychange', refresh);

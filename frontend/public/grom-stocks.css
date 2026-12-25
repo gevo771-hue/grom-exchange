@@ -63,6 +63,10 @@
 @media(max-width:1340px){
   #page-xstocks .gs-hero .gs-kpis,#page-xstocks .gs-quick{flex:1 1 100%}#page-xstocks .gs-hero .gs-kpi{flex:1}
 }
+/* the side menu is folded: there is room for one row on laptops too */
+@media(min-width:1180px) and (max-width:1340px){
+  html.gsm-mini #page-xstocks .gs-hero .gs-kpis,html.gsm-mini #page-xstocks .gs-hero .gs-kpi{flex:none}html.gsm-mini #page-xstocks .gs-quick{flex:1 1 480px}
+}
 @media(max-width:760px){
   #page-xstocks .gs-quick{flex:1 1 100%;flex-wrap:wrap;gap:8px;padding:10px 12px}
   #page-xstocks .gs-quick .h{flex:1 1 auto;font-size:13px}

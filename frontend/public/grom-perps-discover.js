@@ -173,22 +173,28 @@
   /* Markets whose own picture lives elsewhere (18.12): crypto tokens listed on HIP-3 dexes take
      their CoinGecko logo, HYPE² the HYPE icon. Tried before anything else. */
   var CG_IMG = 'https://coin-images.coingecko.com/coins/images/';
+  var MK_ICO = '/assets/markets/';
   var EXTRA_ICO = {
     'IO:PRL': CG_IMG + '102172470/large/Symbol_-_Mango_%281%29.png?1773500485',
     'PARA:DRV': CG_IMG + '52889/large/Token_Logo.png?1734601695',
     'PARA:TREAD': CG_IMG + '102174405/large/TREAD_token_mark_500x500_black.png?1788233589',
     'PARA:VAR': CG_IMG + '102174412/large/Logo_Black.png?1786377569',
     'PARA:HYPE2': HL_ICO + 'HYPE.svg',
-    /* 26.12: private companies listed on 25.12 without pictures (owner's screenshot). The tokens called KRAKEN and
-       RAMP on CoinGecko are other projects: Kraken is taken from its exchange page, Ramp and Stripe are our files. */
-    'XYZ:STRIPE': '/assets/markets/stripe.svg',
-    'XYZ:RAMP': '/assets/markets/ramp.svg',
-    'XYZ:KRAKEN': 'https://coin-images.coingecko.com/markets/images/29/large/kraken.jpg',
-    'XYZ:POLY': CG_IMG + '70290/large/poly.png',
-    'XYZ:OPENAI': HL_ICO + 'io:OAI.svg'
+    /* 26.12: private companies have no picture on the exchange. These are the pictures of their own verified X accounts
+       (@stripe, @tryramp, @krakenfx, @Polymarket, @OpenAI, @Kalshi, @anduriltech, @SHEIN_Official), kept as our files.
+       The tokens called KRAKEN and RAMP on CoinGecko are other projects. */
+    'XYZ:STRIPE': MK_ICO + 'stripe.jpg',
+    'XYZ:RAMP': MK_ICO + 'ramp.jpg',
+    'XYZ:KRAKEN': MK_ICO + 'kraken.jpg',
+    'XYZ:POLY': MK_ICO + 'polymarket.jpg',
+    'XYZ:OPENAI': MK_ICO + 'openai.jpg',
+    'XYZ:KALSHI': MK_ICO + 'kalshi.jpg',
+    'XYZ:ANDURIL': MK_ICO + 'anduril.jpg',
+    'IO:ANDURIL': MK_ICO + 'anduril.jpg',
+    'XYZ:SHEIN': MK_ICO + 'shein.jpg'
   };
   /* Vector badges for markets with no picture anywhere, drawn at once (no lookups):
-     Treasury yields, the Bitcoin volatility index, Shein (pre-IPO), ConstitutionDAO. */
+     Treasury yields, the Bitcoin volatility index, ConstitutionDAO. */
   var X_ICON = (function () {
     function t(txt, a, b, fg) { return { t: txt, bg: 'linear-gradient(135deg,' + a + ',' + b + ')', fg: fg || '#fff' }; }
     var wave = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 14.5 6 9l3 4.5 4-8 3.5 6.5 2.5-3.5 2.5 3"/></svg>';
@@ -196,14 +202,14 @@
     return {
       '2Y': t('2Y', '#2a4a8a', '#0d1d40'), '10Y': t('10Y', '#2a4a8a', '#0d1d40'), '30Y': t('30Y', '#2a4a8a', '#0d1d40'),
       BVIV: { svg: wave, bg: 'linear-gradient(135deg,#f7a23a,#b45f06)', fg: '#fff' },
-      SHEIN: t('S', '#1c1c1c', '#000'),
-      KALSHI: t('K', '#1fc79a', '#07805f'), ANDURIL: t('A', '#2b323b', '#0d1117'),
       PEOPLE: { svg: people, bg: 'linear-gradient(135deg,#4f8cff,#1e3a8a)', fg: '#fff' }
     };
   })();
   var LOGO_KEY = 'grom_logo_res_v1', LOGO_HIT_TTL = 3 * 864e5, LOGO_MISS_TTL = 864e5;
   var logoRes = {}, logoReady = {}, logoKeep = {}, logoBusy = {}, logoQ = [], logoRun = 0, logoSaveT = 0;
   try { logoRes = JSON.parse(localStorage.getItem(LOGO_KEY) || '{}') || {}; } catch (_) { logoRes = {}; }
+  /* 26.12: addresses remembered for a day before our own files replaced them. */
+  Object.keys(EXTRA_ICO).forEach(function (k) { var r = logoRes[k]; if (r && r.u && EXTRA_ICO[k].indexOf(MK_ICO) === 0 && r.u !== EXTRA_ICO[k]) delete logoRes[k]; });
   /* New sources (18.12): forget the remembered "no picture" results once, so they are looked up again. */
   try {
     if (localStorage.getItem('grom_logo_miss_v') !== '4') {

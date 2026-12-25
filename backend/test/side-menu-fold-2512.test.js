@@ -22,3 +22,7 @@ test('folding is for a computer only: the phone drawer keeps its names', () => {
   assert.ok(css.lastIndexOf('@media (min-width: 901px)', at) > css.indexOf('/* Icons only'));
   assert.doesNotMatch(css.slice(css.indexOf('@media (max-width: 900px)')), /gsm-mini/);
 });
+test('folded: the capped sections take the freed width', () => {
+  const rule = css.match(/([^}]*)\{ max-width: 1440px !important; \}/)[1];
+  for (const p of ['#page-referral', '#page-futures .gpd-root', '#page-predict .gwx-wrap', '#gpRoot']) assert.ok(rule.includes('html.gsm-mini') && rule.includes(p), p);
+});

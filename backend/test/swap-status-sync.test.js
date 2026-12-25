@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkWaitingSwaps, mapLifiStatus, unitsToDecimal, WAITING_STATUSES } from '../src/activity/swap-status-sync.js';
+import { checkWaitingSwaps, mapLifiStatus, sameChainOutcome, squidOutcome, unitsToDecimal, WAITING_STATUSES } from '../src/activity/swap-status-sync.js';
 import { tradeFacts } from '../src/activity/trade-facts.js';
 
 const HASH = '0x' + 'ab'.repeat(32);
@@ -52,7 +52,7 @@ test('waiting swaps: one LI.FI lookup each, DONE rows updated by id, nothing els
     return hash === HASH ? DONE : { status: 'PENDING' };
   };
   const r = await checkWaitingSwaps({ query, getStatus, now: () => new Date('2026-12-02T13:00:00Z') });
-  assert.deepEqual(r, { checked: 2, done: 1, failed: 0, waiting: 1, errors: 0 });
+  assert.deepEqual(r, { checked: 2, done: 1, failed: 0, partial: 0, waiting: 1, errors: 0 });
   assert.deepEqual(looked, [[HASH, 42161], ['0x' + 'cd'.repeat(32), undefined]]);
   const sel = calls[0];
   assert.match(sel.sql, /product = 'swap'/);
@@ -99,4 +99,63 @@ test('the checker is started only on the leader and can be switched off', () => 
     assert.match(block, /startSwapStatusSync\(\)/);
     assert.match(s, /try \{ stopSwapStatus\(\); \} catch \(_\) \{\}/);
   });
+});
+
+/* 25.12: IDOL → ETH went through Squid, LI.FI does not know it, and History said «bridging» a day after the ETH arrived. */
+const ROUTER = '0xce16f69375520ab01377ce7b88f5ba8c48f8d666';
+const DEST = '0x' + '12'.repeat(32);
+const PAYLOAD = '0x' + '34'.repeat(32);
+const GMP = { found: true, bridgeExecuted: true, sourceTxHash: HASH, destinationChainId: 1, destinationTxHash: DEST, payloadHash: PAYLOAD, routerAddress: ROUTER };
+const EV = {
+  done: { address: ROUTER, topics: ['0x7c3aa10c5d96985be6de7d2e6fa79bdef95a95a9cb272f4113b3fe1ca89fedae', PAYLOAD], data: '0x' },
+  partial: { address: ROUTER, topics: ['0xdd7b1484db8d21f4fbda2407f2920037dc379dd66e18b0851aa9d6c14ef493b9', PAYLOAD, '0x' + '0'.repeat(64)], data: '0x' },
+};
+const receipt = (...logs) => ({ transactionHash: DEST, to: ROUTER, status: '0x1', logs });
+const outcome = (gmp, rcpt) => squidOutcome(HASH, { getGmp: async () => gmp, getReceipt: async () => rcpt });
+
+test('Squid: done only with its own event for this very swap', async () => {
+  assert.deepEqual(await outcome(GMP, receipt(EV.done)), { status: 'done', patch: { squidStatus: 'DONE', destTxHash: DEST, receivedChainId: 1 } });
+  assert.equal((await outcome(GMP, receipt(EV.partial))).status, 'partial');
+  assert.equal((await outcome(GMP, receipt())).status, null);
+  assert.equal((await outcome(GMP, null)).status, null);
+  assert.equal((await outcome(GMP, receipt({ ...EV.done, address: '0x' + '9'.repeat(40) }))).status, null, 'another contract');
+  assert.equal((await outcome(GMP, receipt({ ...EV.done, topics: [EV.done.topics[0], DEST] }))).status, null, 'another swap');
+  assert.equal((await outcome(GMP, { ...receipt(EV.done), status: '0x0' })).status, null, 'reverted');
+  assert.equal((await outcome({ ...GMP, bridgeExecuted: false }, receipt(EV.done))).status, null, 'still on the way');
+  assert.equal(await outcome({ found: false }, receipt(EV.done)), null, 'not a Squid route');
+});
+
+test('waiting swaps: Squid is asked only when LI.FI does not know the transaction', async () => {
+  const run = async (lifi, getSquid) => {
+    const upd = [];
+    const query = async (sql, params) => {
+      if (/^\s*SELECT/.test(sql)) return { rows: [{ id: 7, tx_hash: HASH, status: 'bridging', detail: {} }] };
+      upd.push({ sql, params });
+      return { rowCount: 1 };
+    };
+    return { r: await checkWaitingSwaps({ query, getStatus: async () => lifi, getSquid }), upd };
+  };
+  const ok = await run({ status: 'NOT_FOUND' }, async () => ({ status: 'done', patch: { squidStatus: 'DONE', destTxHash: DEST } }));
+  assert.equal(ok.r.done, 1);
+  assert.deepEqual(ok.upd[0].params.slice(0, 2), [7, 'done']);
+  assert.equal(JSON.parse(ok.upd[0].params[2]).squidStatus, 'DONE');
+  await run(DONE, async () => assert.fail('not needed'));
+  await run({ status: 'PENDING' }, async () => assert.fail('not needed'));
+  const down = await run({ status: 'NOT_FOUND' }, async () => { throw new Error('axelar down'); });
+  assert.equal(down.r.errors, 1);
+  assert.doesNotMatch(down.upd[0].sql, /SET status/, 'no guess when nobody answered');
+});
+
+test('admin swap card: a Squid swap checked on chain is finished', () => {
+  const t = tradeFacts({ product: 'swap', action: 'swap', status: 'done', tx_hash: HASH, asset: 'IDOL', detail: { from: 'IDOL', to: 'ETH', stage: 'bridging', squidStatus: 'DONE', lifiStatus: 'NOT_FOUND' } });
+  assert.equal(t.stage, 'Завершено · подтверждено в блокчейне');
+});
+
+test('a same-network swap is settled by its own receipt; another network is not', async () => {
+  const run = (detail, status, hash = HASH) => sameChainOutcome(HASH, detail, { getReceipt: async () => ({ transactionHash: hash, status }) });
+  assert.equal((await run({ fromChainId: 42161, toChainId: 42161 }, '0x1')).status, 'done');
+  assert.equal((await run({ fromChainId: 42161, toChainId: 42161 }, '0x0')).status, 'failed');
+  assert.equal(await run({ fromChainId: 42161, toChainId: 1 }, '0x1'), null, 'the source receipt does not prove delivery');
+  assert.equal(await run({ fromChainId: 42161 }, '0x1'), null, 'destination not recorded');
+  assert.equal(await run({ fromChainId: 42161, toChainId: 42161 }, '0x1', DEST), null);
 });

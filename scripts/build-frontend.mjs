@@ -23,6 +23,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { buildLangPacks, useLangPacks } from './lang-packs.mjs';
 import {
   SEO_COPY,
   SEO_ROUTE_STYLE,
@@ -124,11 +125,21 @@ for (const f of hashable) {
   map[f] = hashed;
 }
 
+// One dictionary file per language instead of all ten for everyone (owner 25.12). Checked against the full set.
+const langPacks = buildLangPacks((f) => readFileSync(join(SRC, f), 'utf8'));
+const langMap = {};
+for (const [lng, body] of Object.entries(langPacks)) {
+  const name = `grom-lang-${lng}.${createHash('sha256').update(body).digest('hex').slice(0, 8)}.js`;
+  writeFileSync(join(OUT, name), body);
+  langMap[lng] = '/' + name;
+}
+
 // Build version = hash of asset hashes + index.html (inline CSS/JS lives there;
 // without it, index-only fixes keep the same APP_VER and Safari won't self-heal).
 const indexHtml = readFileSync(join(SRC, 'index.html'));
 const buildVer = createHash('sha256')
   .update(Object.entries(map).sort().map(([k, v]) => `${k}:${v}`).join('|'))
+  .update(JSON.stringify(langMap))
   .update('|index:')
   .update(indexHtml)
   .digest('hex')
@@ -138,6 +149,7 @@ function rewriteHtml(file) {
   const p = join(OUT, file);
   let html;
   try { html = readFileSync(p, 'utf8'); } catch { return; }
+  if (file === 'index.html') html = useLangPacks(html, langMap);
   for (const [orig, hashed] of Object.entries(map)) {
     // Matches "/grom-wallet.js?v=whatever", "/grom-wallet.js", "grom-wallet.js?v=x"
     // in src/href attributes and inline JS string assignments.

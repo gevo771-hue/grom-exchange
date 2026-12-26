@@ -3464,6 +3464,8 @@
   .boff-event-details dd{margin:0;line-height:1.4;user-select:text}
   .boff-tx{margin-top:8px;line-height:1.6}.boff-tx code{user-select:text}.boff-tx a{color:var(--ice)}
   .boff-original{padding:8px;background:rgba(0,0,0,.1);border-radius:6px;margin-top:8px}.boff-original p{margin:0;line-height:1.4}
+  #page-backoffice .boff-monitor-search{width:calc(100% - 28px)!important;max-width:420px!important} /* the phone rule for .set-input made it 100% + margins: the right edge was cut (26.12) */
+  .boff-pause{padding:8px 10px;background:rgba(0,0,0,.1);border-radius:6px;margin-top:8px;line-height:1.5}.boff-pause strong{font-weight:600}.boff-pause p{margin:0 0 4px}.boff-pause p:last-child{margin:0}
   .boff-monitor-search{width:calc(100% - 28px);max-width:420px;margin:8px 14px 4px;height:30px;font-size:12px}
   /* ===== Admin panel layout (28.11): tabs, periods, charts, funnel, bar lists ===== */
   #page-backoffice .gadm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
@@ -8595,7 +8597,7 @@
         <details class="boff-help"><summary>Как читать этот раздел</summary><p>
           Диагностика по телеметрии, без догадок о действиях пользователя. Лента хранит прошлые сообщения; это не список нерешённых проблем. Повторная проверка читает данные и не отправляет сделки.
         </p></details>
-        <input id="boffIssuesSearch" class="set-input boff-monitor-search" type="search" aria-label="Поиск сообщений" placeholder="Кошелёк, пара, инструмент, хеш или ошибка" oninput="boffSearchActivity('issues')" />
+        <input id="boffIssuesSearch" class="set-input boff-monitor-search" type="search" aria-label="Поиск сообщений" placeholder="Кошелёк, пара, хеш или ошибка" oninput="boffSearchActivity('issues')" />
         <div id="boffIssuesStatus" class="boff-list-status" role="status" aria-live="polite"></div>
         <div id="boffIssuesList">
           <div class="boff-row" style="opacity:.6"><div class="mono">Загрузка…</div><div></div><div></div><div></div><div></div><div></div></div>
@@ -22653,6 +22655,25 @@ function boffTradeHtml(trade) {
     + '<div class="boff-evidence">' + boffMonitorEsc(trade.execution_label) + '</div>';
 }
 function boffEventDetailsHtml(ev) {
+  /* A server pause in plain words: who had the CPU and what was running (recorded by utils/loop-watch.js). */
+  function boffPauseHtml(p) {
+    if (!p || !(Number(p.lagMs) > 0)) return '';
+    var sec = function (ms) { var s = Number(ms) / 1000; return s.toFixed(s < 0.1 ? 2 : 1).replace('.', ',') + ' с'; };
+    var c = p.cpu || {};
+    var who = [
+      { ms: c.stealMs, why: 'хостинг забрал процессор для соседних серверов', name: 'хостинг' },
+      { ms: c.othersMs, why: 'процессор заняли другие программы на сервере', name: 'другие программы сервера' },
+      { ms: c.threadsMs, why: 'процессор заняла фоновая обработка данных', name: 'фоновая обработка' },
+      { ms: c.mainMs != null ? c.mainMs : c.procMs, why: 'сам сайт обрабатывал данные', name: 'основной код сайта' }
+    ].filter(function (x) { return Number(x.ms) >= 50; }).sort(function (a, b) { return b.ms - a.ms; });
+    var jobs = (p.jobs || []).join(', '), reqs = (p.requests || []).join(', ');
+    var row = function (label, text) { return '<p><strong>' + label + '</strong> ' + boffMonitorEsc(text) + '</p>'; };
+    return '<div class="boff-pause">'
+      + row('Пауза:', sec(p.lagMs) + (p.at ? ' в ' + new Date(p.at).toLocaleTimeString('ru-RU') : ''))
+      + (who.length ? row('Главная причина:', who[0].why) + row('Кто занимал процессор:', who.map(function (x) { return x.name + ' ' + sec(x.ms); }).join(', ')) : '')
+      + row('Фоновые задачи:', jobs || 'не шли')
+      + row('Запросы посетителей:', reqs || 'не было') + '</div>';
+  }
   var d = ev.detail || {}, trade = ev.trade || {};
   var fields = [{ label: 'Действие', value: ev.action }, { label: 'Кошелёк', value: ev.wallet },
     { label: 'Приложение кошелька', value: d.walletLabel }, { label: 'Версия', value: ev.app_version || d.appVer },
@@ -22668,7 +22689,7 @@ function boffEventDetailsHtml(ev) {
   }).join('');
   var tx = trade.tx;
   var link = tx && /^https:\/\/(?:etherscan\.io|optimistic\.etherscan\.io|bscscan\.com|polygonscan\.com|basescan\.org|arbiscan\.io|snowtrace\.io|solscan\.io)\/tx\/(?:0x[a-f\d]{64}|[1-9A-HJ-NP-Za-km-z]{64,88})$/i.test(tx.url || '') ? tx.url : null;
-  return '<details class="boff-event-details"><summary>' + (d.source === 'health_pulse' ? 'Детали проверки' : 'Детали операции') + '</summary><dl>' + html + '</dl>'
+  return '<details class="boff-event-details"><summary>' + (d.source === 'health_pulse' ? 'Детали проверки' : 'Детали операции') + '</summary>' + boffPauseHtml(d.pause) + '<dl>' + html + '</dl>'
     + (ev.wallet ? '<button type="button" class="mini-btn" data-copy="' + boffMonitorEsc(ev.wallet) + '" onclick="boffCopyText(this)">Копировать адрес</button> ' : '')
     + (tx ? '<div class="boff-tx"><span>Хеш / ID: </span><code>' + boffMonitorEsc(tx.hash) + '</code> '
       + '<button type="button" class="mini-btn" data-copy="' + boffMonitorEsc(tx.hash) + '" onclick="boffCopyText(this)">Копировать</button> '

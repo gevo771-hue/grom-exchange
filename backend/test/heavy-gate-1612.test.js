@@ -69,5 +69,5 @@ test('wired: the prediction refresh asks the gate, the production new-listings r
   assert.match(fn, /const gateDone = predictRefreshStart\(\);\s*if \(!gateDone\) return;\s*hit\.refreshing = true;/);
   assert.match(fn, /finally\(\(\) => \{\s*gateDone\(\);/);
   const nl = fs.readFileSync(new URL('../src/market/new-listings.js', import.meta.url), 'utf8');
-  assert.match(nl, /listing = \(inWorker \? heavyTurn\(run\) : run\(\)\)\.finally/);
+  assert.match(nl, /listing = \(inWorker \? heavyTurn\(run, \{ name: .новые листинги. \}\) : run\(\)\)\.finally/);
 });

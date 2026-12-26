@@ -65,5 +65,5 @@ test('top events every 90 s, the full catalog every 10 min', () => {
   assert.match(sched, /Date\.now\(\) - \(_predictFullAt\.get\(loc\) \|\| 0\) < PREDICT_FULL_EVERY_MS/);
   assert.match(sched, /fillPredictCatalog\(loc, \{ light \}\)/);
   // The 90-second timer still covers the four languages.
-  assert.match(SRC, /for \(const loc of \['en', 'ru', 'zh', 'es'\]\) schedulePredictRefresh\(loc\);\n\}, 90_000\);/);
+  assert.match(SRC, /\['en', 'ru', 'zh', 'es'\]\.forEach\(\(loc, i\) => \{ setTimeout\(\(\) => schedulePredictRefresh\(loc\), i \* 20_000\)\.unref\?\.\(\); \}\);\n\}, 90_000\);/);
 });

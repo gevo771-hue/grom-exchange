@@ -16,6 +16,7 @@ import { createStocksUniverse, createStockLiquidity, createStockQuotes, register
 import { currentXstockMultiplier } from './xstocks-reference.js';
 import { bgJob } from '../utils/loop-watch.js';
 import { predictRefreshStart } from '../utils/heavy-gate.js';
+import { everyHalfHourAt } from '../utils/half-hour.js';
 import { parsePmEvents, pmCardsPage, workerTask } from './pm-events-parse.js';
 import { PM_EVENTS_URL, PM_UA, fetchPmEventsPageWith, pmSeenKeys } from './pm-events-fetch.js';
 import { pmLocale, PREDICT_MAX_EVENTS, normalizePolymarket, normalizePolymarketSliced, localizePredictCard, predictTextsOnly } from './predict-normalize.js';
@@ -921,7 +922,8 @@ setTimeout(() => {
   ensurePredictCatalog('ru').catch(() => {});
 }, 1500);
 setInterval(() => {
-  for (const loc of ['en', 'ru', 'zh', 'es']) schedulePredictRefresh(loc);
+  /* One language after another, not four in the same second: on one CPU core they paused the server (26.12). */
+  ['en', 'ru', 'zh', 'es'].forEach((loc, i) => { setTimeout(() => schedulePredictRefresh(loc), i * 20_000).unref?.(); });
 }, 90_000);
 
 function slicePredictPage(markets, offset, limit) {
@@ -1151,7 +1153,7 @@ function startStockWarmers() {
   /* New listings: keep the coin-list snapshot moving even when nobody opens the home page. */
   const warmListings = async () => { const { newListingsService } = await import('./new-listings.js'); await newListingsService().refreshList(); };
   setTimeout(() => { bgJob('новые листинги', warmListings).catch(() => {}); }, 45_000).unref?.();
-  every(30 * 60_000, warmListings, 'новые листинги');
+  everyHalfHourAt(11, () => { bgJob('новые листинги', warmListings).catch(() => {}); });
   /* Trending on DEXs: every network stays fresh even when nobody opens the page, so a visitor after a
      quiet spell or a deploy sees all networks at once, not one and then the rest minutes later (owner, 22.11).
      Each run refreshes only networks older than 3 min — about three GeckoTerminal calls a minute. */
@@ -1161,7 +1163,7 @@ function startStockWarmers() {
   /* Coin pages (/token/<id>): CoinGecko memes + top coins + pinned + NEW, every 30 min (3 calls). */
   const warmTokens = async () => { const { tokenPagesService } = await import('./token-pages.js'); await tokenPagesService().refresh(); };
   setTimeout(() => { bgJob('страницы монет', warmTokens).catch(() => {}); }, 90_000).unref?.();
-  every(30 * 60_000, warmTokens, 'страницы монет');
+  everyHalfHourAt(19, () => { bgJob('страницы монет', warmTokens).catch(() => {}); });
   every(14 * 60_000, warmSpark, 'графики акций');
   every(3 * 60_000, warmLiquidity, 'ликвидность акций');
 }

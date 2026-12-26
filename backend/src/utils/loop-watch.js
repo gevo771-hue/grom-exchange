@@ -32,7 +32,7 @@ function trim(arr, max, cutAt) {
 }
 
 function runningJobNames() {
-  return [...new Set([...activeJobs.values()].map((j) => j.name))];
+  return [...new Set([...activeJobs.values()].map((j) => j.name))].filter((n) => !waitingJobs.has(n));
 }
 
 /** Start a background job; returns done(). */
@@ -58,10 +58,17 @@ export async function bgJob(name, fn) {
   try { return await fn(); } finally { done(); }
 }
 
+/* A job that only waits for its turn (utils/heavy-gate.js) uses no CPU: a pause must not name it (26.12). */
+const waitingJobs = new Set();
+export function bgJobWaiting(name, on) {
+  if (!name) return;
+  if (on) waitingJobs.add(name); else waitingJobs.delete(name);
+}
+
 /** Exported for tests: what was recorded around a window. */
 export function jobsBetween(from, to) {
   const names = [];
-  for (const j of activeJobs.values()) if (j.t <= to) names.push(j.name);
+  for (const j of activeJobs.values()) if (j.t <= to && !waitingJobs.has(j.name)) names.push(j.name);
   for (const j of doneJobs) if (j.t <= to && j.end >= from) names.push(j.name);
   return [...new Set(names)].slice(0, 6);
 }

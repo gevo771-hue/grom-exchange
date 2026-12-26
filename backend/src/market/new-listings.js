@@ -560,7 +560,7 @@ export function createNewListings({
     };
     /* Production (list in the worker): not at the same time as the prediction refresh — together they paused the
        server 0.4–0.6 s every 30 min on one CPU core (16.12, utils/heavy-gate.js). Tests pass their own `get`. */
-    listing = (inWorker ? heavyTurn(run) : run()).finally(() => { listing = null; });
+    listing = (inWorker ? heavyTurn(run, { name: 'новые листинги' }) : run()).finally(() => { listing = null; });
     return listing;
   }
 

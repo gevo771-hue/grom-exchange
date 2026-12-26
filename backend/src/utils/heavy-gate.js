@@ -9,6 +9,8 @@
  * prediction refresh starts while it runs — the next 90 s round picks it up; visitors keep getting the cached
  * catalog meanwhile (stale-while-revalidate).
  */
+import { bgJobWaiting } from './loop-watch.js';
+
 let predictRunning = 0;
 let heavy = 0;
 let waiters = [];
@@ -36,7 +38,7 @@ export function predictRefreshStart() {
  * Run fn once the prediction refreshes have finished (or after maxWaitMs). No refresh starts while fn runs,
  * for at most maxHoldMs — a slow run must not leave the prediction odds stale for long.
  */
-export async function heavyTurn(fn, { maxWaitMs = 90_000, maxHoldMs = 60_000 } = {}) {
+export async function heavyTurn(fn, { maxWaitMs = 90_000, maxHoldMs = 60_000, name = '' } = {}) {
   heavy += 1;
   let released = false;
   let hold = null;
@@ -48,12 +50,14 @@ export async function heavyTurn(fn, { maxWaitMs = 90_000, maxHoldMs = 60_000 } =
   };
   try {
     if (predictRunning) {
+      bgJobWaiting(name, true);
       await new Promise((resolve) => {
         const wake = () => { clearTimeout(timer); resolve(); };
         const timer = setTimeout(() => { waiters = waiters.filter((w) => w !== wake); resolve(); }, maxWaitMs);
         timer.unref?.();
         waiters.push(wake);
       });
+      bgJobWaiting(name, false);
     }
     hold = setTimeout(release, maxHoldMs);
     hold.unref?.();

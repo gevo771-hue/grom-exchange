@@ -303,6 +303,18 @@
    * if the HTML in memory is behind the live beacon. */
   var lastCheck = 0;
   var verGateDone = false;
+  try { window.APP_VER = APP_VER; } catch (_) {} /* «Версия» of an admin record was always empty (27.12) */
+  function gwVerTries(v) {
+    try {
+      var t = JSON.parse(sessionStorage.getItem('grom_upd_tries') || 'null');
+      return t && t.v === v ? (t.n | 0) : 0;
+    } catch (_) { return 0; }
+  }
+  /* False when the browser cannot remember it: then nothing would stop the reloads, so there must be none. */
+  function gwVerTried(v, n) {
+    try { sessionStorage.setItem('grom_upd_tries', JSON.stringify({ v: v, n: n })); } catch (_) { return false; }
+    return gwVerTries(v) === n;
+  }
   function gwReleaseVerGate() {
     if (verGateDone) return;
     verGateDone = true;
@@ -336,25 +348,17 @@
         if (fromGate) gwReleaseVerGate();
         return;
       }
-      var already = '';
-      try { already = sessionStorage.getItem('grom_reloaded_for') || ''; } catch (_) {}
-      /* Stale CF/browser cache: already reloaded for j.v but HTML still old APP_VER. */
-      if (already === j.v && APP_VER !== j.v) {
-        try { sessionStorage.removeItem('grom_reloaded_for'); } catch (_) {}
-        /* Splash over the page first: reloading mid-load drops the stylesheets (see #grom-asset-heal). */
-        if (typeof window.gromFreshReload === 'function') { window.gromFreshReload(true); return; }
-        try {
-          var bust = location.pathname + '?nocache=' + Date.now() + (location.hash || '');
-          location.replace(bust);
-        } catch (_) { location.reload(); }
-        return;
-      }
-      if (already === j.v) {
+      /* At most two reloads per version, counted together with the auto-update below: a plain one, then a
+       * cache-busted address. A browser that is still given the old page after that keeps it and works; before
+       * 27.12 it reloaded forever (219 loads a minute, 83 «просмотров» of 4 visitors in the admin). */
+      var tries = gwVerTries(j.v);
+      if (tries >= 2 || !gwVerTried(j.v, tries + 1)) {
         if (fromGate) gwReleaseVerGate();
         return;
       }
       try { sessionStorage.setItem('grom_reloaded_for', j.v); } catch (_) {}
-      if (typeof window.gromFreshReload === 'function') window.gromFreshReload(false);
+      /* Splash over the page first: reloading mid-load drops the stylesheets (see #grom-asset-heal). */
+      if (typeof window.gromFreshReload === 'function') window.gromFreshReload(tries > 0);
       else location.reload();
     }).catch(function () {
       if (fromGate) gwReleaseVerGate();
@@ -434,14 +438,9 @@
     return '';
   }
   function gwUpdReload(v) {
-    var tries = 0;
-    try {
-      var t = JSON.parse(sessionStorage.getItem('grom_upd_tries') || 'null');
-      if (t && t.v === v) tries = t.n | 0;
-    } catch (_) {}
+    var tries = gwVerTries(v);
     /* The server still hands out the old page: stop here, the next visit picks it up. */
-    if (tries >= 2) return false;
-    try { sessionStorage.setItem('grom_upd_tries', JSON.stringify({ v: v, n: tries + 1 })); } catch (_) {}
+    if (tries >= 2 || !gwVerTried(v, tries + 1)) return false;
     try { sessionStorage.setItem('grom_reloaded_for', v); } catch (_) {}
     location.reload();
     return true;
@@ -22610,7 +22609,7 @@ async function loadBoffStats() {
     var onlineEl = document.getElementById('boffKpiOnline');
     var onlineSub = document.getElementById('boffKpiOnlineSub');
     if (onlineEl) onlineEl.textContent = String(s.onlineNow != null ? s.onlineNow : '—');
-    if (onlineSub) onlineSub.textContent = 'активны за ' + Number(s.onlineWindowMin || 5) + ' мин';
+    if (onlineSub) onlineSub.textContent = 'кошельков онлайн за ' + Number(s.onlineWindowMin || 5) + ' мин';
     var visitsEl = document.getElementById('boffKpiVisits');
     var visitsSub = document.getElementById('boffKpiVisitsSub');
     if (visitsEl) visitsEl.textContent = String(s.visits24h != null ? s.visits24h : '—');

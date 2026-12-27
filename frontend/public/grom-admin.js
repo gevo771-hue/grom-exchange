@@ -276,7 +276,7 @@
         var sub = !i ? 'посетителей за период' : (first > 0 && prev > 0 ? pct(v, prev) + ' от предыдущего · ' + pct(v, first) + ' от визитов' : '');
         return '<div class="gadm-step"><span>' + esc(st.label) + '</span><span class="n">' + int(v) + '<small>' + esc(sub) + '</small></span><span class="t"><span style="width:' + w.toFixed(1) + '%"></span></span></div>';
       }).join('') + '</div>' +
-        '<div class="gadm-foot">Каждый шаг считается один раз за визит.</div>';
+        '<div class="gadm-foot">Каждый шаг считается один раз за визит. «Зашли на сайт» включает и вкладки, открытые раньше, поэтому здесь может быть больше, чем в «Откуда приходят». «Подключили кошелёк» — и те, кто не вошёл подписью: в списке кошельков их нет.</div>';
     }
 
     /* products */

@@ -271,6 +271,9 @@ export function activitySql() {
   const notDup = `NOT ${dupSql}`;
   const unknownSql = `(${unknownBase} AND NOT ${settledLater})`;
   const realErrSql = `(${errSql} AND NOT ${cancelSql} AND NOT ${unknownBase})`;
+  /* Owner 27.12 («ошибок 1», список кошельков пуст): a failed attempt of a visitor without a wallet is nobody's deal.
+   * The feed leaves it out (25.12), so the counters do too; it stays in the product funnels and in «Здоровье». */
+  const noWalletErr = `(${errSql} AND tx_hash IS NULL AND COALESCE(wallet_address, '') = '' AND COALESCE(detail->>'sol_wallet', '') = '')`;
   /* Dollar amount: LI.FI's own figure for the sent side when the server has it, else the browser's estimate. */
   const usdSql = `(CASE WHEN detail->>'sentUsd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'sentUsd')::numeric
                         WHEN detail->>'usd' ~ '^[0-9]+(\\.[0-9]+)?$' THEN (detail->>'usd')::numeric END)`;
@@ -281,7 +284,7 @@ export function activitySql() {
   const verifiedSql = `COALESCE(product <> 'swap' OR (${hashSql} AND (detail->>'lifiStatus' = 'DONE'
       OR COALESCE(detail, '{}'::jsonb) ? 'guest_verified' OR detail->>'tx_check' = 'ok')), false)`;
   const okV = `(${okSql} AND ${verifiedSql})`;
-  return { okSql, errSql, notDiag, cancelSql, unknownBase, settledLater, dupSql, notDup, unknownSql, realErrSql, usdSql, hashSql, verifiedSql, okV };
+  return { okSql, errSql, notDiag, cancelSql, unknownBase, settledLater, dupSql, notDup, unknownSql, realErrSql, usdSql, hashSql, verifiedSql, okV, noWalletErr };
 }
 
 /**
@@ -352,7 +355,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
   const W = (col = 'created_at') => `${col} >= COALESCE($1::timestamptz, '-infinity'::timestamptz) AND ${col} < COALESCE($2::timestamptz, 'infinity'::timestamptz)`;
   const P = [lo, hi];
   const visA = visibleWalletSql(ACTIVITY_WALLET_SQL);
-  const { okSql, notDiag, cancelSql, unknownBase, settledLater, notDup, unknownSql, realErrSql, usdSql, hashSql, verifiedSql, okV } = activitySql();
+  const { okSql, notDiag, cancelSql, unknownBase, settledLater, notDup, unknownSql, realErrSql, usdSql, hashSql, verifiedSql, okV, noWalletErr } = activitySql();
   const checkingSql = `COALESCE(${hashSql} AND detail->>'tx_check' IS NULL, false)`;
   const dayExpr = (col = 'created_at') => `to_char((${col} AT TIME ZONE $3)::date, 'YYYY-MM-DD')`;
   /* Owner's browsers and the network label (migration 040, owner 01.12). */
@@ -394,7 +397,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                        COUNT(*) FILTER (WHERE ${unknownSql})::int AS unknown,
                        COUNT(*) FILTER (WHERE ${okSql} AND NOT ${verifiedSql} AND NOT ${checkingSql})::int AS unverified,
                        COALESCE(SUM(${usdSql}) FILTER (WHERE ${okV}), 0)::float AS usd
-                  FROM user_activity WHERE ${W()} AND ${visA} AND ${notDiag} AND ${notDup} AND product NOT IN ('auth', 'system')
+                  FROM user_activity WHERE ${W()} AND ${visA} AND ${notDiag} AND ${notDup} AND NOT ${noWalletErr} AND product NOT IN ('auth', 'system')
                  GROUP BY product`, P), EMPTY),
     soft(query(`SELECT COALESCE(SUM(${usdSql}), 0)::float AS usd, COUNT(${usdSql})::int AS with_usd
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okV} AND ${notDiag}`, P), EMPTY),
@@ -409,7 +412,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                        COUNT(*) FILTER (WHERE ${okV})::int AS swaps,
                        COUNT(*) FILTER (WHERE ${realErrSql})::int AS errors,
                        COALESCE(SUM(${usdSql}) FILTER (WHERE ${okV}), 0)::float AS usd
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} AND ${notDup} GROUP BY 1`, [lo, hi, zone]), EMPTY),
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} AND ${notDup} AND NOT ${noWalletErr} GROUP BY 1`, [lo, hi, zone]), EMPTY),
 
     soft(query(`SELECT page, COUNT(DISTINCT visitor_key)::int AS visitors
                   FROM site_pageviews WHERE ${W()} AND page = ANY($3::text[])${own} GROUP BY page`, [lo, hi, FUNNEL_PAGES]), EMPTY),
@@ -444,7 +447,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                             WHEN ${unknownBase} THEN (CASE WHEN ${settledLater} THEN 'settled' ELSE 'unknown' END)
                             WHEN ${okSql} AND NOT ${verifiedSql} THEN (CASE WHEN ${checkingSql} THEN 'checking' ELSE 'unverified' END)
                             ELSE COALESCE(status, '') END AS status, COUNT(*)::int AS n
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} AND ${notDup} GROUP BY 1`, P), EMPTY),
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${notDiag} AND ${notDup} AND NOT ${noWalletErr} GROUP BY 1`, P), EMPTY),
     soft(query(`SELECT COUNT(DISTINCT wallet_address)::int AS wallets
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okV} AND ${notDiag}`, P), EMPTY),
     soft(query(`SELECT UPPER(COALESCE(detail->>'from', asset, '?')) AS f, UPPER(COALESCE(detail->>'to', '?')) AS t,
@@ -455,7 +458,7 @@ export async function adminAnalytics(query, { from = '', to = '', tz = 'UTC', no
                   FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${okV} AND ${notDiag}
                  GROUP BY 1, 2`, P), EMPTY),
     soft(query(`SELECT COALESCE(NULLIF(detail->>'cause', ''), action) AS cause, COUNT(*)::int AS n
-                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${realErrSql} AND ${notDiag} AND ${notDup}
+                  FROM user_activity WHERE ${W()} AND ${visA} AND product = 'swap' AND ${realErrSql} AND ${notDiag} AND ${notDup} AND NOT ${noWalletErr}
                  GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, P), EMPTY),
 
     soft(query(`SELECT to_char((MIN(created_at) AT TIME ZONE $1)::date, 'YYYY-MM-DD') AS day FROM site_pageviews

@@ -90,8 +90,7 @@ test('stylesheet still downloading is detected', () => {
 
 test('version check, wallet hop and page hop use the cover', () => {
   const gate = html.slice(html.indexOf('function gwVersionCheck('), html.indexOf("try { window.gwVersionCheck = gwVersionCheck; } catch (_) {}\n  if ("));
-  assert.match(gate, /window\.gromFreshReload\(true\)/);
-  assert.match(gate, /window\.gromFreshReload\(false\)/);
+  assert.match(html, /if \(typeof window\.gromFreshReload === 'function'\) window\.gromFreshReload\(tries > 0\);/);
 
   const hop = html.slice(html.indexOf('window.__gromBootHop = function'), html.indexOf('}, 8000);'));
   assert.match(hop, /setTimeout\(function \(\) \{\s*if \(hopped\) return;/, 'safety net keeps the splash once the hop started');

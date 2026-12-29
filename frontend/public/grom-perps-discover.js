@@ -756,6 +756,7 @@
   function setMode(mode) {
     var sec = document.getElementById('page-futures'); if (!sec) return;
     state.mode = mode;
+    clearTimeout(window.__gromPerpsBootT); document.documentElement.classList.remove('gpd-boot');
     sec.classList.toggle('gpd-discover', mode === 'discover');
     document.body.classList.toggle('gpd-discover-on', mode === 'discover');
     if (mode === 'discover') { render(); tick(); } else { clearInterval(state.timer); state.timer = 0; }

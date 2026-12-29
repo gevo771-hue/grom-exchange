@@ -155,6 +155,8 @@ for (const page of PAGES) {
   if (!existsSync(appPath)) fail('app.html missing');
   else {
     const app = readFileSync(appPath, 'utf8');
+    if (canonicalOf(app)) fail('app.html: canonical in the source points every address to one page');
+    else ok('app.html: no canonical in the source');
     const appBody = app.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi, '');
     const appText = crawlableBodyText(app);
     if (/GROM-G7K3Q9|prize pool[\s\S]{0,40}\$25,000/i.test(appBody)) fail('app.html: demo claims');

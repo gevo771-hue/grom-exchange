@@ -31,8 +31,15 @@
 ## Safety
 
 - GROM never asks for a seed phrase or private key, and support never messages users first.
-- Official links: https://grom.exchange, X @GromExchange, Telegram news channel @Grom_DeFi.
+- Official links: https://grom.exchange, X @GromExchange, Telegram news channel @Grom_DeFi, GitHub https://github.com/grom-exchange.
+- [Security](https://grom.exchange/security): who controls the funds, token approvals, what GROM never asks for, remaining risks. GROM has not had an independent security audit yet.
 - Support email: support.grom@gmail.com
+
+## Documentation and guides
+
+- [GROM docs on GitHub](https://github.com/grom-exchange/docs): how GROM works, supported networks, fees, FAQ and official links.
+- [How to swap USDT TRC20 to ERC20](https://github.com/grom-exchange/docs/blob/main/guides/usdt-trc20-to-erc20.md): steps, real quotes, common mistakes.
+- [How to move USDC from Ethereum to Base](https://github.com/grom-exchange/docs/blob/main/guides/usdc-ethereum-to-base.md): steps, real quotes, common mistakes.
 
 ## Optional
 

@@ -15,7 +15,9 @@ import { SECURITY, SECURITY_UPDATED, LINKS } from './security-page.mjs';
 
 export const LEGAL_UPDATED = '2026-12-21';
 export const LEGAL_LANGS = ['en', 'ru', 'es', 'ar', 'zh', 'hi', 'tr', 'pt', 'vi', 'id'];
-export const LEGAL_PATHS = ['/privacy', '/terms'];
+export const LEGAL_PATHS = ['/privacy', '/terms', '/security'];
+/** Date of the last text change, for sitemap.xml. */
+export const legalUpdated = (path) => (path === '/security' ? SECURITY_UPDATED : LEGAL_UPDATED);
 
 const LANG_NAMES = {
   en: 'English', ru: 'Русский', es: 'Español', ar: 'العربية', zh: '中文', hi: 'हिन्दी',

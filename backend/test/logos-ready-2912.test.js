@@ -69,11 +69,11 @@ test('letters are for markets with no picture at all', async () => {
 });
 
 test('a company without an exchange picture asks our stock logo route first', async () => {
-  assert.ok(words(SET.own).includes('XYZ:ARM'));
+  assert.ok(words(SET.own).includes('PARA:ANTH'));
   const h = harness((u) => u.startsWith('/api/market/stocks/logo/'));
-  h.d.logo('xyz:ARM', 'ARM');
+  h.d.logo('para:ANTH', 'ANTH');
   await tick();
-  assert.equal(h.made[0], '/api/market/stocks/logo/ARM.png');
+  assert.equal(h.made[0], '/api/market/stocks/logo/ANTH.png');
 });
 
 test('network icons are our files everywhere', () => {
@@ -107,4 +107,17 @@ test('the small charts are asked for in the background and kept for the next sta
   assert.match(SRC, /state\.spark\[c\] = \{ at: 0, pts: a \}/, 'a kept line is always refreshed');
   assert.match(SRC, /pts: ok \? pts : \(old && old\.pts\) \|\| \[\]/, 'an empty answer does not wipe the line');
   assert.match(SRC, /<svg class="gpd-spark" data-spark="/, 'a drawn line can be replaced by the fresh one');
+});
+
+test('the six private companies listed on 28.12: logo, name, Pre-IPO tab', () => {
+  const names = { REVOLUT: 'Revolut', COGNITION: 'Cognition', PERP: 'Perplexity', SSI: 'Safe Superintelligence', THINK: 'Thinking Machines', CRUSOE: 'Crusoe' };
+  const h = harness((u) => u.startsWith('/assets/'));
+  const html = read('index.html');
+  for (const [k, n] of Object.entries(names)) {
+    const f = new RegExp(`'XYZ:${k}': MK_ICO \\+ '([a-z]+\\.webp)'`).exec(SRC)[1];
+    assert.ok(statSync(new URL('assets/markets/' + f, pub)).size > 500, f);
+    assert.match(h.d.logo('xyz:' + k, k), new RegExp('<img src="/assets/markets/' + f + '"'));
+    assert.ok(SRC.includes(`${k}: '${n}'`), n);
+    for (const src of [/var PREIPO = \{([^}]+)\}/.exec(SRC)[1], /var GROM_PREIPO_BASES = \{([^}]+)\}/.exec(html)[1]]) assert.match(src, new RegExp(`\\b${k}: 1`));
+  }
 });

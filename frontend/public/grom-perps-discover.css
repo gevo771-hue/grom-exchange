@@ -413,6 +413,9 @@ body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { 
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 3px 10px rgba(0, 0, 0, .32); }
 .gpd-logo > i { font-style: normal; font-weight: 800; font-size: calc(var(--gpd-ls) * .36); letter-spacing: -.02em; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
   font-family: inherit; line-height: 1; }
+/* While the picture is on its way: a quiet circle, no letters. Letters only when a market has no picture at all (29.12). */
+.gpd-logo:not(.ok):not(.miss):not(.gpd-tf) { background: rgba(136, 160, 184, .16); box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); }
+.gpd-logo:not(.ok):not(.miss):not(.gpd-tf) > i { visibility: hidden; }
 .gpd-logo::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 2;
   background: radial-gradient(120% 80% at 30% 0%, rgba(255, 255, 255, .22), transparent 55%); }
 .gpd-logo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; z-index: 1; }

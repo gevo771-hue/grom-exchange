@@ -1023,7 +1023,7 @@
   /* Same networks, order and logos as the swap chips on «Главное» (grom-wallet.js GW_DS_CHAINS).
    * The wallet is an ES module loaded later, so its chip helper is not on window — the landing
    * builds the row itself from the same sources: base chains + window.GromSwapNetworks. */
-  var LV2_CHAIN_ICON = 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/';
+  var LV2_CHAIN_ICON = '/assets/chains/n/';
   var LV2_BASE_CHAINS = [
     { name: 'Ethereum', short: 'ETH', slug: 'ethereum' },
     { name: 'BNB Chain', short: 'BSC', slug: 'bsc' },

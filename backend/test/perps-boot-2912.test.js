@@ -45,6 +45,8 @@ test('Trade: wired before the section is shown, links to one market skip it', ()
   assert.match(html, /&& !\/\[\?&\]\(pair\|perp\)=\/\.test\(location\.search\) && !window\.__gromPerpLink\)/);
   assert.match(html, /html\.gpd-boot body \.mobile-dock\.mobile-dock--fut, [^{]*\{ visibility: hidden !important/);
   assert.match(read('grom-explore.css'), /html\[data-grom-route="futures"\]:not\(\.gpd-boot\) body:not\(\.gpd-discover-on\) \.gbn/);
+  /* in the page itself: the overview's stylesheet can arrive after its code */
+  assert.match(html, /body\.gpd-discover-on:has\(#page-futures\.active\) \.mobile-dock\.mobile-dock--fut, [^{]*\{ display: none !important/);
   /* opened by its address: decided in <head>, before the first paint */
   assert.ok(html.indexOf("if (route === 'futures' && !/[?&](pair|perp)=/") < html.indexOf('<body>'));
   assert.match(read('grom-perps-discover.js'), /classList\.remove\('gpd-boot'\)/);

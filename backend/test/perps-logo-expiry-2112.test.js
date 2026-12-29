@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs';
 // expired for good and every list refresh drew letters.
 const root = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
-const BTC = 'https://app.hyperliquid.xyz/coins/BTC.svg';
+// A market without our own file (29.12): the exchange's picture, remembered for 3 days.
+const BTC = 'https://app.hyperliquid.xyz/coins/NEWCOIN.svg';
 const DAY = 864e5;
 const tick = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
 
@@ -36,16 +37,16 @@ function harness(store) {
 
 test('a logo found more than 3 days ago is still drawn, re-checked once, and its date renewed', async () => {
   const old = Date.now() - 4 * DAY;
-  const h = harness({ grom_logo_res_v1: JSON.stringify({ BTC: { u: BTC, t: old, d: 0 } }) });
-  const first = h.d.logo('BTC', 'BTC');
+  const h = harness({ grom_logo_res_v1: JSON.stringify({ NEWCOIN: { u: BTC, t: old, d: 0 } }) });
+  const first = h.d.logo('NEWCOIN', 'NEWCOIN');
   assert.match(first, new RegExp('<img src="' + BTC.replace(/[.]/g, '\\.') + '"'), 'the known picture is in the badge at once, not only letters');
   await tick();
-  const t = h.saved().BTC.t;
+  const t = h.saved().NEWCOIN.t;
   assert.ok(Date.now() - t < 60e3, 'the re-check renews the date (was kept at ' + new Date(old).toISOString() + ')');
-  const again = h.d.logo('BTC', 'BTC');
+  const again = h.d.logo('NEWCOIN', 'NEWCOIN');
   assert.match(again, /class="gpd-logo ok"/, 'list refresh keeps the picture');
   const n = h.made.length;
-  h.d.logo('BTC', 'BTC');
+  h.d.logo('NEWCOIN', 'NEWCOIN');
   await tick();
   assert.equal(h.made.length, n, 'a fresh, loaded logo is not checked again');
 });

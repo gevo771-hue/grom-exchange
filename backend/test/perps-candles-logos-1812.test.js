@@ -91,11 +91,11 @@ test('natural gas gets its vector badge once no picture is found', () => {
 test('remembered "no picture" results are dropped once so the new sources are tried', () => {
   const now = Date.now();
   const { ls } = discoverHarness({
-    grom_logo_res_v1: JSON.stringify({ 'XYZ:TCNT': { u: '', t: now }, BTC: { u: 'https://app.hyperliquid.xyz/coins/BTC.svg', t: now, d: 0 } }),
+    grom_logo_res_v1: JSON.stringify({ 'XYZ:TCNT': { u: '', t: now }, NEWCOIN: { u: 'https://app.hyperliquid.xyz/coins/NEWCOIN.svg', t: now, d: 0 } }),
   });
   const kept = JSON.parse(ls.grom_logo_res_v1);
   assert.equal(kept['XYZ:TCNT'], undefined);
-  assert.ok(kept.BTC);
+  assert.ok(kept.NEWCOIN);
   assert.equal(ls.grom_logo_miss_v, '4');
 });
 
@@ -103,8 +103,8 @@ test('logo sources: exchange-ticker picture for Tencent/Xiaomi, no stock-route r
   const src = read('frontend/public/grom-perps-discover.js');
   assert.match(src, /var TF_ALIAS_X = \{ TCNT: '0700\.HK', XIAOMI: '1810\.HK',/);
   assert.match(src, /if \(al\) out\.push\(FMP_ICO \+ encodeURIComponent\(al\) \+ '\.png'\);/);
-  assert.match(src, /!tfIcon\('x:' \+ base\.toUpperCase\(\)\)\) out\.push\(STOCK_ICO/);
-  assert.match(src, /logoRes\[k\] = \{ u: '', t: Date\.now\(\) \}; logoSave\(\); tfPaint\(k\);/);
+  assert.match(src, /!tfIcon\('x:' \+ base\.toUpperCase\(\)\) && out\.indexOf\(own\) < 0\) out\.push\(own\)/);
+  assert.match(src, /logoRes\[k\] = \{ u: '', t: Date\.now\(\) \}; logoSave\(\); missPaint\(k\); tfPaint\(k\);/);
 });
 
 test('26.12: new private companies have a picture and a name, the page bar is the system one', () => {

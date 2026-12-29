@@ -40,7 +40,7 @@ test('no product names that must not appear in the UI', () => {
 
 test('nginx serves the pages to people and crawlers alike; connect window and footer link to them', () => {
   const conf = readFileSync(join(root, 'frontend', 'nginx.conf'), 'utf8');
-  assert.match(conf, /location ~ "\^\/\(privacy\|terms\)\/\?\$" \{[^}]*try_files \/legal\/\$1\.html =404;/);
+  assert.match(conf, /location ~ "\^\/\(privacy\|terms\|security\)\/\?\$" \{[^}]*try_files \/legal\/\$1\.html =404;/);
   const idx = readFileSync(join(pub, 'index.html'), 'utf8');
   assert.match(idx, /<nav class="grom-legal-links"[^>]*><a href="\/terms"[^>]*>[^<]+<\/a><a href="\/privacy"/);
   for (const f of ['index.html', 'grom-i18n-extra.js', 'grom-i18n-more.js']) {

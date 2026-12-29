@@ -19472,13 +19472,15 @@ function gwDsSpendablePayHoldings(rows, minUsd) {
 
 /** Apply once after balances load. Explicit selection and entered amounts always win. */
 async function gwDsAutoPickFromToken() {
+  /* The page address names the pair (/swap/usdt-trc20-to-erc20): the wallet's largest coin never replaces it (29.12). */
+  if (window.__gwRoutePair) return;
   if (gwDsGetMode() !== 'onchain' || window.__gwDsManualSelection) return;
   const account = String(gwOcConnectedAddress() || window.__gwTronAddr || window.__gwSolAddr || '');
   if (!account || window.__gwDsAutoSelectedAccount === account) return;
   const intent = window.__gwDsForceBridgeTo;
   if (intent && (['futures', 'hl', 'predict'].includes(intent.source) || Number(intent.amountUsd) > 0)) return;
   const rows = await gwTkLoadHoldings(false).catch(() => []);
-  if (window.__gwDsManualSelection || window.__gwDsAutoSelectedAccount === account
+  if (window.__gwRoutePair || window.__gwDsManualSelection || window.__gwDsAutoSelectedAccount === account
       || account !== String(gwOcConnectedAddress() || window.__gwTronAddr || window.__gwSolAddr || '')
       || window.__gwDsForceBridgeTo !== intent
       || document.getElementById('gwDsAmt')?.value) return;
@@ -19590,6 +19592,14 @@ const GW_DS_EXAMPLE = { sym: 'ETH', amt: '0.1' };
 function gwDsExampleOn() {
   return document.getElementById('gwDsAmt')?.dataset.example === '1';
 }
+/** A page with its own pair (/swap/usdt-trc20-to-erc20): 0.1 USDT is below every bridge minimum, so the example fits the coin. */
+function gwDsExampleFor(sym) {
+  const el = document.getElementById('gwDsAmt');
+  if (!el || gwIsWalletUiConnected() || (el.value && !gwDsExampleOn())) return;
+  el.value = ({ USDT: '100', USDC: '100', SOL: '1', BNB: '0.2', TRX: '1000' })[String(sym || '').toUpperCase()] || GW_DS_EXAMPLE.amt;
+  el.dataset.example = '1';
+  window.__gwDsExampleDone = true;
+}
 function gwDsExampleClear(wipe) {
   const el = document.getElementById('gwDsAmt');
   if (!el || el.dataset.example !== '1') return;
@@ -19651,6 +19661,78 @@ function gwDsRecvHint(toCid) {
   return Number(toCid) === GW_TRON_CHAIN_ID
     ? gwTx('swap_need_tron_wallet', null, 'Connect a TRON wallet (for example TronLink) — this route needs your TRON address.')
     : gwTx('swap_need_sol_wallet', null, 'Connect a Solana wallet (for example Phantom) — this route needs your Solana address.');
+}
+/** Paying from Solana / Tron to another network while one of the two addresses is unknown: the wallets still to connect. */
+function gwDsSendNeeds(fromCid, toCid) {
+  const f = Number(fromCid);
+  const to = Number(toCid);
+  if ((f !== GW_LIFI_SOL_CHAIN && f !== GW_TRON_CHAIN_ID) || !(to > 0) || to === f) return [];
+  const has = (c) => {
+    try {
+      if (c === GW_LIFI_SOL_CHAIN) return !!((typeof gwSolPubkey === 'function' && gwSolPubkey()) || window.__gwSolAddr || localStorage.getItem('grom_sol_addr'));
+      if (c === GW_TRON_CHAIN_ID) return !!((typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || window.__gwTronAddr || localStorage.getItem('grom_tron_addr'));
+      return !!gwBridgeEvmDest();
+    } catch (_) { return false; }
+  };
+  return [f, to].filter((c) => !has(c)).map((c) => (c === GW_LIFI_SOL_CHAIN || c === GW_TRON_CHAIN_ID ? gwDsRecvHint(c)
+    : gwTx('swap_need_evm_wallet', { to: gwChainLabel(c) },
+      `Connect an EVM wallet (for example MetaMask or Trust Wallet) — the coins arrive at its address on ${gwChainLabel(c)}.`)));
+}
+/** The same preview for a swap OUT of Solana / Tron (29.12: 100 USDT TRC20 showed «100 USDT» without any quote).
+ *  Numbers only, like gwDsRecvPreview: both answers are made for stand-in addresses and never reach signing. */
+async function gwDsSendPreview({ fromCid, toCid, from, to, amtStr }) {
+  const SOL = GW_LIFI_SOL_CHAIN;
+  const TRX = GW_TRON_CHAIN_ID;
+  const NATIVE = { [SOL]: '11111111111111111111111111111111', [TRX]: 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb' };
+  const ZERO = '0x0000000000000000000000000000000000000000';
+  const token = (cid, sym, role) => {
+    const s = String(sym).toUpperCase();
+    if (cid === SOL) { if (s === 'SOL') return { address: NATIVE[SOL], decimals: 9 }; const x = gwSolResolveToken(sym, role); return x && { address: x.mint, decimals: x.decimals }; }
+    if (cid === TRX) { if (s === 'TRX') return { address: NATIVE[TRX], decimals: 6 }; return gwTronResolveToken(sym, role); }
+    const x = gwResolveEvmToken(cid, sym, role);
+    return x && { address: String(x.address).toLowerCase() === String(GW_META_NATIVE).toLowerCase() ? ZERO : x.address, decimals: x.decimals };
+  };
+  const standIn = (cid) => (cid === SOL ? '11111111111111111111111111111112' : cid === TRX ? NATIVE[TRX] : GW_LIFI_QUOTE_DUMMY);
+  const f = Number(fromCid);
+  const t = Number(toCid);
+  const lifi = async () => {
+    try {
+      await Promise.race([
+        Promise.all([gwLifiEnsureChainTokens(f), gwLifiEnsureChainTokens(t)]).catch(() => null),
+        new Promise((r) => setTimeout(r, 1500)),
+      ]);
+      const inn = token(f, from, 'from');
+      const out = token(t, to, 'to');
+      if (!inn?.address || !out?.address) return { out: 0 };
+      const qs = new URLSearchParams({
+        fromChain: String(f), toChain: String(t), fromToken: inn.address, toToken: out.address,
+        fromAmount: gwAmtToBaseUnits(amtStr, Number(inn.decimals)).toString(),
+        fromAddress: standIn(f), toAddress: standIn(t),
+        slippage: String(gwSwapSlippageFraction()), order: 'RECOMMENDED',
+      });
+      const url = `/api/swap/lifi-x/quote?${qs}`;
+      const r = await gwFetchJson(url, { headers: { accept: 'application/json' } }, 14000);
+      if (!r.ok) return { out: 0, noRoute: r.status === 404, url };
+      const j = await r.json();
+      if (!gwLifiCoinOk(j, out.address)) return { out: 0, noRoute: true };
+      const dec = Number(j?.action?.toToken?.decimals);
+      const raw = Number(j?.estimate?.toAmount);
+      return { out: raw > 0 && Number.isInteger(dec) ? raw / 10 ** dec : 0 };
+    } catch (_) { return { out: 0 }; }
+  };
+  const thor = async () => {
+    if (f !== TRX) return 0;
+    try {
+      const q = await gwAggQuoteThor({ fromCid: f, toCid: t, fromSym: from, toSym: to, amtNum: amtStr,
+        slippage: String(gwSwapSlippageFraction()), previewDest: standIn(t) });
+      return q ? Number(q.toAmount) / 10 ** Number(q.outDecimals) : 0;
+    } catch (_) { return 0; }
+  };
+  const [l, th] = await Promise.all([lifi(), thor()]);
+  /* The same choice the real quote makes: what is left after the TRX the wallet burns. */
+  if (th > 0 && await gwThorNetBetter({ thorOut: th, otherOut: l.out, thorGasTrx: gwThorUserGasTrx(from),
+    otherGasTrx: gwTronCallGasTrx(), amt: Number(amtStr), fromSym: from, toSym: to })) return { out: th };
+  return l.out > 0 ? { out: l.out } : { out: 0, noRoute: !!l.noRoute, url: l.url };
 }
 /**
  * Price of a swap whose receiving address is not known yet. Returns numbers only: the answer is made for a stand-in
@@ -21267,7 +21349,7 @@ async function gwDsRefreshRate() {
     const allowSame = gwDsSameAssetBridgeAllowed(from, to);
     if (!allowSame) {
       routeEl.className = 'gw-ds-route warn';
-      rateLine.textContent = '⚠ Choose different assets';
+      rateLine.textContent = '⚠ ' + gwToastLocalize('Choose different assets');
       outEl.value = '';
       delete outEl.dataset.pair;
       finishPreview();
@@ -21286,6 +21368,7 @@ async function gwDsRefreshRate() {
   gwDsPaintAmtUsd(amt, from);
 
   rateLine.textContent = t.getting;
+  outEl.placeholder = '0.00';
   outEl.value = '';
   delete outEl.dataset.pair;
   finishPreview();
@@ -21543,6 +21626,41 @@ async function gwDsRefreshRate() {
     console.warn('[GROM] receive preview', e?.message || e);
   }
 
+  /* 29.12: the other direction — out of Tron / Solana. The box showed the CoinGecko cross rate as «you receive»
+   * (100 USDT TRC20 → 100 USDT ERC20), although THORChain and LI.FI give a price without a wallet. */
+  let sendNoRoute = false;
+  try {
+    const srcCid = (typeof gwGetActiveUiChainId === 'function' ? Number(gwGetActiveUiChainId()) : 0)
+      || Number(window.__gwDsUserPickedFrom?.chainId) || 0;
+    const needs = mode === 'onchain' && amt > 0 ? gwDsSendNeeds(srcCid, bridgeDestEarly) : [];
+    if (needs.length) {
+      rateLine.textContent = t.getting || 'Finding bridge route…';
+      const pv = await gwDsSendPreview({ fromCid: srcCid, toCid: bridgeDestEarly, from, to,
+        amtStr: typeof gwDsReadSwapAmtStr === 'function' ? gwDsReadSwapAmtStr() : String(amt) });
+      if (!stillMine()) return;
+      window.__gwLastAggQuotes = null;
+      if (pv.out > 0) {
+        applyOut(pv.out, { rate: pv.out / amt });
+        routeEl.className = 'gw-ds-route';
+        routeEl.innerHTML = `
+          <span class="k">${t.route}</span><span class="v">${gwUxEsc(gwTx('swap_badge_need_wallet', null, 'wallet needed'))}</span>
+          <span class="k full" id="gwDsRateLine">1 ${gwUxEsc(from)} ≈ ${(pv.out / amt).toFixed(6)} ${gwUxEsc(to)}</span>
+          ${needs.map((h) => `<span class="k full" style="color:#9ecbff">${gwUxEsc(h)}</span>`).join('')}
+        `;
+        gwDsSetQuoteExecReady(false, needs[0]);
+        finishPreview();
+        return;
+      }
+      sendNoRoute = !!pv.noRoute;
+      if (sendNoRoute) {
+        window.__gwBridgeNoRoute = { at: Date.now(), fromCid: srcCid, toCid: bridgeDestEarly };
+        gwBridgeProbeMin({ url: pv.url, fromCid: srcCid, toCid: bridgeDestEarly, fromSym: from, toSym: to }).catch(() => {});
+      }
+    }
+  } catch (e) {
+    console.warn('[GROM] send preview', e?.message || e);
+  }
+
   // === ON-CHAIN meta-aggregator ===
   if (mode === 'onchain') {
     try {
@@ -21747,7 +21865,7 @@ async function gwDsRefreshRate() {
           }
           return;
         }
-        if (!quotes.length && amt > 0 && !recvMissing && typeof gwDsReportNoRoute === 'function') gwDsReportNoRoute({ chainId, from, to, amt });
+        if (!quotes.length && amt > 0 && !recvMissing && !sendNoRoute && typeof gwDsReportNoRoute === 'function') gwDsReportNoRoute({ chainId, from, to, amt });
       }
     } catch (e) {
       console.warn('[GROM] meta-agg quote (UI) failed, falling back to cross-rate:', e?.message || e);
@@ -21788,7 +21906,14 @@ async function gwDsRefreshRate() {
       }
     } catch (_) {}
     /* Preview-only mid from CoinGecko path — never executable without fee-verified aggregator */
-    applyOut(mid.est);
+    /* 29.12: another network and no quote: «—», never a market rate that nobody offers (a bridge is not 1:1). */
+    if (bridgeDestEarly) {
+      outEl.value = '';
+      outEl.placeholder = '—';
+      try { if (outUsd) outUsd.textContent = ''; } catch (_) {}
+      delete outEl.dataset.pair;
+      finishPreview();
+    } else applyOut(mid.est);
     routeEl.className = 'gw-ds-route warn';
     /* Owner 03.12: no «estimate only · swap unavailable» + rate + long warning anywhere. The box is
      * «Route» + one short status on the right + one line: searching / checking the minimum / «available
@@ -21849,7 +21974,7 @@ async function gwDsRefreshRate() {
         }
         /* TRON / Solana → EVM needs the user's own EVM wallet to receive the coins. */
         const ne = window.__gwBridgeNeedEvmDest;
-        if (ne && Date.now() - ne.at < 60000 && ne.toCid === forceTo
+        if (!sendNoRoute && ne && Date.now() - ne.at < 60000 && ne.toCid === forceTo
           && typeof gwBridgeEvmDest === 'function' && !gwBridgeEvmDest()) {
           badge = gwTx('swap_badge_need_wallet', null, 'wallet needed');
           bridgeHint2 = gwTx('swap_need_evm_wallet', { to: toLbl },
@@ -21863,7 +21988,8 @@ async function gwDsRefreshRate() {
       let tronAddr = '';
       try { solAddr = (typeof gwSolPubkey === 'function' && gwSolPubkey()) || localStorage.getItem('grom_sol_addr') || ''; } catch (_) {}
       try { tronAddr = (typeof gwTronSavedAddr === 'function' && gwTronSavedAddr()) || window.__gwTronAddr || localStorage.getItem('grom_tron_addr') || ''; } catch (_) {}
-      if ((isSolCid(forceTo) || isSolCid(uiCid)) && !solAddr) {
+      if (sendNoRoute) { /* asked without a wallet: no route at this amount — the minimum above says more than «connect» */
+      } else if ((isSolCid(forceTo) || isSolCid(uiCid)) && !solAddr) {
         badge = gwTx('swap_badge_need_wallet', null, 'wallet needed');
         bridgeHint2 = gwTx('swap_need_sol_wallet', null, 'Connect a Solana wallet (for example Phantom) — this route needs your Solana address.');
       } else if ((forceTo === GW_TRON_CHAIN_ID || uiCid === GW_TRON_CHAIN_ID) && !tronAddr) {
@@ -29374,11 +29500,11 @@ async function gwThorFetchQuote({ fromAsset, toAsset, amount1e8, dest, tolBps, r
 }
 
 /** THORChain quote for the swap page (Tron source), shaped like the other aggregator quotes. */
-async function gwAggQuoteThor({ fromCid, toCid, fromSym, toSym, amtNum, slippage }) {
+async function gwAggQuoteThor({ fromCid, toCid, fromSym, toSym, amtNum, slippage, previewDest }) {
   if (Number(fromCid) !== GW_TRON_CHAIN_ID) return null;
   const [fromAsset, toAsset] = await Promise.all([gwThorAssetFor(fromCid, fromSym), gwThorAssetFor(toCid, toSym)]);
   if (!fromAsset || !toAsset || fromAsset === toAsset) return null;
-  const dest = gwThorDestFor(toCid);
+  const dest = gwThorDestFor(toCid) || previewDest || '';
   if (!dest) { window.__gwThorNeedDest = { at: Date.now(), toCid: Number(toCid) }; return null; }
   const canon = (typeof gwDsCanonicalAmtStr === 'function') ? gwDsCanonicalAmtStr(amtNum) : String(amtNum);
   const amount1e8 = gwAmtToBaseUnits(canon, 8);
@@ -29404,6 +29530,7 @@ async function gwAggQuoteThor({ fromCid, toCid, fromSym, toSym, amtNum, slippage
           || (gwResolveEvmToken(toCid, toSym, 'to')?.decimals) || 18);
   const toAmount = gwThorUnits(j.expected_amount_out, outDec);
   if (!(toAmount > 0n)) return null;
+  if (previewDest) return { toAmount, outDecimals: outDec }; // a price only: no memo, no vault, nothing to sign
   let gasUsd = null;
   try {
     const trxFee = 0.35 + 1 + (String(fromSym).toUpperCase() === 'TRX' ? 0 : GW_TRON_ENERGY.trc20 * 100 / 1e6);
@@ -34083,17 +34210,23 @@ async function gwRoutePageBoot() {
   const m = /^(?:\/(es|pt-BR|tr|ru|vi|id))?\/(swap|bridge|alternatives)\/([a-z0-9][a-z0-9-]{0,79})\/?$/.exec(location.pathname || '');
   if (!m || window.__gwRoutePageBooted) return;
   window.__gwRoutePageBooted = true;
+  window.__gwRoutePair = m[2] !== 'alternatives'; // set before the wallet answers, see gwDsAutoPickFromToken
+  const noPair = () => {
+    if (!window.__gwRoutePair) return;
+    window.__gwRoutePair = false;
+    try { gwDsAutoPickFromToken().catch(() => {}); } catch (_) {}
+  };
   let t = null;
   try {
     const q = 'kind=' + encodeURIComponent(m[2]) + '&slug=' + encodeURIComponent(m[3]) + (m[1] ? '&locale=' + encodeURIComponent(m[1]) : '');
     const r = await fetch('/api/market/route-page?' + q, { headers: { Accept: 'application/json' } });
     t = r.ok ? await r.json() : null;
   } catch (_) {}
-  if (!t || !t.title) return;
+  if (!t || !t.title) { noPair(); return; }
   window.__gromRoutePage = { slug: t.slug, title: t.title, description: t.description };
   try { if (typeof window.gromSeoRefreshRouteMeta === 'function') window.gromSeoRefreshRouteMeta('dashboard'); } catch (_) {}
   const okSide = (x) => x && x.sym && Number(x.chainId) > 0 && Number.isInteger(Number(x.decimals));
-  if (!okSide(t.from) || !okSide(t.to)) return;
+  if (!okSide(t.from) || !okSide(t.to)) { noPair(); return; }
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   for (let i = 0; i < 80; i++) {
     if (document.getElementById('gwDsTo') && (typeof gwDashActive !== 'function' || gwDashActive())) break;
@@ -34108,6 +34241,7 @@ async function gwRoutePageBoot() {
   });
   const pick = async () => {
     const f = t.from;
+    gwDsExampleFor(f.sym);
     if (f.kind === 'solana') {
       try { await gwEnsureFeeConfig(); } catch (_) {}
       if (typeof gwJupiterReady === 'function' && !gwJupiterReady()) return false;
@@ -34122,20 +34256,23 @@ async function gwRoutePageBoot() {
     return true;
   };
   let ok = false;
-  try { ok = await pick(); } catch (_) { return; }
-  if (!ok) return;
+  try { ok = await pick(); } catch (_) {}
+  if (!ok) { noPair(); return; }
   /* The swap may restore a saved or default pair after boot (later on a slow phone) — pick again,
      until the user touches anything on the page. */
   let touched = false;
-  const onTouch = () => { touched = true; };
-  ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, onTouch, { capture: true, once: true }));
+  /* Typing the amount is not a choice of another pair (29.12). */
+  const onTouch = (e) => { if (e?.target?.id !== 'gwDsAmt') touched = true; };
+  ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, onTouch, { capture: true }));
   for (const ms of [2500, 6000, 12000]) {
     setTimeout(() => {
       if (touched) return;
       const fromEl = document.getElementById('gwDsFrom');
       const toEl = document.getElementById('gwDsTo');
       const toCid = Number(window.__gwDsForceBridgeTo?.chainId || window.__gwDsUserPickedTo?.chainId || 0);
-      if (fromEl && toEl && fromEl.value === t.from.sym && toEl.value === t.to.sym && toCid === Number(t.to.chainId)) return;
+      const fromCid = typeof gwGetActiveUiChainId === 'function' ? Number(gwGetActiveUiChainId()) || 0 : 0;
+      if (fromEl && toEl && fromEl.value === t.from.sym && toEl.value === t.to.sym && toCid === Number(t.to.chainId)
+        && (!fromCid || fromCid === Number(t.from.chainId))) return;
       pick().catch(() => {});
     }, ms);
   }

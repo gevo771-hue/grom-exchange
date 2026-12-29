@@ -1443,6 +1443,13 @@
   EXTRA.zh.swap_hint_no_liq = "{chain} 上暂时没有 {sym} 的路由。请尝试其他数量、USDT/USDC 或其他网络。";
   EXTRA.hi.swap_hint_no_liq = "{chain} पर अभी {sym} का कोई रूट नहीं है। दूसरी राशि, USDT/USDC या दूसरा नेटवर्क आज़माएँ।";
   EXTRA.tr.swap_hint_no_liq = "{chain} ağında şu an {sym} için rota yok. Başka bir miktar, USDT/USDC veya başka bir ağ deneyin.";
+  EXTRA.ru.foot_security = "Безопасность";
+  EXTRA.en.foot_security = "Security";
+  EXTRA.es.foot_security = "Seguridad";
+  EXTRA.ar.foot_security = "الأمان";
+  EXTRA.zh.foot_security = "安全";
+  EXTRA.hi.foot_security = "सुरक्षा";
+  EXTRA.tr.foot_security = "Güvenlik";
   EXTRA.ru.swap_hint_not_on = "{sym} нет в сети {chain}. Выберите другую сеть или другой токен.";
   EXTRA.en.swap_hint_not_on = "{sym} is not available on {chain}. Switch network above, or pick another token.";
   EXTRA.es.swap_hint_not_on = "{sym} no está disponible en {chain}. Cambia de red o elige otro token.";

@@ -1,5 +1,5 @@
 /**
- * Public /privacy and /terms pages (21.12.2026, task TZ-PRIVACY-TERMS-URLS from marketing).
+ * Public /privacy, /terms and (30.12) /security pages (21.12.2026, task TZ-PRIVACY-TERMS-URLS from marketing).
  *
  * App catalogs (Linea Hub, wallet directories) need a privacy-policy URL that opens without
  * signing in. The text is the same as in Help → «Legal & risk» (help_legal_* keys), read at build
@@ -11,6 +11,7 @@
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SECURITY, SECURITY_UPDATED, LINKS } from './security-page.mjs';
 
 export const LEGAL_UPDATED = '2026-12-21';
 export const LEGAL_LANGS = ['en', 'ru', 'es', 'ar', 'zh', 'hi', 'tr', 'pt', 'vi', 'id'];
@@ -86,10 +87,10 @@ function trustedContactHtml(html, lang) {
   return s;
 }
 
-function updatedText(lang) {
-  const d = new Date(LEGAL_UPDATED + 'T12:00:00Z');
+function updatedText(lang, day = LEGAL_UPDATED) {
+  const d = new Date(day + 'T12:00:00Z');
   let txt;
-  try { txt = d.toLocaleDateString(lang === 'zh' ? 'zh-CN' : lang, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }); } catch (_) { txt = LEGAL_UPDATED; }
+  try { txt = d.toLocaleDateString(lang === 'zh' ? 'zh-CN' : lang, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }); } catch (_) { txt = day; }
   return `${UI[lang].updated}: ${txt}`;
 }
 
@@ -101,25 +102,41 @@ function sections(kind, t) {
   };
 }
 
-const PAGE_TITLE = { privacy: 'Privacy Policy — GROM Exchange', terms: 'Terms of Use — GROM Exchange' };
+const PAGE_TITLE = { privacy: 'Privacy Policy — GROM Exchange', terms: 'Terms of Use — GROM Exchange', security: 'Security — GROM Exchange' };
+
+/* /security (30.12.2026): its own text (scripts/security-page.mjs), the same page around it. */
+const MAIL = '<a href="mailto:support.grom@gmail.com?subject=Security">support.grom@gmail.com</a>';
+const rich = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace('support.grom@gmail.com', MAIL);
+function securityBody(lang) {
+  const x = SECURITY[lang];
+  const li = (a) => `<ul>${a.map((v) => `<li>${v}</li>`).join('')}</ul>`;
+  const links = [`${esc(x.site)}: <a href="https://grom.exchange">https://grom.exchange</a>`,
+    'X: <a href="https://x.com/GromExchange" target="_blank" rel="noopener">@GromExchange</a>',
+    'Telegram: <a href="https://t.me/Grom_DeFi" target="_blank" rel="noopener">@Grom_DeFi</a>',
+    `${esc(x.support)}: ${MAIL.replace('?subject=Security', '')}`];
+  return `<p>${rich(x.lead)}</p>\n` + x.sections.map(([h, ...blocks]) => `<h2>${esc(h)}</h2>\n`
+    + blocks.map((b) => (b === LINKS ? li(links) : Array.isArray(b) ? li(b.map(rich)) : `<p>${rich(b)}</p>`)).join('\n')).join('\n');
+}
 
 function article(kind, lang, S) {
   const t = Object.assign({}, S.en, S[lang] || {});
   for (const k of KEYS) if (!t[k]) throw new Error(`legal pages: missing ${k} (${lang})`);
-  const { title, blocks } = sections(kind, t);
+  const sec = kind === 'security';
+  const { title, blocks } = sec ? { title: SECURITY[lang].title, blocks: [] } : sections(kind, t);
   const ui = UI[lang];
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const q = lang === 'en' ? '' : `?lang=${lang}`;
-  const body = blocks.map(([h, p]) => (h ? `<h2>${esc(h)}</h2>\n` : '') + `<p>${esc(p)}</p>`).join('\n');
+  const body = sec ? securityBody(lang) : blocks.map(([h, p]) => (h ? `<h2>${esc(h)}</h2>\n` : '') + `<p>${esc(p)}</p>`).join('\n');
   return `<article class="doc" data-l="${lang}" lang="${lang}" dir="${dir}" data-title="${esc(lang === 'en' ? PAGE_TITLE[kind] : `${title} — GROM Exchange`)}"${lang === 'en' ? '' : ' hidden'}>
 <h1>${esc(title)}</h1>
-<p class="upd">${esc(updatedText(lang))}</p>
-${body}
+<p class="upd">${esc(updatedText(lang, sec ? SECURITY_UPDATED : LEGAL_UPDATED))}</p>
+${body}${sec ? '' : `
 <h2>${esc(ui.contact)}</h2>
-<p>${trustedContactHtml(t.hc_a_contact_html, lang)}</p>
+<p>${trustedContactHtml(t.hc_a_contact_html, lang)}</p>`}
 <nav class="links" aria-label="GROM">
 <a href="/terms${q}"${kind === 'terms' ? ' aria-current="page"' : ''}>${esc(t.help_legal_terms_q)}</a>
 <a href="/privacy${q}"${kind === 'privacy' ? ' aria-current="page"' : ''}>${esc(t.help_legal_priv_q)}</a>
+<a href="/security${q}"${sec ? ' aria-current="page"' : ''}>${esc(SECURITY[lang].nav)}</a>
 <a class="home" href="/">${esc(ui.open)}</a>
 </nav>
 </article>`;
@@ -141,6 +158,9 @@ main{max-width:720px;margin:0 auto;padding:22px 20px 48px}
 .doc h1{margin:0 0 4px;font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em;color:#f1f5fb}
 .doc h2{margin:22px 0 6px;font-size:15px;line-height:1.4;font-weight:650;color:#e8eef8}
 .doc p{margin:0 0 10px;color:#b4c2d4}
+.doc ul{margin:0 0 10px;padding:0;padding-inline-start:18px;color:#b4c2d4}
+.doc li{margin:0 0 5px}
+.doc b{font-weight:650;color:#dbe4f0}
 .doc .upd{margin:0 0 18px;font-size:12.5px;color:#7f90a6}
 .doc a{color:#7ddcff;text-decoration:none}
 .doc a:hover{text-decoration:underline}
@@ -165,10 +185,10 @@ if(push){try{var u=new URL(location.href);if(l==='en')u.searchParams.delete('lan
 show(pick(),false);sel.addEventListener('change',function(){show(sel.value,true);});})();`;
 
 export function renderLegalPage(kind, S) {
-  if (kind !== 'privacy' && kind !== 'terms') throw new Error('legal pages: unknown page ' + kind);
+  if (!PAGE_TITLE[kind]) throw new Error('legal pages: unknown page ' + kind);
   const en = Object.assign({}, S.en);
   const title = PAGE_TITLE[kind];
-  const desc = kind === 'privacy' ? en.help_legal_priv_a : en.help_legal_terms_a;
+  const desc = kind === 'security' ? SECURITY.en.lead : kind === 'privacy' ? en.help_legal_priv_a : en.help_legal_terms_a;
   const options = LEGAL_LANGS.map((l) => `<option value="${l}"${l === 'en' ? ' selected' : ''}>${esc(LANG_NAMES[l])}</option>`).join('');
   const arts = LEGAL_LANGS.map((l) => article(kind, l, S).replace('<article ', `<article data-lang-label="${esc(UI[l].lang)}" `)).join('\n');
   return `<!DOCTYPE html>
@@ -203,8 +223,8 @@ ${SCRIPT}
 `;
 }
 
-/** Builds both pages from frontend/public; returns { privacy, terms } HTML. */
+/** Builds the pages from frontend/public; returns { privacy, terms, security } HTML. */
 export function buildLegalPages(publicDir) {
   const S = loadSiteStrings(publicDir);
-  return { privacy: renderLegalPage('privacy', S), terms: renderLegalPage('terms', S) };
+  return { privacy: renderLegalPage('privacy', S), terms: renderLegalPage('terms', S), security: renderLegalPage('security', S) };
 }

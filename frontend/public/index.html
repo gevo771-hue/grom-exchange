@@ -968,6 +968,9 @@
 </script>
 <style id="grom-route-boot-css">
   /* The section's stylesheet is still on its way (#grom-style-guard): a spinner instead of an unstyled page. */
+  /* The Long/Short bar belongs to the desk, not to the overview. Here and not only in grom-perps-discover.css: that
+   * file can arrive after the overview's code, and the bar used to show in between (29.12). */
+  body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--fut, body.gpd-discover-on:has(#page-futures.active) .mobile-dock.mobile-dock--spot { display: none !important; }
   html.gpd-boot body .mobile-dock.mobile-dock--fut, html.gpd-boot body .mobile-dock.mobile-dock--spot { visibility: hidden !important; transition: none !important; }
   .page[data-css-wait], html.gpd-boot #page-futures { position: relative; min-height: 60vh; max-height: 100vh; overflow: hidden !important; }
   .page[data-css-wait] *, html.gpd-boot #page-futures * { visibility: hidden !important; }

@@ -958,13 +958,20 @@
   /* Binary desk hidden until relaunch — same as spot → dashboard (2026-08-23) */
   if (route === 'binary' || route === 'spot') route = 'dashboard';
   document.documentElement.setAttribute('data-grom-route', route);
+  /* Trade opened by its address: the overview comes with the code, do not paint the trading desk first (29.12, see
+   * gromPerpsBoot). Links to one market (/futures/btc, ?pair=) want the desk. */
+  if (route === 'futures' && !/[?&](pair|perp)=/.test(location.search) && !/^\/(futures|trade)\/[^/]+/.test(location.pathname)) {
+    document.documentElement.classList.add('gpd-boot');
+    window.__gromPerpsBootT = setTimeout(function () { document.documentElement.classList.remove('gpd-boot'); }, 10000);
+  }
 })();
 </script>
 <style id="grom-route-boot-css">
   /* The section's stylesheet is still on its way (#grom-style-guard): a spinner instead of an unstyled page. */
-  .page[data-css-wait] { position: relative; min-height: 60vh; max-height: 100vh; overflow: hidden !important; }
-  .page[data-css-wait] * { visibility: hidden !important; }
-  .page[data-css-wait]::after { content: ''; position: absolute; left: 50%; top: 24vh; width: 22px; height: 22px; margin-left: -11px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(136,192,208,.25); border-top-color: #88c0d0; animation: gromCssWait .8s linear infinite; }
+  html.gpd-boot body .mobile-dock.mobile-dock--fut, html.gpd-boot body .mobile-dock.mobile-dock--spot { visibility: hidden !important; transition: none !important; }
+  .page[data-css-wait], html.gpd-boot #page-futures { position: relative; min-height: 60vh; max-height: 100vh; overflow: hidden !important; }
+  .page[data-css-wait] *, html.gpd-boot #page-futures * { visibility: hidden !important; }
+  .page[data-css-wait]::after, html.gpd-boot #page-futures::after { content: ''; position: absolute; left: 50%; top: 24vh; width: 22px; height: 22px; margin-left: -11px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(136,192,208,.25); border-top-color: #88c0d0; animation: gromCssWait .8s linear infinite; }
   @keyframes gromCssWait { to { transform: rotate(360deg); } }
   /* Stale-cache gate — body stays invisible until version.json matches APP_VER */
   /* The boot splash stays visible during the version check (it is the same in every build). */
@@ -9943,6 +9950,21 @@ window.gromSyncPrettyPath = function gromSyncPrettyPath(page) {
     if (cur !== next) history.replaceState(null, '', next);
   } catch (_) {}
 };
+/* On: the overview is on its way. Off: it is here (setMode in grom-perps-discover.js), another section is open, or
+ * nothing came in 10 s: then the trading desk is shown, it works on its own. */
+function gromPerpsBoot(on) {
+  var de = document.documentElement;
+  clearTimeout(window.__gromPerpsBootT);
+  if (on) {
+    de.classList.add('gpd-boot');
+    document.body.classList.add('gpd-discover-on');
+    window.__gromPerpsBootT = setTimeout(function () { gromPerpsBoot(false); }, 10000);
+  } else if (de.classList.contains('gpd-boot')) {
+    de.classList.remove('gpd-boot');
+    if (!window.gromPerpsDiscover) document.body.classList.remove('gpd-discover-on');
+  }
+}
+window.gromPerpsBoot = gromPerpsBoot;
 function show(page) {
   if (!page) return;
   if (page === 'trade') page = 'futures';
@@ -10039,6 +10061,10 @@ function show(page) {
   } else if (pageChanged) {
     gromResetScroll();
   }
+  /* Trade opens on the market overview, but its code arrives after the first tap: until then the trading desk and its
+   * Long / Short bar flashed for a moment (owner 29.12). Keep the section under the spinner and the menu in place. */
+  gromPerpsBoot(page === 'futures' && !window.gromPerpsDiscover
+    && !/[?&](pair|perp)=/.test(location.search) && !window.__gromPerpLink);
   if (el) {
     el.classList.add('active');
   } else {
@@ -11426,7 +11452,7 @@ try {
 try {
   var __perpUrl = new URL(location.href);
   var __perp = String(__perpUrl.searchParams.get('perp') || '').toUpperCase();
-  if (__perp) window.__gromPerpLink = __perp; // the market showcase opens the desk for such a link (22.12)
+  if (__perp) { window.__gromPerpLink = __perp; if (typeof gromPerpsBoot === 'function') gromPerpsBoot(false); } // the market showcase opens the desk for such a link (22.12)
   if (__perp) {
     if (/^[A-Z0-9]{2,12}$/.test(__perp)) {
       futDeskState.tradeMode = 'perp';

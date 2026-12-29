@@ -164,6 +164,9 @@ export function prepareAppShellHtml(html) {
   out = scrubShellToEnglish(out);
   /* Drop binary desk prize UI (hidden product) from crawlable shell */
   out = stripSectionById(out, 'page-binary');
+  /* One file answers for every address: its canonical and og:url named the home page on all of them (29.12).
+     updateRouteSeo() sets the right ones when the page runs; crawlers get their own HTML (nginx.conf). */
+  out = out.replace(/<link rel="canonical"[^>]*>\s*/i, '').replace(/<meta property="og:url"[^>]*>\s*/i, '');
   return out;
 }
 

@@ -25,7 +25,7 @@
   };
   var KEY_BY_ID = {};
   Object.keys(CH).forEach(function (k) { KEY_BY_ID[String(CH[k].id)] = k; });
-  var CHAIN_ICON = 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/';
+  var CHAIN_ICON = '/assets/chains/n/';
   var TOKEN_ICON = {
     ETH: 'https://assets.coingecko.com/coins/images/279/large/ethereum.png',
     WETH: 'https://assets.coingecko.com/coins/images/279/large/ethereum.png',

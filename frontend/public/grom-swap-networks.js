@@ -10,7 +10,7 @@
     "name": "Robinhood Chain",
     "short": "Robinhood",
     "color": "#CCFF00",
-    "logoURI": "https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/robinhood.svg",
+    "logoURI": "https://grom.exchange/assets/chains/n/robinhood.svg",
     "wallet": {
       "chainId": "0x1237",
       "blockExplorerUrls": [
@@ -69,7 +69,7 @@
     "name": "HyperEVM",
     "short": "HyperEVM",
     "color": "#50D2C1",
-    "logoURI": "https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/hyperevm.svg",
+    "logoURI": "https://grom.exchange/assets/chains/n/hyperevm.svg",
     "wallet": {
       "chainId": "0x3e7",
       "blockExplorerUrls": [
@@ -124,7 +124,7 @@
     "name": "Monad",
     "short": "Monad",
     "color": "#836EF9",
-    "logoURI": "https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/monad.svg",
+    "logoURI": "https://grom.exchange/assets/chains/n/monad.svg",
     "wallet": {
       "chainId": "0x8f",
       "blockExplorerUrls": [
@@ -180,7 +180,7 @@
     "name": "Arc",
     "short": "Arc",
     "color": "#89AFFF",
-    "logoURI": "https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/arc.svg",
+    "logoURI": "https://grom.exchange/assets/chains/n/arc.svg",
     "wallet": {
       "chainId": "0x13b2",
       "blockExplorerUrls": [
@@ -232,7 +232,7 @@
     "name": "Plasma",
     "short": "Plasma",
     "color": "#63D7BB",
-    "logoURI": "https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/plasma.svg",
+    "logoURI": "https://grom.exchange/assets/chains/n/plasma.svg",
     "wallet": {
       "chainId": "0x2611",
       "blockExplorerUrls": [
@@ -283,7 +283,7 @@
     "name": "X Layer",
     "short": "X Layer",
     "color": "#FFFFFF",
-    "logoURI": "https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/xlayer.svg",
+    "logoURI": "https://grom.exchange/assets/chains/n/xlayer.svg",
     "wallet": {
       "chainId": "0xc4",
       "blockExplorerUrls": [

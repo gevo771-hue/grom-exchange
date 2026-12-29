@@ -26,7 +26,7 @@
     4663: '0xcaf560ff1df73ab51fdb5eedb834581cbc82611f',
     84532: '0x157f7610fa96d3b6b8d3e70538132e35b8e34fcb',
   };
-  var CHAIN_ICON = 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/';
+  var CHAIN_ICON = '/assets/chains/n/';
   var ICON_KEY = { solana: 'solana', base: 'base', arbitrum: 'arbitrum', robinhood: 'robinhood', 'base-sepolia': 'base' };
   var OTHER_CHAINS = ['ethereum', 'bsc', 'polygon', 'optimism', 'avalanche', 'tron'];
   var RAR = ['common', 'uncommon', 'rare', 'epic'];

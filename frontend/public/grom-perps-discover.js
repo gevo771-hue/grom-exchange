@@ -173,7 +173,7 @@
   /* Markets whose own picture lives elsewhere (18.12): crypto tokens listed on HIP-3 dexes take
      their CoinGecko logo, HYPE² the HYPE icon. Tried before anything else. */
   var CG_IMG = 'https://coin-images.coingecko.com/coins/images/';
-  var MK_ICO = '/assets/markets/';
+  var MK_ICO = '/assets/markets/', MK_PAD = MK_ICO + 'c/p-';
   var EXTRA_ICO = {
     'IO:PRL': CG_IMG + '102172470/large/Symbol_-_Mango_%281%29.png?1773500485',
     'PARA:DRV': CG_IMG + '52889/large/Token_Logo.png?1734601695',
@@ -189,10 +189,14 @@
     'XYZ:POLY': MK_ICO + 'polymarket.jpg',
     'XYZ:OPENAI': MK_ICO + 'openai.jpg',
     'XYZ:KALSHI': MK_ICO + 'kalshi.jpg',
+    'IO:KRAK': MK_ICO + 'kraken.jpg',
+    'IO:KLSH': MK_ICO + 'kalshi.jpg',
     'XYZ:ANDURIL': MK_ICO + 'anduril.jpg',
     'IO:ANDURIL': MK_ICO + 'anduril.jpg',
     'XYZ:SHEIN': MK_ICO + 'shein.jpg'
   };
+  /* White marks on a transparent background: invisible on the white badge, they get the dark one. */
+  var MK_DARK = { IO: 1, S: 1, SAGA: 1, SOPH: 1, STABLE: 1 };
   /* Vector badges for markets with no picture anywhere, drawn at once (no lookups):
      Treasury yields, the Bitcoin volatility index, ConstitutionDAO. */
   var X_ICON = (function () {
@@ -205,11 +209,22 @@
       PEOPLE: { svg: people, bg: 'linear-gradient(135deg,#4f8cff,#1e3a8a)', fg: '#fff' }
     };
   })();
+  /* 29.12: the same pictures as our own light files (scripts/market-logos.py writes this list): the exchange's ones
+     weigh up to 3 MB and are asked for again at every start. A market not in the list uses the sources above. */
+  var MK_SET = { v: 'e624e2ab', svg: '0G AAVE ACE ALGO ALT APT AR ARB ATOM AVAX AXS AZTEC BCH BIGTIME BIO BNB BSV BTC CAKE CELO CFX CHIP COMP DASH DOT DYDX EIGEN ENA ENS ETC ETH ETHFI FET FIL FOGO GAS GMX GRAM GRASS GRIFFAIN HBAR HEMI HYPE IMX INJ IO IO:AAPL IO:AMD IO:ANTH IO:CRCL IO:DRAM IO:EWY IO:MSFT IO:MU IO:NVDA IO:POLY IO:SKHX IO:SNDK IO:SOXL IO:SOXS IO:TSLA IO:U KAITO KAS KLUNC LINEA LINK LIT LTC MANTA ME MEGA MERL MET MINA MON MORPHO MOVE NEAR NEO NIL NOT ONDO OP ORDI PARA:AVGO PARA:BTCD PARA:CIEN PARA:COHR PARA:GLW PARA:HYPE2 PARA:LRCX PARA:OTHERS PARA:SMH PARA:TOTAL2 PARA:TTWO PAXG PENDLE POL POLYX PROVE PYTH RENDER REZ RSR RUNE S SAGA SAND SEI SKR SNX SOL SOPH STABLE STBL STRK STX SUI SUSHI SYRUP TAO TNSR TRB TRX USELESS VIRTUAL W WLD WLFI XLM XMR XRP XTEN XYZ:AAOI XYZ:AAPL XYZ:ADVANTEST XYZ:AMAT XYZ:AMD XYZ:AMEC XYZ:AMZN XYZ:ANT XYZ:ASML XYZ:BABA XYZ:BB XYZ:BRENTOIL XYZ:BX XYZ:CAMBRICON XYZ:CL XYZ:COHR XYZ:COIN XYZ:COST XYZ:CRCL XYZ:CRWV XYZ:CVX XYZ:DELL XYZ:DKNG XYZ:DRAM XYZ:EUR XYZ:EWJ XYZ:EWY XYZ:EWZ XYZ:GBP XYZ:GLW XYZ:GME XYZ:GOLD XYZ:HO XYZ:HOOD XYZ:HYUNDAI XYZ:IBM XYZ:ICE XYZ:IREN XYZ:JIO XYZ:JP225 XYZ:JPY XYZ:KRE XYZ:LITE XYZ:LLY XYZ:LRCX XYZ:LYTE XYZ:MAGS XYZ:MRVL XYZ:MSFT XYZ:MSTR XYZ:MU XYZ:MUU XYZ:NBIS XYZ:NCLD XYZ:NET XYZ:NIFTY XYZ:NOK XYZ:NOW XYZ:NU XYZ:NVDA XYZ:ORCL XYZ:PALLADIUM XYZ:PANW XYZ:PLATINUM XYZ:PLTR XYZ:QNT XYZ:RBLX XYZ:RELIANCE XYZ:RIVN XYZ:RKLB XYZ:SHAZ XYZ:SILVER XYZ:SKHX XYZ:SKHY XYZ:SMH XYZ:SMSN XYZ:SNDK XYZ:SNXX XYZ:SOFTBANK XYZ:SOXL XYZ:SOXS XYZ:SPCX XYZ:STRC XYZ:STX XYZ:TENCENT XYZ:TLT XYZ:TSLA XYZ:TTWO XYZ:U XYZ:UMC XYZ:WDC XYZ:XYZ100 XYZ:ZHIPU XYZ:ZM ZEC ZETA ZK ZRO', webp: '2Z ADA AERO AIXBT ANIME APE ASTER AVNT BABY BANANA BERA BLUR BOME BRETT CASHCAT CC CRV DOGE DYM FARTCOIN GALA GMT GOAT HMSTR HYPER ICP INIT IO:GOOGL IO:GPRO IO:INTC IO:META IO:NBIS IO:OAI IO:PRL IOTA JTO JUP KBONK KFLOKI KNEIRO KPEPE KSHIB LAYER LDO MELANIA MEME MNT MOODENG NXPC PARA:AAOI PARA:CRDO PARA:CRWD PARA:DRV PARA:IREN PARA:MELI PARA:NET PARA:RDDT PARA:SMCI PARA:STX PARA:TER PARA:TREAD PARA:UNITREE PARA:VAR PARA:VST PENGU PONS POPCAT PUMP PURR RESOLV SKY SPX SUPER TIA TRUMP TURBO UMA UNI USUAL VVV WCT WIF XAI XPL XYZ:BMNR XYZ:CBRS XYZ:CRWD XYZ:CXMT XYZ:GEV XYZ:GOOGL XYZ:HIMS XYZ:IBIDEN XYZ:INTC XYZ:KIOXIA XYZ:KORU XYZ:KR200 XYZ:MELI XYZ:META XYZ:MINIMAX XYZ:NFLX XYZ:RDDT XYZ:SMCI XYZ:SNOW XYZ:SP500 XYZ:TQQQ XYZ:TSM XYZ:TWST XYZ:UNITREE XYZ:USAR XYZ:WULF XYZ:XLE YGG ZEN ZORA', p: 'IO:TCNT IO:XIAOMI XYZ:BIRD XYZ:GIGADEV XYZ:PURRDAT', own: 'IO:BA IO:IONQ IO:LMT IO:NVDL IO:UVXY PARA:ANTH PARA:CIFR PARA:GDX PARA:IGV PARA:SOFI XYZ:ACN XYZ:APP XYZ:ARM XYZ:AVGO XYZ:BE XYZ:BOT XYZ:COGNITION XYZ:COPPER XYZ:CRUSOE XYZ:EBAY XYZ:EWT XYZ:KSTR XYZ:MRNA XYZ:NATGAS XYZ:PERP XYZ:QCOM XYZ:REVOLUT XYZ:SSI XYZ:THINK XYZ:URNM XYZ:XBI' };
+  var mkUrl = {}, mkOwn = {}, mkBad = {};
+  MK_SET.svg.split(' ').forEach(function (k) { if (k) mkUrl[k] = MK_ICO + 'c/' + k.replace(':', '_') + '.svg?v=' + MK_SET.v; });
+  MK_SET.webp.split(' ').forEach(function (k) { if (k) mkUrl[k] = MK_ICO + 'c/' + k.replace(':', '_') + '.webp?v=' + MK_SET.v; });
+  MK_SET.p.split(' ').forEach(function (k) { if (k) mkUrl[k] = MK_PAD + k.replace(':', '_') + '.webp?v=' + MK_SET.v; });
+  Object.keys(EXTRA_ICO).forEach(function (k) { if (EXTRA_ICO[k].indexOf(MK_ICO) === 0) mkUrl[k] = EXTRA_ICO[k]; });
+  String(MK_SET.own || '').split(' ').forEach(function (k) { if (k) mkOwn[k] = 1; });
+  /* Our file of this market, unless it failed to load in this visit. */
+  function mkFile(k) { return mkUrl[k] && !mkBad[k] ? mkUrl[k] : ''; }
   var LOGO_KEY = 'grom_logo_res_v1', LOGO_HIT_TTL = 3 * 864e5, LOGO_MISS_TTL = 864e5;
   var logoRes = {}, logoReady = {}, logoKeep = {}, logoBusy = {}, logoQ = [], logoRun = 0, logoSaveT = 0;
   try { logoRes = JSON.parse(localStorage.getItem(LOGO_KEY) || '{}') || {}; } catch (_) { logoRes = {}; }
   /* 26.12: addresses remembered for a day before our own files replaced them. */
-  Object.keys(EXTRA_ICO).forEach(function (k) { var r = logoRes[k]; if (r && r.u && EXTRA_ICO[k].indexOf(MK_ICO) === 0 && r.u !== EXTRA_ICO[k]) delete logoRes[k]; });
+  Object.keys(logoRes).forEach(function (k) { if (mkUrl[k]) delete logoRes[k]; });
   /* New sources (18.12): forget the remembered "no picture" results once, so they are looked up again. */
   try {
     if (localStorage.getItem('grom_logo_miss_v') !== '4') {
@@ -241,6 +256,11 @@
     var els = document.querySelectorAll('.gpd-logo[data-lk="' + k.replace(/["\\]/g, '') + '"]:not(.gpd-tf)');
     for (var i = 0; i < els.length; i++) { try { els[i].outerHTML = tfBadge(k, tf); } catch (_) {} }
   }
+  /* No picture anywhere: only now the letters are shown (29.12: they used to flash before every logo). */
+  function missPaint(k) {
+    var els = document.querySelectorAll('.gpd-logo[data-lk="' + k.replace(/["\\]/g, '') + '"]:not(.ok)');
+    for (var i = 0; i < els.length; i++) els[i].classList.add('miss');
+  }
   /* On the Spot tab a pair means the spot token, not the perp of the same name. */
   function spotDesk() {
     try { return !!(window.futDeskState && window.futDeskState.tradeMode === 'spot') && document.documentElement.getAttribute('data-grom-route') === 'futures'; } catch (_) { return false; }
@@ -259,9 +279,11 @@
   function logoSrcs(coin) {
     if (coin.indexOf('SPOT@') === 0) { try { return window.gromHL.spotLogoUrls(coin.slice(5)); } catch (_) { return []; } }
     var p = coin.split(':'), base = (p[1] || p[0]).replace(/[^A-Za-z0-9._-]/g, ''), dex = p[1] ? p[0].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
-    var out = [];
+    var out = [], own = STOCK_ICO + encodeURIComponent(base.toUpperCase()) + '.png';
+    if (mkFile(String(coin).toUpperCase())) out.push(mkFile(String(coin).toUpperCase()));
+    if (mkOwn[String(coin).toUpperCase()] && !tfIcon('x:' + base.toUpperCase())) out.push(own);
     var ex = EXTRA_ICO[String(coin).toUpperCase()];
-    if (ex) out.push(ex);
+    if (ex && out.indexOf(ex) < 0) out.push(ex);
     if (dex) { out.push(HL_ICO + dex + ':' + base + '.svg'); if (dex !== 'xyz') out.push(HL_ICO + 'xyz:' + base + '.svg'); }
     out.push(HL_ICO + base + '.svg');
     /* kPEPE, kBONK…: Hyperliquid lists 1000× tokens with a k; the picture is the token's own. */
@@ -271,17 +293,17 @@
       if (al) out.push(FMP_ICO + encodeURIComponent(al) + '.png');
     }
     /* Commodities / indices / FX with a vector badge are not stocks: no request to the stock route. */
-    if (dex && /^[A-Z0-9.]{1,10}$/i.test(base) && !tfIcon('x:' + base.toUpperCase())) out.push(STOCK_ICO + encodeURIComponent(base.toUpperCase()) + '.png');
+    if (dex && /^[A-Z0-9.]{1,10}$/i.test(base) && !tfIcon('x:' + base.toUpperCase()) && out.indexOf(own) < 0) out.push(own);
     return out;
   }
   function logoKey(coin) { return String(coin || '').toUpperCase(); }
-  function logoKnown(k) { var r = logoRes[k]; return r && typeof r.u === 'string' && (Date.now() - (r.t || 0)) < (r.u ? LOGO_HIT_TTL : LOGO_MISS_TTL) ? r : null; }
+  function logoKnown(k) { var f = mkFile(k); if (f) return logoRes[k] && logoRes[k].u === f ? logoRes[k] : (logoRes[k] = { u: f, t: Date.now(), d: MK_DARK[k] || 0 }); var r = logoRes[k]; return r && typeof r.u === 'string' && (Date.now() - (r.t || 0)) < (r.u ? LOGO_HIT_TTL : LOGO_MISS_TTL) ? r : null; }
   function logoSave() {
     clearTimeout(logoSaveT);
-    logoSaveT = setTimeout(function () { try { localStorage.setItem(LOGO_KEY, JSON.stringify(logoRes)); } catch (_) {} }, 800);
+    logoSaveT = setTimeout(function () { try { localStorage.setItem(LOGO_KEY, JSON.stringify(logoRes, function (k, v) { return k && mkUrl[k] ? undefined : v; })); } catch (_) {} }, 800);
   }
   function logoImgHtml(u, ready) {
-    var pad = (u.indexOf(STOCK_ICO) === 0 || u.indexOf(FMP_ICO) === 0) ? ' class="gpd-pad"' : '';
+    var pad = (u.indexOf(STOCK_ICO) === 0 || u.indexOf(FMP_ICO) === 0 || u.indexOf(MK_PAD) === 0) ? ' class="gpd-pad"' : '';
     return '<img' + pad + ' src="' + esc(u) + '" alt=""' + (ready ? '' : ' onload="window.__gpdLogoOk&&window.__gpdLogoOk(this)" onerror="window.__gpdLogoErr&&window.__gpdLogoErr(this)"') + '>';
   }
   /* Draw a found picture into every badge of that market already on screen (no list re-render). */
@@ -298,7 +320,7 @@
       el.classList.add('ok');
     }
   }
-  function logoLoad(u) {
+  function logoLoad(u, low) {
     if (logoReady[u]) return Promise.resolve(true);
     if (logoKeep[u] && logoKeep[u].p) return logoKeep[u].p;
     var im = new Image();
@@ -307,6 +329,7 @@
       im.onerror = function () { delete logoKeep[u]; res(false); };
     });
     logoKeep[u] = { im: im, p: p };
+    if (low) { try { im.fetchPriority = 'low'; } catch (_) {} }
     im.decoding = 'async';
     im.src = u;
     return p;
@@ -341,8 +364,8 @@
     var i = 0;
     function next() {
       if (i >= list.length) {
-        if (known && known.u) { known = null; list = logoSrcs(k); i = 0; return next(); }
-        logoRes[k] = { u: '', t: Date.now() }; logoSave(); tfPaint(k); return Promise.resolve();
+        if (known && known.u) { if (known.u === mkUrl[k]) mkBad[k] = 1; delete logoRes[k]; known = null; list = logoSrcs(k); i = 0; return next(); }
+        logoRes[k] = { u: '', t: Date.now() }; logoSave(); missPaint(k); tfPaint(k); return Promise.resolve();
       }
       var u = list[i++];
       return logoLoad(u).then(function (ok) {
@@ -388,7 +411,7 @@
   function logoHtml(x, label) {
     var coin = logoCoin(x), base = (coin.split(':')[1] || coin.split(':')[0] || '?').replace(/^SPOT@/, '');
     var txt = String(label || base).replace(/^k(?=[A-Z])/, '').replace(/^K(?=(?:PEPE|SHIB|BONK|LUNC|FLOKI|DOGS|NEIRO)$)/, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
-    var k = logoKey(coin), h = monoHue(base), r = logoKnown(k), raw = logoRes[k];
+    var k = logoKey(coin), h = monoHue(base), r = logoKnown(k), raw = logoRes[k], miss = !!(r && !r.u);
     var hit = raw && raw.u ? raw : null, ready = !!(hit && logoReady[hit.u]);
     var xi = xIcon(k);
     if (xi) return tfBadge(k, xi);
@@ -396,7 +419,7 @@
     if (!ready || !r) logoWant(k, true);
     logoHealthArm();
     var img = hit ? logoImgHtml(hit.u, ready) : '';
-    return '<span class="gpd-logo' + (ready ? ' ok' : '') + (logoDark(hit) ? ' dk' : '') + '" data-lk="' + esc(k) + '" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i>' + img + '</span>';
+    return '<span class="gpd-logo' + (ready ? ' ok' : miss ? ' miss' : '') + (logoDark(hit) ? ' dk' : '') + '" data-lk="' + esc(k) + '" style="--gpd-h:' + h + '"><i>' + esc(txt) + '</i>' + img + '</span>';
   }
   /* Admin «Здоровье» → «Логотипы рынков» (owner 21.12: letters instead of logos went unnoticed there).
      Once per visit, 12 s after a market list is on screen, report whether its logos really show:
@@ -437,6 +460,7 @@
     var box = img.parentNode, k = box && box.getAttribute('data-lk');
     img.remove();
     if (box) box.classList.remove('ok');
+    if (k && mkUrl[k] === img.getAttribute('src')) mkBad[k] = 1;
     if (k && logoRes[k] && logoRes[k].u === img.getAttribute('src')) { delete logoRes[k]; delete logoBusy[k]; logoSave(); logoWant(k, true); }
   };
   function ico(r) { return logoHtml(r.coin || r.sym, r.base); }
@@ -454,8 +478,26 @@
     var min = Math.min.apply(null, s.pts), max = Math.max.apply(null, s.pts), up = s.pts[s.pts.length - 1] >= s.pts[0];
     var d = s.pts.map(function (v, i) { return (i ? 'L' : 'M') + (i * w / (s.pts.length - 1)).toFixed(1) + ' ' + (h - 4 - (v - min) / ((max - min) || 1) * (h - 8)).toFixed(1); }).join(' ');
     var col = up ? 'var(--gpd-up)' : 'var(--gpd-dn)', id = 'gpdg' + r.base.replace(/\W/g, '');
-    return '<svg class="gpd-spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".28"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>'
+    return '<svg class="gpd-spark" data-spark="' + esc(r.coin) + '" data-w="' + w + '" data-h="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".28"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>'
       + '<path d="' + d + ' L' + w + ' ' + h + ' L0 ' + h + 'Z" fill="url(#' + id + ')"/><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  /* 29.12: the lines of the last half hour are kept in this browser: drawn at once at the next start, then replaced by fresh ones. */
+  var SPARK_KEY = 'grom_sparks_v1', sparkT = 0;
+  try {
+    var kept = JSON.parse(localStorage.getItem(SPARK_KEY) || 'null');
+    if (kept && kept.m && Date.now() - kept.at < 1800000 && kept.at <= Date.now()) Object.keys(kept.m).forEach(function (c) {
+      var a = Array.isArray(kept.m[c]) ? kept.m[c].map(Number).filter(function (v) { return v > 0; }) : [];
+      if (a.length > 1) state.spark[c] = { at: 0, pts: a };
+    });
+  } catch (_) {}
+  function sparkSave() {
+    clearTimeout(sparkT);
+    sparkT = setTimeout(function () {
+      var m = {}, now = Date.now();
+      Object.keys(state.spark).filter(function (c) { var s = state.spark[c]; return !s.busy && s.pts && s.pts.length > 1 && now - s.at < 600000; })
+        .sort(function (a, b) { return state.spark[b].at - state.spark[a].at; }).slice(0, 40).forEach(function (c) { m[c] = state.spark[c].pts; });
+      try { localStorage.setItem(SPARK_KEY, JSON.stringify({ at: now, m: m })); } catch (_) {}
+    }, 700);
   }
   function loadSparks(rows) {
     if (!window.gromHL || typeof window.gromHL.candleSnapshot !== 'function') return;
@@ -473,9 +515,11 @@
             return c.map(function (k) { return Number(k.c); }).filter(function (v) { return v > 0; });
           });
         p.then(function (pts) {
-          state.spark[r.coin] = { at: Date.now(), pts: pts || [] };
+          var old = state.spark[r.coin], ok = pts && pts.length > 1;
+          state.spark[r.coin] = { at: Date.now(), pts: ok ? pts : (old && old.pts) || [] };
           paintSpark(r);
-        }).catch(function () { state.spark[r.coin] = { at: Date.now(), pts: [] }; });
+          if (ok) sparkSave();
+        }).catch(function () { var old = state.spark[r.coin]; state.spark[r.coin] = { at: Date.now(), pts: (old && old.pts) || [] }; });
       };
       if (batch) run(); else setTimeout(run, i * 180);
     });
@@ -642,13 +686,16 @@
     return pick.slice(0, 8);
   }
 
-  function overview(all) {
+  function overviewRows(all) {
     var feat = featuredRows(all);
     var liquid = all.filter(function (r) { return r.chg != null && r.vol >= 500000; });
     var up = liquid.slice().sort(function (a, b) { return b.chg - a.chg; }).slice(0, 5);
     var dn = liquid.slice().sort(function (a, b) { return a.chg - b.chg; }).slice(0, 5);
     var featSet = {}; feat.forEach(function (r) { featSet[r.base] = 1; });
-    var active = all.filter(function (r) { return !featSet[r.base]; }).slice(0, 8);
+    return { feat: feat, up: up, dn: dn, active: all.filter(function (r) { return !featSet[r.base]; }).slice(0, 8) };
+  }
+  function overview(all) {
+    var o = overviewRows(all), feat = o.feat, up = o.up, dn = o.dn, active = o.active;
     loadSparks(feat.concat(up, dn, active));
     var html = '<section class="gpd-sec"><h2 class="gpd-h2">' + esc(t('featured')) + '</h2>' + rail(feat.map(card).join('')) + '</section>'
       + '<section class="gpd-movers"><div class="gpd-panel"><h2 class="gpd-h2">' + esc(t('gainers')) + '<button type="button" data-view="all" data-sort="up">' + esc(t('viewAll')) + '</button></h2>' + up.map(moverRow).join('') + '</div>'
@@ -713,6 +760,16 @@
     var qs = [1, 2, 3, 4, 5, 6].map(function (i) { return '<details class="gpd-faq"><summary>' + esc(t('q' + i)) + '</summary><p>' + esc(t('a' + i)) + '</p></details>'; }).join('');
     return '<section class="gpd-explain" id="gpdWhat"><div class="gpd-panel"><h2 class="gpd-h2">' + esc(t('whatTitle')) + '</h2><p>' + esc(t('whatP1')) + '</p><p>' + esc(t('whatP2')) + '</p></div>'
       + '<div class="gpd-panel"><h2 class="gpd-h2">' + esc(t('faq')) + '</h2>' + qs + '</div></section>';
+  }
+
+  /* 29.12: the logos and the small charts of the first screen, loaded while another section is open (index.html gromWarmTrade), so Trade opens with them. */
+  function prewarm() {
+    ['BTC', 'ETH', 'HYPE', 'XYZ:SP500', 'XYZ:GOLD', 'XYZ:NVDA'].forEach(function (k) { logoWant(k, true); });
+    var all = window.__gromHlQuotesReady || window.__gromHlActive ? markets() : []; if (!all.length) return 0;
+    var o = overviewRows(all), rows = o.feat.concat(o.up, o.dn, o.active);
+    loadSparks(rows); // the small charts too, one request for all
+    rows.forEach(function (r) { logoWant(logoKey(logoCoin(r.coin || r.sym)), true); });
+    return rows.length;
   }
 
   function render() {
@@ -879,5 +936,5 @@
       window.futuresRowIcoHtml = gpdIco;
     }
   } catch (_) {}
-  window.gromPerpsDiscover = { setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, logoSrcs: function (c) { return logoSrcs(logoKey(c)); }, badge: tfIcon, warmLogos: warmLogos, markets: markets, preIpoNote: preIpoNote, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
+  window.gromPerpsDiscover = { prewarm: prewarm, setHead: function (h) { state.head = h === 'a' ? 'a' : 'b'; try { localStorage.setItem('grom_perps_head', state.head); } catch (_) {} render(); }, head: function () { return state.head; }, mount: mount, logo: logoHtml, logoSrcs: function (c) { return logoSrcs(logoKey(c)); }, badge: tfIcon, warmLogos: warmLogos, markets: markets, preIpoNote: preIpoNote, show: function () { setMode('discover'); }, trade: function () { setMode('trade'); } };
 })();

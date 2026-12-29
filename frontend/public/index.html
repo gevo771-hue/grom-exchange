@@ -9004,6 +9004,70 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
   };
 })();
 /* End product module loader. */
+/* 29.12: Trade opens with its logos. While another section is open, the overview's code and the pictures of its first
+ * screen (light files of ours, 2-3 KB each) are loaded in the background. Not on the landing and not when the visitor
+ * saves traffic. */
+(function () {
+  var n = 0, asked = false;
+  function warm() {
+    var c = navigator.connection || {}, route = document.documentElement.getAttribute('data-grom-route') || '';
+    if (c.saveData || /2g/.test(c.effectiveType || '')) return;
+    if (route === 'landing' || !route || document.hidden) { if (++n < 200) setTimeout(warm, 1500); return; }
+    if (!asked) {
+      asked = true;
+      if (!document.getElementById('grom-perps-discover-style')) {
+        var l = document.createElement('link');
+        l.id = 'grom-perps-discover-style'; l.rel = 'stylesheet'; l.href = '/grom-perps-discover.css'; document.head.appendChild(l);
+      }
+      window.gromEnsureProductModule('perpsDiscover').catch(function () {});
+    }
+    var d = window.gromPerpsDiscover;
+    if (d && typeof d.prewarm === 'function' && d.prewarm()) { setTimeout(warmSections, 1200); return; }
+    if (++n < 200) setTimeout(warm, n < 30 ? 400 : 3000);
+  }
+  /* Stocks, Predictions, Earn: the pictures their first screen showed last time (kept in this browser); on the first
+   * visit the usual first rows. One after another, low priority, after Trade's. */
+  var FIRST = {
+    xstocks: ['AAPL', 'NVDA', 'TSLA', 'SPCX', 'MU', 'ANT', 'SNDK'].map(function (x) { return '/api/market/stocks/logo/' + x + '.png'; }),
+    predict: [],
+    earn: ['50f4b6e6c1c2', 'f57043d625a7', 'd7ef19e45e45', 'cba16ad525b1', '0a5a63855b92', 'b701a29dbb82'].map(function (x) { return '/assets/earn/' + x + '.png'; })
+  };
+  var KEY = 'grom_first_imgs', kept = [], seen = {};
+  try { seen = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { seen = {}; }
+  function warmSections() {
+    var list = [];
+    Object.keys(FIRST).forEach(function (k) {
+      var a = Array.isArray(seen[k]) && seen[k].length ? seen[k] : FIRST[k].concat(k === 'predict' ? window.__gromPredictImgs || [] : []);
+      a.forEach(function (u) { if (typeof u === 'string' && /^(https:\/\/|\/(?!\/))/.test(u) && list.indexOf(u) < 0) list.push(u); });
+    });
+    var run = function () {
+      var u = list.shift(); if (!u) return;
+      var im = new Image(); kept.push(im);
+      im.onload = im.onerror = run;
+      try { im.fetchPriority = 'low'; } catch (_) {}
+      im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.src = u;
+    };
+    run(); run(); run();
+  }
+  function remember(page) {
+    var el = document.getElementById('page-' + page);
+    if (!FIRST[page] || !el || !el.classList.contains('active') || (window.scrollY || 0) > 40) return;
+    var out = [];
+    el.querySelectorAll('img').forEach(function (i) {
+      var r = i.getBoundingClientRect(), u = i.getAttribute('src') || '';
+      if (out.length < 12 && r.width > 8 && r.width < 72 && r.top < innerHeight && r.bottom > 0 && i.naturalWidth && u.length < 300 && /^(https:\/\/|\/(?!\/))/.test(u) && out.indexOf(u) < 0) out.push(u);
+    });
+    if (!out.length) return;
+    seen[page] = out;
+    try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch (_) {}
+  }
+  window.addEventListener('grom:route-change', function (e) {
+    var page = e && e.detail && e.detail.page;
+    if (FIRST[page]) setTimeout(function () { remember(page); }, 3500);
+  });
+  function start() { setTimeout(warm, 500); }
+  if (document.readyState === 'complete') start(); else window.addEventListener('load', start, { once: true });
+})();
 </script>
 <script>
 if (location.protocol !== 'file:') {
@@ -18560,6 +18624,7 @@ var GROM_XSTOCKS = [
         if (!data || !Array.isArray(data.markets)) throw new Error('invalid featured markets');
         if (gwxCurrentLang() !== lang) return;
         gwxFeatured.markets = data.markets;
+        window.__gromPredictImgs = data.markets.slice(0, 3).map(function (m) { return m && m.img; });
         gwxFeatured.at = Date.now();
       }).catch(function () { /* Keep the last observed cards; never insert demo odds. */ })
       .finally(function () {
@@ -21399,6 +21464,9 @@ function gromLogoSources(sym, type, logoUrl) {
     arr.push('https://financialmodelingprep.com/image-stock/' + t + '.png');
     if (logoUrl) arr.push(logoUrl);
   } else {
+    /* Company logos of the home list: our own route first (kept for a week), the picture host next (29.12). */
+    var fm = /^https:\/\/financialmodelingprep\.com\/image-stock\/([A-Z0-9]+)\.png$/.exec(String(logoUrl || ''));
+    if (fm && type === 'hip3eq') arr.push('/api/market/stocks/logo/' + fm[1] + '.png');
     if (logoUrl) arr.push(logoUrl); // fx / index flags etc.
   }
   return arr;

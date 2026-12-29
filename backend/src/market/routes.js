@@ -12,6 +12,7 @@ import { registerTokenCardRoutes } from './token-card.js';
 import { registerXstocksReferenceRoute } from './xstocks-reference.js';
 import { createXstocksCatalogLoader, fetchXstocksCatalogPages } from './xstocks-catalog-fetch.js';
 import { fetchAxelarGmpStatus } from './axelar-gmp.js';
+import { registerPredictImage } from './predict-image.js';
 import { createStocksUniverse, createStockLiquidity, createStockQuotes, registerStocksRoutes, LIFI_STOCK_CHAIN_IDS, pickStockLifiTokens } from './stocks-universe.js';
 import { currentXstockMultiplier } from './xstocks-reference.js';
 import { bgJob } from '../utils/loop-watch.js';
@@ -1288,6 +1289,8 @@ export function createMarketRouter() {
     if (!c || c === 'all' || !PREDICT_CATS.has(c)) return markets || [];
     return (markets || []).filter((m) => m && (c === 'us-election' ? m.usElection : m.cat === c));
   }
+
+  registerPredictImage(r);
 
   r.get('/predict', async (req, res) => {
     const qRaw = String(req.query.q || req.query.search || '').trim();

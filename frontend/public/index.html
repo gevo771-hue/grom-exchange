@@ -9004,6 +9004,17 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
   };
 })();
 /* End product module loader. */
+/* A prediction picture's small version (256 px WebP, kept for a week); any other address stays as it is. */
+window.gromPredictImg = function (u) {
+  var p = 'https://polymarket-upload.s3.us-east-2.amazonaws.com/', n = String(u || '');
+  if (n.indexOf(p) !== 0) return u;
+  n = n.slice(p.length);
+  return /^[A-Za-z0-9 _+().,%'!&=@~-]{1,240}$/.test(n) && n.indexOf('..') < 0 ? '/api/market/predict/img/' + encodeURIComponent(n) + '.webp' : u;
+};
+window.gromPredictImgErr = function (img) {
+  var o = img.getAttribute('data-o');
+  if (o) { img.removeAttribute('data-o'); img.src = o; } else img.style.display = 'none';
+};
 /* 29.12: Trade opens with its logos. While another section is open, the overview's code and the pictures of its first
  * screen (light files of ours, 2-3 KB each) are loaded in the background. Not on the landing and not when the visitor
  * saves traffic. */
@@ -9035,9 +9046,19 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
   var KEY = 'grom_first_imgs', kept = [], seen = {};
   try { seen = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { seen = {}; }
   function warmSections() {
-    var list = [];
+    /* Predictions change every hour: ask which events are first now. */
+    var lg = 'en';
+    try { lg = (typeof window.getGromLang === 'function' && window.getGromLang()) || 'en'; } catch (_) {}
+    fetch('/api/market/predict?limit=4&offset=0&cat=all&lang=' + encodeURIComponent(lg), { credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return ((d && d.markets) || []).slice(0, 4).map(function (m) { return window.gromPredictImg(m && m.img); }); })
+      .catch(function () { return []; }).then(warmList);
+  }
+  function warmList(predict) {
+    var list = predict.filter(function (u) { return typeof u === 'string' && /^(https:\/\/|\/(?!\/))/.test(u); });
     Object.keys(FIRST).forEach(function (k) {
-      var a = Array.isArray(seen[k]) && seen[k].length ? seen[k] : FIRST[k].concat(k === 'predict' ? window.__gromPredictImgs || [] : []);
+      if (k === 'predict') return;
+      var a = Array.isArray(seen[k]) && seen[k].length ? seen[k] : FIRST[k];
       a.forEach(function (u) { if (typeof u === 'string' && /^(https:\/\/|\/(?!\/))/.test(u) && list.indexOf(u) < 0) list.push(u); });
     });
     var run = function () {
@@ -9051,7 +9072,7 @@ if (window.GROM_LANDING) try { document.documentElement.classList.add('grom-land
   }
   function remember(page) {
     var el = document.getElementById('page-' + page);
-    if (!FIRST[page] || !el || !el.classList.contains('active') || (window.scrollY || 0) > 40) return;
+    if (!FIRST[page] || page === 'predict' || !el || !el.classList.contains('active') || (window.scrollY || 0) > 40) return;
     var out = [];
     el.querySelectorAll('img').forEach(function (i) {
       var r = i.getBoundingClientRect(), u = i.getAttribute('src') || '';
@@ -18183,6 +18204,12 @@ var GROM_XSTOCKS = [
   }
 
   /* ---- card / row markup ---- */
+  /* 29.12: small pictures through our own address (backend/src/market/predict-image.js); the original only when that fails. */
+  function predictImgHtml(m, cls, eager) {
+    var small = window.gromPredictImg(m.img);
+    return '<img class="' + cls + '" src="' + escA(small) + '"' + (small !== m.img ? ' data-o="' + escA(m.img) + '"' : '')
+      + ' alt="" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" onerror="gromPredictImgErr(this)">';
+  }
   // Markets whose probabilities track a real live underlying price (BTC, ETH,
   // a tokenized stock, …). "above target" outcomes move with the underlying.
   var GWX_UND = { btc_tgt: 'BTC', btc_ath: 'BTC', doge_50: 'DOGE', meta_tgt: 'META', pltr_tgt: 'PLTR', aapl_tgt: 'AAPL', nvda_tgt: 'NVDA', tsla_400: 'TSLA', sp500_6k: 'SPY' };
@@ -18216,7 +18243,7 @@ var GROM_XSTOCKS = [
     var n = String(rows[0].n || '').toLowerCase();
     return !n || n === 'yes' || n === 'no' || n === 'да' || n === 'нет' || n === 'up' || n === 'down';
   }
-  function predictCardHtml(m) {
+  function predictCardHtml(m, i) {
     var rows = (m.rows || []).slice(0, 4);
     var binary = predictIsBinaryYesNo(m);
     var top = rows[0] || { p: 50, pNo: 50, n: 'Yes' };
@@ -18242,7 +18269,7 @@ var GROM_XSTOCKS = [
       }).join('');
     }
     var imgHtml = m.img
-      ? '<img class="gwx-card-img" src="' + escA(m.img) + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">'
+      ? predictImgHtml(m, 'gwx-card-img', i < 4)
       : '<span class="gwx-q-ico">' + pcatIco(m.cat, 18) + '</span>';
     var chanceHtml = binary
       ? ('<div class="gwx-card-chance"><div class="gwx-ring" style="--p:' + top.p + '"><b>' + top.p + '%</b></div>'
@@ -18624,7 +18651,6 @@ var GROM_XSTOCKS = [
         if (!data || !Array.isArray(data.markets)) throw new Error('invalid featured markets');
         if (gwxCurrentLang() !== lang) return;
         gwxFeatured.markets = data.markets;
-        window.__gromPredictImgs = data.markets.slice(0, 3).map(function (m) { return m && m.img; });
         gwxFeatured.at = Date.now();
       }).catch(function () { /* Keep the last observed cards; never insert demo odds. */ })
       .finally(function () {
@@ -18810,7 +18836,7 @@ var GROM_XSTOCKS = [
     var binary = predictIsBinaryYesNo(m);
     var qAttr = escA(m.q);
     var img = m.img
-      ? '<img class="gwx-cal-img" src="' + escA(m.img) + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">'
+      ? predictImgHtml(m, 'gwx-cal-img')
       : '<span class="gwx-cal-ico">' + pcatIco(m.cat, 18) + '</span>';
     var actions;
     if (binary) {
@@ -18985,7 +19011,12 @@ var GROM_XSTOCKS = [
       html = visible.map(predictCardHtml).join('');
     }
     /* Single load-more lives in #gwxPredictMoreWrap — do not inject a second button into the grid. */
+    /* The list is drawn again while more markets arrive: pictures already here or on their way move over to the new
+       rows. A new <img> each time started the download from zero (29.12: the first one stayed empty for 10 s). */
+    var had = {};
+    grid.querySelectorAll('img.gwx-card-img').forEach(function (im) { var u = im.getAttribute('src'); if (u && !had[u]) had[u] = im; });
     grid.innerHTML = html;
+    grid.querySelectorAll('img.gwx-card-img').forEach(function (im) { var u = im.getAttribute('src'), old = had[u]; if (old) { delete had[u]; im.replaceWith(old); } });
     gwxDeferHydrateLogos(grid);
     updatePredictMoreBtn();
     predictRestoreScroll(scrollY);
@@ -19202,7 +19233,7 @@ var GROM_XSTOCKS = [
     var y = previewYesPct(m);
     var n = previewNoPct(m, y);
     var imgHtml = m.img
-      ? '<img class="grom-pv-img" src="' + escA(m.img) + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">'
+      ? predictImgHtml(m, 'grom-pv-img', true)
       : '<span class="grom-pv-img" aria-hidden="true" style="display:grid;place-items:center">' + pcatIco(m.cat, 18) + '</span>';
     return '<button type="button" class="grom-pv-item" data-pm-id="' + escA(String(m.id || m.q || '')) + '" onclick="show(\'predict\')">'
       + '<div class="grom-pv-item-top"><span class="grom-pv-cat">' + pcatIco(m.cat, 12) + ' ' + esc(pcatLabel(m.cat)) + '</span>' + liveBadgeHtml(m, 'grom-pv-live-sm') + '</div>'
@@ -19216,7 +19247,7 @@ var GROM_XSTOCKS = [
     var y = previewYesPct(m);
     var n = previewNoPct(m, y);
     var imgHtml = m.img
-      ? '<img class="grom-pv-img" src="' + escA(m.img) + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">'
+      ? predictImgHtml(m, 'grom-pv-img', true)
       : '<span class="grom-pv-img" aria-hidden="true" style="display:grid;place-items:center">' + pcatIco(m.cat, 18) + '</span>';
     return '<div class="lp-predict-card" onclick="show(\'predict\')" role="button" tabindex="0">'
       + '<div class="lp-pc-top"><span class="lp-pc-cat">' + pcatIco(m.cat, 12) + ' ' + esc(pcatLabel(m.cat)) + '</span>' + liveBadgeHtml(m, 'lp-pc-live') + '</div>'

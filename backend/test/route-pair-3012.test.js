@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildLegalPages, LEGAL_LANGS, LEGAL_PATHS } from '../../scripts/legal-pages.mjs';
-import { SECURITY, LINKS } from '../../scripts/security-page.mjs';
+import { buildLegalPages, LEGAL_LANGS, LEGAL_PATHS, legalUpdated } from '../../scripts/legal-pages.mjs';
+import { SECURITY, SECURITY_UPDATED, LINKS } from '../../scripts/security-page.mjs';
 
 const at = (p) => new URL('../../frontend/public/' + p, import.meta.url);
 const src = readFileSync(at('grom-wallet.js'), 'utf8');
@@ -109,7 +109,12 @@ test('/security: ten languages of the same shape, the audit line and the officia
   assert.match(html, /<link rel="canonical" href="https:\/\/grom\.exchange\/security" \/>/);
   assert.doesNotMatch(html, /\*\*|undefined|Symbol/);
   assert.match(readFileSync(at('index.html'), 'utf8'), /<a href="\/security" data-i18n="foot_security">/);
-  assert.ok(!LEGAL_PATHS.includes('/security'), 'sitemap changes need the owner');
+  assert.ok(LEGAL_PATHS.includes('/security'), 'in sitemap.xml (owner, 30.12)');
+  assert.equal(legalUpdated('/security'), SECURITY_UPDATED);
+  /* AI assistants read llms.txt: the security page and the public GitHub are named there (owner, 30.12). */
+  const llms = readFileSync(at('llms.txt'), 'utf8');
+  assert.match(llms, /\(https:\/\/grom\.exchange\/security\)/);
+  assert.match(llms, /\(https:\/\/github\.com\/grom-exchange\/docs\)/);
 });
 
 test('/security says what the code does: exact approvals, the Tron exception', () => {

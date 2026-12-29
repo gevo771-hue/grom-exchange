@@ -22,7 +22,7 @@ test('bottom menu: phones only, under dialogs, gives way to the buy/sell bars', 
   const phone = css.slice(at);
   assert.match(phone, /^\.gbn\{display:none\}\n@media\(max-width:900px\)/);
   assert.match(phone, /z-index:150;/);
-  assert.match(phone, /data-grom-route="futures"\] body:not\(\.gpd-discover-on\) \.gbn/);
+  assert.match(phone, /data-grom-route="futures"\]:not\(\.gpd-boot\) body:not\(\.gpd-discover-on\) \.gbn/);
   assert.match(phone, /\.gs-root\.gs-detail\) \.gbn/);
 });
 

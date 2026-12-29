@@ -9526,6 +9526,12 @@ function gromSeoSetProp(prop, value) {
 function updateRouteSeo(page) {
   var key = page || 'landing';
   var canonical = document.querySelector('link[rel="canonical"]');
+  /* app.html has none in its source (29.12): one file answers for every address, it named the home page on all of them. */
+  if (!canonical) {
+    canonical = document.createElement('link');
+    canonical.rel = 'canonical'; canonical.setAttribute('href', '');
+    document.head.appendChild(canonical);
+  }
   var currentPath = (location.pathname || '/').replace(/\/$/, '') || '/';
   /* Coin page /token/<id> or /<lang>/token/<id>: its own title and canonical (crawler HTML from the backend, or set by the swap). */
   /* …and swap / bridge / alternative pages (24.11): /swap/eth-to-sol, /ru/bridge/usdc-ethereum-to-base. */

@@ -94,17 +94,37 @@ def picture(coin, extra, alias):
     return None
 
 
+def company(coin):
+    """No picture on the exchange: the company logo of our stock logo route; white marks get the dark badge."""
+    b, _ = get('https://grom.exchange/api/market/stocks/logo/' + urllib.parse.quote(coin.rpartition(':')[2].upper()) + '.png')
+    if not b:
+        return None
+    im = Image.open(io.BytesIO(b)).convert('RGBA')
+    im.thumbnail((SIZE, SIZE), Image.LANCZOS)
+    px = [p for p in im.getdata() if p[3] > 48]
+    if len(px) < 40:
+        return None
+    lum = sum(0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b, _ in px) / len(px)
+    o = io.BytesIO()
+    im.save(o, 'WEBP', quality=90, method=6)
+    return 'p', o.getvalue(), len(px) / (im.width * im.height) < 0.92 and lum > 212
+
+
 def main():
     extra, own, alias, badge = rules()
     todo = [c for c in coins() if c.upper() not in own and c.rpartition(':')[2].upper() not in badge]
     os.makedirs(OUT, exist_ok=True)
     with cf.ThreadPoolExecutor(12) as ex:
         res = list(ex.map(lambda c: (c, picture(c, extra, alias)), todo))
-    names, total, keep, byhash = {'svg': [], 'webp': [], 'p': []}, 0, set(), {}
+    vector = set(re.findall(r'\b([A-Z0-9]+): [gm]\(', open(os.path.join(ROOT, 'index.html'), encoding='utf8').read().split('var GROM_TF_ICON', 1)[1].split('})();', 1)[0]))
+    res = [(c, r or (company(c) if ':' in c and c.rpartition(':')[2].upper() not in vector else None)) for c, r in res]
+    names, total, keep, dark = {'svg': [], 'webp': [], 'p': []}, 0, set(), []
     for c, r in sorted(res, key=lambda x: x[0].upper()):
         if not r:
             continue
-        kind, b, _ = r
+        kind, b, dk = r
+        if dk is True:
+            dark.append(c.upper())
         if c.upper() in HAND and kind == 'webp':
             b = open(os.path.join(OUT, c.upper() + '.webp'), 'rb').read()
         f = ('p-' if kind == 'p' else '') + c.upper().replace(':', '_') + ('.svg' if kind == 'svg' else '.webp')
@@ -119,7 +139,7 @@ def main():
     s = open(JS, encoding='utf8').read()
     # own: no picture on the exchange, the company logo comes from our stock logo route (asked first, no failed requests).
     none = ' '.join(sorted(c.upper() for c, r in res if not r and ':' in c))
-    new = "var MK_SET = { v: '%s', svg: '%s', webp: '%s', p: '%s', own: '%s' };" % (ver, *(' '.join(names[k]) for k in ('svg', 'webp', 'p')), none)
+    new = "var MK_SET = { v: '%s', svg: '%s', webp: '%s', p: '%s', own: '%s', dk: '%s' };" % (ver, *(' '.join(names[k]) for k in ('svg', 'webp', 'p')), none, ' '.join(dark))
     s, n = re.subn(r"var MK_SET = \{.*?\};", lambda _: new, s, count=1)
     assert n == 1, 'MK_SET not found'
     open(JS, 'w', encoding='utf8').write(s)

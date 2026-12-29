@@ -44,7 +44,7 @@ import {
 } from './seo-locales.mjs';
 import { getSeoMeta, getSeoCopy } from './seo-copy-localized.mjs';
 import { frontendSources, copyFrontendSources } from './frontend-sources.mjs';
-import { buildLegalPages, LEGAL_PATHS, LEGAL_UPDATED } from './legal-pages.mjs';
+import { buildLegalPages, LEGAL_PATHS, legalUpdated } from './legal-pages.mjs';
 
 const SRC = 'frontend/public';
 const OUT = 'frontend/dist';
@@ -388,7 +388,7 @@ function stableSitemapLastmod() {
   const legal = buildLegalPages(SRC);
   mkdirSync(join(OUT, 'legal'), { recursive: true });
   for (const [name, html] of Object.entries(legal)) writeFileSync(join(OUT, 'legal', `${name}.html`), html);
-  const legalUrls = LEGAL_PATHS.map((p) => `  <url>\n    <loc>https://grom.exchange${p}</loc>\n    <lastmod>${LEGAL_UPDATED}</lastmod>\n  </url>`).join('\n');
+  const legalUrls = LEGAL_PATHS.map((p) => `  <url>\n    <loc>https://grom.exchange${p}</loc>\n    <lastmod>${legalUpdated(p)}</lastmod>\n  </url>`).join('\n');
   writeFileSync(join(OUT, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n` +

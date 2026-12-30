@@ -25,9 +25,13 @@ export function ownWalletList(wallets = config.admin?.ownWallets || []) {
   return [...new Set((wallets || []).map((w) => String(w || '').trim())
     .filter((w) => /^0x[0-9a-fA-F]{40}$/.test(w) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w)).map((w) => w.toLowerCase()))];
 }
-/** Wallets left out of totals: the service wallet and the owner's own. The feed hides only the service wallet. */
+/** Hidden from every list, the feed too: the service wallet and the address our own checks use (30.12). */
+export function hiddenWalletList() {
+  return [...new Set([...adminWalletList(), ...adminWalletList(config.admin?.testWallets || [])])];
+}
+/** Wallets left out of totals: the hidden ones, the owner's own and the 12.12 probe batch. The feed hides only hiddenWalletList(). */
 export function uncountedWalletList() {
-  return [...new Set([...adminWalletList(), ...ownWalletList()])];
+  return [...new Set([...hiddenWalletList(), ...ownWalletList(), ...adminWalletList(config.admin?.probeWallets || [])])];
 }
 /** SQL: whose record a user_activity row is — the wallet, or the Solana signer the server read from the chain. */
 export const ACTIVITY_WALLET_SQL = `COALESCE(user_activity.wallet_address, user_activity.detail->>'sol_wallet')`;

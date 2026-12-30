@@ -11,7 +11,7 @@ import { kickHlFillsSync } from '../activity/hl-fills-sync.js';
 import { limitQuery } from '../utils/limit-query.js';
 import { healthView, issueDiagnostics } from '../activity/diagnostics.js';
 import { enrichTradeFacts, addActivitySearch } from '../activity/trade-facts.js';
-import { userRecordEvidence, visibleWalletSql, seenWalletsCte, walletAppSelectSql, walletAppEvidence, adminWalletList, ownWalletList, ACTIVITY_WALLET_SQL } from './user-evidence.js';
+import { userRecordEvidence, visibleWalletSql, seenWalletsCte, walletAppSelectSql, walletAppEvidence, hiddenWalletList, ownWalletList, ACTIVITY_WALLET_SQL } from './user-evidence.js';
 
 /** The owner's own trading wallet (22.12): shown in the feed with a mark, not counted in totals. */
 const isOwn = (w) => !!w && ownWalletList().includes(String(w).toLowerCase());
@@ -631,7 +631,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       }
 
       const params = [];
-      const filters = [visibleWalletSql('feed.wallet_address', adminWalletList())];
+      const filters = [visibleWalletSql('feed.wallet_address', hiddenWalletList())];
       if (product) {
         params.push(product);
         filters.push(`product = $${params.length}`);
@@ -785,7 +785,7 @@ export default function createAdminRouter({ requireAuth, getHealthSnapshot, requ
       const from = clampFrom(parseDateParam(req.query.from), await adminEpoch());
       const to = parseDateParam(req.query.to, true);
       const params = [];
-      const filters = [`status IN ('error','failed','fail')`, visibleWalletSql('user_activity.wallet_address', adminWalletList())];
+      const filters = [`status IN ('error','failed','fail')`, visibleWalletSql('user_activity.wallet_address', hiddenWalletList())];
       if (product) {
         params.push(product);
         filters.push(`product = $${params.length}`);

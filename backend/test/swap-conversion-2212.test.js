@@ -41,7 +41,7 @@ test('own wallets: left out of totals, visible in the feed', () => {
   const totals = visibleWalletSql('w');
   const feed = visibleWalletSql('w', adminWalletList());
   for (const w of own) { assert.ok(totals.includes(w)); assert.ok(!feed.includes(w)); }
-  assert.equal(uncountedWalletList().length, adminWalletList().length + 3);
+  assert.ok(own.every((w) => uncountedWalletList().includes(w)));
   assert.deepEqual(ownWalletList(["x'); DROP TABLE users;--", XSS]), []);
 });
 

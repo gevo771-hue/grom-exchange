@@ -21784,7 +21784,8 @@ async function gwDsRefreshRate() {
           try { setTimeout(gwDsLossGuardPaint, 0); } catch (_) {}
           const rate = amt > 0 ? (winnerOut / amt).toFixed(8).replace(/0+$/, '').replace(/\.$/, '') : '';
           const gasUsd = winner.gasUsd != null && Number.isFinite(Number(winner.gasUsd)) ? Number(/cow/i.test(String(winner.aggregator || '')) ? winner.gasUsd : gwPaidGasUsd(winner, winner._fromChainId || chainId, winner.gasUsd)).toFixed(2) : null;
-          const cmp = useQuotes.slice(0, 5).map((q, i) => {
+          /* 30.12: the check mark names the route that runs. CoWSwap can answer first in the list but is not executed here. */
+          const cmp = [winner, ...useQuotes.filter((q) => q !== winner)].slice(0, 5).map((q, i) => {
             const out = Number(q.toAmount) / 10 ** decFor(q);
             const winMark = i === 0 ? '✓ ' : '';
             const bridgeMark = q._crossChain ? ' ⇄' : '';

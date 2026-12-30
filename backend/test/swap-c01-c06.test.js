@@ -15,7 +15,7 @@ describe('C01 mandatory refresh must not be swallowed', () => {
     assert.equal(GromSwapCore.requiresMandatoryPreSignRefresh('KyberSwap'), true);
     assert.equal(GromSwapCore.requiresMandatoryPreSignRefresh('Paraswap'), true);
     assert.equal(GromSwapCore.requiresMandatoryPreSignRefresh('LiFi'), true);
-    assert.equal(GromSwapCore.requiresMandatoryPreSignRefresh('CoWSwap'), false);
+    assert.equal(GromSwapCore.requiresMandatoryPreSignRefresh('Squid'), false);
   });
 
   it('mandatory pre-sign refresh has no swallow catch around await', () => {

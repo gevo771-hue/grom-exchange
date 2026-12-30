@@ -21783,8 +21783,8 @@ async function gwDsRefreshRate() {
           painted = true;
           try { setTimeout(gwDsLossGuardPaint, 0); } catch (_) {}
           const rate = amt > 0 ? (winnerOut / amt).toFixed(8).replace(/0+$/, '').replace(/\.$/, '') : '';
-          const gasUsd = winner.gasUsd != null && Number.isFinite(Number(winner.gasUsd)) ? Number(/cow/i.test(String(winner.aggregator || '')) ? winner.gasUsd : gwPaidGasUsd(winner, winner._fromChainId || chainId, winner.gasUsd)).toFixed(2) : null;
-          /* 30.12: the check mark names the route that runs. CoWSwap can answer first in the list but is not executed here. */
+          const gasUsd = winner.gasUsd != null && Number.isFinite(Number(winner.gasUsd)) ? Number(gwPaidGasUsd(winner, winner._fromChainId || chainId, winner.gasUsd)).toFixed(2) : null;
+          /* 30.12: the check mark names the route that runs, whoever is first in the list. */
           const cmp = [winner, ...useQuotes.filter((q) => q !== winner)].slice(0, 5).map((q, i) => {
             const out = Number(q.toAmount) / 10 ** decFor(q);
             const winMark = i === 0 ? '✓ ' : '';
@@ -26659,34 +26659,6 @@ async function gwAggQuoteKyber({ chainId, fromSym, toSym, amtNum, account }) {
  * sorted best-to-worst by toAmount (winner first). Rejections are
  * dropped silently — one aggregator failing doesn't kill the swap.
  */
-/* Item #5 — CowSwap MEV-protected quote (Ethereum + Arbitrum + Base only). */
-async function gwAggQuoteCow({ chainId, fromSym, toSym, amtNum, account }) {
-  const NET = { 1: 'mainnet', 100: 'xdai', 42161: 'arbitrum_one', 8453: 'base' };
-  const net = NET[chainId];
-  if (!net) return null;
-  const cfg = GW_OC_SWAP[chainId]; if (!cfg) return null;
-  const { inAddr, outAddr, inDec } = _metaResolveAddrs(cfg, fromSym, toSym, chainId);
-  if (!inAddr || !outAddr) return null;
-  const sellAmount = (typeof gwAmtToBaseUnits === 'function' ? gwAmtToBaseUnits(amtNum, inDec) : gwParseAmountToUnits(amtNum, inDec, { truncate: true })).toString();
-  try {
-    const r = await fetch(`https://api.cow.fi/${net}/api/v1/quote`, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        sellToken: inAddr === GW_META_NATIVE ? cfg.wrapped : inAddr,
-        buyToken:  outAddr === GW_META_NATIVE ? cfg.wrapped : outAddr,
-        from: account, receiver: account,
-        sellAmountBeforeFee: sellAmount,
-        kind: 'sell', partiallyFillable: false, signingScheme: 'eip712',
-        onchainOrder: false,
-      }),
-    });
-    if (!r.ok) { if (typeof gwAggNoteHttp === 'function') gwAggNoteHttp('CoWSwap', { chainId, fromSym, toSym }, r); return null; }
-    const j = await r.json();
-    const buyAmount = j?.quote?.buyAmount; if (!buyAmount) return null;
-    return { aggregator: 'CoWSwap (MEV-safe)', tool: 'cowswap', toAmount: BigInt(buyAmount), gasUsd: 0, approvalAddress: null, transactionRequest: null, _cowQuote: j, raw: j };
-  } catch (_) { return null; }
-}
-
 /* Item #6 — Squid Router (Axelar). Same-chain + real cross-chain when toChainId set. */
 async function gwAggQuoteSquid({ chainId, fromSym, toSym, amtNum, account, toChainId }) {
   const fromCid = Number(chainId);
@@ -26987,7 +26959,6 @@ function gwVerifySquidFee(q) {
 function gwIsFeeVerified(q) {
   if (!q || typeof q !== 'object') return false;
   const name = String(q.aggregator || '');
-  if (/cow/i.test(name)) return false;
   if (/lifi/i.test(name)) return gwVerifyLifiFee(q);
   if (/paraswap/i.test(name)) return gwVerifyParaswapFee(q);
   if (/kyber/i.test(name)) return gwVerifyKyberFee(q);
@@ -27004,10 +26975,9 @@ try {
   window.gwVerifySquidFee = gwVerifySquidFee;
 } catch (_) {}
 
-/** Aggregators we can actually sign (CoW is quote-only / intent-based). */
+/** Aggregators we can actually sign. */
 function gwAggCanExec(q) {
   if (!q || typeof q.toAmount !== 'bigint' || q.toAmount <= 0n) return false;
-  if (/cow/i.test(String(q.aggregator || ''))) return false; /* no GROM fee mechanism */
   if (!gwIsFeeVerified(q)) return false;
   if (q.transactionRequest?.to && q.transactionRequest?.data) return true;
   if (/lifi/i.test(String(q.aggregator || '')) && q.raw?.estimate?.toAmount) return true;
@@ -27128,8 +27098,7 @@ function gwQuoteOutHuman(q) {
   return Number(q.toAmount) / 10 ** (Number(q.outDecimals) > 0 ? Number(q.outDecimals) : 18);
 }
 function gwQuoteCostUsd(q, ctx) {
-  const gas = /cow/i.test(String(q.aggregator || '')) ? 0
-    : ctx.unitUsd > 0 ? gwSwapQuoteGasUnits(q, ctx.chainId) * ctx.unitUsd : gwSwapQuoteGasUsd(q, ctx.chainId);
+  const gas = ctx.unitUsd > 0 ? gwSwapQuoteGasUnits(q, ctx.chainId) * ctx.unitUsd : gwSwapQuoteGasUsd(q, ctx.chainId);
   const extra = q.transactionRequest?.value != null && ctx.units != null ? gwSwapAttachedNative(q, ctx.isNative, ctx.units) * (ctx.nativePx || 0) : 0;
   return { gas: Number.isFinite(gas) ? gas : null, extra };
 }
@@ -27145,12 +27114,12 @@ function gwQuotesRank(list, { chainId, fromSym, amtNum }) {
     .map((c) => Number(c.token?.priceUSD ?? c.token?.usdPrice))));
   const outPx = mid(out.map((q) => (Number(q.amountOutUsd) || Number(gwQuoteEstimate(q)?.toAmountUSD) || 0) / gwQuoteOutHuman(q)));
   /* One live gas price for everybody, when every route tells its gas in units; otherwise the providers' dollars. */
-  const told = out.filter((q) => !/cow/i.test(String(q.aggregator || '')) && gwSwapQuoteGasUsd(q, cid) > 0);
+  const told = out.filter((q) => gwSwapQuoteGasUsd(q, cid) > 0);
   const gasWei = gwPaidGasWei(cid);
   const unitUsd = gasWei > 0 && nativePx > 0 && told.length && told.every((q) => gwSwapQuoteGasUnits(q, cid)) ? gasWei / 1e18 * nativePx : 0;
   const costs = new Map(out.map((q) => {
     const c = gwQuoteCostUsd(q, { chainId: cid, isNative: inn?.isNative === true, units, nativePx, unitUsd });
-    return [q, c.gas > 0 || /cow/i.test(String(q.aggregator || '')) ? c : { ...c, gas: null }];
+    return [q, c.gas > 0 ? c : { ...c, gas: null }];
   }));
   /* A route that does not tell its gas is not cheaper for that: it is counted as the dearest known one. */
   const worst = Math.max(0, ...[...costs.values()].map((c) => c.gas || 0));
@@ -27192,7 +27161,7 @@ async function gwMetaAggQuoteAll({ chainId, fromSym, toSym, amtNum, account, onP
   ]);
   const quotes = [];
   const lifiOnly = !!GW_OC_SWAP[chainId]?.lifiOnly;
-  const names = lifiOnly ? ['LiFi'] : ['LiFi', 'Paraswap', 'KyberSwap', 'CoWSwap', 'Squid'];
+  const names = lifiOnly ? ['LiFi'] : ['LiFi', 'Paraswap', 'KyberSwap', 'Squid'];
   const merge = () => {
     return gwQuotesRank(quotes, { chainId, fromSym, amtNum });
   };
@@ -27219,7 +27188,6 @@ async function gwMetaAggQuoteAll({ chainId, fromSym, toSym, amtNum, account, onP
     ...(lifiOnly ? [] : [
       wrap(withTimeout(gwAggQuoteParaswap({ chainId, fromSym, toSym, amtNum, account }), 'Paraswap', 6000), 'Paraswap'),
       wrap(withTimeout(gwAggQuoteKyber({ chainId, fromSym, toSym, amtNum, account }), 'KyberSwap', 3800), 'KyberSwap'),
-      wrap(withTimeout(gwAggQuoteCow({ chainId, fromSym, toSym, amtNum, account }), 'CoWSwap', 2500), 'CoWSwap'),
       wrap(withTimeout(gwAggQuoteSquid({ chainId, fromSym, toSym, amtNum, account, toChainId }), 'Squid', 3500), 'Squid'),
     ]),
   ];
@@ -27252,7 +27220,7 @@ const GW_ROUTE_HUB_CHAINS = [1, 56, 42161, 8453, 137, 10, 43114, 59144];
 
 /**
  * World-class router:
- *  1) All same-chain aggregators in parallel (LiFi/Paraswap/Kyber/CoW/Squid)
+ *  1) All same-chain aggregators in parallel (LiFi/Paraswap/Kyber/Squid)
  *  2) If thin book / no route → retry LiFi with wider slippage
  *  3) If token missing on this chain OR still no liquidity → LiFi+Squid bridges
  *     to every chain where `toSym` lives (user signs on source, receives on dest)

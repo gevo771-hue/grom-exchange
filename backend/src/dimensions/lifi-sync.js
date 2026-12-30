@@ -6,7 +6,7 @@
  *
  * Coverage scope: Instant Swap fills attributed via LiFi integrator only.
  * A successful complete scan may mark ledger chains as covered for that
- * LI.FI source window — it does NOT claim CoWSwap / other GROM routers.
+ * LI.FI source window — it does NOT claim other GROM routers.
  *
  * Coverage is recorded only when fromTimestamp is provided. Malformed API
  * payloads, truncated/incomplete pagination, map failures on GROM-attributed
@@ -310,7 +310,7 @@ async function recordCoverageForLedgerChains({
 }
 
 const COVERAGE_SCOPE_NOTE =
-  'LiFi integrator=grom-exchange DONE scan only. Verified zero means no GROM Instant Swap fills via LiFi in this window — not coverage of CoWSwap/xStocks/other routers.';
+  'LiFi integrator=grom-exchange DONE scan only. Verified zero means no GROM Instant Swap fills via LiFi in this window — not coverage of xStocks/other routers.';
 
 /**
  * Pull LiFi DONE transfers and upsert as confirmed swap fills.

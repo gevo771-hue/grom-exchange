@@ -154,9 +154,13 @@ test('30.12: the green check mark stands at the executed route, not at the first
   const at = js.indexOf('const cmp = [');
   const code = js.slice(at, js.indexOf(".join(' · ');", at) + 13);
   const q = (aggregator, toAmount) => ({ aggregator, toAmount });
-  const cow = q('CoWSwap (MEV-safe)', 4137335), velora = q('Paraswap', 4192406), lifi = q('LiFi', 4173159);
-  const html = new Function('winner', 'useQuotes', 'decFor', code + ';return cmp;')(velora, [cow, velora, lifi], () => 6);
-  assert.match(html, /^<span class="agg win">✓ Paraswap 4\.192406<\/span> · <span class="agg">CoWSwap/);
+  const first = q('KyberSwap', 4137335), velora = q('Paraswap', 4192406), lifi = q('LiFi', 4173159);
+  const html = new Function('winner', 'useQuotes', 'decFor', code + ';return cmp;')(velora, [first, velora, lifi], () => 6);
+  assert.match(html, /^<span class="agg win">✓ Paraswap 4\.192406<\/span> · <span class="agg">KyberSwap/);
   assert.equal(html.match(/✓/g).length, 1);
   assert.equal(html.match(/class="agg/g).length, 3, 'nobody is listed twice');
+});
+
+test('30.12: CoWSwap is not asked and not listed: GROM cannot run a swap through it', () => {
+  assert.doesNotMatch(js, /cow\.fi|cowswap|gwAggQuoteCow|\/cow\/i/i);
 });

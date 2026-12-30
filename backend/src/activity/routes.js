@@ -271,6 +271,8 @@ export default function createActivityRouter({ requireAuth }) {
       if (page === 'backoffice' || page === 'admin') {
         return res.json({ ok: true, ignored: 'admin_page' });
       }
+      /* Crawlers are kept as «bot» by their first page; the next pages of an automated browser are nobody's visit (30.12). */
+      if (!body.entry && deviceFromUa(req.headers['user-agent']) === 'bot') return res.json({ ok: true, ignored: 'bot' });
       const visitorKey = normalizeVisitorId(body.visitor_id);
       const source = body.entry && !page.startsWith('evt:')
         ? {

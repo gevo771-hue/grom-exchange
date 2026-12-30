@@ -194,6 +194,27 @@ export const config = {
     wallets: envList('ADMIN_WALLETS', '0xcfef272536d6e91a4945063d40ac7cba7eb657b5').map((a) => a.toLowerCase()),
     /* The owner's trading wallets (22.12): their real deals stay in the feed with a mark and are left out of every total. */
     ownWallets: envList('OWNER_WALLETS', '0xe61e6d7bdc744b2c7d49d42c6b727c988aceac79,0x362d9f48dc63d6422acfef2c385ba469283d71ff,AQ6QLSoMN6WEVZeeTdXq1sDkvVdoPAAAMcnesUzrZDS3'),
+    /* 30.12 (owner: «Да»): the public address our own checks of the site connect with (vitalik.eth) — nobody's visit, hidden everywhere. */
+    testWallets: envList('GROM_TEST_WALLETS', '0xd8da6bf26964af9d7eed9e03e53415d37aa96045'),
+    /* 12.12, 17:28–17:54 UTC: one batch that probed the site (code in a token name, swaps that never happened). Kept in the
+     * feed as evidence, not counted as wallets. */
+    probeWallets: [
+      '0x82fc5c224d4e0a2d72547e162903e88473caf874',
+      '0x5f3fd101f52a30008ea90c0d97ecb92aecdfbfbd',
+      '0xf3c6545db399020a4af1f840442a2963edf8df8b',
+      '0x0de9e726a45ed262bfddb80a16f8aad9b95c68ab',
+      '0x3353d6e410276f5274a2bf6cee9ec389e962b3c1',
+      '0x895432f5289b90597cc95664fc63332f75bfe520',
+      '0x0e293d899da607072b5d06c31f4195c3744ea834',
+      '0xb2837f9917e3b353473ed19c885927d19bfe60aa',
+      '0x04ee8404855d7b3ab8ae8998a56218299869dbfc',
+      '0xdb53b4064ccfe6904c34dad58354661a12cb2abf',
+      '0x8352a0d3e9403096164e47f7b408407e8ecb727e',
+      '0xf16dec8d49df1b225cb64b959ab25ae7c636bdde',
+      '0xdf790cd6f7173294a2fd1c3d390071e0e3a82d28',
+      '0x66d75bc7bd8b48381a908fa551a5f99df0bc23d8',
+      '0x63c802070b5af0ecfb8b11159e785fdeac2c906c',
+    ],
     /* CIDRs/IPs of nginx/CF that may set XFF/CF-Connecting-IP. Empty = only loopback trusted for spoofable headers. */
     trustedProxies: envList('GROM_TRUSTED_PROXIES', '127.0.0.1,::1'),
   },

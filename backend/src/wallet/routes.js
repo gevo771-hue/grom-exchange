@@ -5,7 +5,7 @@ import config from '../config/index.js';
 import { query } from '../db/pool.js';
 import { logUserActivity } from '../activity/log.js';
 import { cleanWalletApp } from '../activity/wallet-app.js';
-import { countryFromHeader } from '../admin/analytics.js';
+import { countryFromHeader, deviceFromUa } from '../admin/analytics.js';
 import {
   JUP_MINT_RE,
   jupFeeBpsFromConfig,
@@ -120,6 +120,10 @@ export function createWalletRouter({ requireAuth, priceAggregator: _priceAggrega
       const chainId = parseInt(req.body?.chain_id || req.body?.chainId || '1', 10);
       if (!/^0x[a-f0-9]{40}$/.test(address)) {
         return res.status(400).json({ error: 'bad_address' });
+      }
+      /* 30.12: checks of the site (an automated browser, our test address) are not somebody's wallet. */
+      if (deviceFromUa(req.headers['user-agent']) === 'bot' || (config.admin?.testWallets || []).some((w) => w.toLowerCase() === address)) {
+        return res.json({ ok: true, ignored: 'check' });
       }
       /* Owner 11.12: which wallet app connected (Trust Wallet, Phantom, MetaMask…) for the admin «Кошельки» tab. */
       const walletApp = cleanWalletApp(req.body?.wallet_app);

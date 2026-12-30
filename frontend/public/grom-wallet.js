@@ -4064,7 +4064,7 @@ function gwNotifyWalletConnected(addr, opts) {
       document.dispatchEvent(new CustomEvent('grom:tron-connected', { detail: { address } }));
     }
   } catch (_) {}
-  if (isEvm) {
+  if (isEvm && !navigator.webdriver) { // an automated browser is not somebody's wallet (30.12)
     try {
       const liveApp = gwLiveWalletAppName();
       if (liveApp) localStorage.setItem('grom_wallet_app', liveApp);

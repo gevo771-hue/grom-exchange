@@ -23395,15 +23395,8 @@ window.boffEnsureAdminSession = boffEnsureAdminSession;
         gromSendView(entry);
         return;
       }
-      var body = JSON.stringify({ page: page, visitor_id: gromVisitorId() });
-      var headers = { 'Content-Type': 'application/json' };
-      try {
-        var jwt = localStorage.getItem('grom_jwt');
-        if (jwt && jwt !== 'demo-session') headers.Authorization = 'Bearer ' + jwt;
-      } catch (_) {}
-      if (typeof fetch === 'function') {
-        fetch('/api/activity/view', { method: 'POST', headers: headers, body: body, keepalive: true }).catch(function () {});
-      }
+      /* 30.12: the next pages go through the same door as the first one; test browsers were counted here as visitors. */
+      gromSendView({ page: page, visitor_id: gromVisitorId() });
     } catch (_) {}
   };
   function gromPresencePing() {

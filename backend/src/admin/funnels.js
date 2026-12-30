@@ -181,10 +181,14 @@ export async function adminFunnels(query, { from = '', to = '', tz = 'UTC', epoc
     soft(query(`WITH ${evCte} SELECT product, r, w, COUNT(*)::int AS n FROM reach GROUP BY 1, 2, 3`, P)),
     soft(query(`WITH ${evCte} SELECT product, step, COUNT(DISTINCT visitor_key)::int AS n FROM ev GROUP BY 1, 2`, P)),
     soft(query(`WITH ${evCte},
+                /* The first entry of the period; who came before it (yesterday evening → today) keeps that earlier source (30.12). */
                 entry AS (
                   SELECT DISTINCT ON (visitor_key) visitor_key, ref_host, utm_source
-                    FROM site_pageviews WHERE ${W()} AND is_entry${own}
-                   ORDER BY visitor_key, created_at)
+                    FROM site_pageviews
+                   WHERE is_entry AND created_at < COALESCE($2::timestamptz, 'infinity'::timestamptz)
+                     AND visitor_key IN (SELECT visitor_key FROM reach)
+                   ORDER BY visitor_key, (created_at >= COALESCE($1::timestamptz, '-infinity'::timestamptz)) DESC,
+                            CASE WHEN created_at >= COALESCE($1::timestamptz, '-infinity'::timestamptz) THEN created_at END, created_at DESC)
                 SELECT reach.product, entry.visitor_key IS NOT NULL AS known, entry.ref_host, entry.utm_source,
                        COUNT(*)::int AS opened,
                        COUNT(*) FILTER (WHERE reach.clicked)::int AS clicked,

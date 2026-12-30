@@ -42,7 +42,7 @@ test('a page view is sent once per move to a section, not on every show() of the
     localStorage: { getItem: () => null },
     gromEntrySource: () => null,
     gromVisitorId: () => 'v1',
-    fetch: (url, opts) => { sent.push(JSON.parse(opts.body).page); return Promise.resolve(); },
+    gromSendView: (p) => { sent.push(p.page); },
   });
   vm.runInContext(index.slice(start, end), ctx);
   const track = ctx.window.gromTrackPageView;

@@ -331,7 +331,9 @@ export async function resolveRange(query, { from = '', to = '', tz = 'UTC', epoc
 
 /**
  * Owner 06.12: «похоже на ботов» — one page, no click or other action, no sign-in, no referrer; plus crawlers by
- * user agent. `vis` CTE over site_pageviews in the period ($1/$2); join it to leave such visitors out.
+ * user agent. 30.12: also a visitor who opened several pages, touched nothing and never had an entry view: a browser
+ * always sends the entry first, a scripted one skipped it. Only for visitors who came after entries are recorded.
+ * `vis` CTE over site_pageviews in the period ($1/$2); join it to leave such visitors out.
  */
 export function botVisitorsCte(W, own) {
   return `vis AS (
@@ -340,7 +342,11 @@ export function botVisitorsCte(W, own) {
             OR (COUNT(*) FILTER (WHERE page NOT LIKE 'evt:%') <= 1
                 AND COUNT(*) FILTER (WHERE page LIKE 'evt:%') = 0
                 AND NOT BOOL_OR(user_id IS NOT NULL OR wallet_address IS NOT NULL)
-                AND NOT BOOL_OR(is_entry AND (ref_host IS NOT NULL OR utm_source IS NOT NULL)))) AS bot
+                AND NOT BOOL_OR(is_entry AND (ref_host IS NOT NULL OR utm_source IS NOT NULL)))
+            OR (COUNT(*) FILTER (WHERE page LIKE 'evt:%') = 0
+                AND NOT BOOL_OR(user_id IS NOT NULL OR wallet_address IS NOT NULL)
+                AND visitor_key NOT IN (SELECT e.visitor_key FROM site_pageviews e WHERE e.is_entry AND e.visitor_key IS NOT NULL)
+                AND MIN(created_at) > (SELECT MIN(e.created_at) FROM site_pageviews e WHERE e.is_entry))) AS bot
       FROM site_pageviews WHERE ${W()}${own}
      GROUP BY visitor_key)`;
 }

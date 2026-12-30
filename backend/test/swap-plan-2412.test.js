@@ -149,3 +149,14 @@ test('30.12: steps without fees; one confirmation has no block; money warnings k
   assert.match(run({ ...base, steps: ['gas', 'swap'] }).html, /Gas top-up: ≈ \$0\.50 in ETH/);
   assert.match(run({ ...base, ethShort: {} }).html, /no ETH for gas/);
 });
+
+test('30.12: the green check mark stands at the executed route, not at the first answer', () => {
+  const at = js.indexOf('const cmp = [');
+  const code = js.slice(at, js.indexOf(".join(' · ');", at) + 13);
+  const q = (aggregator, toAmount) => ({ aggregator, toAmount });
+  const cow = q('CoWSwap (MEV-safe)', 4137335), velora = q('Paraswap', 4192406), lifi = q('LiFi', 4173159);
+  const html = new Function('winner', 'useQuotes', 'decFor', code + ';return cmp;')(velora, [cow, velora, lifi], () => 6);
+  assert.match(html, /^<span class="agg win">✓ Paraswap 4\.192406<\/span> · <span class="agg">CoWSwap/);
+  assert.equal(html.match(/✓/g).length, 1);
+  assert.equal(html.match(/class="agg/g).length, 3, 'nobody is listed twice');
+});

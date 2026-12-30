@@ -19862,16 +19862,13 @@ function gwUxCss() {
     .gw-ux-details summary,.gw-ux-extra summary{cursor:pointer;padding:10px 0;color:#a6dae9}
     .gw-ux-grid{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 0}.gw-ux-grid span:nth-child(even){text-align:right;overflow-wrap:anywhere}
     #gwSwapPlan{position:relative;z-index:1;margin-top:8px;padding:9px 12px;border-radius:12px;background:#111923;font-size:12px;line-height:1.4;color:#a9b8ca}
-    #gwSwapPlan .gw-plan-top{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
-    .gw-plan-steps{display:flex;align-items:center;gap:6px;color:#dbe6f2;font-weight:600}.gw-plan-steps i,.gw-steps i{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;border-radius:50%;background:#22344a;color:#9bdcf3;font:700 10.5px/1 inherit;font-family:inherit;font-style:normal}
-    .gw-plan-steps em{width:10px;height:1px;background:#3a4d63}
-    .gw-plan-fee{font-variant-numeric:tabular-nums;white-space:nowrap}
-    .gw-plan-rows{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(150,180,215,.1)}.gw-plan-rows b{font-weight:600;color:#cfdbe8;text-align:end;font-variant-numeric:tabular-nums}
-    #gwSwapPlan p{margin:6px 0 0;color:#93a5b9}
+    .gw-plan-steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#dbe6f2;font-weight:600}.gw-plan-steps em{width:10px;height:1px;background:#3a4d63}
+    .gw-plan-steps i,.gw-steps i{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;border-radius:50%;background:#22344a;color:#9bdcf3;font:700 10.5px/1 inherit;font-family:inherit;font-style:normal}
+    #gwSwapPlan p{margin:0;color:#93a5b9}#gwSwapPlan *+p{margin-top:6px}
     #gwSwapPlan p.gw-plan-say{color:#cfe3f3}
     #gwSwapPlan p.gw-plan-short{color:#f5b94d}
     #gwMaxNote{margin-top:8px;font-size:11.5px;line-height:1.4;color:#93a5b9}
-    #gwSwapPlan.warn{box-shadow:inset 0 0 0 1px rgba(245,185,77,.3)}#gwSwapPlan.warn .gw-plan-fee{color:#f5b94d;font-weight:650}
+    #gwSwapPlan.warn{box-shadow:inset 0 0 0 1px rgba(245,185,77,.3)}
     .gw-steps{display:flex;gap:6px;margin:2px 0 10px}.gw-steps span{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;padding-top:8px;border-top:2px solid #2a3b50;color:#8395aa;font-size:11.5px;font-weight:600}
     .gw-steps .now{border-color:#5cd2f3;color:#fff}.gw-steps .now i{background:linear-gradient(145deg,#5cd2f3,#7a8cff);color:#06202c}.gw-steps .done{border-color:#2fd08a;color:#a9d9c3}.gw-steps .done i{background:rgba(47,208,138,.18);color:#2fd08a}
     #gwSwapProgress{margin-top:8px;padding:4px 2px;font-size:12px;line-height:1.45}
@@ -20216,7 +20213,7 @@ function gwUxDetails(q, dec, gasUsd, extra = '') {
   const minLabel = Number.isFinite(n) ? n.toLocaleString(undefined,{maximumFractionDigits:Math.min(dec,10)})+' '+token : gwUxText('Уточняется маршрутом','Provided by route');
   const seconds=Number(raw.estimate?.executionDuration || raw.estimate?.estimatedRouteDuration || q.estimatedSeconds);
   const time=seconds>0 ? '~'+Math.ceil(seconds/60)+' '+gwUxText('мин','min') : gwUxText('Зависит от сети','Depends on network');
-  return `<details class="gw-ux-details"${gwDsDetailsOpen ? ' open' : ''}><summary>${gwUxText('Детали обмена','Swap details')}</summary><div class="gw-ux-grid">${gwDsSlipRowHtml()}<span>${gwUxText('Минимум получите','Minimum received')}</span><span>${gwUxEsc(minLabel)}</span><span>${gwUxText('Расходы сети / маршрута','Network / route costs')}</span><span>${gwUxEsc(gasUsd === null ? gwUxText('Уточняются','Pending') : '≈ $'+gasUsd)}</span><span>${gwUxText('Ориентировочное время','Estimated time')}</span><span>${gwUxEsc(time)}</span></div>${gwDsSlipPanelHtml()}${extra}</details>`;
+  return `<details class="gw-ux-details"${gwDsDetailsOpen ? ' open' : ''}><summary>${gwUxText('Детали обмена','Swap details')}</summary><div class="gw-ux-grid">${gwDsSlipRowHtml()}<span>${gwUxText('Минимум получите','Minimum received')}</span><span>${gwUxEsc(minLabel)}</span><span>${gwUxText('Расходы сети / маршрута','Network / route costs')}</span><span id="gwDsCostVal">${gwUxEsc(gasUsd === null ? gwUxText('Уточняются','Pending') : '≈ $'+gasUsd)}</span><span>${gwUxText('Ориентировочное время','Estimated time')}</span><span>${gwUxEsc(time)}</span></div>${gwDsSlipPanelHtml()}${extra}</details>`;
 }
 function gwUxCanDismissWalletRequest(op) {
   return !!(op && op.restoredFromStorage && op.stage==='unknown' && !op.hash && !op.signature && !op.boc && !op.approvalHash && !op.approvalPending);
@@ -23341,28 +23338,29 @@ function gwTrustPreviewNote(chainId, sym, amt) {
   return gwUxText('Trust Wallet может показать «0 HYPE». На самом деле спишется {n}.', 'Trust Wallet may show “0 HYPE”. The amount that leaves is {n}.')
     .replace('{n}', '\u2066' + Number(Number(amt).toPrecision(5)) + ' HYPE\u2069');
 }
+/** 30.12 (owner): the steps stay above the button when there are two or more, the fees live only in «Swap details»; one confirmation → no block.
+ *  A line is added only when money needs a word first: a gas top-up, fees of 20 % and more, no ETH for a token's gas. */
 function gwSwapPlanPaint(plan) {
   const route = document.getElementById('gwDsRoute');
   let el = document.getElementById('gwSwapPlan');
   const op = gwSwapOpGet();
   if (!plan || !route || op) { el?.remove(); return; }
-  if (!el) { el = document.createElement('div'); el.id = 'gwSwapPlan'; }
-  if (route.nextSibling !== el) route.parentNode.insertBefore(el, route.nextSibling);
-  const n = plan.steps.length;
+  const cost = document.getElementById('gwDsCostVal');
+  if (cost && plan.known) cost.textContent = gwPlanUsd(plan.total); // gas and the bridge's own payment together
   const [cid, sym, , amt] = String(plan.key || '').split('|');
   const trust = gwTrustPreviewNote(cid, sym, amt);
   const high = plan.known && plan.pct != null && plan.pct >= GW_PLAN_WARN_PCT && plan.total >= 0.05;
-  el.className = high ? 'warn' : '';
-  const pct = plan.pct != null && plan.pct >= 1 ? ' · ' + (plan.pct >= 10 ? Math.round(plan.pct) : plan.pct.toFixed(1)) + '%' : '';
-  const row = (name, val) => `<span>${gwUxEsc(name)}</span><b>${gwUxEsc(val)}</b>`;
-  el.innerHTML = `<div class="gw-plan-top"><span class="gw-plan-steps">${n === 1 ? gwUxEsc(gwUxText('Одно подтверждение в кошельке', 'One wallet confirmation')) : plan.steps.map((k, i) => `<i data-k="${k}">${i + 1}</i>${gwUxEsc(gwSwapPlanStepName(k))}`).join('<em></em>')}</span>`
-    + (plan.known ? `<span class="gw-plan-fee">${gwUxEsc(gwUxText('Комиссии', 'Fees'))} <bdi dir="ltr">${gwUxEsc(gwPlanUsd(plan.total))}${pct}</bdi></span>` : '') + '</div>'
-    + (plan.costs.length > 1 || plan.steps[0] === 'gas' ? `<div class="gw-plan-rows">${plan.costs.map(c => row(c.k === 'net' ? gwUxText('Газ сети', 'Network gas') : c.k === 'topup' ? gwUxText('Перевод газа', 'Gas transfer') : gwUxText('Плата моста', 'Bridge fee'), gwPlanUsd(c.usd))).join('')}${
-      plan.steps[0] === 'gas' ? row(gwUxText('Пополнение газа', 'Gas top-up'), gwUxText('≈ ${usd} в {sym}, остаток ваш', '≈ ${usd} in {sym}, the rest stays yours').replace('{usd}', GW_GAS_TOPUP_USD.toFixed(2)).replace('{sym}', plan.gasSym)) : ''}</div>` : '')
-    + (high ? `<p>${gwUxEsc(gwUxText('Комиссии заметны для такой суммы. Чем больше сумма, тем меньше их доля.', 'Fees are noticeable for this amount. The larger the amount, the smaller their share.'))}</p>` : '')
-    + (n > 1 ? `<p>${gwUxEsc(gwUxText('Подтверждений в кошельке: {n}. Мы подскажем каждый шаг.', 'Wallet confirmations: {n}. We will guide you through each one.').replace('{n}', String(n)))}</p>` : '')
+  const n = plan.steps.length;
+  const html = (n > 1 ? `<div class="gw-plan-steps">${plan.steps.map((k, i) => `<i data-k="${k}">${i + 1}</i>${gwUxEsc(gwSwapPlanStepName(k))}`).join('<em></em>')}</div><p>${gwUxEsc(gwUxText('Подтверждений в кошельке: {n}. Мы подскажем каждый шаг.', 'Wallet confirmations: {n}. We will guide you through each one.').replace('{n}', String(n)))}</p>` : '')
+    + (plan.steps[0] === 'gas' ? `<p>${gwUxEsc(gwUxText('Пополнение газа', 'Gas top-up'))}: ${gwUxEsc(gwUxText('≈ ${usd} в {sym}, остаток ваш', '≈ ${usd} in {sym}, the rest stays yours').replace('{usd}', GW_GAS_TOPUP_USD.toFixed(2)).replace('{sym}', plan.gasSym))}</p>` : '')
+    + (high ? `<p class="gw-plan-short">${gwUxEsc(gwUxText('Комиссии заметны для такой суммы. Чем больше сумма, тем меньше их доля.', 'Fees are noticeable for this amount. The larger the amount, the smaller their share.'))}</p>` : '')
     + (plan.ethShort ? `<p class="gw-plan-short">${gwUxEsc(gwTokenGasLine(plan.ethShort))}</p>` : '')
     + (trust ? `<p class="gw-plan-say">${gwUxEsc(trust)}</p>` : '');
+  if (!html) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'gwSwapPlan'; }
+  if (route.nextSibling !== el) route.parentNode.insertBefore(el, route.nextSibling);
+  el.className = high ? 'warn' : '';
+  el.innerHTML = html;
 }
 /** Count and price the steps for the quote on screen; a late answer for another amount is dropped. */
 async function gwSwapPlanRefresh() {

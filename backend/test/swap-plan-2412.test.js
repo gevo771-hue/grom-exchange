@@ -125,3 +125,27 @@ test('errors reach the person as one plain sentence', () => {
   assert.match(say('Result unknown — check wallet Activity. Do not tap Swap again until confirmed.'), /do not repeat/);
   assert.equal(say('Газ ещё в пути.'), 'Газ ещё в пути.');
 });
+
+test('30.12: steps without fees; one confirmation has no block; money warnings keep a line', () => {
+  const src = readFileSync(new URL('../../frontend/public/grom-wallet.js', import.meta.url), 'utf8');
+  const code = src.slice(src.indexOf('function gwSwapPlanPaint('), src.indexOf('/** Count and price the steps for the quote on screen;'));
+  const run = (plan) => {
+    let box = null;
+    const cost = { textContent: '' };
+    const route = { nextSibling: null, parentNode: { insertBefore: (el) => { box = el; } } };
+    const document = { getElementById: (id) => (id === 'gwDsRoute' ? route : id === 'gwDsCostVal' ? cost : null), createElement: () => ({}) };
+    new Function('document', 'gwSwapOpGet', 'gwPlanUsd', 'gwTrustPreviewNote', 'gwUxEsc', 'gwUxText', 'gwTokenGasLine', 'gwSwapPlanStepName', 'GW_PLAN_WARN_PCT', 'GW_GAS_TOPUP_USD', 'plan',
+      code + ';gwSwapPlanPaint(plan);')(document, () => null, (n) => '≈ $' + n.toFixed(2), () => '', String, (_ru, en) => en, () => 'no ETH for gas', (k) => k, 20, 0.5, plan);
+    return { html: box?.innerHTML || '', cost: cost.textContent };
+  };
+  const base = { key: '1|ETH|USDC|1', steps: ['swap'], known: true, total: 0.32, pct: 7.5, gasSym: 'ETH' };
+  assert.deepEqual(run(base), { html: '', cost: '≈ $0.32' });
+  const two = run({ ...base, steps: ['approve', 'swap'] });
+  assert.match(two.html, /<i data-k="approve">1<\/i>approve<em><\/em><i data-k="swap">2<\/i>swap/);
+  assert.match(two.html, /Wallet confirmations: 2/);
+  assert.doesNotMatch(two.html, /\$|Fees/, 'the fee is only in the details');
+  assert.equal(two.cost, '≈ $0.32');
+  assert.match(run({ ...base, pct: 28 }).html, /Fees are noticeable/);
+  assert.match(run({ ...base, steps: ['gas', 'swap'] }).html, /Gas top-up: ≈ \$0\.50 in ETH/);
+  assert.match(run({ ...base, ethShort: {} }).html, /no ETH for gas/);
+});

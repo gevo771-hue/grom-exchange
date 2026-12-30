@@ -300,7 +300,7 @@ describe('R10 Instant Swap amount paths prefer string→BigInt', () => {
   it('wallet exposes gwAmtToBaseUnits and avoids Number×10**dec in meta adapters', () => {
     assert.match(walletSrc, /function gwAmtToBaseUnits/);
     assert.match(walletSrc, /gwAmtToBaseUnits\(amtNum, inDec\)/);
-    // Paraswap / Kyber / Squid / CoW should not use Math.floor(amtNum * 10 **
+    // Paraswap / Kyber / Squid should not use Math.floor(amtNum * 10 **
     const metaBlock = walletSrc.slice(
       walletSrc.indexOf('async function gwAggQuoteParaswap'),
       walletSrc.indexOf('async function gwMetaAggQuoteAll'),

@@ -32,7 +32,6 @@ test('aggregator family ignores the route label', () => {
   const h = ctx();
   assert.equal(h.gwAggFamily('LiFi · Bridge'), 'lifi');
   assert.equal(h.gwAggFamily('KyberSwap'), 'kyberswap');
-  assert.equal(h.gwAggFamily('CoWSwap (MEV-safe)'), 'cowswap');
 });
 
 test('backups drop the failed aggregator and put the best payout first', () => {
